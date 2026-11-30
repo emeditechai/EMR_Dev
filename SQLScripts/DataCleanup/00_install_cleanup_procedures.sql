@@ -48,6 +48,11 @@
 --                                       payments (module MEM) and MEM_* ledger vouchers.
 --   cleanup.usp_ClearAccounts          OPD / LAB Day Closing; petty cash floats, expenses (bill scans), closings; manual
 --                                       vouchers (bill scans); their ledger vouchers. Counters, ledgers, heads kept.
+--   cleanup.usp_ClearAccountOpenings (2026-11-30) Ledger Opening Balances voucher; each fund's opening (set to 0) and top-ups
+--                                       with their vouchers (fund payouts of doctor settlements kept); voucher numbers of
+--                                       types with no voucher left restart. Fund and ledger masters kept.
+--   cleanup.usp_ClearPettyCounters (2026-11-30) Petty cash counters with nothing left on them, and each counter's own
+--                                       ledger when nothing else uses it (funding Cash / Bank ledger kept).
 --   cleanup.usp_ClearQuality           BOM consumption, IQC runs / results, EQAS cycles / results, CAPA, equipment
 --                                       breakdowns / calibrations / maintenance (equipment and programmes kept).
 --   cleanup.usp_ClearRemainingLedger   Every ledger voucher still left on the branch (only with LAB, OPD, MEMBERSHIP and
@@ -1441,8 +1446,102 @@ GO
 -- The runner: validates the request, runs the areas in dependency order in ONE transaction, and either commits
 -- (@Execute = 1 with the confirmation text) or rolls everything back (dry run - the default), then reports.
 -- ============================================================================
+-- 2026-11-30: area ACC_OPENINGS - the Accounts openings: the ledger Opening Balances voucher (Accounts > Opening
+-- Balances) and each fund's opening and top-ups (Utility > Accounts > Fund Master) with their FUND_OPEN / FUND_TOPUP
+-- vouchers. A fund keeps its PAYOUT entries (they belong to doctor settlements, OPD > Doctor Commission & Disbursals),
+-- its opening goes to 0 and its balance is worked out again from what is left. Then the accounts voucher numbers of a
+-- type and year with no voucher left restart. Fund and ledger masters are kept.
+CREATE OR ALTER PROCEDURE cleanup.usp_ClearAccountOpenings
+    @CompanyId INT = NULL,
+    @BranchId  INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    EXEC cleanup.usp_Guard;
+    DECLARE @n INT, @A NVARCHAR(40) = N'Accounts openings';
+    CREATE TABLE #B (BranchId INT PRIMARY KEY, CompanyId INT);
+    INSERT INTO #B SELECT BranchId, CompanyId FROM cleanup.ufn_ScopeBranches(@CompanyId, @BranchId);
+
+    -- funds in scope: a branch run takes that branch's funds; a company run every fund of the company
+    CREATE TABLE #F (FundId INT PRIMARY KEY, CompanyId INT);
+    INSERT INTO #F SELECT f.FundId, f.CompanyId FROM dbo.Fund f
+    WHERE (@BranchId IS NOT NULL AND f.BranchId = @BranchId)
+       OR (@BranchId IS NULL AND f.CompanyId IN (SELECT DISTINCT CompanyId FROM #B));
+
+    -- vouchers: ledger opening balances of the branches, fund openings and fund top-ups
+    CREATE TABLE #L (TransactionId BIGINT PRIMARY KEY);
+    INSERT INTO #L SELECT t.TransactionId FROM dbo.Acc_LedgerTransaction t
+    WHERE (t.ReferenceType = 'OPENING' AND t.BranchId IN (SELECT BranchId FROM #B))
+       OR (t.ReferenceType = 'FUND_OPEN' AND t.ReferenceId IN (SELECT FundId FROM #F) AND t.CompanyId IN (SELECT CompanyId FROM #F))
+       OR (t.ReferenceType = 'FUND_TOPUP' AND t.CompanyId IN (SELECT CompanyId FROM #F)
+           AND t.ReferenceId IN (SELECT x.FundTxnId FROM dbo.FundTransaction x INNER JOIN #F f ON f.FundId = x.FundId WHERE x.TxnType = 'TOPUP'));
+    EXEC cleanup.usp_DeleteLedger @A, N'ledger vouchers (Opening Balances, fund opening, fund top-up)';
+
+    -- fund history: top-ups go, the opening entry stays at 0 (the fund screen keeps one), payouts stay
+    DELETE x FROM dbo.FundTransaction x INNER JOIN #F f ON f.FundId = x.FundId WHERE x.TxnType = 'TOPUP';
+                                                                                                       SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'FundTransaction', 'DELETE', @n, 'fund top-ups';
+    UPDATE x SET x.Amount = 0, x.BalanceAfter = 0 FROM dbo.FundTransaction x INNER JOIN #F f ON f.FundId = x.FundId
+    WHERE x.TxnType = 'OPENING' AND (x.Amount <> 0 OR x.BalanceAfter <> 0);
+                                                                                                       SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'FundTransaction', 'UPDATE', @n, 'fund opening entries set to 0';
+    ;WITH r AS (SELECT x.FundTxnId, SUM(x.Amount) OVER (PARTITION BY x.FundId ORDER BY x.TxnDate, x.FundTxnId ROWS UNBOUNDED PRECEDING) AS Running
+                FROM dbo.FundTransaction x INNER JOIN #F f ON f.FundId = x.FundId)
+    UPDATE x SET x.BalanceAfter = r.Running FROM dbo.FundTransaction x INNER JOIN r ON r.FundTxnId = x.FundTxnId WHERE x.BalanceAfter <> r.Running;
+                                                                                                       SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'FundTransaction', 'UPDATE', @n, 'running balance of the payouts kept';
+    UPDATE f SET f.OpeningBalance = 0,
+                 f.CurrentBalance = ISNULL((SELECT SUM(x.Amount) FROM dbo.FundTransaction x WHERE x.FundId = f.FundId), 0)
+    FROM dbo.Fund f INNER JOIN #F s ON s.FundId = f.FundId
+    WHERE f.OpeningBalance <> 0 OR f.CurrentBalance <> ISNULL((SELECT SUM(x.Amount) FROM dbo.FundTransaction x WHERE x.FundId = f.FundId), 0);
+                                                                                                       SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'Fund', 'UPDATE', @n, 'funds: opening 0, balance = payouts kept (add money by Top-up)';
+    SELECT @n = COUNT(1) FROM dbo.FundTransaction x INNER JOIN #F f ON f.FundId = x.FundId WHERE x.TxnType = 'PAYOUT';
+    IF @n > 0 EXEC cleanup.usp_Report @A, 'FundTransaction', 'KEPT', @n, 'fund payouts of doctor settlements (cleared with OPD, not here)';
+
+    -- voucher numbers: per branch, type and financial year, restarted when no voucher of that type and year is left
+    DELETE s FROM dbo.Acc_VoucherSequence s INNER JOIN #B b ON b.BranchId = s.BranchId
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.Acc_LedgerTransaction t
+                      WHERE t.BranchId = s.BranchId AND t.VoucherTypeId = s.VoucherTypeId AND t.FinancialYear = s.FinancialYear);
+                                                                                                       SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'Acc_VoucherSequence', 'RESET', @n, 'voucher numbers of types with no voucher left';
+END;
+GO
+-- 2026-11-30: area ACC_COUNTERS - the petty cash counters themselves (Utility > Accounts > Petty Cash Counters), once
+-- nothing uses them (run after ACCOUNTS, which clears their floats, expenses and closings), with each counter's own
+-- ledger ("Petty Cash - <branch> - <counter>") when no voucher or other record uses that ledger. The funding ledger
+-- (Cash / Bank) is shared and kept.
+CREATE OR ALTER PROCEDURE cleanup.usp_ClearPettyCounters
+    @CompanyId INT = NULL,
+    @BranchId  INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    EXEC cleanup.usp_Guard;
+    DECLARE @n INT, @A NVARCHAR(40) = N'Petty cash counters';
+    CREATE TABLE #B (BranchId INT PRIMARY KEY, CompanyId INT);
+    INSERT INTO #B SELECT BranchId, CompanyId FROM cleanup.ufn_ScopeBranches(@CompanyId, @BranchId);
+
+    CREATE TABLE #C (CounterId INT PRIMARY KEY, LedgerId INT NULL);
+    INSERT INTO #C SELECT c.CounterId, c.LedgerId FROM dbo.Acc_PettyCashCounter c INNER JOIN #B b ON b.BranchId = c.BranchId
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.Acc_PettyExpense x WHERE x.CounterId = c.CounterId)
+      AND NOT EXISTS (SELECT 1 FROM dbo.Acc_PettyCashFloat x WHERE x.CounterId = c.CounterId)
+      AND NOT EXISTS (SELECT 1 FROM dbo.Acc_PettyCashClosing x WHERE x.CounterId = c.CounterId);
+    SELECT @n = COUNT(1) FROM dbo.Acc_PettyCashCounter c INNER JOIN #B b ON b.BranchId = c.BranchId WHERE c.CounterId NOT IN (SELECT CounterId FROM #C);
+    IF @n > 0 EXEC cleanup.usp_Report @A, 'Acc_PettyCashCounter', 'KEPT', @n, 'counters still having floats / expenses / closings (run with ACCOUNTS)';
+
+    DELETE x FROM dbo.Acc_PettyCashCounter x INNER JOIN #C c ON c.CounterId = x.CounterId;           SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'Acc_PettyCashCounter', 'DELETE', @n, 'petty cash counters';
+
+    -- the counters' own ledgers, when nothing else uses them
+    DELETE l FROM dbo.Acc_LedgerMaster l INNER JOIN (SELECT DISTINCT LedgerId FROM #C WHERE LedgerId IS NOT NULL) c ON c.LedgerId = l.LedgerId
+    WHERE ISNULL(l.IsSystem, 0) = 0
+      AND NOT EXISTS (SELECT 1 FROM dbo.Acc_LedgerTransactionDetail x WHERE x.LedgerId = l.LedgerId)
+      AND NOT EXISTS (SELECT 1 FROM dbo.Acc_VoucherLine x WHERE x.LedgerId = l.LedgerId)
+      AND NOT EXISTS (SELECT 1 FROM dbo.Acc_ExpenseHead x WHERE x.LedgerId = l.LedgerId)
+      AND NOT EXISTS (SELECT 1 FROM dbo.Acc_PaymentModeLedger x WHERE x.LedgerId = l.LedgerId OR x.ModeLedgerId = l.LedgerId)
+      AND NOT EXISTS (SELECT 1 FROM dbo.Acc_PettyCashCounter x WHERE x.LedgerId = l.LedgerId OR x.FundingLedgerId = l.LedgerId)
+      AND NOT EXISTS (SELECT 1 FROM dbo.Acc_PettyCashFloat x WHERE x.SourceLedgerId = l.LedgerId)
+      AND NOT EXISTS (SELECT 1 FROM dbo.Fund x WHERE x.LedgerId = l.LedgerId);
+                                                                                                       SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'Acc_LedgerMaster', 'DELETE', @n, 'the counters'' own petty cash ledgers';
+END;
+GO
 CREATE OR ALTER PROCEDURE cleanup.usp_Run
-    @Areas          NVARCHAR(400),            -- IPD, LAB, OPD, PHARMACY, MARKETING, MEMBERSHIP, ACCOUNTS, QUALITY, LEDGER, RATELISTS, PATIENTS, DOCTORS, FRANCHISES, LOGS, SEQUENCES
+    @Areas          NVARCHAR(400),            -- IPD, LAB, OPD, PHARMACY, MARKETING, MEMBERSHIP, ACCOUNTS, ACC_OPENINGS, ACC_COUNTERS, QUALITY, LEDGER, RATELISTS, PATIENTS, DOCTORS, FRANCHISES, LOGS, SEQUENCES
     @CompanyId      INT           = NULL,
     @BranchId       INT           = NULL,
     @AllCompanies   BIT           = 0,        -- required to run without a company / branch
@@ -1458,8 +1557,8 @@ BEGIN
     -- ── what to run ──
     DECLARE @a TABLE (Area VARCHAR(20) PRIMARY KEY);
     INSERT INTO @a SELECT DISTINCT UPPER(LTRIM(RTRIM(value))) FROM STRING_SPLIT(@Areas, ',') WHERE LTRIM(RTRIM(value)) <> '';
-    IF EXISTS (SELECT 1 FROM @a WHERE Area NOT IN ('IPD', 'LAB', 'OPD', 'PHARMACY', 'MARKETING', 'MEMBERSHIP', 'ACCOUNTS', 'QUALITY', 'LEDGER', 'RATELISTS', 'PATIENTS', 'DOCTORS', 'FRANCHISES', 'LOGS', 'SEQUENCES'))
-        THROW 50110, 'Unknown area. Use IPD, LAB, OPD, PHARMACY, MARKETING, MEMBERSHIP, ACCOUNTS, QUALITY, LEDGER, RATELISTS, PATIENTS, DOCTORS, FRANCHISES, LOGS, SEQUENCES.', 1;
+    IF EXISTS (SELECT 1 FROM @a WHERE Area NOT IN ('IPD', 'LAB', 'OPD', 'PHARMACY', 'MARKETING', 'MEMBERSHIP', 'ACCOUNTS', 'ACC_OPENINGS', 'ACC_COUNTERS', 'QUALITY', 'LEDGER', 'RATELISTS', 'PATIENTS', 'DOCTORS', 'FRANCHISES', 'LOGS', 'SEQUENCES'))
+        THROW 50110, 'Unknown area. Use IPD, LAB, OPD, PHARMACY, MARKETING, MEMBERSHIP, ACCOUNTS, ACC_OPENINGS, ACC_COUNTERS, QUALITY, LEDGER, RATELISTS, PATIENTS, DOCTORS, FRANCHISES, LOGS, SEQUENCES.', 1;
     IF NOT EXISTS (SELECT 1 FROM @a) THROW 50111, 'Nothing to clear: @Areas is empty.', 1;
     IF EXISTS (SELECT 1 FROM @a WHERE Area = 'LEDGER')
        AND (SELECT COUNT(1) FROM @a WHERE Area IN ('IPD', 'LAB', 'OPD', 'PHARMACY', 'MEMBERSHIP', 'ACCOUNTS')) < 6
@@ -1515,6 +1614,8 @@ BEGIN
         IF EXISTS (SELECT 1 FROM @a WHERE Area = 'MARKETING')  EXEC cleanup.usp_ClearMarketing @CompanyId, @BranchId;
         IF EXISTS (SELECT 1 FROM @a WHERE Area = 'MEMBERSHIP') EXEC cleanup.usp_ClearMembership @CompanyId, @BranchId;
         IF EXISTS (SELECT 1 FROM @a WHERE Area = 'ACCOUNTS')   EXEC cleanup.usp_ClearAccounts @CompanyId, @BranchId;
+        IF EXISTS (SELECT 1 FROM @a WHERE Area = 'ACC_OPENINGS') EXEC cleanup.usp_ClearAccountOpenings @CompanyId, @BranchId;
+        IF EXISTS (SELECT 1 FROM @a WHERE Area = 'ACC_COUNTERS') EXEC cleanup.usp_ClearPettyCounters @CompanyId, @BranchId;
         IF EXISTS (SELECT 1 FROM @a WHERE Area = 'QUALITY')    EXEC cleanup.usp_ClearQuality @CompanyId, @BranchId;
         IF EXISTS (SELECT 1 FROM @a WHERE Area = 'LEDGER')     EXEC cleanup.usp_ClearRemainingLedger @CompanyId, @BranchId;
         IF EXISTS (SELECT 1 FROM @a WHERE Area = 'RATELISTS')  EXEC cleanup.usp_ClearLabRateLists @CompanyId, @BranchId, @RateTypes;
