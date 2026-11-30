@@ -18,8 +18,9 @@
     <style>
         /* Money Receipt of a due collection (SQLScripts/2204) - the same pattern as the bill print
            (LabOrderBooking/PrintBill, A5 landscape option): header, title bar, info grid, tables, summary, footer.
-           A5 landscape = half an A4 sheet: the A4-sized layout (350 x 246 mm) is zoomed to 0.6 = 210 x 148 mm. */
-        @@page { size: A5 landscape; margin: 0; }
+           A5 landscape = half an A4 sheet: the A4-sized layout (350 x 246 mm) is zoomed to 0.6 = 210 x 148 mm.
+           The paper is the LAB bill's (Hospital Settings > LAB > LAB Bill Print Page Size): A5 landscape, A4 portrait or
+           the top half of A4 portrait - the page blocks after this style. */
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #111; background: #fff; }
@@ -94,7 +95,7 @@
         .a5-footer { position: absolute; left: 14mm; right: 14mm; bottom: 6mm; display: flex; justify-content: space-between;
                      font-size: 9px; color: #555; border-top: 1px solid #ccc; padding-top: 2mm; }
         /* Print Templates: header / footer at their true size, as on the A5 bill (193.2 mm = 322 mm content x 0.6) */
-        .ptpl-band { zoom: 1.666667; width: 193.2mm; }
+        body.a5l .ptpl-band, body.a4h .ptpl-band { zoom: 1.666667; width: 193.2mm; }
 
         .msg-box { width: min(520px, calc(100% - 32px)); margin: 60px auto; background: #fff; border: 1px solid #fecaca;
                    border-left: 4px solid #dc2626; border-radius: 6px; padding: 18px 20px; font-size: 13px; color: #334155; line-height: 1.6; }
@@ -108,11 +109,45 @@
         @@media print {
             .print-actions { display: none !important; }
             body { background: #fff; }
-            .page-wrap { margin: 0; box-shadow: none; min-height: 246mm; height: 246mm; overflow: hidden; }
+            .page-wrap { margin: 0; box-shadow: none; }
+            body.a5l .page-wrap { min-height: 246mm; height: 246mm; overflow: hidden; }
             * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
     </style>
+    @if (Model.PageSize == "A4")
+    {
+        @* A4 portrait: the receipt at its true size (no zoom), 8 mm top / bottom page margin and 10 mm sides as the A4 bill *@
+        <style>
+            @@page { size: A4 portrait; margin: 8mm 0; }
+            body.a4 .page-wrap { zoom: 1; width: 210mm; min-height: 0; padding: 0 10mm; }
+            body.a4 .a5-footer { position: static; margin-top: 5mm; font-size: 10px; }
+            @@media screen {
+                body.a4 { background: #d1d5db; }
+                body.a4 .page-wrap { background: #fff; margin: 14mm auto; padding: 8mm 10mm; min-height: 297mm; box-shadow: 0 4px 24px rgba(0,0,0,.25); }
+            }
+        </style>
+    }
+    else if (Model.PageSize == "A4H")
+    {
+        @* A4 half page: A4 portrait paper, the receipt on its top half (the bottom page margin is the lower half); the
+           compact A5 layout (zoomed to 0.6 = 210 mm wide), at most one half sheet high: 132.5 mm = 220.8 of its mm *@
+        <style>
+            @@page { size: A4 portrait; margin: 8mm 0 156.5mm 0; }
+            body.a4h .page-wrap { min-height: 0; padding: 0 14mm; }
+            body.a4h .a5-footer { position: static; margin-top: 4mm; }
+            @@media screen {
+                body.a4h { background: #d1d5db; }
+                body.a4h .page-wrap { background: #fff; margin: 14mm auto; padding: 13.3333mm 14mm; min-height: 220.8mm; box-shadow: 0 4px 24px rgba(0,0,0,.25); }
+            }
+            @@media print { body.a4h .page-wrap { max-height: 220.8mm; overflow: hidden; } }
+        </style>
+    }
+    else
+    {
+        <style>@@page { size: A5 landscape; margin: 0; }</style>
+    }
     <link rel="stylesheet" href="~/css/fonts.css" />
+    <link rel="stylesheet" href="~/css/print-template-page.css" asp-append-version="true" />
 </head>
 @if (!string.IsNullOrEmpty(Model.Message))
 {
@@ -125,7 +160,7 @@
 }
 else
 {
-<body onload="window.print()" class="a5l">
+<body onload="window.print()" class="@(Model.PageSize switch { "A4" => "a4", "A4H" => "a4h", _ => "a5l" }) @(Model.ShowHeaderFooter && printTemplate is not null ? "ptpl-page" : "")">
 
 <div class="print-actions">
     <button class="btn-print" onclick="window.print()">🖨 Print</button>

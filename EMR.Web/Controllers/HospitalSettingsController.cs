@@ -587,7 +587,7 @@ public class HospitalSettingsController(
             existing.CriticalValueCommunicationRequired = model.CriticalValueCommunicationRequired;
             existing.CriticalValueInformMinutes = model.CriticalValueInformMinutes;
             existing.LabB2CBillPrintHeaderRequired = model.LabB2CBillPrintHeaderRequired;
-            existing.LabBillPrintPageSize = model.LabBillPrintPageSize == "A5L" ? "A5L" : "A4";
+            existing.LabBillPrintPageSize = model.LabBillPrintPageSize is "A5L" or "A4H" ? model.LabBillPrintPageSize : "A4";
             existing.LabB2CReportPrintHeaderRequired = model.LabB2CReportPrintHeaderRequired;
             existing.DoctorIpComputeMode = model.DoctorIpComputeMode;
             existing.DoctorIpIncludeUnpaidBills = model.DoctorIpIncludeUnpaidBills;
@@ -793,7 +793,7 @@ public class HospitalSettingsController(
             CriticalValueCommunicationRequired = s.CriticalValueCommunicationRequired,
             CriticalValueInformMinutes = s.CriticalValueInformMinutes,
             LabB2CBillPrintHeaderRequired = s.LabB2CBillPrintHeaderRequired,
-            LabBillPrintPageSize = s.LabBillPrintPageSize == "A5L" ? "A5L" : "A4",
+            LabBillPrintPageSize = s.LabBillPrintPageSize is "A5L" or "A4H" ? s.LabBillPrintPageSize : "A4",
             LabB2CReportPrintHeaderRequired = s.LabB2CReportPrintHeaderRequired,
             DoctorIpComputeMode = string.IsNullOrWhiteSpace(s.DoctorIpComputeMode) ? "Manual" : s.DoctorIpComputeMode,
             DoctorIpIncludeUnpaidBills = s.DoctorIpIncludeUnpaidBills,
@@ -944,7 +944,7 @@ public class HospitalSettingsController(
             CriticalValueCommunicationRequired = m.CriticalValueCommunicationRequired,
             CriticalValueInformMinutes = m.CriticalValueInformMinutes,
             LabB2CBillPrintHeaderRequired = m.LabB2CBillPrintHeaderRequired,
-            LabBillPrintPageSize = m.LabBillPrintPageSize == "A5L" ? "A5L" : "A4",
+            LabBillPrintPageSize = m.LabBillPrintPageSize is "A5L" or "A4H" ? m.LabBillPrintPageSize : "A4",
             LabB2CReportPrintHeaderRequired = m.LabB2CReportPrintHeaderRequired,
             DoctorIpComputeMode = m.DoctorIpComputeMode,
             DoctorIpIncludeUnpaidBills = m.DoctorIpIncludeUnpaidBills,

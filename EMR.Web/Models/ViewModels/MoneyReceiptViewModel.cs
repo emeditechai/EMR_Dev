@@ -22,6 +22,9 @@ namespace EMR.Web.Models.ViewModels
         public string? NabhCertificateNo { get; set; }
         /// <summary>False = blank space for pre-printed letterhead (LAB: Hospital Settings > Required B2C Bill Print Header).</summary>
         public bool ShowHeaderFooter { get; set; } = true;
+        /// <summary>Paper, as the LAB bill (Hospital Settings > LAB > LAB Bill Print Page Size): A4 = A4 portrait,
+        /// A5L = A5 landscape, A4H = the top half of an A4 portrait sheet (SQLScripts/2581).</summary>
+        public string PageSize { get; set; } = "A5L";
         public string? PrintedByName { get; set; }
 
         // ── Receipt ───────────────────────────────────────────────────────────

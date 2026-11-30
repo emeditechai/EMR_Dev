@@ -166,6 +166,13 @@ public class PrintTemplatesController(
         values["processingLab"] = values.GetValueOrDefault("hospitalName") + (string.IsNullOrWhiteSpace(values.GetValueOrDefault("address")) ? "" : ", " + values["address"]);
         ViewBag.Selected = r.Selected;
         ViewBag.Values = values;
+        // a Bill template is drawn on the paper of the chosen branch's Hospital Settings > LAB > LAB Bill Print Page Size
+        // (the LAB bill and the due Money Receipt print on it): A4 portrait, A5 landscape or the top half of A4
+        if (r.Kind == "BILL")
+        {
+            var size = (await runtime.SettingsAsync(r.BranchId > 0 ? r.BranchId : CurrentBranchId))?.LabBillPrintPageSize;
+            ViewBag.PageSize = size is "A5L" or "A4H" ? size : "A4";
+        }
         return PartialView("_DesignerCanvas", layout);
     }
 

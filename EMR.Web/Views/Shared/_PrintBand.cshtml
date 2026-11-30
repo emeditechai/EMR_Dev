@@ -72,7 +72,7 @@
                                     if (b.Style == "badge") { <span class="ptpl-badge" style="border-color:@b.Color">@t</span> } else { <span style="white-space:pre-line">@t</span> }
                                     break;
                                 case "pageinfo":
-                                    <span>@(string.IsNullOrWhiteSpace(b.Text) ? "Page" : b.Text) @(Model.PageNo > 0 ? Model.PageNo : 1) of @(Model.PageCount > 0 ? Model.PageCount : 1)</span>
+                                    <span class="ptpl-pageno" data-label="@(string.IsNullOrWhiteSpace(b.Text) ? "Page" : b.Text)">@(string.IsNullOrWhiteSpace(b.Text) ? "Page" : b.Text) @(Model.PageNo > 0 ? Model.PageNo : 1) of @(Model.PageCount > 0 ? Model.PageCount : 1)</span>
                                     break;
                                 case "logo":
                                 case "image":

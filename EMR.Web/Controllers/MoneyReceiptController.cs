@@ -135,6 +135,8 @@ public class MoneyReceiptController(
         // a due collection is a B2C payment: LAB follows the B2C bill's letterhead setting, as the bill print does
         vm.ShowHeaderFooter = vm.ModuleCode != "LAB" || (settings?.LabB2CBillPrintHeaderRequired ?? true);
         vm.PrintedByName    = User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name;
+        // printed on the LAB bill's paper (Hospital Settings > LAB > LAB Bill Print Page Size)
+        vm.PageSize = settings?.LabBillPrintPageSize is "A5L" or "A4H" ? settings.LabBillPrintPageSize : "A4";
 
         // Utility > Print Templates (SQLScripts/2324): the branch's Bill template header / footer, as on the bill
         try

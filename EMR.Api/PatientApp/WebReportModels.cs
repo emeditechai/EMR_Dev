@@ -436,7 +436,7 @@ public class LabOrderPaymentDetailDto
 // from EMR.Web/Models/ViewModels/PrintBillViewModel.cs
 public class PrintBillViewModel
 {
-    /// <summary>"A4" (default, portrait) or "A5L" (A5 landscape) - Hospital Settings > LAB > LAB Bill Print Page Size.</summary>
+    /// <summary>"A4" (default, portrait), "A5L" (A5 landscape) or "A4H" (A4 portrait, top half of each sheet; SQLScripts/2581) - Hospital Settings > LAB > LAB Bill Print Page Size.</summary>
     public string PageSize { get; set; } = "A4";
 
     // ── Hospital / Branch Info ────────────────────────────────────────────────

@@ -153,15 +153,19 @@
     .pd-pane { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 12px; position: sticky; top: 8px; }
     .pd-pane-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #6b5a8e; margin-bottom: 6px; }
     .pd-paper-wrap { background: #e9e6f0; border-radius: 10px; padding: 16px; overflow-x: auto; }
-    .pd-paper { width: 190mm; margin: 0 auto; background: #fff; padding: 6mm 8mm; box-shadow: 0 2px 10px rgba(0,0,0,.12); font-size: 11px; }
-    .pd-band-label { font-size: 10px; font-weight: 700; color: #9a8fb3; letter-spacing: .08em; text-transform: uppercase; margin: 2mm 0 1mm; }
-    .pd-body { border: 1px dashed #d8d2e6; background: repeating-linear-gradient(135deg, #faf9fc, #faf9fc 8px, #f3f1f8 8px, #f3f1f8 16px); height: 60mm; margin: 3mm 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #9a8fb3; font-size: 11px; }
+    /* the A4 paper as the bills and the report PDF print it (css/print-template-page.css): 8 mm top margin, 10 mm sides,
+       so the header / footer are 190 mm wide and the header's "Space above" starts 8 mm below the paper's edge */
+    .pd-paper { width: 210mm; margin: 0 auto; background: #fff; padding: 8mm 10mm; box-shadow: 0 2px 10px rgba(0,0,0,.12); font-size: 11px; box-sizing: border-box; }
+    /* the labels sit in the margin above their band: they take no room, so every gap on the paper is a printed one */
+    .pd-band-label { font-size: 9px; line-height: 1; font-weight: 700; color: #9a8fb3; letter-spacing: .08em; text-transform: uppercase; height: 0; margin: 0; overflow: visible; transform: translateY(-3.6mm); pointer-events: none; }
+    .pd-body { border: 1px dashed #d8d2e6; background: repeating-linear-gradient(135deg, #faf9fc, #faf9fc 8px, #f3f1f8 8px, #f3f1f8 16px); height: 60mm; margin: 3mm 0 5mm; display: flex; align-items: center; justify-content: center; text-align: center; color: #9a8fb3; font-size: 11px; }
     .pd-body-title { font-weight: 700; font-size: 13px; }
     .pd-props .form-label { font-size: 11px; font-weight: 600; color: #555; margin-bottom: 2px; }
     #pdProps .form-control, #pdProps .form-select { font-size: 12px; }
 </style>
 
 @section Scripts {
+<link rel="stylesheet" href="~/css/views/PrintTemplates/designer-paper.css" asp-append-version="true" />
 <script src="~/js/views/PrintTemplates/designer-resize.js" asp-append-version="true"></script>
 <script>
 (function () {
@@ -201,7 +205,7 @@
     }
 
     // ── drag on the canvas: column width, heights, block and row position ──
-    const pxPerMm = () => $('#pdCanvas').getBoundingClientRect().width / 190;   // the paper is 190 mm wide
+    const pxPerMm = () => $('#pdCanvas').getBoundingClientRect().width / 210;   // the paper is A4: 210 mm wide
     let dragging = false;
     function handle(cls, title) { const h = document.createElement('div'); h.className = 'pd-h ' + cls; h.title = title; return h; }
     function track(ev, onMove, onDone, cursor) {
@@ -574,7 +578,7 @@
             </div>
             <div class="small text-muted mb-2">${s.bandKey === 'f'
                 ? 'Above: gap after the bill / report. Below: gap under the footer.'
-                : 'Above: gap from the top of the paper. Below: gap before the bill / report.'} Added to the page margin of the print.</div>
+                : 'Above: gap under the page margin (8 mm from the top of the paper). Below: gap before the bill / report.'} Printed as shown here on A4, A5 and A4 half page.</div>
             <div class="row g-2 mb-2"><div class="col-6"><label class="form-label">Lowest height (mm)</label><input type="number" min="0" max="120" class="form-control form-control-sm" data-band="minHeightMm" value="${band.minHeightMm || 0}"></div>
             <div class="col-6"><label class="form-label">Inner padding (mm)</label><input type="number" min="0" max="10" step="0.5" class="form-control form-control-sm" data-band="paddingMm" value="${band.paddingMm ?? 1}"></div></div>
             <div class="form-check form-switch mb-1"><input class="form-check-input" type="checkbox" id="pdBandLine" data-band="border" ${band.border ? 'checked' : ''}>

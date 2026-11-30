@@ -866,10 +866,11 @@
                         <div class="lp-icon"><i class="bi bi-aspect-ratio"></i></div>
                         <div class="lp-body w-100">
                             <div class="lp-label">LAB Bill Print Page Size</div>
-                            <div class="lp-desc">A4: the LAB bill prints on a full A4 page (as before). A5 Landscape: a compact bill on half an A4 sheet. B2C and B2B bills.</div>
+                            <div class="lp-desc">A4: the LAB bill prints on a full A4 page (as before). A5 Landscape: a compact bill on half an A4 sheet. A4 Half Page: A4 portrait, the bill on the top half of each sheet; a long bill goes on to the next sheet with the header and patient details repeated. B2C and B2B bills.</div>
                             <select class="form-select form-select-sm mt-1" asp-for="LabBillPrintPageSize">
                                 <option value="A4">A4 (portrait)</option>
                                 <option value="A5L">A5 Landscape</option>
+                                <option value="A4H">A4 Half Page</option>
                             </select>
                         </div>
                     </div>

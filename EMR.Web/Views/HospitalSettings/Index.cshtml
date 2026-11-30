@@ -594,8 +594,8 @@ else
                         <div class="lp-icon"><i class="bi bi-aspect-ratio"></i></div>
                         <div>
                             <div class="lp-label">LAB Bill Print Page Size</div>
-                            <div class="lp-desc">A4: the LAB bill prints on a full A4 page (as before). A5 Landscape: a compact bill on half an A4 sheet.</div>
-                            <span class="lp-pill yes"><i class="bi bi-file-earmark"></i>@(Model.LabBillPrintPageSize == "A5L" ? "A5 LANDSCAPE" : "A4")</span>
+                            <div class="lp-desc">A4: the LAB bill prints on a full A4 page (as before). A5 Landscape: a compact bill on half an A4 sheet. A4 Half Page: top half of each A4 sheet, header repeated on every page.</div>
+                            <span class="lp-pill yes"><i class="bi bi-file-earmark"></i>@(Model.LabBillPrintPageSize switch { "A5L" => "A5 LANDSCAPE", "A4H" => "A4 HALF PAGE", _ => "A4" })</span>
                         </div>
                     </div>
                 </div>

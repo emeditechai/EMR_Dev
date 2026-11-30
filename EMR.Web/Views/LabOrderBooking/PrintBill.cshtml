@@ -8,6 +8,8 @@
                         ? Model.BookingDate.Value.ToString("dd-MMM-yyyy hh:mm tt")
                         : "—";
     var printDate   = DateTime.Now.ToString("dd-MMM-yyyy hh:mm tt");
+    // Hospital Settings > LAB > LAB Bill Print Page Size = A4 Half Page (SQLScripts/2581): the top half of each A4 sheet
+    var a4h         = Model.PageSize == "A4H";
     var ageStr      = !string.IsNullOrEmpty(Model.FormattedAge) ? Model.FormattedAge : (Model.Age.HasValue ? $"{Model.Age.Value} Yrs" : "");
     var genderAge   = !string.IsNullOrEmpty(ageStr)
                         ? (!string.IsNullOrEmpty(Model.Gender) ? $"{ageStr} / {Model.Gender}" : ageStr)
@@ -16,6 +18,8 @@
     var printTemplate = ViewData["PrintTemplate"] as EMR.Common.PrintLayout;
     var printValues   = ViewData["PrintValues"] as Dictionary<string, string?>;
     var printLogoUrl  = ViewData["PrintLogoUrl"] as string;
+    // the template's header is printed: the page frame of the designer (css/print-template-page.css)
+    var ptplPage      = Model.ShowHeaderFooter && printTemplate is not null;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -368,11 +372,42 @@
             @@media print { body.a5l .page-wrap { margin: 0; box-shadow: none; } }
         </style>
     }
+    @if (a4h)
+    {
+        @* Hospital Settings > LAB > LAB Bill Print Page Size = A4 Half Page (SQLScripts/2581): A4 portrait paper, the bill on the
+           top half of each sheet only (the bottom page margin is the lower half). The compact A5 layout is used (an A4-sized
+           layout zoomed to 0.6 = 210 mm wide). The header, bill title and patient details sit in the frame table's <thead>,
+           which the browser repeats at the top of every printed page when a long bill runs on to the next sheet. *@
+        <style>
+            @@page { size: A4 portrait; margin: 8mm 0 156.5mm 0; }   /* 297 - 148.5 (lower half) - 8 = the printable top half; 8 mm as the A4 bill and the report PDF */
+            body.a4h .page-wrap { zoom: 0.6; width: 350mm; min-height: 0; padding: 0 14mm; box-sizing: border-box; }   /* no A4 min-height: it would add a blank page */
+            body.a4h .letterhead-space { height: 30mm; }
+            body.a4h .ptpl-band { zoom: 1.666667; width: 193.2mm; }
+            /* js/print-a4h.js: one .a4h-sheet per printed page = the head part + the rows that fit + "Page x of y" */
+            body.a4h .a4h-sheet { break-after: page; page-break-after: always; overflow: hidden; }
+            body.a4h .a4h-sheet:last-child { break-after: auto; page-break-after: auto; }
+            body.a4h .a4h-head { padding-bottom: 3mm; }
+            body.a4h .a4h-pageno { margin-top: 3mm; font-size: 14px; color: #555; border-top: 1px solid #ccc; padding-top: 2mm; display: flex; justify-content: space-between; }
+            /* on screen: the sheet at half-A4 width */
+            @@media screen {
+                body.a4h { background: #d1d5db; }
+                body.a4h .page-wrap { background: transparent; margin: 14mm auto; padding: 0; }
+                body.a4h .a4h-sheet { background: #fff; padding: 10mm 14mm; margin-bottom: 10mm; box-shadow: 0 4px 24px rgba(0,0,0,.25); }
+            }
+            @@media print { body.a4h .page-wrap { margin: 0; box-shadow: none; } }
+        </style>
+    }
+    @if (ptplPage && Model.PageSize == "A4")
+    {
+        @* Print Templates: A4 with the designer's 8 mm top / bottom page margin (css/print-template-page.css: 10 mm sides) *@
+        <style>@@page { size: A4 portrait; margin: 8mm 0; }</style>
+    }
     <link rel="stylesheet" href="~/css/fonts.css" />
+    <link rel="stylesheet" href="~/css/print-template-page.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/print-fit.css" asp-append-version="true" />   @* Fit to screen / Actual size (screen only) *@
 </head>
 @* no auto print when headless Chrome renders the bill to PDF for WhatsApp / e-mail: Chrome 158+ writes no PDF when the page opens its print dialog *@
-<body onload="@(Context.Request.Headers.UserAgent.ToString().Contains("HeadlessChrome") ? null : "window.print()")" class="@(Model.PageSize == "A5L" ? "a5l" : "")">
+<body onload="@(Context.Request.Headers.UserAgent.ToString().Contains("HeadlessChrome") ? null : "window.print()")" class="@(Model.PageSize == "A5L" ? "a5l" : a4h ? "a4h" : "") @(ptplPage ? "ptpl-page" : "")">
 
 <div class="print-actions">
     <button class="btn-print" onclick="window.print()">🖨 Print</button>
@@ -380,6 +415,11 @@
 </div>
 
 <div class="page-wrap">
+    @if (a4h)
+    {
+        @* A4 Half Page: js/print-a4h.js lays the bill out on half-A4 sheets, each starting with a copy of this head part *@
+        @Html.Raw("<div class=\"a4h-head\">")
+    }
 
     <!-- ══ HEADER ══ -->
     @if (!Model.ShowHeaderFooter)
@@ -593,6 +633,10 @@
             </tr>
         </tbody>
     </table>
+    @if (a4h)
+    {
+        @Html.Raw("</div><div class=\"a4h-body\">")
+    }
 
     <!-- ══ INVESTIGATIONS TABLE ══ -->
     <table class="inv-table">
@@ -803,9 +847,13 @@
         @* A5: the footer sits at the bottom of the half sheet *@
         <div class="a5-footer"><span>@printDate</span><span>Page 1 of 1</span></div>
     }
+    @if (a4h)
+    {
+        @Html.Raw("</div>")
+    }
 </div>
 
-@if (Model.ShowHeaderFooter && Model.PageSize != "A5L" && printTemplate is null)
+@if (Model.ShowHeaderFooter && Model.PageSize == "A4" && printTemplate is null)
 {
 <!-- ══ PAGE FOOTER ══ -->
 <div class="page-footer">
@@ -814,6 +862,11 @@
 </div>
 }
 
+@if (a4h)
+{
+    @* before print-fit.js: the sheets are laid out at paper size, then the screen zoom is applied *@
+    <script src="~/js/print-a4h.js" asp-append-version="true" data-printed="@printDate" data-bill="@Model.BillNo"></script>
+}
 <script src="~/js/print-fit.js" asp-append-version="true"></script>
 </body>
 </html>

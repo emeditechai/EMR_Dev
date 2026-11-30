@@ -7,7 +7,22 @@
     var logo = values.GetValueOrDefault("__logo");
     var header = new PrintBandView { Band = Model.Header, Values = values, LogoUrl = logo, DesignMode = true, PathPrefix = "h", SelectedPath = selected };
     var footer = new PrintBandView { Band = Model.Footer, IsFooter = true, Values = values, LogoUrl = logo, DesignMode = true, PathPrefix = "f", SelectedPath = selected };
+    // Bill template: the paper of the branch's LAB Bill Print Page Size (PrintTemplatesController.Render); the sheet's
+    // height is the paper's less its 8 mm top and bottom margins (css/views/PrintTemplates/designer-paper.css)
+    var pageSize = ViewBag.PageSize as string;
+    var (paperName, sheetMm) = pageSize switch
+    {
+        "A5L" => ("A5 landscape · 210 × 148 mm", 132m),
+        "A4H" => ("A4 half page · the top half (210 × 148.5 mm) of an A4 portrait sheet", 132.5m),
+        "A4" => ("A4 portrait · 210 × 297 mm", 281m),
+        _ => (null, 0m)
+    };
 }
+@if (paperName is not null)
+{
+    <div class="pd-paper-size" title="Hospital Settings > LAB > LAB Bill Print Page Size of the branch in Fill with: the LAB bill and the due Money Receipt print on this paper (the OPD bill prints on A4)">@paperName</div>
+}
+<div class="pd-sheet @(paperName is not null ? "pd-sheet-sized" : "")" style="@(sheetMm > 0 ? $"min-height:{sheetMm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm" : "")">
 <div class="pd-band-label">Header</div>
 <partial name="_PrintBand" model="header" />
 <div class="pd-body">
@@ -18,3 +33,4 @@
 </div>
 <div class="pd-band-label">Footer</div>
 <partial name="_PrintBand" model="footer" />
+</div>
