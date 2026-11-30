@@ -9,12 +9,12 @@ namespace EMR.Api.Controllers;
 [Route("api/users-list")]
 public class UserListController(IUserListService service) : ControllerBase
 {
-    // GET api/users-list?companyId=1&visibleBranchIds=1,2&currentBranchId=1&search=&userType=&status=&role=&page=1&pageSize=25
+    // GET api/users-list?companyId=1&visibleBranchIds=1,2&currentBranchId=1&search=&userType=&status=&role=&roleId=&page=1&pageSize=25
     [HttpGet]
     public async Task<IActionResult> GetPaged(
         [FromQuery] int? companyId, [FromQuery] string? visibleBranchIds, [FromQuery] int? currentBranchId,
         [FromQuery] string? search, [FromQuery] string? userType, [FromQuery] string? status, [FromQuery] string? role,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 25)
+        [FromQuery] int? roleId, [FromQuery] int page = 1, [FromQuery] int pageSize = 25)
     {
         List<int>? branches = null;
         if (visibleBranchIds is not null)
@@ -29,6 +29,7 @@ public class UserListController(IUserListService service) : ControllerBase
             UserType = userType?.Trim() is "U" or "D" or "F" or "C" ? userType.Trim() : null,
             Status = status?.Trim().ToLowerInvariant() is "active" or "inactive" or "locked" ? status.Trim().ToLowerInvariant() : null,
             Role = role?.Trim().ToLowerInvariant() is "nurse" or "phlebotomist" or "pathologist" or "labtech" or "logistics" ? role.Trim().ToLowerInvariant() : null,
+            RoleId = roleId is > 0 ? roleId : null,   // 2580: security role filter
             Page = page,
             PageSize = pageSize
         }));

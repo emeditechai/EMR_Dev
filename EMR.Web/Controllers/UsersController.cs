@@ -58,7 +58,7 @@ public class UsersController(
 
     /// <summary>User Master list, paged and filtered on the server (SQLScripts/2314). Scope as before: the login's company
     /// (every company for Super Admin) and, away from the head office, only users of the visible branches.</summary>
-    public async Task<IActionResult> Index(string? search, string? userType, string? status, string? role, int page = 1, int pageSize = 25)
+    public async Task<IActionResult> Index(string? search, string? userType, string? status, string? role, int? roleId, int page = 1, int pageSize = 25)
     {
         if (!CanManage())
         {
@@ -72,19 +72,20 @@ public class UsersController(
         status = status?.Trim().ToLowerInvariant() is "active" or "inactive" or "locked" ? status.Trim().ToLowerInvariant() : null;
         role = role?.Trim().ToLowerInvariant() is "nurse" or "phlebotomist" or "pathologist" or "labtech" or "logistics" ? role.Trim().ToLowerInvariant() : null;
         search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        if (roleId is not > 0) roleId = null;
 
         UserListPageDto result;
         try
         {
             result = await userListApiClient.GetPagedAsync(User.IsSuperAdmin() ? null : User.GetCompanyId(),
-                await VisibleBranchIdsAsync(), branchId, search, userType, status, role, page, pageSize);
+                await VisibleBranchIdsAsync(), branchId, search, userType, status, role, page, pageSize, roleId);
             // a page past the end (e.g. after narrowing the filter): show the last page instead of an empty one
             var lastPage = Math.Max(1, (int)Math.Ceiling(result.FilteredCount / (double)pageSize));
             if (page > lastPage)
             {
                 page = lastPage;
                 result = await userListApiClient.GetPagedAsync(User.IsSuperAdmin() ? null : User.GetCompanyId(),
-                    await VisibleBranchIdsAsync(), branchId, search, userType, status, role, page, pageSize);
+                    await VisibleBranchIdsAsync(), branchId, search, userType, status, role, page, pageSize, roleId);
             }
         }
         catch (HttpRequestException)
@@ -131,7 +132,9 @@ public class UsersController(
             Search = search,
             UserType = userType,
             Status = status,
-            Role = role
+            Role = role,
+            RoleId = roleId,
+            Roles = result.Roles.Select(r => (r.RoleId, r.RoleName, r.UserCount)).ToList()
         };
 
         ViewBag.BranchName = branchId.HasValue

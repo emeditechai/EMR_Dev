@@ -12,7 +12,7 @@
     var firstRow = Model.FilteredCount == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
     var lastRow = Math.Min(Model.Page * Model.PageSize, Model.FilteredCount);
     // links keep the filter
-    string PageUrl(int p, int? size = null) => Url.ActionEncrypted("Index", new { search = Model.Search, userType = Model.UserType, status = Model.Status, role = Model.Role, page = p, pageSize = size ?? Model.PageSize })!;
+    string PageUrl(int p, int? size = null) => Url.ActionEncrypted("Index", new { search = Model.Search, userType = Model.UserType, status = Model.Status, role = Model.Role, roleId = Model.RoleId, page = p, pageSize = size ?? Model.PageSize })!;
     var avatarColors = new[] { "#2563eb", "#7c3aed", "#0d9488", "#d97706", "#db2777", "#0891b2" };
 }
 
@@ -132,17 +132,28 @@
                         }
                     </select>
                 </div>
-                <div class="col-md-3 col-6">
-                    <label class="form-label small fw-semibold text-muted mb-1">Role / Designation</label>
+                <div class="col-md-2 col-6">
+                    <label class="form-label small fw-semibold text-muted mb-1" for="umSecRole">Role</label>
+                    @* SQLScripts/2580: the security roles (Settings > Security), with how many of these users hold each *@
+                    <select id="umSecRole" name="roleId" class="form-select">
+                        <option value="" selected="@(!Model.RoleId.HasValue)">All roles</option>
+                        @foreach (var r in Model.Roles)
+                        {
+                            <option value="@r.Id" selected="@(Model.RoleId == r.Id)">@r.Name (@r.Users)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 col-6">
+                    <label class="form-label small fw-semibold text-muted mb-1" for="umRole">Designation</label>
                     <select id="umRole" name="role" class="form-select">
-                        @foreach (var (v, t) in new[] { ("", "All roles"), ("nurse", "Nurse"), ("phlebotomist", "Phlebotomist"), ("pathologist", "Pathologist"), ("labtech", "Lab Technician"), ("logistics", "Logistics Boy") })
+                        @foreach (var (v, t) in new[] { ("", "All designations"), ("nurse", "Nurse"), ("phlebotomist", "Phlebotomist"), ("pathologist", "Pathologist"), ("labtech", "Lab Technician"), ("logistics", "Logistics Boy") })
                         {
                             <option value="@v" selected="@((Model.Role ?? "") == v)">@t</option>
                         }
                     </select>
                 </div>
-                <div class="col-md-2 d-flex gap-2">
-                    <a href="@Url.ActionEncrypted("Index", new { pageSize = Model.PageSize })" id="umReset" class="btn btn-outline-secondary w-100"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
+                <div class="col-md-1 d-flex gap-2">
+                    <a href="@Url.ActionEncrypted("Index", new { pageSize = Model.PageSize })" id="umReset" class="btn btn-outline-secondary w-100" title="Clear all filters"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
                 </div>
             </form>
         </div>

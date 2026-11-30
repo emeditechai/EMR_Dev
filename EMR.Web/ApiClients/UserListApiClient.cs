@@ -7,7 +7,7 @@ namespace EMR.Web.ApiClients;
 public interface IUserListApiClient
 {
     Task<UserListPageDto> GetPagedAsync(int? companyId, IEnumerable<int>? visibleBranchIds, int? currentBranchId,
-        string? search, string? userType, string? status, string? role, int page, int pageSize);
+        string? search, string? userType, string? status, string? role, int page, int pageSize, int? roleId = null);
 
     /// <summary>Unlock a user locked after wrong passwords: (found, was locked).</summary>
     Task<(bool Found, bool WasLocked)> UnlockAsync(int userId);
@@ -55,6 +55,15 @@ public class UserListPageDto
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 25;
     public List<UserListRowDto> Items { get; set; } = [];
+    /// <summary>2580: every security role with how many of the users in scope hold it (the Role filter).</summary>
+    public List<UserListRoleOptionDto> Roles { get; set; } = [];
+}
+
+public class UserListRoleOptionDto
+{
+    public int RoleId { get; set; }
+    public string RoleName { get; set; } = string.Empty;
+    public int UserCount { get; set; }
 }
 
 public class UserListApiClient(IHttpClientFactory httpClientFactory) : IUserListApiClient
@@ -62,7 +71,7 @@ public class UserListApiClient(IHttpClientFactory httpClientFactory) : IUserList
     private HttpClient Client => httpClientFactory.CreateClient("EmrApi");
 
     public async Task<UserListPageDto> GetPagedAsync(int? companyId, IEnumerable<int>? visibleBranchIds, int? currentBranchId,
-        string? search, string? userType, string? status, string? role, int page, int pageSize)
+        string? search, string? userType, string? status, string? role, int page, int pageSize, int? roleId = null)
     {
         var qs = HttpUtility.ParseQueryString(string.Empty);
         if (companyId.HasValue) qs["companyId"] = companyId.Value.ToString();
@@ -73,6 +82,7 @@ public class UserListApiClient(IHttpClientFactory httpClientFactory) : IUserList
         if (!string.IsNullOrWhiteSpace(userType)) qs["userType"] = userType;
         if (!string.IsNullOrWhiteSpace(status)) qs["status"] = status;
         if (!string.IsNullOrWhiteSpace(role)) qs["role"] = role;
+        if (roleId is > 0) qs["roleId"] = roleId.Value.ToString();   // 2580: security role
         qs["page"] = page.ToString();
         qs["pageSize"] = pageSize.ToString();
         return await Client.GetFromJsonAsync<UserListPageDto>("api/users-list?" + qs) ?? new UserListPageDto();

@@ -6,7 +6,7 @@
             const table = document.getElementById('umTable');
             let timer = null;
             function submit() { if (table) table.classList.add('um-loading'); form.submit(); }
-            ['umType', 'umStatus', 'umRole'].forEach(id => document.getElementById(id).addEventListener('change', submit));
+            ['umType', 'umStatus', 'umSecRole', 'umRole'].forEach(id => document.getElementById(id).addEventListener('change', submit));
             search.addEventListener('input', () => {
                 clearTimeout(timer);
                 const v = search.value.trim();

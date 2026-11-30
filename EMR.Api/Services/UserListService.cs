@@ -28,6 +28,7 @@ public class UserListService(IDbConnectionFactory connectionFactory) : IUserList
             q.UserType,
             q.Status,
             q.Role,
+            q.RoleId,
             PageNumber = page,
             PageSize = size
         }, commandType: CommandType.StoredProcedure);
@@ -40,6 +41,7 @@ public class UserListService(IDbConnectionFactory connectionFactory) : IUserList
             PageSize = size
         };
         result.Items = (await multi.ReadAsync<UserListRow>()).ToList();
+        if (!multi.IsConsumed) result.Roles = (await multi.ReadAsync<UserListRoleOption>()).ToList();   // 2580
         return result;
     }
 

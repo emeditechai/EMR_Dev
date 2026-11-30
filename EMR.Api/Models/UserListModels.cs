@@ -12,6 +12,8 @@ public class UserListQuery
     public string? UserType { get; set; }
     public string? Status { get; set; }
     public string? Role { get; set; }
+    /// <summary>2580: users holding this security role (any branch).</summary>
+    public int? RoleId { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 25;
 }
@@ -66,4 +68,13 @@ public class UserListPage
     public int Page { get; set; }
     public int PageSize { get; set; }
     public List<UserListRow> Items { get; set; } = [];
+    /// <summary>2580: every security role with how many of the users in scope hold it (the Role filter's list).</summary>
+    public List<UserListRoleOption> Roles { get; set; } = [];
+}
+
+public class UserListRoleOption
+{
+    public int RoleId { get; set; }
+    public string RoleName { get; set; } = string.Empty;
+    public int UserCount { get; set; }
 }

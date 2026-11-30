@@ -54,8 +54,11 @@ public class UserListPageViewModel
     public string? UserType { get; set; }
     public string? Status { get; set; }
     public string? Role { get; set; }
+    /// <summary>2580: security role filter (Roles master) and the roles offered, with users holding each.</summary>
+    public int? RoleId { get; set; }
+    public List<(int Id, string Name, int Users)> Roles { get; set; } = new();
     public int TotalPages => PageSize > 0 ? Math.Max(1, (int)Math.Ceiling(FilteredCount / (double)PageSize)) : 1;
-    public bool HasFilter => !string.IsNullOrWhiteSpace(Search) || !string.IsNullOrWhiteSpace(UserType) || !string.IsNullOrWhiteSpace(Status) || !string.IsNullOrWhiteSpace(Role);
+    public bool HasFilter => !string.IsNullOrWhiteSpace(Search) || !string.IsNullOrWhiteSpace(UserType) || !string.IsNullOrWhiteSpace(Status) || !string.IsNullOrWhiteSpace(Role) || RoleId.HasValue;
 }
 
 public class UserFormViewModel
