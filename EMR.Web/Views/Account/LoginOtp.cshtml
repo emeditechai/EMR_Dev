@@ -2,6 +2,7 @@
     Layout = "_AuthLayout";
     ViewData["Title"] = "Sign-in Code";
     var sentTo = ViewData["SentTo"] as string;
+    var askMobile = ViewData["AskMobile"] is true;
 }
 
 <div class="auth-card auth-login">
@@ -13,6 +14,36 @@
                 <partial name="_AuthMobileBrand" />
 
                 <div class="ar-step-ico"><i class="bi bi-shield-lock"></i></div>
+                @if (askMobile)
+                {
+                <div class="auth-welcome">
+                    <h2 class="auth-right-title">Where should we send the code?</h2>
+                    <p class="auth-right-sub">
+                        Super Admin sign-in needs a second step. Type the <strong>last 4 digits</strong> of your registered
+                        mobile number: the 6-digit code is sent on WhatsApp to that number and by e-mail.
+                    </p>
+                </div>
+
+                <form asp-action="LoginOtpMobile" method="post" novalidate id="mobileForm">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger ar-alert ar-summary"></div>
+
+                    <div class="ar-field">
+                        <label for="last4" class="ar-label">Last 4 digits of the mobile number</label>
+                        <div class="ar-control">
+                            <i class="bi bi-phone ar-lead-ico"></i>
+                            <input id="last4" name="last4" class="form-control ar-input" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
+                                   autocomplete="off" placeholder="e.g. 1234" required autofocus style="letter-spacing:.35em;" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn auth-signin-btn w-100 mt-2" id="mobileBtn">
+                        <i class="bi bi-whatsapp me-2"></i>Send the Code
+                    </button>
+                </form>
+                }
+                else
+                {
                 <div class="auth-welcome">
                     <h2 class="auth-right-title">Enter your sign-in code</h2>
                     <p class="auth-right-sub">
@@ -49,6 +80,7 @@
                     <button type="submit" class="btn btn-link ar-link-strong p-0" id="resendBtn" disabled>Send a new code</button>
                     <span class="text-muted small" id="resendWait"></span>
                 </form>
+                }
 
                 <div class="ar-back">
                     <a asp-action="Login" class="ar-link-strong"><i class="bi bi-arrow-left me-1"></i>Back to sign in</a>
@@ -67,6 +99,12 @@
     <partial name="_AuthFormScripts" />
     <script>
         (function () {
+            const last4 = document.getElementById('last4');
+            if (last4) {
+                last4.addEventListener('input', () => { last4.value = last4.value.replace(/\D/g, '').slice(0, 4); });
+                document.getElementById('mobileForm').addEventListener('submit', () => { document.getElementById('mobileBtn').disabled = true; });
+                return;
+            }
             const code = document.getElementById('code');
             code.addEventListener('input', () => {
                 code.value = code.value.replace(/\D/g, '').slice(0, 6);

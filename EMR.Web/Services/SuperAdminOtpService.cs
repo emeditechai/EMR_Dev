@@ -8,14 +8,23 @@ namespace EMR.Web.Services;
 
 /// <summary>
 /// Super Admin sign-in second step (SQLScripts/2579). After the password is accepted, a 6-digit code is sent on WhatsApp
-/// (Users.PhoneNumber / Phone) and by e-mail (Users.Email); the session starts only when the code is typed.
+/// and by e-mail; the session starts only when the code is typed. With appsettings SuperAdminOtp:WhatsAppNumbers set, the
+/// user first types the last 4 digits of one of those numbers and the WhatsApp goes to that number only; the e-mail goes to
+/// every SuperAdminOtp:Emails address. Without them, the Super Admin's own mobile / e-mail (User Master) is used.
 /// A code works once, expires after <see cref="CodeMinutes"/> minutes and is cancelled after <see cref="MaxWrongTries"/>
 /// wrong tries. Only a SHA-256 hash of the code is stored.
 /// </summary>
 public interface ISuperAdminOtpService
 {
-    /// <summary>Sends a new code (the earlier ones stop working). Null Error = sent on at least one channel.</summary>
-    Task<OtpSendResult> SendAsync(User user, string? ip);
+    /// <summary>Sends a new code (the earlier ones stop working). Null Error = sent on at least one channel.
+    /// <paramref name="mobile"/>: the configured number chosen by its last 4 digits (WhatsApp to that number only).</summary>
+    Task<OtpSendResult> SendAsync(User user, string? ip, string? mobile = null);
+
+    /// <summary>True when SuperAdminOtp:WhatsAppNumbers is set: the user picks the number by its last 4 digits first.</summary>
+    bool AsksForMobile { get; }
+
+    /// <summary>The configured number ending in these 4 digits, or null.</summary>
+    string? FindMobile(string? last4);
 
     /// <summary>Checks the code typed for the challenge.</summary>
     Task<OtpCheck> VerifyAsync(int otpId, int userId, string code);
@@ -39,7 +48,17 @@ public sealed class SuperAdminOtpService(
     public const int MaxCodesPerWindow = 5;
     public const int ThrottleMinutes = 15;
 
-    public async Task<OtpSendResult> SendAsync(User user, string? ip)
+    public bool AsksForMobile => List("SuperAdminOtp:WhatsAppNumbers").Count > 0;
+
+    public string? FindMobile(string? last4)
+    {
+        var d = new string((last4 ?? "").Where(char.IsAsciiDigit).ToArray());
+        if (d.Length != 4) return null;
+        return List("SuperAdminOtp:WhatsAppNumbers")
+            .FirstOrDefault(m => new string(m.Where(char.IsAsciiDigit).ToArray()).EndsWith(d, StringComparison.Ordinal));
+    }
+
+    public async Task<OtpSendResult> SendAsync(User user, string? ip, string? mobile = null)
     {
         using var con = db.CreateConnection();
         var recent = await con.ExecuteScalarAsync<int>(
@@ -53,7 +72,7 @@ public sealed class SuperAdminOtpService(
 
         // appsettings SuperAdminOtp:WhatsAppNumbers / SuperAdminOtp:Emails when set (the same recipients for every Super Admin);
         // otherwise the Super Admin's own mobile / e-mail from User Master
-        var mobiles = List("SuperAdminOtp:WhatsAppNumbers");
+        var mobiles = mobile is { Length: > 0 } ? [mobile] : List("SuperAdminOtp:WhatsAppNumbers");
         if (mobiles.Count == 0 && new[] { user.PhoneNumber, user.Phone }.Select(x => x?.Trim()).FirstOrDefault(x => !string.IsNullOrEmpty(x)) is { } own)
             mobiles.Add(own);
         var mails = List("SuperAdminOtp:Emails").Where(ValidMail).ToList();
@@ -87,15 +106,15 @@ public sealed class SuperAdminOtpService(
             var text = $"🔐 *eCare360Plus+ sign-in code*\n\nSuper Admin sign-in code for {user.Username} is *{code}*.\n" +
                        $"It expires in {CodeMinutes} minutes and works once.\n\n" +
                        "Do not share it with anyone. If no one is signing in now, change the password at once.";
-            foreach (var mobile in mobiles)
+            foreach (var number in mobiles)
             {
                 try
                 {
-                    var r = await whatsApp.SendTextMessageAsync(mobile, text, branchId.Value, "LOGIN_OTP", user.Id);
-                    if (r.Success) { waSent = true; waTo.Add(MaskMobile(mobile)); }
-                    else problems.Add($"WhatsApp {MaskMobile(mobile)}: " + (r.ErrorMessage ?? "not sent"));
+                    var r = await whatsApp.SendTextMessageAsync(number, text, branchId.Value, "LOGIN_OTP", user.Id);
+                    if (r.Success) { waSent = true; waTo.Add(MaskMobile(number)); }
+                    else problems.Add($"WhatsApp {MaskMobile(number)}: " + (r.ErrorMessage ?? "not sent"));
                 }
-                catch (Exception ex) { logger.LogWarning(ex, "Sign-in code WhatsApp for {User} failed", user.Username); problems.Add($"WhatsApp {MaskMobile(mobile)} could not be reached"); }
+                catch (Exception ex) { logger.LogWarning(ex, "Sign-in code WhatsApp for {User} failed", user.Username); problems.Add($"WhatsApp {MaskMobile(number)} could not be reached"); }
             }
 
             if (mails.Count == 0) problems.Add("no e-mail address");

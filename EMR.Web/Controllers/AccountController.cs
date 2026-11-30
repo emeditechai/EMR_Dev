@@ -188,13 +188,20 @@ public class AccountController(
         if (isSuperAdmin)
         {
             var otp = HttpContext.RequestServices.GetRequiredService<ISuperAdminOtpService>();
+            if (otp.AsksForMobile)
+            {
+                // the last 4 digits of one of the SuperAdminOtp:WhatsAppNumbers first; the code goes to that number
+                WriteOtpPending(new OtpPending(user.Id, 0, model.RememberMe, "", null, 0));
+                await auditLogService.LogAsync("AuthSuccess", "Login", "Super Admin password verified; awaiting the mobile number for the sign-in code.", user.Id);
+                return RedirectToAction(nameof(LoginOtp));
+            }
             var sent = await otp.SendAsync(user, HttpContext.Connection.RemoteIpAddress?.ToString());
             if (sent.Error is not null)
             {
                 ModelState.AddModelError(string.Empty, sent.Error);
                 return View(model);
             }
-            WriteOtpPending(new OtpPending(user.Id, sent.OtpId, model.RememberMe, sent.SentTo ?? ""));
+            WriteOtpPending(new OtpPending(user.Id, sent.OtpId, model.RememberMe, sent.SentTo ?? "", null, 0));
             await auditLogService.LogAsync("AuthSuccess", "Login", "Super Admin password verified; awaiting the sign-in code.", user.Id);
             return RedirectToAction(nameof(LoginOtp));
         }
@@ -222,7 +229,9 @@ public class AccountController(
     // code sent; nothing is signed in until the code is right.
 
     private const string OtpCookie = ".EMR.SaOtp";
-    private sealed record OtpPending(int UserId, int OtpId, bool RememberMe, string SentTo);
+    /// <summary>OtpId 0 = the code is not sent yet (the mobile is asked first). Mobile = the number chosen by its last 4 digits.</summary>
+    private sealed record OtpPending(int UserId, int OtpId, bool RememberMe, string SentTo, string? Mobile, int MobileTries);
+    private const int MaxMobileTries = 3;
 
     private ITimeLimitedDataProtector OtpProtector() =>
         HttpContext.RequestServices.GetRequiredService<IDataProtectionProvider>()
@@ -255,7 +264,53 @@ public class AccountController(
         if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "Dashboard");
         if (ReadOtpPending() is not { } p) return RedirectToAction(nameof(Login));
         ViewData["SentTo"] = p.SentTo;
+        ViewData["AskMobile"] = p.OtpId == 0;
         return View();
+    }
+
+    /// <summary>The last 4 digits of one of the SuperAdminOtp:WhatsAppNumbers: the code is sent on WhatsApp to that number
+    /// (and by e-mail). Three wrong answers end the sign-in.</summary>
+    [HttpPost]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(SignInRateLimit)]
+    public async Task<IActionResult> LoginOtpMobile(string? last4, [FromServices] ISuperAdminOtpService otp)
+    {
+        if (ReadOtpPending() is not { } p)
+        {
+            TempData["AuthMessage"] = "Your sign-in has expired. Sign in again.";
+            return RedirectToAction(nameof(Login));
+        }
+        if (p.OtpId != 0) return RedirectToAction(nameof(LoginOtp));
+        ViewData["AskMobile"] = true;
+
+        var mobile = otp.FindMobile(last4);
+        if (mobile is null)
+        {
+            var tries = p.MobileTries + 1;
+            await auditLogService.LogAsync("AuthFailure", "LoginOtp", $"Super Admin sign-in: mobile last 4 digits not recognised (try {tries} of {MaxMobileTries}).", p.UserId);
+            if (tries >= MaxMobileTries)
+            {
+                ClearOtpPending();
+                TempData["AuthMessage"] = "The mobile number was not recognised. Sign in again.";
+                return RedirectToAction(nameof(Login));
+            }
+            WriteOtpPending(p with { MobileTries = tries });
+            ModelState.AddModelError(string.Empty, $"No registered number ends in those 4 digits. {MaxMobileTries - tries} {(MaxMobileTries - tries == 1 ? "try" : "tries")} left.");
+            return View(nameof(LoginOtp));
+        }
+
+        var user = await dbContext.Users.FirstOrDefaultAsync(x => x.Id == p.UserId);
+        if (user is null || !user.IsActive || user.IsLockedOut || !IsSuperAdminUser(user)) { ClearOtpPending(); return RedirectToAction(nameof(Login)); }
+
+        var sent = await otp.SendAsync(user, HttpContext.Connection.RemoteIpAddress?.ToString(), mobile);
+        if (sent.Error is not null)
+        {
+            ModelState.AddModelError(string.Empty, sent.Error);
+            return View(nameof(LoginOtp));
+        }
+        WriteOtpPending(p with { OtpId = sent.OtpId, SentTo = sent.SentTo ?? "", Mobile = mobile });
+        return RedirectToAction(nameof(LoginOtp));
     }
 
     [HttpPost]
@@ -269,6 +324,7 @@ public class AccountController(
             TempData["AuthMessage"] = "Your sign-in code has expired. Sign in again.";
             return RedirectToAction(nameof(Login));
         }
+        if (p.OtpId == 0) return RedirectToAction(nameof(LoginOtp));
         ViewData["SentTo"] = p.SentTo;
 
         var check = await otp.VerifyAsync(p.OtpId, p.UserId, code ?? "");
@@ -316,10 +372,11 @@ public class AccountController(
     public async Task<IActionResult> LoginOtpResend([FromServices] ISuperAdminOtpService otp)
     {
         if (ReadOtpPending() is not { } p) return RedirectToAction(nameof(Login));
+        if (p.OtpId == 0) return RedirectToAction(nameof(LoginOtp));
         var user = await dbContext.Users.FirstOrDefaultAsync(x => x.Id == p.UserId);
         if (user is null || !user.IsActive || user.IsLockedOut || !IsSuperAdminUser(user)) { ClearOtpPending(); return RedirectToAction(nameof(Login)); }
 
-        var sent = await otp.SendAsync(user, HttpContext.Connection.RemoteIpAddress?.ToString());
+        var sent = await otp.SendAsync(user, HttpContext.Connection.RemoteIpAddress?.ToString(), p.Mobile);
         if (sent.Error is not null)
         {
             ViewData["SentTo"] = p.SentTo;
