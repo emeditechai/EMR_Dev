@@ -129,7 +129,7 @@
             '<div class="col-6"><label class="form-label">Text size</label><select class="form-select form-select-sm" data-pi="size">' +
             opt(0, "The bill's own", p.size || 0) + [6.5, 7, 7.5, 8, 8.5, 9, 10].map(function (v) { return opt(v, v + ' pt', p.size); }).join('') + '</select></div></div>' +
             '<div class="form-check form-switch small mb-2"><input class="form-check-input" type="checkbox" id="piGaps" data-pi="closeGaps"' + (p.closeGaps !== false ? ' checked' : '') + '>' +
-            '<label class="form-check-label" for="piGaps">Close the gap of a detail a bill does not have (LAB only / OPD only)</label></div>' +
+            '<label class="form-check-label" for="piGaps">Auto adjust: a detail a bill does not have (LAB only / OPD only, or left out when empty) - the details after it move up to fill its place. Off = its place stays empty.</label></div>' +
             '<div class="pi-sub">Printed <span class="text-muted fw-normal text-lowercase">- click one to select it on the page</span></div><div class="pi-list mb-2">' +
             (placed.length ? placed.map(function (x) {
                 var f = field(x.key), it = item(p, x.key);

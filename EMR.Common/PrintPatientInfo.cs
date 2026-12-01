@@ -15,8 +15,9 @@ public class PrintPatientInfo
     /// <summary>The grid as designed on the page: each row <see cref="PairsPerRow"/> places wide, a place holding a detail
     /// (or nothing - a gap) and as many places wide as its Span. Null = the printed <see cref="Items"/> in order.</summary>
     public List<PrintInfoRow>? Rows { get; set; }
-    /// <summary>A bill that does not have a detail of a row (an OPD bill has no Referred By): the details after it in that
-    /// row move left to close the gap. A gap designed on purpose (an empty place) stays.</summary>
+    /// <summary>Auto adjust: a detail a bill does not have (an OPD bill has no Referred By) or leaves out when empty - the
+    /// details after it flow up in reading order to fill its place, onto the row before too. A row ended early with empty
+    /// places, an empty place between details and each detail's width are kept. Off = its place stays empty.</summary>
     public bool CloseGaps { get; set; } = true;
     /// <summary>Label / value pairs a row: 0 = as the page size suits (A4: 2, A5 / A4 half page: 3), else 1 - 4.</summary>
     public int PairsPerRow { get; set; }

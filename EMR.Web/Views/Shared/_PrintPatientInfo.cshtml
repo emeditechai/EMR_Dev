@@ -23,27 +23,59 @@
 
     var rows = new List<List<(string? Label, string Value, bool Bold, bool Red, string? Key, int Span, int Col)>>();
     var grid = EMR.Common.PrintPatientInfoView.GridOf(info, pairs);
-    foreach (var r in grid)
+    if (design || !info.CloseGaps)
     {
-        var row = new List<(string? Label, string Value, bool Bold, bool Red, string? Key, int Span, int Col)>();
-        for (var c = 0; c < r.Cells.Count; c++)
+        // the grid exactly as designed (on a bill a detail it does not have is an empty place; an empty row is left out)
+        foreach (var r in grid)
         {
-            var p = Place(r.Cells[c].Key);
-            row.Add((p.Label, p.Value, p.Bold, p.Red, p.Key, Math.Max(1, r.Cells[c].Span), c));
-        }
-        if (!design)
-        {
-            // a detail this bill does not have: the places after it close the gap (CloseGaps), else it stays empty
-            if (info.CloseGaps)
+            var row = new List<(string? Label, string Value, bool Bold, bool Red, string? Key, int Span, int Col)>();
+            for (var c = 0; c < r.Cells.Count; c++)
             {
-                var kept = row.Where(x => x.Key != "missing").ToList();
-                var freed = row.Where(x => x.Key == "missing").Sum(x => x.Span);
-                if (freed > 0) kept.Add((null, "", false, false, null, freed, -1));
-                row = kept;
+                var p = Place(r.Cells[c].Key);
+                row.Add((p.Label, p.Value, p.Bold, p.Red, p.Key == "missing" ? null : p.Key, Math.Max(1, r.Cells[c].Span), c));
             }
-            if (row.All(x => x.Label is null)) continue;   // nothing to print in this row
+            if (!design && row.All(x => x.Label is null)) continue;
+            rows.Add(row);
         }
-        rows.Add(row);
+    }
+    else
+    {
+        // a bill: the details flow in reading order and those after a detail the bill does not have move up to fill its
+        // place (onto the row before, too). Kept as designed: a row ended early with empty places (a row break), an empty
+        // place between details, a detail's width (one that no longer fits goes on to the next row). Nothing missing =
+        // exactly the designed grid.
+        var flow = new List<(string? Label, string Value, bool Bold, bool Red, string? Key, int Span, bool Break)>();
+        foreach (var r in grid)
+        {
+            var last = r.Cells.FindLastIndex(x => EMR.Common.PrintPatientFields.Find(x.Key) is not null);
+            for (var c = 0; c <= last; c++)
+            {
+                var p = Place(r.Cells[c].Key);
+                if (p.Key == "missing") continue;                         // the bill does not have it: its place is taken
+                flow.Add((p.Label, p.Value, p.Bold, p.Red, p.Key, Math.Clamp(r.Cells[c].Span, 1, pairs), false));
+            }
+            if (last < r.Cells.Count - 1) flow.Add((null, "", false, false, null, 0, true));   // the row ends here
+        }
+        var cur = new List<(string? Label, string Value, bool Bold, bool Red, string? Key, int Span, int Col)>();
+        var used = 0;
+        void EndRow()
+        {
+            if (used == 0) return;
+            if (used < pairs) cur.Add((null, "", false, false, null, pairs - used, -1));
+            if (cur.Any(x => x.Label is not null)) rows.Add(cur);
+            cur = new(); used = 0;
+        }
+        foreach (var x in flow)
+        {
+            if (x.Break) { EndRow(); continue; }
+            if (x.Label is null && used == 0) continue;                   // no empty place at the start of a row
+            if (used + x.Span > pairs) EndRow();
+            if (x.Label is null && used == 0) continue;
+            cur.Add((x.Label, x.Value, x.Bold, x.Red, x.Key, x.Span, -1));
+            used += x.Span;
+            if (used == pairs) EndRow();
+        }
+        EndRow();
     }
     var lblPct = pairs switch { 1 => 25m, 2 => 18m, 3 => 11.5m, _ => 9m };
     var valPct = Math.Round((100m - lblPct * pairs) / pairs, 3);
