@@ -139,6 +139,9 @@ public class AccSettingsDto
     [Range(0, 365)] public int BackDateDays { get; set; } = 2;
     [Range(1, 12)] public byte FinancialYearStartMonth { get; set; } = 4;
     public bool PettyGstInputCredit { get; set; }
+    public bool PettyDailyClosingRequired { get; set; }
+    public bool AllowCashBelowZero { get; set; }   // on: a voucher / float entry may take a cash ledger below zero (SQLScripts/2583)
+    public bool AllowBankBelowZero { get; set; }   // on: ... a bank ledger below zero - an overdraft   // on: an earlier day with entries must be closed before a later entry (SQLScripts/2582)
 }
 
 /// <summary>Books of one branch locked up to a date (no entry on or before it); null = open.</summary>

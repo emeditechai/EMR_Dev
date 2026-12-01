@@ -136,7 +136,7 @@ public class AccountsService(IDbConnectionFactory db) : IAccountsService
         await con.ExecuteAsync("dbo.usp_Acc_Settings_Save", new
         {
             s.CompanyId, s.PettyApprovalRequired, s.PettyAutoApproveLimit, s.PettyMaxPerVoucher, s.AllowPettyOverdraw, s.AllowSelfApproval,
-            s.VoucherApprovalRequired, s.BackDateDays, s.FinancialYearStartMonth, s.PettyGstInputCredit, UserId = userId
+            s.VoucherApprovalRequired, s.BackDateDays, s.FinancialYearStartMonth, s.PettyGstInputCredit, s.PettyDailyClosingRequired, s.AllowCashBelowZero, s.AllowBankBelowZero, UserId = userId
         }, commandType: Sp);
     }
 

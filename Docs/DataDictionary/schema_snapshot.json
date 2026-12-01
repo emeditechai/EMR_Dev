@@ -2406,6 +2406,45 @@
    "type": "datetime"
   },
   {
+   "col": "PettyDailyClosingRequired",
+   "def": "((0))",
+   "descr": "1 = a petty cash counter must be closed for every earlier day with entries before anything is entered on it for a later day; 0 (default) = closing is optional.",
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 13,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "Acc_Settings",
+   "type": "bit"
+  },
+  {
+   "col": "AllowCashBelowZero",
+   "def": "((0))",
+   "descr": "1 = a voucher or float entry may take a cash ledger below zero; 0 (default) = refused when the cash ledger of the branch would go negative.",
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 14,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "Acc_Settings",
+   "type": "bit"
+  },
+  {
+   "col": "AllowBankBelowZero",
+   "def": "((0))",
+   "descr": "1 = a voucher or float entry may take a bank ledger below zero (overdraft); 0 (default) = refused when the bank ledger of the branch would go negative.",
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 15,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "Acc_Settings",
+   "type": "bit"
+  },
+  {
    "col": "VoucherId",
    "def": null,
    "descr": null,
@@ -61869,7 +61908,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-11-28T15:39:12",
+ "extracted_on": "2026-12-01T08:23:39",
  "fk": [
   {
    "col": "LedgerId",

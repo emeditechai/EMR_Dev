@@ -84,8 +84,8 @@
                     <div class="col-12"><label class="form-label fw-semibold">Remarks</label><input name="Remarks" id="pyRemarks" class="form-control" maxlength="300" /></div>
                     <div class="col-12">
                         <div class="form-check form-switch">
-                            <input type="hidden" name="IsActive" value="false" />
                             <input class="form-check-input" type="checkbox" role="switch" name="IsActive" id="pyActive" value="true" checked>
+                            <input type="hidden" name="IsActive" value="false" />   @* after the checkbox: the first posted value wins *@
                             <label class="form-check-label fw-semibold" for="pyActive">Active</label>
                         </div>
                     </div>

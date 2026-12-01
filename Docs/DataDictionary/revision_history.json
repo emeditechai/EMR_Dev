@@ -507,5 +507,25 @@
   ],
   "date": "28 Nov 2026",
   "version": "1.43"
+ },
+ {
+  "by": "purojitbhar",
+  "changes": [
+   "Acc_Settings: new column(s) PettyDailyClosingRequired",
+   "MS_Description changed on Acc_Settings",
+   "Descriptions / module grouping updated"
+  ],
+  "date": "30 Nov 2026",
+  "version": "1.44"
+ },
+ {
+  "by": "purojitbhar",
+  "changes": [
+   "Acc_Settings: new column(s) AllowCashBelowZero, AllowBankBelowZero",
+   "MS_Description changed on Acc_Settings",
+   "Descriptions / module grouping updated"
+  ],
+  "date": "01 Dec 2026",
+  "version": "1.45"
  }
 ]

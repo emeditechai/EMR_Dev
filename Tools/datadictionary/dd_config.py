@@ -732,7 +732,7 @@ TABLE_DESC.update({
     "Acc_LedgerGroup": "Ledger groups (chart of accounts tree): Asset, Liability, Income, Expense.",
     "Acc_LedgerMaster": "Ledgers (accounts) with group, type (cash, bank, party, tax ...) and opening balance.",
     "Acc_PaymentModeLedger": "The ledger each payment method posts to, per branch.",
-    "Acc_Settings": "Accounting rules per company: petty-cash approval limits, voucher approval, back-dating, financial year start, GST input credit.",
+    "Acc_Settings": "Accounting rules per company: petty-cash approval limits, voucher approval, back-dating, financial year start, GST input credit, whether petty cash daily closing is required, whether cash / bank ledgers may be paid below zero.",
     "Acc_BranchLock": "Books of a branch locked up to a date (no postings before it).",
     "Acc_VoucherType": "Voucher types (Sales, Receipt, Payment, Journal, Contra, Petty Cash, Purchase, Credit / Debit Note, Opening Balance).",
     "Acc_VoucherSequence": "Running voucher number per company, branch, voucher type and financial year.",

@@ -31,7 +31,7 @@ public class AccSettingsController(IAccountsService accounts, IAuditLogService a
             await accounts.SaveSettingsAsync(form, UserId);
             await audit.LogAsync("Update Accounts Settings", "Accounts.Settings",
                 $"Petty approval {(form.PettyApprovalRequired ? "on" : "off")}, auto-approve up to {form.PettyAutoApproveLimit:N2}, max per voucher {form.PettyMaxPerVoucher:N2}, " +
-                $"GST input credit {(form.PettyGstInputCredit ? "on" : "off")}, voucher approval {(form.VoucherApprovalRequired ? "on" : "off")}, back-date {form.BackDateDays} day(s)",
+                $"GST input credit {(form.PettyGstInputCredit ? "on" : "off")}, daily closing {(form.PettyDailyClosingRequired ? "required" : "optional")}, cash below zero {(form.AllowCashBelowZero ? "allowed" : "refused")}, bank below zero {(form.AllowBankBelowZero ? "allowed" : "refused")}, voucher approval {(form.VoucherApprovalRequired ? "on" : "off")}, back-date {form.BackDateDays} day(s)",
                 UserId, OwnBranchId);
             return BackToList("Accounts settings saved.");
         }

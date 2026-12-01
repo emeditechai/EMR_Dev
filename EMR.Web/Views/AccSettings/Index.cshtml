@@ -41,6 +41,12 @@
                             <label asp-for="Settings.AllowPettyOverdraw" class="form-check-label fw-semibold">Allow an expense above the counter balance</label>
                         </div>
                         <div class="form-check form-switch mt-3">
+                            <input asp-for="Settings.PettyDailyClosingRequired" class="form-check-input" type="checkbox" role="switch">
+                            <label asp-for="Settings.PettyDailyClosingRequired" class="form-check-label fw-semibold">Daily closing required</label>
+                            <div class="form-text">On: a counter must be closed for every day it was used before anything can be entered on it for a later day.
+                                Off: closing is optional. Either way, once a day is closed nothing more can be entered for it.</div>
+                        </div>
+                        <div class="form-check form-switch mt-3">
                             <input asp-for="Settings.PettyGstInputCredit" class="form-check-input" type="checkbox" role="switch">
                             <label asp-for="Settings.PettyGstInputCredit" class="form-check-label fw-semibold">Claim GST input credit on petty bills</label>
                             <div class="form-text">On: the GST part of a bill is entered on the expense line and posted to GST Input Credit, not to the expense. Off: the whole bill is the expense.</div>
@@ -60,6 +66,16 @@
                             <input asp-for="Settings.VoucherApprovalRequired" class="form-check-input" type="checkbox" role="switch">
                             <label asp-for="Settings.VoucherApprovalRequired" class="form-check-label fw-semibold">Manual vouchers need approval before posting</label>
                             <div class="form-text">Off: Payment, Receipt, Contra and Journal vouchers post on save.</div>
+                        </div>
+                        <div class="form-check form-switch mb-2">
+                            <input asp-for="Settings.AllowCashBelowZero" class="form-check-input" type="checkbox" role="switch">
+                            <label asp-for="Settings.AllowCashBelowZero" class="form-check-label fw-semibold">Allow cash ledgers to go below zero</label>
+                            <div class="form-text">Off: a voucher or a petty cash top-up cannot pay out more than the cash ledger holds at that branch on that date.</div>
+                        </div>
+                        <div class="form-check form-switch mb-3">
+                            <input asp-for="Settings.AllowBankBelowZero" class="form-check-input" type="checkbox" role="switch">
+                            <label asp-for="Settings.AllowBankBelowZero" class="form-check-label fw-semibold">Allow bank ledgers to go below zero (overdraft)</label>
+                            <div class="form-text">Turn on only if the bank account has an overdraft facility.</div>
                         </div>
                         <div class="row g-3">
                             <div class="col-md-6">
