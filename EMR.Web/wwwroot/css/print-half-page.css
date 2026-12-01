@@ -1,0 +1,70 @@
+/* Half-sheet prints (body class "half"): Hospital Settings > LAB > LAB Bill Print Page Size = A5 Landscape or A4 Half Page,
+   used by the LAB bill (LabOrderBooking/PrintBill) and the due Money Receipt (MoneyReceipt/Print).
+   A5 landscape and the top half of A4 portrait are both 210 mm wide - as wide as A4 portrait - so the bill is printed at its
+   TRUE size (no zoom): the same page frame as A4 and the Print Template designer (8 mm top / bottom page margin, set by
+   @page in the view; 10 mm sides here), with compact print sizes (7 - 7.5 pt) and a compact layout (patient details three
+   pairs a row, the amounts in one strip). A bill longer than one sheet goes on to the next sheet with its head part
+   (header, bill title, patient details) repeated and "Page x of y" - js/print-half-page.js. */
+
+body.half .page-wrap { zoom: 1; width: 210mm; min-height: 0; padding: 0 10mm; margin: 0 auto; box-sizing: border-box; }
+
+/* ── compact print sizes ── */
+body.half .letterhead-space { height: 22mm; }
+body.half .bill-header { margin-bottom: 2mm; padding-bottom: 2mm; }
+body.half .hosp-logo { height: 40px; }
+body.half .hosp-info-main .hosp-name { font-size: 15px; }
+body.half .header-details-strip { margin-top: 3px; padding-top: 3px; font-size: 8.5px; }
+body.half .section-title { font-size: 10px; padding: 1.5px 0; }
+body.half .section-title .original-label { font-size: 9.5px; top: 1.5px; }
+body.half .info-grid th, body.half .info-grid td { font-size: 9.5px; padding: 1px 4px; line-height: 1.25; }
+body.half .info-grid .lbl { width: auto; }
+body.half .inv-table { margin-top: 2.5mm; }
+body.half .inv-table th, body.half .inv-table td { font-size: 9.5px; padding: 1.5px 4px; line-height: 1.25; }
+body.half .rcpt-table { margin-top: 2.5mm; }
+body.half .rcpt-table th, body.half .rcpt-table td { font-size: 9px; padding: 1px 4px; }
+body.half .rcpt-table th.rcpt-caption { font-size: 9.5px; padding: 0 0 1px; }
+body.half .statement { margin-top: 2.5mm; font-size: 10px; line-height: 1.45; }
+body.half .summary-block { margin-top: 2mm; }
+body.half .summary-block td { font-size: 9.5px; padding: 1px 6px; }
+body.half .summary-block .s-total td { font-size: 10.5px; }
+body.half .amount-words { font-size: 9.5px; }
+body.half .footer-notes { margin-top: 3mm; font-size: 8.5px; line-height: 1.35; }
+body.half .footer-notes p { margin-bottom: 1px; }
+body.half .footer-meta { margin-top: 2mm; font-size: 9px; }
+body.half .a5-footer { position: static; margin-top: 3mm; font-size: 8.5px; color: #555; border-top: 1px solid #ccc; padding-top: 1.5mm;
+                       display: flex; justify-content: space-between; }
+
+/* the amounts in one strip (LAB bill): label over value, the Grand Total in bold */
+.sum-strip { width: 100%; border-collapse: collapse; margin-top: 2.5mm; border: 1px solid #333; }
+.sum-strip td { border: 1px solid #333; padding: 1px 4px; text-align: right; vertical-align: top; }
+.sum-strip .k { font-size: 8px; font-weight: bold; color: #444; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; }
+.sum-strip .v { font-size: 10px; white-space: nowrap; }
+.sum-strip td.strong { background: #f0f0f0; }
+.sum-strip td.strong .v { font-weight: 900; font-size: 10.5px; }
+.sum-words { font-size: 9.5px; font-style: italic; margin-top: 1.5px; }
+.sum-words strong { font-style: normal; }
+
+/* ── sheets (js/print-half-page.js): one per printed page = the head part + what fits + "Page x of y" ── */
+body.half .a4h-sheet { break-after: page; page-break-after: always; overflow: hidden; }
+body.half .a4h-sheet:last-child { break-after: auto; page-break-after: auto; }
+body.half .a4h-head { padding-bottom: 0; }
+body.half .a4h-pageno { margin-top: 2mm; font-size: 8.5px; color: #555; border-top: 1px solid #ccc; padding-top: 1mm;
+                        display: flex; justify-content: space-between; }
+
+/* on screen: the half sheets themselves */
+@media screen {
+    body.half { background: #d1d5db; }
+    body.half .page-wrap { background: transparent; margin: 14mm auto; padding: 0; }
+    body.half .a4h-sheet { background: #fff; padding: 8mm 10mm; margin-bottom: 10mm; min-height: 148mm; box-shadow: 0 4px 24px rgba(0,0,0,.25); }
+    body.half .page-wrap.one-sheet { background: #fff; padding: 8mm 10mm; min-height: 148mm; box-shadow: 0 4px 24px rgba(0,0,0,.25); }
+}
+@media print { body.half .page-wrap { margin: 0; box-shadow: none; } }
+
+/* investigations (not the receipts table): a narrower code column and a wider sample type, so "Whole Blood (EDTA)"
+   stays on one line (the header cells carry px widths for A4) */
+body.half .inv-table:not(.rcpt-table) th:nth-child(1) { width: 6mm !important; }
+body.half .inv-table:not(.rcpt-table) th:nth-child(2) { width: 20mm !important; }
+body.half .inv-table:not(.rcpt-table) th:nth-child(4) { width: 34mm !important; }
+body.half .inv-table:not(.rcpt-table) th:nth-child(5),
+body.half .inv-table:not(.rcpt-table) th:nth-child(7) { width: 17mm !important; }
+body.half .inv-table:not(.rcpt-table) th:nth-child(6) { width: 18mm !important; }

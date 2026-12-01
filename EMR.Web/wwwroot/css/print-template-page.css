@@ -1,25 +1,10 @@
 /* Utility > Print Templates (SQLScripts/2324): the page frame of a bill / receipt printed with a template (body class
    "ptpl-page"). It is the frame the designer draws and the lab report PDF prints with (EMR.Common/LabReportPdfDocument):
    the header starts 8 mm below the paper's top edge, plus its own "Space above"; 10 mm side margins, so the header and
-   footer are 190 mm wide on every page size (A4, A5 landscape, A4 half page) and look exactly as in the designer.
-   Used by the LAB bill, the OPD bill and the due Money Receipt.
-   The A4 page margins themselves (@page) are set by each view. */
-
-/* A4: the top / bottom 8 mm are the @page margin (so a second page starts 8 mm down as well), the sides 10 mm here */
+   footer are 190 mm wide on every page size and look exactly as in the designer. Used by the LAB bill, the OPD bill and
+   the due Money Receipt. The top / bottom 8 mm are the @page margin set by each view (so a next page starts 8 mm down
+   as well); the half-sheet sizes (A5 landscape, A4 half page) print at true size with the same frame
+   (css/print-half-page.css). */
 @media print {
-    body.ptpl-page:not(.a5l):not(.a4h) .page-wrap { padding: 0 10mm; min-height: 0; }
-}
-
-/* A5 landscape and A4 half page: the page is laid out 1/0.6 larger and zoomed to 0.6, so 8 mm = 13.3333 and
-   10 mm = 16.6667 of its own millimetres; the template bands undo the zoom (zoom 1.666667) and are 190 mm wide */
-body.ptpl-page.a5l .page-wrap { padding: 13.3333mm 16.6667mm 16mm 16.6667mm; }
-body.ptpl-page.a5l .ptpl-band,
-body.ptpl-page.a4h .ptpl-band { width: 190mm; }
-
-/* A4 half page: the 8 mm at the top is the @page margin; on screen each sheet shows the same frame */
-body.ptpl-page.a4h .page-wrap { padding: 0 16.6667mm; }
-@media screen {
-    body.ptpl-page.a4h .page-wrap { padding: 13.3333mm 16.6667mm; }          /* one sheet (the Money Receipt) */
-    body.ptpl-page.a4h .page-wrap:has(.a4h-sheet) { padding: 0; }           /* the LAB bill: js/print-a4h.js sheets */
-    body.ptpl-page.a4h .a4h-sheet { padding: 13.3333mm 16.6667mm; }
+    body.ptpl-page:not(.half) .page-wrap { padding: 0 10mm; min-height: 0; }
 }

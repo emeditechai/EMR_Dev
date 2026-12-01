@@ -10,6 +10,8 @@
     var printDate   = DateTime.Now.ToString("dd-MMM-yyyy hh:mm tt");
     // Hospital Settings > LAB > LAB Bill Print Page Size = A4 Half Page (SQLScripts/2581): the top half of each A4 sheet
     var a4h         = Model.PageSize == "A4H";
+    // A5 Landscape or A4 Half Page: a half sheet, 210 mm wide - the bill at true size, compact (css/print-half-page.css)
+    var half        = Model.PageSize is "A5L" or "A4H";
     var ageStr      = !string.IsNullOrEmpty(Model.FormattedAge) ? Model.FormattedAge : (Model.Age.HasValue ? $"{Model.Age.Value} Yrs" : "");
     var genderAge   = !string.IsNullOrEmpty(ageStr)
                         ? (!string.IsNullOrEmpty(Model.Gender) ? $"{ageStr} / {Model.Gender}" : ageStr)
@@ -349,53 +351,16 @@
             .page-footer { position: fixed; bottom: 5mm; }
         }
     </style>
-    @if (Model.PageSize == "A5L")
+    @if (half)
     {
-        @* Hospital Settings > LAB > LAB Bill Print Page Size = A5 Landscape: the same layout, compact, on half an A4 sheet *@
+        @* Hospital Settings > LAB > LAB Bill Print Page Size = A5 Landscape / A4 Half Page (SQLScripts/2581): a half sheet,
+           210 mm wide as A4 - the bill at its true size with compact print sizes (css/print-half-page.css); js/print-half-page.js
+           lays it out on half sheets, each starting with the head part (header, bill title, patient details).
+           A4 Half Page: A4 portrait paper, only its top half printed (the bottom page margin is the lower half). *@
         <style>
-            @@page { size: A5 landscape; margin: 0; }
-            /* A5 landscape = half an A4 sheet: 210 mm wide x 148 mm high. The A4 layout is laid out 1/0.6 larger
-               (350 x 246 mm) and zoomed to 0.6, so the sheet is exactly 210 x 148 mm. */
-            body.a5l .page-wrap { zoom: 0.6; width: 350mm; min-height: 245mm; padding: 10mm 14mm 16mm 14mm; position: relative; }
-            body.a5l .letterhead-space { height: 30mm; }
-            /* Print Templates (SQLScripts/2324): the template header / footer print at their true size on A5 as on A4 and
-               in the report PDF (what the designer shows) - the 0.6 zoom of the page is undone for them; 193.2 mm = the
-               page's 322 mm content width x 0.6 */
-            body.a5l .ptpl-band { zoom: 1.666667; width: 193.2mm; }
-            body.a5l .a5-footer { position: absolute; left: 14mm; right: 14mm; bottom: 6mm; display: flex; justify-content: space-between;
-                                  font-size: 9px; color: #555; border-top: 1px solid #ccc; padding-top: 2mm; }
-            /* on screen: show the half-A4 sheet itself */
-            @@media screen {
-                body.a5l { background: #d1d5db; }
-                body.a5l .page-wrap { background: #fff; margin: 14mm auto; box-shadow: 0 4px 24px rgba(0,0,0,.25); }
-            }
-            @@media print { body.a5l .page-wrap { margin: 0; box-shadow: none; } }
+            @(Html.Raw(a4h ? "@page { size: A4 portrait; margin: 8mm 0 156.5mm 0; }" : "@page { size: A5 landscape; margin: 8mm 0; }"))
         </style>
-    }
-    @if (a4h)
-    {
-        @* Hospital Settings > LAB > LAB Bill Print Page Size = A4 Half Page (SQLScripts/2581): A4 portrait paper, the bill on the
-           top half of each sheet only (the bottom page margin is the lower half). The compact A5 layout is used (an A4-sized
-           layout zoomed to 0.6 = 210 mm wide). The header, bill title and patient details sit in the frame table's <thead>,
-           which the browser repeats at the top of every printed page when a long bill runs on to the next sheet. *@
-        <style>
-            @@page { size: A4 portrait; margin: 8mm 0 156.5mm 0; }   /* 297 - 148.5 (lower half) - 8 = the printable top half; 8 mm as the A4 bill and the report PDF */
-            body.a4h .page-wrap { zoom: 0.6; width: 350mm; min-height: 0; padding: 0 14mm; box-sizing: border-box; }   /* no A4 min-height: it would add a blank page */
-            body.a4h .letterhead-space { height: 30mm; }
-            body.a4h .ptpl-band { zoom: 1.666667; width: 193.2mm; }
-            /* js/print-a4h.js: one .a4h-sheet per printed page = the head part + the rows that fit + "Page x of y" */
-            body.a4h .a4h-sheet { break-after: page; page-break-after: always; overflow: hidden; }
-            body.a4h .a4h-sheet:last-child { break-after: auto; page-break-after: auto; }
-            body.a4h .a4h-head { padding-bottom: 3mm; }
-            body.a4h .a4h-pageno { margin-top: 3mm; font-size: 14px; color: #555; border-top: 1px solid #ccc; padding-top: 2mm; display: flex; justify-content: space-between; }
-            /* on screen: the sheet at half-A4 width */
-            @@media screen {
-                body.a4h { background: #d1d5db; }
-                body.a4h .page-wrap { background: transparent; margin: 14mm auto; padding: 0; }
-                body.a4h .a4h-sheet { background: #fff; padding: 10mm 14mm; margin-bottom: 10mm; box-shadow: 0 4px 24px rgba(0,0,0,.25); }
-            }
-            @@media print { body.a4h .page-wrap { margin: 0; box-shadow: none; } }
-        </style>
+        <link rel="stylesheet" href="~/css/print-half-page.css" asp-append-version="true" />
     }
     @if (ptplPage && Model.PageSize == "A4")
     {
@@ -407,7 +372,7 @@
     <link rel="stylesheet" href="~/css/print-fit.css" asp-append-version="true" />   @* Fit to screen / Actual size (screen only) *@
 </head>
 @* no auto print when headless Chrome renders the bill to PDF for WhatsApp / e-mail: Chrome 158+ writes no PDF when the page opens its print dialog *@
-<body onload="@(Context.Request.Headers.UserAgent.ToString().Contains("HeadlessChrome") ? null : "window.print()")" class="@(Model.PageSize == "A5L" ? "a5l" : a4h ? "a4h" : "") @(ptplPage ? "ptpl-page" : "")">
+<body onload="@(Context.Request.Headers.UserAgent.ToString().Contains("HeadlessChrome") ? null : "window.print()")" class="@(Model.PageSize == "A5L" ? "a5l half" : a4h ? "a4h half" : "") @(ptplPage ? "ptpl-page" : "")">
 
 <div class="print-actions">
     <button class="btn-print" onclick="window.print()">🖨 Print</button>
@@ -415,9 +380,9 @@
 </div>
 
 <div class="page-wrap">
-    @if (a4h)
+    @if (half)
     {
-        @* A4 Half Page: js/print-a4h.js lays the bill out on half-A4 sheets, each starting with a copy of this head part *@
+        @* A5 / A4 Half Page: js/print-half-page.js lays the bill out on half sheets, each starting with a copy of this head part *@
         @Html.Raw("<div class=\"a4h-head\">")
     }
 
@@ -538,6 +503,60 @@
     }
 
     <!-- ══ PATIENT / DOCTOR INFO ══ -->
+    @if (half)
+    {
+        @* half sheet: the same details, three pairs a row *@
+        var hReceipts = Model.Payments.Where(p => !string.IsNullOrWhiteSpace(p.ReceiptNo)).Select(p => p.ReceiptNo!).Distinct().ToList();
+        var hExtras = new List<(string Label, string Value)>();
+        if (!string.IsNullOrEmpty(Model.PhlebotomistName)) hExtras.Add(("Phlebotomist", Model.PhlebotomistName!));
+        if (Model.IsB2B && !string.IsNullOrWhiteSpace(Model.PartnerName)) hExtras.Add(("Partner Name", Model.PartnerName + (!string.IsNullOrEmpty(Model.PartnerCode) ? $" ({Model.PartnerCode})" : "")));
+        if (Model.IsB2B && !string.IsNullOrWhiteSpace(Model.GovtSchemeName) && !string.IsNullOrWhiteSpace(Model.BeneficiaryId)) hExtras.Add(($"Beneficiary ID ({Model.GovtSchemeName})", Model.BeneficiaryId!));   @* SQLScripts/2535 *@
+        <table class="info-grid" style="margin-top:0;">
+            <colgroup>
+                <col style="width:10.5%"><col style="width:22%"><col style="width:11%"><col style="width:25.5%"><col style="width:12.5%"><col style="width:18.5%">
+            </colgroup>
+            <tbody>
+                <tr>
+                    <td class="lbl">Name</td><td><strong>@Model.PatientName</strong></td>
+                    <td class="lbl">Age / Gender</td><td>@(string.IsNullOrWhiteSpace(genderAge) ? "—" : genderAge)@if (Model.LmpDate.HasValue) {<text> · <b>LMP</b> @Model.LmpDate.Value.ToString("dd-MMM-yyyy")</text>}</td>
+                    <td class="lbl">Patient ID</td><td>@(Model.PatientCode ?? "—")</td>
+                </tr>
+                <tr>
+                    <td class="lbl">Bill No</td><td class="font-monospace"><strong>@Model.BillNo</strong></td>
+                    <td class="lbl">Bill Date</td><td>@billDate</td>
+                    <td class="lbl">Receipt No</td><td class="font-monospace">@(hReceipts.Count > 0 ? string.Join(", ", hReceipts) : "—")</td>
+                </tr>
+                <tr>
+                    <td class="lbl">Mobile No</td><td>@(Model.PhoneNumber ?? "—")</td>
+                    <td class="lbl">Token No</td><td>@(Model.TokenNo ?? "—")</td>
+                    <td class="lbl">Booking@(string.IsNullOrWhiteSpace(Model.BookingNo) ? " Date" : "")</td>
+                    <td style="font-weight:600;color:#c00;">@bookingDate@if (!string.IsNullOrWhiteSpace(Model.BookingNo)) {<span style="color:#111;"> · <span class="font-monospace">@Model.BookingNo</span></span>}</td>
+                </tr>
+                <tr>
+                    <td class="lbl">Referred By</td><td><strong>@(string.IsNullOrWhiteSpace(Model.ReferralDoctorName) ? "Self" : Model.ReferralDoctorName)</strong></td>
+                    <td class="lbl">Collection</td><td>@(Model.CollectionType ?? "Lab")</td>
+                    <td class="lbl">Booking Centre</td><td>@(Model.BranchName ?? "—")</td>
+                </tr>
+                <tr>
+                    <td class="lbl">Address</td><td>@(Model.Address ?? "—")</td>
+                    <td class="lbl">Email ID</td><td>@(Model.EmailId ?? "—")</td>
+                    <td class="lbl">Created By</td><td>@(Model.CreatedByName ?? Model.CreatedByUsername ?? "—")</td>
+                </tr>
+                @for (var x = 0; x < hExtras.Count; x += 3)
+                {
+                    <tr>
+                        @for (var y = x; y < x + 3; y++)
+                        {
+                            if (y < hExtras.Count) { <td class="lbl">@hExtras[y].Label</td><td><strong>@hExtras[y].Value</strong></td> }
+                            else { <td class="lbl"></td><td></td> }
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
     <table class="info-grid" style="margin-top:0;">
         <colgroup>
             <col style="width:18%"><col style="width:30%">
@@ -633,7 +652,8 @@
             </tr>
         </tbody>
     </table>
-    @if (a4h)
+    }
+    @if (half)
     {
         @Html.Raw("</div><div class=\"a4h-body\">")
     }
@@ -679,6 +699,45 @@
     </table>
 
     <!-- ══ PAYMENT SUMMARY ══ -->
+    @if (half)
+    {
+        @* half sheet: the amounts in one strip, label over value *@
+        var sums = new List<(string K, string V, bool Strong)> { ("Gross Amount", Model.GrossAmount.ToString("N2"), false) };
+        if (Model.CancelledAmount > 0) sums.Add(("Less: Cancelled", "-" + Model.CancelledAmount.ToString("N2"), false));
+        sums.Add(("Discount", Model.DiscountAmount.ToString("N2"), false));
+        if (Model.MembershipDiscountAmount > 0) sums.Add(("Membership Disc." + (string.IsNullOrEmpty(Model.MembershipCardNo) ? "" : " (" + Model.MembershipCardNo + ")"), "-" + Model.MembershipDiscountAmount.ToString("N2"), false));
+        if (Model.MiscGstAmount > 0) sums.Add(($"GST on Misc (CGST {Model.MiscCgstAmount:N2} + SGST {Model.MiscSgstAmount:N2})", "+" + Model.MiscGstAmount.ToString("N2"), false));
+        if (Model.RoundOffAmount != 0) sums.Add(("Round Off", (Model.RoundOffAmount > 0 ? "+" : "") + Model.RoundOffAmount.ToString("N2"), false));
+        sums.Add(("Grand Total", Model.GrandTotal.ToString("N2"), true));
+        if (Model.RefundedAmount > 0)
+        {
+            sums.Add(("Paid", (Model.ReceivedAmount + Model.RefundedAmount).ToString("N2"), false));
+            sums.Add(("Less: Refunded", "-" + Model.RefundedAmount.ToString("N2"), false));
+        }
+        sums.Add(("Received" + (Model.PointsRedeemedAmount > 0 ? $" (incl. {Model.PointsRedeemed:0} pts ₹{Model.PointsRedeemedAmount:N2})" : ""), Model.ReceivedAmount.ToString("N2"), false));
+        sums.Add(("Balance", Model.Balance.ToString("N2"), true));
+        @Html.Raw("<div class=\"a4h-keep\">")   @* the amounts and the words stay on one sheet *@
+        <table class="sum-strip">
+            <tr>
+                @foreach (var x in sums)
+                {
+                    <td class="@(x.Strong ? "strong" : "")"><div class="k">@x.K</div><div class="v">@x.V</div></td>
+                }
+            </tr>
+        </table>
+        <div class="sum-words"><strong>Amount Paid in words :</strong> @Model.AmountInWords</div>
+        @if (!string.IsNullOrEmpty(Model.MembershipCardNo) && (Model.PointsRedeemed > 0 || Model.PointsEarned > 0))
+        {
+            <div class="sum-words">
+                <strong>Membership Card :</strong> @Model.MembershipCardNo
+                @if (Model.PointsRedeemed > 0) { <span> &nbsp;|&nbsp; Points redeemed: @Model.PointsRedeemed.ToString("0") (₹@Model.PointsRedeemedAmount.ToString("N2"))</span> }
+                @if (Model.PointsEarned > 0) { <span> &nbsp;|&nbsp; Points earned on this bill: @Model.PointsEarned.ToString("0")</span> }
+            </div>
+        }
+        @Html.Raw("</div>")
+    }
+    else
+    {
     <div class="summary-block">
         <table>
             <tr>
@@ -760,6 +819,7 @@
             </div>
         }
     </div>
+    }
 
     @if (Model.Payments.Any())
     {
@@ -807,7 +867,7 @@
 
     @if (Model.ShowHeaderFooter && printTemplate is not null)
     {
-        <div style="margin-top:5mm;">
+        <div style="margin-top:@(half ? "3mm" : "5mm");">
             <partial name="_PrintBand" model="new EMR.Common.PrintBandView { Band = printTemplate.Footer, IsFooter = true, Values = printValues!, LogoUrl = printLogoUrl }" />
         </div>
     }
@@ -842,12 +902,7 @@
     </div>
     }
 
-    @if (Model.PageSize == "A5L" && Model.ShowHeaderFooter && printTemplate is null)
-    {
-        @* A5: the footer sits at the bottom of the half sheet *@
-        <div class="a5-footer"><span>@printDate</span><span>Page 1 of 1</span></div>
-    }
-    @if (a4h)
+    @if (half)
     {
         @Html.Raw("</div>")
     }
@@ -862,10 +917,11 @@
 </div>
 }
 
-@if (a4h)
+@if (half)
 {
-    @* before print-fit.js: the sheets are laid out at paper size, then the screen zoom is applied *@
-    <script src="~/js/print-a4h.js" asp-append-version="true" data-printed="@printDate" data-bill="@Model.BillNo"></script>
+    @* before print-fit.js: the sheets are laid out at paper size, then the screen zoom is applied. data-sheet-mm = the
+       printable height of a sheet: A5 landscape 148 - 2 x 8 = 132 mm, A4 half page 297 - 8 - 156.5 = 132.5 mm *@
+    <script src="~/js/print-half-page.js" asp-append-version="true" data-sheet-mm="@(a4h ? "132.5" : "132")" data-printed="@printDate" data-bill="@Model.BillNo"></script>
 }
 <script src="~/js/print-fit.js" asp-append-version="true"></script>
 </body>
