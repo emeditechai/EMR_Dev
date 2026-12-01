@@ -13,9 +13,9 @@
         "barcode" => string.IsNullOrWhiteSpace(v.GetValueOrDefault("docNo")),
         _ => false
     };
-    // margins sit on the band itself, so the A5 bill's zoom correction (PrintBill.cshtml) applies to them too
-    // (the designer draws them as labelled gaps instead, so they can be seen)
-    var bandStyle = $"padding:{Css(band.PaddingMm)}mm 0;" + (Model.DesignMode ? "" : $"margin:{Css(band.MarginTopMm)}mm 0 {Css(band.MarginBottomMm)}mm 0;")
+    // Space above / below: printed as empty blocks of that height around the band (not CSS margins, which a browser may
+    // collapse or drop at the top of a printed page); the designer draws them as labelled gaps, so they can be seen
+    var bandStyle = $"padding:{Css(band.PaddingMm)}mm 0;"
         + (band.MinHeightMm > 0 ? $"min-height:{Css(band.MinHeightMm)}mm;" : "")
         + (string.IsNullOrWhiteSpace(band.Background) ? "" : $"background:{band.Background};")
         + (band.Border ? $"{(Model.IsFooter ? "border-top" : "border-bottom")}:{Css(band.LineMm(Model.IsFooter))}mm solid {band.BorderColor};" : "");
@@ -23,6 +23,10 @@
 @if (Model.DesignMode && band.MarginTopMm > 0)
 {
     <div class="ptpl-gap" style="height:@(Css(band.MarginTopMm))mm">↕ space above @Css(band.MarginTopMm) mm</div>
+}
+else if (!Model.DesignMode && band.MarginTopMm > 0)
+{
+    <div class="ptpl-space" style="height:@(Css(band.MarginTopMm))mm"></div>
 }
 <div class="ptpl-band @(Model.IsFooter ? "ptpl-footer" : "ptpl-header") @(Model.DesignMode ? "ptpl-design" : "")" style="@bandStyle"
      @(Model.DesignMode ? Html.Raw($"data-path=\"{Model.PathPrefix}\"") : Html.Raw(""))>
@@ -113,5 +117,9 @@
 @if (Model.DesignMode && band.MarginBottomMm > 0)
 {
     <div class="ptpl-gap" style="height:@(Css(band.MarginBottomMm))mm">↕ space below @Css(band.MarginBottomMm) mm</div>
+}
+else if (!Model.DesignMode && band.MarginBottomMm > 0)
+{
+    <div class="ptpl-space" style="height:@(Css(band.MarginBottomMm))mm"></div>
 }
 <link rel="stylesheet" href="~/css/views/Shared/_PrintBand.css" asp-append-version="true" />

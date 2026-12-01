@@ -90,6 +90,9 @@ public class HospitalSettingsViewModel
     [Display(Name = "Registration Charges Not Required")]
     public bool OpdRegistrationChargesNotRequired { get; set; } = false;
 
+    [Display(Name = "OPD Bill Print Page Size")]
+    public string OpdBillPrintPageSize { get; set; } = "A4";
+
     [Display(Name = "Global Patient Search Required")]
     public bool GlobalPatientSearchRequired { get; set; } = false;
 

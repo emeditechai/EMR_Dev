@@ -1,8 +1,10 @@
 /* Utility > Print Templates designer: a Bill template is drawn on the paper of the branch's Hospital Settings > LAB >
-   LAB Bill Print Page Size (_DesignerCanvas.cshtml). The sheet is the paper less its 8 mm top / bottom margins; the
-   bill / report body placeholder takes the room the header and footer leave, as a one-page bill would. */
+   LAB Bill Print Page Size (_DesignerCanvas.cshtml), as the bills print it: from the paper's TOP EDGE (the header's Space
+   above is measured from the edge - css/print-template-page.css), 10 mm sides, 8 mm bottom margin. The bill / report body
+   placeholder takes the room the header and footer leave, as a one-page bill would. */
 #pdCanvas { position: relative; }
-.pd-paper-size { position: absolute; top: 2mm; right: 10mm; font-size: 9px; font-weight: 700; color: #6f42c1;
+.pd-paper-size { position: absolute; bottom: 2mm; right: 10mm; font-size: 9px; font-weight: 700; color: #6f42c1;
                  letter-spacing: .04em; text-transform: uppercase; pointer-events: none; }
-.pd-sheet-sized { display: flex; flex-direction: column; }
+.pd-sheet-sized { display: flex; flex-direction: column; margin-top: -8mm; }   /* undo the paper's 8 mm top padding */
+.pd-sheet-sized > .pd-band-label:first-child { display: none; }               /* no margin above the header to hold it */
 .pd-sheet-sized > .pd-body { flex: 1 1 auto; height: auto; min-height: 20mm; }

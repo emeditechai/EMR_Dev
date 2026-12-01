@@ -67,6 +67,9 @@ public class HospitalSettings
     /// has lapsed (it stays an optional line). No (default): the Registration service is mandatory with the consultation
     /// whenever Registration Charges Validity is set and the registration has lapsed. SQLScripts/2501.</summary>
     public bool OpdRegistrationChargesNotRequired { get; set; } = false;
+    /// <summary>OPD bill print page (SQLScripts/2584), as the LAB bill's: "A4" (default, as before), "A5L" (A5 landscape) or
+    /// "A4H" (A4 portrait, top half of each sheet, head part repeated).</summary>
+    public string OpdBillPrintPageSize { get; set; } = "A4";
 
     public bool GlobalPatientSearchRequired { get; set; } = false;
     /// <summary>SQLScripts/2355: optional ABHA fields on OPD registration and LAB booking; per company, default off.</summary>

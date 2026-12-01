@@ -568,6 +568,7 @@ public class HospitalSettingsController(
             existing.CheckOutTime = TimeSpan.TryParse(model.CheckOutTime, out var cout) ? cout : null;
             existing.OpdRegistrationValidityDays = model.OpdRegistrationValidityDays;
             existing.OpdRegistrationChargesNotRequired = model.OpdRegistrationChargesNotRequired;
+            existing.OpdBillPrintPageSize = model.OpdBillPrintPageSize is "A5L" or "A4H" ? model.OpdBillPrintPageSize : "A4";
             existing.GlobalPatientSearchRequired = model.GlobalPatientSearchRequired;
             existing.EnableAbha = model.EnableAbha;
             existing.EnableAyushmanBharat = model.EnableAyushmanBharat;
@@ -775,6 +776,7 @@ public class HospitalSettingsController(
                 ? s.CheckOutTime.Value.ToString(@"hh\:mm") : null,
             OpdRegistrationValidityDays = s.OpdRegistrationValidityDays,
             OpdRegistrationChargesNotRequired = s.OpdRegistrationChargesNotRequired,
+            OpdBillPrintPageSize = s.OpdBillPrintPageSize is "A5L" or "A4H" ? s.OpdBillPrintPageSize : "A4",
             GlobalPatientSearchRequired = s.GlobalPatientSearchRequired,
             EnableAbha = s.EnableAbha,
             EnableAyushmanBharat = s.EnableAyushmanBharat,
@@ -927,6 +929,7 @@ public class HospitalSettingsController(
             CheckOutTime = TimeSpan.TryParse(m.CheckOutTime, out var cout) ? cout : null,
             OpdRegistrationValidityDays = m.OpdRegistrationValidityDays,
             OpdRegistrationChargesNotRequired = m.OpdRegistrationChargesNotRequired,
+            OpdBillPrintPageSize = m.OpdBillPrintPageSize is "A5L" or "A4H" ? m.OpdBillPrintPageSize : "A4",
             GlobalPatientSearchRequired = m.GlobalPatientSearchRequired,
             EnableAbha = m.EnableAbha,
             EnableAyushmanBharat = m.EnableAyushmanBharat,

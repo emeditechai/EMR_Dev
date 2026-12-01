@@ -358,14 +358,16 @@
            lays it out on half sheets, each starting with the head part (header, bill title, patient details).
            A4 Half Page: A4 portrait paper, only its top half printed (the bottom page margin is the lower half). *@
         <style>
-            @(Html.Raw(a4h ? "@page { size: A4 portrait; margin: 8mm 0 156.5mm 0; }" : "@page { size: A5 landscape; margin: 8mm 0; }"))
+            @* no top page margin: each sheet places its own top (a template's Space above, else 8 mm - css/print-half-page.css) *@
+            @(Html.Raw(a4h ? "@page { size: A4 portrait; margin: 0 0 156.5mm 0; }" : "@page { size: A5 landscape; margin: 0 0 8mm 0; }"))
         </style>
         <link rel="stylesheet" href="~/css/print-half-page.css" asp-append-version="true" />
     }
     @if (ptplPage && Model.PageSize == "A4")
     {
-        @* Print Templates: A4 with the designer's 8 mm top / bottom page margin (css/print-template-page.css: 10 mm sides) *@
-        <style>@@page { size: A4 portrait; margin: 8mm 0; }</style>
+        @* Print Templates: the first page has no top page margin - the template's Space above places the header from the
+           paper's top edge; a next page starts 8 mm down (css/print-template-page.css: 10 mm sides) *@
+        <style>@@page { size: A4 portrait; margin: 8mm 0; } @@page :first { margin-top: 0; }</style>
     }
     <link rel="stylesheet" href="~/css/fonts.css" />
     <link rel="stylesheet" href="~/css/print-template-page.css" asp-append-version="true" />
@@ -659,7 +661,7 @@
     }
 
     <!-- ══ INVESTIGATIONS TABLE ══ -->
-    <table class="inv-table">
+    <table class="inv-table lab-items">
         <thead>
             <tr>
                 <th style="width:30px;">#</th>
@@ -920,8 +922,9 @@
 @if (half)
 {
     @* before print-fit.js: the sheets are laid out at paper size, then the screen zoom is applied. data-sheet-mm = the
-       printable height of a sheet: A5 landscape 148 - 2 x 8 = 132 mm, A4 half page 297 - 8 - 156.5 = 132.5 mm *@
-    <script src="~/js/print-half-page.js" asp-append-version="true" data-sheet-mm="@(a4h ? "132.5" : "132")" data-printed="@printDate" data-bill="@Model.BillNo"></script>
+       height a sheet's content may take: A5 landscape 148 - 8 (bottom) = 140 mm, A4 half page 148.5 - 8 = 140.5 mm, less the
+       8 mm top of a sheet without a Print Template (a template's header brings its own Space above) *@
+    <script src="~/js/print-half-page.js" asp-append-version="true" data-sheet-mm="@((a4h ? 140.5 : 140) - (ptplPage ? 0 : 8))" data-printed="@printDate" data-bill="@Model.BillNo"></script>
 }
 <script src="~/js/print-fit.js" asp-append-version="true"></script>
 </body>

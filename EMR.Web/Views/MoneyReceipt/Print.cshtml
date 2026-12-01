@@ -109,8 +109,9 @@
     {
         @* A4 portrait: the receipt at its true size (no zoom), 8 mm top / bottom page margin and 10 mm sides as the A4 bill *@
         <style>
-            @@page { size: A4 portrait; margin: 8mm 0; }
+            @@page { size: A4 portrait; margin: 0 0 8mm 0; }   /* the top: 8 mm, or a template's Space above (print-template-page.css) */
             body.a4 .page-wrap { min-height: 0; }
+            @@media print { body.a4:not(.ptpl-page) .page-wrap { padding-top: 8mm; } }
             body.a4 .a5-footer { position: static; margin-top: 5mm; font-size: 10px; }
             @@media screen {
                 body.a4 { background: #d1d5db; }
@@ -124,7 +125,7 @@
            (css/print-half-page.css), 8 mm top / bottom page margin. A4 Half Page: A4 portrait paper, only its top half
            printed (the bottom page margin is the lower half). *@
         <style>
-            @(Html.Raw(Model.PageSize == "A4H" ? "@page { size: A4 portrait; margin: 8mm 0 156.5mm 0; }" : "@page { size: A5 landscape; margin: 8mm 0; }"))
+            @(Html.Raw(Model.PageSize == "A4H" ? "@page { size: A4 portrait; margin: 0 0 156.5mm 0; }" : "@page { size: A5 landscape; margin: 0 0 8mm 0; }"))
         </style>
         <link rel="stylesheet" href="~/css/print-half-page.css" asp-append-version="true" />
     }

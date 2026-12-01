@@ -8,13 +8,14 @@
     var header = new PrintBandView { Band = Model.Header, Values = values, LogoUrl = logo, DesignMode = true, PathPrefix = "h", SelectedPath = selected };
     var footer = new PrintBandView { Band = Model.Footer, IsFooter = true, Values = values, LogoUrl = logo, DesignMode = true, PathPrefix = "f", SelectedPath = selected };
     // Bill template: the paper of the branch's LAB Bill Print Page Size (PrintTemplatesController.Render); the sheet's
-    // height is the paper's less its 8 mm top and bottom margins (css/views/PrintTemplates/designer-paper.css)
+    // height is the paper's less its 8 mm bottom margin; it starts at the paper's top edge, as a bill prints (the header's
+    // Space above is measured from the edge - css/views/PrintTemplates/designer-paper.css)
     var pageSize = ViewBag.PageSize as string;
     var (paperName, sheetMm) = pageSize switch
     {
-        "A5L" => ("A5 landscape · 210 × 148 mm", 132m),
-        "A4H" => ("A4 half page · the top half (210 × 148.5 mm) of an A4 portrait sheet", 132.5m),
-        "A4" => ("A4 portrait · 210 × 297 mm", 281m),
+        "A5L" => ("A5 landscape · 210 × 148 mm", 140m),
+        "A4H" => ("A4 half page · the top half (210 × 148.5 mm) of an A4 portrait sheet", 140.5m),
+        "A4" => ("A4 portrait · 210 × 297 mm", 289m),
         _ => (null, 0m)
     };
 }

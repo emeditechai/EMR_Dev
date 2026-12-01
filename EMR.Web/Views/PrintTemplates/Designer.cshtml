@@ -578,7 +578,9 @@
             </div>
             <div class="small text-muted mb-2">${s.bandKey === 'f'
                 ? 'Above: gap after the bill / report. Below: gap under the footer.'
-                : 'Above: gap under the page margin (8 mm from the top of the paper). Below: gap before the bill / report.'} Printed as shown here on A4, A5 and A4 half page.</div>
+                : KIND === 'BILL'
+                    ? 'Above: from the top edge of the paper to the header - set it to place the header on the sheet (keep at least 5 mm: most printers cannot print nearer the edge). Below: gap before the bill.'
+                    : 'Above: gap under the page margin (8 mm from the top of the paper). Below: gap before the report.'} Printed as shown here.</div>
             <div class="row g-2 mb-2"><div class="col-6"><label class="form-label">Lowest height (mm)</label><input type="number" min="0" max="120" class="form-control form-control-sm" data-band="minHeightMm" value="${band.minHeightMm || 0}"></div>
             <div class="col-6"><label class="form-label">Inner padding (mm)</label><input type="number" min="0" max="10" step="0.5" class="form-control form-control-sm" data-band="paddingMm" value="${band.paddingMm ?? 1}"></div></div>
             <div class="form-check form-switch mb-1"><input class="form-check-input" type="checkbox" id="pdBandLine" data-band="border" ${band.border ? 'checked' : ''}>

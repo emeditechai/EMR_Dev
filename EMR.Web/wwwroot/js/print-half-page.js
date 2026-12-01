@@ -1,4 +1,4 @@
-/* LAB bill (LabOrderBooking/PrintBill) - Hospital Settings > LAB > LAB Bill Print Page Size = A5 Landscape or A4 Half Page
+/* LAB bill (LabOrderBooking/PrintBill, LAB Bill Print Page Size) and OPD bill (OPD/PrintBill, OPD Bill Print Page Size, 2584) = A5 Landscape or A4 Half Page
    (SQLScripts/2581): a half sheet, 210 mm wide, the bill at true size (css/print-half-page.css). This lays the bill out on
    half sheets: every sheet starts with a copy of the head part (header, bill title, patient details) and takes as many rows
    of the bill as fit; a table is split between rows, its column header repeated on the next sheet. Each sheet ends with

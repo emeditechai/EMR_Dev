@@ -1,10 +1,13 @@
 /* Utility > Print Templates (SQLScripts/2324): the page frame of a bill / receipt printed with a template (body class
-   "ptpl-page"). It is the frame the designer draws and the lab report PDF prints with (EMR.Common/LabReportPdfDocument):
-   the header starts 8 mm below the paper's top edge, plus its own "Space above"; 10 mm side margins, so the header and
-   footer are 190 mm wide on every page size and look exactly as in the designer. Used by the LAB bill, the OPD bill and
-   the due Money Receipt. The top / bottom 8 mm are the @page margin set by each view (so a next page starts 8 mm down
-   as well); the half-sheet sizes (A5 landscape, A4 half page) print at true size with the same frame
-   (css/print-half-page.css). */
+   "ptpl-page") - LAB bill, OPD bill, due Money Receipt. The template header's "Space above" is the distance from the
+   TOP EDGE OF THE PAPER to the header: the page itself has no top margin (@page in each view: on A4 the first page only,
+   a next page starts 8 mm down), and _PrintBand prints the space as an empty block - so the print is the same whatever
+   the print dialog's Margins (Default / None) and exactly as the designer and the print view show it. 10 mm sides,
+   so the header and footer are 190 mm wide on every page size. Half sheets (A5 landscape, A4 half page):
+   css/print-half-page.css. */
 @media print {
     body.ptpl-page:not(.half) .page-wrap { padding: 0 10mm; min-height: 0; }
+}
+@media screen {
+    body.ptpl-page:not(.half) .page-wrap { padding-top: 0; }
 }

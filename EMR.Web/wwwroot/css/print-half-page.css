@@ -1,8 +1,9 @@
 /* Half-sheet prints (body class "half"): Hospital Settings > LAB > LAB Bill Print Page Size = A5 Landscape or A4 Half Page,
-   used by the LAB bill (LabOrderBooking/PrintBill) and the due Money Receipt (MoneyReceipt/Print).
+   used by the LAB bill (LabOrderBooking/PrintBill) and the due Money Receipt (MoneyReceipt/Print); the OPD bill (OPD/PrintBill)
+   with Hospital Settings > OPD Configuration > OPD Bill Print Page Size (SQLScripts/2584).
    A5 landscape and the top half of A4 portrait are both 210 mm wide - as wide as A4 portrait - so the bill is printed at its
-   TRUE size (no zoom): the same page frame as A4 and the Print Template designer (8 mm top / bottom page margin, set by
-   @page in the view; 10 mm sides here), with compact print sizes (7 - 7.5 pt) and a compact layout (patient details three
+   TRUE size (no zoom): the same page frame as A4 and the Print Template designer (top: a template's Space above from the
+   paper's edge, else 8 mm; 8 mm bottom page margin set by @page in the view; 10 mm sides here), with compact print sizes (7 - 7.5 pt) and a compact layout (patient details three
    pairs a row, the amounts in one strip). A bill longer than one sheet goes on to the next sheet with its head part
    (header, bill title, patient details) repeated and "Page x of y" - js/print-half-page.js. */
 
@@ -60,11 +61,23 @@ body.half .a4h-pageno { margin-top: 2mm; font-size: 8.5px; color: #555; border-t
 }
 @media print { body.half .page-wrap { margin: 0; box-shadow: none; } }
 
-/* investigations (not the receipts table): a narrower code column and a wider sample type, so "Whole Blood (EDTA)"
+/* the top of each sheet: the pages have no top margin (@page in the view), so the print does not depend on the print
+   dialog's Margins. With a Print Template the header's Space above is the distance from the paper's top edge
+   (_PrintBand prints it as an empty block); without one each sheet starts 8 mm down. */
+@media print {
+    body.half:not(.ptpl-page) .a4h-sheet,
+    body.half:not(.ptpl-page) .page-wrap.one-sheet { padding-top: 8mm; }
+}
+@media screen {
+    body.half.ptpl-page .a4h-sheet,
+    body.half.ptpl-page .page-wrap.one-sheet { padding-top: 0; }
+}
+
+/* LAB investigations: a narrower code column and a wider sample type, so "Whole Blood (EDTA)"
    stays on one line (the header cells carry px widths for A4) */
-body.half .inv-table:not(.rcpt-table) th:nth-child(1) { width: 6mm !important; }
-body.half .inv-table:not(.rcpt-table) th:nth-child(2) { width: 20mm !important; }
-body.half .inv-table:not(.rcpt-table) th:nth-child(4) { width: 34mm !important; }
-body.half .inv-table:not(.rcpt-table) th:nth-child(5),
-body.half .inv-table:not(.rcpt-table) th:nth-child(7) { width: 17mm !important; }
-body.half .inv-table:not(.rcpt-table) th:nth-child(6) { width: 18mm !important; }
+body.half .inv-table.lab-items th:nth-child(1) { width: 6mm !important; }
+body.half .inv-table.lab-items th:nth-child(2) { width: 20mm !important; }
+body.half .inv-table.lab-items th:nth-child(4) { width: 34mm !important; }
+body.half .inv-table.lab-items th:nth-child(5),
+body.half .inv-table.lab-items th:nth-child(7) { width: 17mm !important; }
+body.half .inv-table.lab-items th:nth-child(6) { width: 18mm !important; }
