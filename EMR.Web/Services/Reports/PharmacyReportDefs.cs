@@ -9,10 +9,12 @@ public sealed record PhRptTile(string Field, string Label, string Fmt = "money")
 /// <summary>
 /// A report of Reports > Pharmacy (SQLScripts/2361): its API key, its page (REPORTS.PHARMACY.*), its filters
 /// (store, user, mode, kind, category, manufacturer, schedule, supplier, search, option), the choices of its option, tiles and columns.
-/// DateMode "range" = from / to, "none" = as of today (the dates are not used).
+/// DateMode "range" = from / to, "none" = as of today (the dates are not used). Module = the module named in the export header
+/// (Reports > IPD uses the same definitions, view style and export: <see cref="IpdReportDefs"/>).
 /// </summary>
 public sealed record PhRptDef(string Action, string Key, string Code, string Title, string Subtitle, string Group, string[] Filters,
-    (string Value, string Text)[] Options, PhRptTile[] Tiles, PhRptCol[] Cols, string DateMode = "range", string? SearchHint = null, string? Tool = null)
+    (string Value, string Text)[] Options, PhRptTile[] Tiles, PhRptCol[] Cols, string DateMode = "range", string? SearchHint = null, string? Tool = null,
+    string Module = "Pharmacy")
 {
     public string PageCode => "REPORTS.PHARMACY." + Action.ToUpperInvariant();
 }

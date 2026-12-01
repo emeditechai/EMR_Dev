@@ -154,7 +154,7 @@ public static class PharmacyReportExport
                     rw.RelativeItem().Column(c =>
                     {
                         c.Item().Text($"{def.Title}").FontSize(14).Bold().FontColor(Accent);
-                        c.Item().Text($"{def.Code} · Pharmacy · {def.Subtitle}").FontSize(8).FontColor(Muted);
+                        c.Item().Text($"{def.Code} · {def.Module} · {def.Subtitle}").FontSize(8).FontColor(Muted);
                     });
                     rw.RelativeItem().AlignRight().Column(c =>
                     {

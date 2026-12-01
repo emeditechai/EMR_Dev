@@ -1066,8 +1066,8 @@ body {
   margin-left: 0;
   margin-right: 0;
 }
-.dropdown-submenu-menu.open-left ~ .dropdown-submenu-toggle .submenu-arrow,
-.dropdown-submenu:has(> .dropdown-submenu-menu.open-left) .submenu-arrow {
+/* (only its own row's arrow: the rows inside it point the way their own flyouts open) */
+.dropdown-submenu:has(> .dropdown-submenu-menu.open-left) > .dropdown-submenu-toggle .submenu-arrow {
   transform: rotate(180deg);
 }
 

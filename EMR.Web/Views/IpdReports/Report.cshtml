@@ -1,0 +1,150 @@
+@using System.Text.Json
+@model EMR.Web.Services.Reports.PhRptDef
+@* Reports > IPD (SQLScripts/2586-2587): the Reports > Pharmacy page (same CSS and look) with the IPD filters; script in js/ipd/reports.js *@
+@{
+    ViewData["Title"] = Model.Title;
+    var lists = ViewBag.Lists as Dictionary<string, List<(string Value, string Text)>> ?? new();
+    bool superAdmin = ViewBag.IsSuperAdmin as bool? ?? false;
+    int currentBranch = ViewBag.CurrentBranchId as int? ?? 0;
+    var branchName = User.FindFirst("BranchName")?.Value ?? User.FindFirst("BranchCode")?.Value ?? "";
+    List<(string Value, string Text)> L(string n) => lists.TryGetValue(n, out var l) ? l : new();
+    bool Has(string f) => Model.Filters.Contains(f);
+    var cfg = new
+    {
+        action = Model.Action, code = Model.Code, dateMode = Model.DateMode, @base = Url.Action(Model.Action, "IpdReports"),
+        tiles = Model.Tiles.Select(t => new { field = t.Field, label = t.Label, fmt = t.Fmt }),
+        cols = Model.Cols.Select(c => new { field = c.Field, label = c.Label, fmt = c.Fmt, total = c.Total, link = c.Link != null })
+    };
+}
+@section HeadStyles {
+<link rel="stylesheet" href="~/css/views/PhReports/Report.css" asp-append-version="true" />
+}
+@Html.AntiForgeryToken()
+<div class="container-fluid py-3 phr">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <div class="me-auto">
+            <h5 class="mb-0"><span class="badge bg-primary-subtle text-primary-emphasis me-1">@Model.Code</span>@Model.Title</h5>
+            <div class="text-muted small">IPD · @Model.Group · @Model.Subtitle · @(superAdmin ? "choose a branch or all branches" : "Branch: " + branchName)</div>
+        </div>
+        <button class="btn btn-sm btn-outline-success" id="btnXls"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
+        <button class="btn btn-sm btn-outline-danger" id="btnPdf"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>
+    </div>
+
+    <div class="card-x p-2 mb-2">
+        <form id="flt" class="row g-2 align-items-end flt" autocomplete="off">
+            @if (Model.DateMode == "range")
+            {
+                <div class="col-auto">
+                    <label class="d-block">Period</label>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-secondary btn-pre" data-pre="today">Today</button>
+                        <button type="button" class="btn btn-outline-secondary btn-pre" data-pre="yday">Yesterday</button>
+                        <button type="button" class="btn btn-outline-secondary btn-pre" data-pre="7d">7 days</button>
+                        <button type="button" class="btn btn-outline-secondary btn-pre" data-pre="month">This month</button>
+                        <button type="button" class="btn btn-outline-secondary btn-pre" data-pre="lmonth">Last month</button>
+                    </div>
+                </div>
+                <div class="col-auto"><label class="d-block">From</label><input type="date" class="form-control form-control-sm" name="from" /></div>
+                <div class="col-auto"><label class="d-block">To</label><input type="date" class="form-control form-control-sm" name="to" /></div>
+            }
+            else
+            {
+                <div class="col-auto"><label class="d-block">As on</label><div class="form-control form-control-sm bg-light">@DateTime.Now.ToString("dd MMM yyyy, hh:mm tt")</div></div>
+            }
+            @if (superAdmin)
+            {
+                <div class="col-auto"><label class="d-block">Branch</label>
+                    <select class="form-select form-select-sm" name="branch">
+                        <option value="0">All branches</option>
+                        @foreach (var o in L("branch")) { <option value="@o.Value" selected="@(o.Value == currentBranch.ToString())">@o.Text</option> }
+                    </select></div>
+            }
+            @if (Has("payer"))
+            {
+                <div class="col-auto"><label class="d-block">Payer</label>
+                    <select class="form-select form-select-sm" name="payer"><option value="">All payers</option>
+                        @foreach (var o in L("payer")) { <option value="@o.Value">@o.Text</option> }</select></div>
+            }
+            @if (Has("department"))
+            {
+                <div class="col-auto"><label class="d-block">Department</label>
+                    <select class="form-select form-select-sm" name="department" style="max-width:14rem"><option value="">All departments</option>
+                        @foreach (var o in L("department")) { <option value="@o.Value">@o.Text</option> }</select></div>
+            }
+            @if (Has("ward"))
+            {
+                <div class="col-auto"><label class="d-block">Ward</label>
+                    <select class="form-select form-select-sm" name="ward" style="max-width:14rem"><option value="">All wards</option>
+                        @foreach (var o in L("ward")) { <option value="@o.Value">@o.Text</option> }</select></div>
+            }
+            @if (Has("doctor"))
+            {
+                <div class="col-auto"><label class="d-block">Consultant</label>
+                    <select class="form-select form-select-sm" name="doctor" style="max-width:14rem"><option value="">All consultants</option>
+                        @foreach (var o in L("doctor")) { <option value="@o.Value">@o.Text</option> }</select></div>
+            }
+            @if (Has("referrer"))
+            {
+                <div class="col-auto"><label class="d-block">Referred by</label>
+                    <select class="form-select form-select-sm" name="referrer" style="max-width:14rem"><option value="">All referring doctors</option>
+                        @foreach (var o in L("referrer")) { <option value="@o.Value">@o.Text</option> }</select></div>
+            }
+            @if (Has("head"))
+            {
+                <div class="col-auto"><label class="d-block">Bill head</label>
+                    <select class="form-select form-select-sm" name="head"><option value="">All heads</option>
+                        @foreach (var o in L("head")) { <option value="@o.Value">@o.Text</option> }</select></div>
+            }
+            @if (Has("user"))
+            {
+                <div class="col-auto"><label class="d-block">User</label>
+                    <select class="form-select form-select-sm" name="user"><option value="">All users</option>
+                        @foreach (var o in L("user")) { <option value="@o.Value">@o.Text</option> }</select></div>
+            }
+            @if (Has("mode"))
+            {
+                <div class="col-auto"><label class="d-block">Payment mode</label>
+                    <select class="form-select form-select-sm" name="mode"><option value="">All modes</option>
+                        @foreach (var o in L("mode")) { <option value="@o.Value">@o.Text</option> }</select></div>
+            }
+            @if (Has("option"))
+            {
+                <div class="col-auto"><label class="d-block">Show</label>
+                    <select class="form-select form-select-sm" name="option">
+                        @foreach (var o in Model.Options) { <option value="@o.Value">@o.Text</option> }</select></div>
+            }
+            @if (Has("search"))
+            {
+                <div class="col-auto"><label class="d-block">Search</label>
+                    <input type="search" class="form-control form-control-sm" name="search" placeholder="@Model.SearchHint" style="min-width:14rem" /></div>
+            }
+            <div class="col-auto"><button type="submit" class="btn btn-sm btn-success"><i class="bi bi-search me-1"></i>Show</button></div>
+        </form>
+    </div>
+
+    <div class="row g-2 mb-2" id="tiles"></div>
+
+    <div class="card-x">
+        <div class="tbl-scroll">
+            <table class="table table-sm table-hover mb-0" id="grid">
+                <thead></thead><tbody></tbody><tfoot></tfoot>
+            </table>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2 p-2 border-top small">
+            <span id="pgInfo" class="text-muted me-auto"></span>
+            <label class="text-muted" for="pgSize">Rows</label>
+            <select id="pgSize" class="form-select form-select-sm" style="width:auto"><option>25</option><option selected>50</option><option>100</option><option>200</option></select>
+            <div class="btn-group btn-group-sm">
+                <button class="btn btn-outline-secondary" id="pgFirst" title="First"><i class="bi bi-chevron-double-left"></i></button>
+                <button class="btn btn-outline-secondary" id="pgPrev" title="Previous"><i class="bi bi-chevron-left"></i></button>
+                <span class="btn btn-outline-secondary disabled" id="pgNo">1</span>
+                <button class="btn btn-outline-secondary" id="pgNext" title="Next"><i class="bi bi-chevron-right"></i></button>
+                <button class="btn btn-outline-secondary" id="pgLast" title="Last"><i class="bi bi-chevron-double-right"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>window.IpdRpt = @Html.Raw(JsonSerializer.Serialize(cfg));</script>
+    <script src="~/js/ipd/reports.js" asp-append-version="true"></script>
+}
