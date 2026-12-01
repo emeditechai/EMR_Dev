@@ -13,6 +13,9 @@ public class PrintLayout
 {
     public PrintBand Header { get; set; } = new();
     public PrintBand Footer { get; set; } = new();
+    /// <summary>Bill templates: the bill's Patient Information section (<see cref="PrintPatientInfo"/>); null = the bills'
+    /// own grid, as before.</summary>
+    public PrintPatientInfo? PatientInfo { get; set; }
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -36,6 +39,7 @@ public class PrintLayout
     public static PrintLayout? Normalize(PrintLayout? l)
     {
         if (l is null) return null;
+        l.PatientInfo = PrintPatientInfo.Normalize(l.PatientInfo);
         foreach (var band in new[] { l.Header, l.Footer })
         {
             band.Rows ??= [];

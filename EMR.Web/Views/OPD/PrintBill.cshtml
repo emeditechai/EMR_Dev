@@ -509,7 +509,27 @@
     }
 
     <!-- ══ PATIENT / VISIT INFO ══ -->
-    @if (half)
+    @if (printTemplate?.PatientInfo is { } pinfo)
+    {
+        @* Utility > Print Templates: the Patient Information section designed with the branch's Bill template *@
+        var pv = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["patientName"] = Model.PatientName,
+            ["mobile"] = Model.PhoneNumber,
+            ["billNo"] = Model.OPDBillNo,
+            ["doctor"] = Model.ConsultingDoctorName,
+            ["receiptNo"] = receiptNos.Any() ? string.Join(", ", receiptNos) : null,
+            ["appointment"] = apptDate,
+            ["ageGender"] = genderAge,
+            ["tokenNo"] = Model.TokenNo,
+            ["billedBy"] = branchName,
+            ["patientId"] = Model.PatientCode,
+            ["billDate"] = billDate,
+            ["createdBy"] = Model.CreatedByUser,
+        };
+        <partial name="_PrintPatientInfo" model="new EMR.Common.PrintPatientInfoView { Info = pinfo, Values = pv, AutoPairs = half ? 3 : 2 }" />
+    }
+    else if (half)
     {
         @* half sheet: the same details, three pairs a row *@
         <table class="info-grid" style="margin-top:0;">

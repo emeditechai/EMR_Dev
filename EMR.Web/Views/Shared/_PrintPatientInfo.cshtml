@@ -1,0 +1,89 @@
+@model EMR.Common.PrintPatientInfoView
+@{
+    // Utility > Print Templates, Bill templates: the bill's Patient Information section (EMR.Common/PrintPatientInfo) - a
+    // grid of places, N a row (a place = a label and its value, a detail can be several places wide, an empty place is a
+    // gap). Used by the LAB bill, the OPD bill and the designer canvas (every place selectable and draggable there:
+    // js/views/PrintTemplates/designer-patient.js).
+    var info = Model.Info;
+    var design = Model.DesignMode;
+    var pairs = info.PairsPerRow > 0 ? info.PairsPerRow : Model.AutoPairs;
+    static string Css(decimal d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    var items = info.Items.Where(i => i.Key is not null).GroupBy(i => i.Key!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+    // one place as printed: null Label = a gap
+    (string? Label, string Value, bool Bold, bool Red, string? Key) Place(string? key)
+    {
+        var f = EMR.Common.PrintPatientFields.Find(key);
+        if (f is null) return (null, "", false, false, null);
+        items.TryGetValue(f.Key, out var it);
+        if (!Model.Values.TryGetValue(f.Key, out var v)) return design ? (it?.Label ?? f.Label, "—", false, false, f.Key) : (null, "", false, false, "missing");
+        if (string.IsNullOrWhiteSpace(v) && (it?.HideWhenEmpty ?? false) && !design) return (null, "", false, false, "missing");
+        return (it?.Label ?? f.Label, string.IsNullOrWhiteSpace(v) ? "—" : v!, it?.Bold ?? false, f.Red, f.Key);
+    }
+
+    var rows = new List<List<(string? Label, string Value, bool Bold, bool Red, string? Key, int Span, int Col)>>();
+    var grid = EMR.Common.PrintPatientInfoView.GridOf(info, pairs);
+    foreach (var r in grid)
+    {
+        var row = new List<(string? Label, string Value, bool Bold, bool Red, string? Key, int Span, int Col)>();
+        for (var c = 0; c < r.Cells.Count; c++)
+        {
+            var p = Place(r.Cells[c].Key);
+            row.Add((p.Label, p.Value, p.Bold, p.Red, p.Key, Math.Max(1, r.Cells[c].Span), c));
+        }
+        if (!design)
+        {
+            // a detail this bill does not have: the places after it close the gap (CloseGaps), else it stays empty
+            if (info.CloseGaps)
+            {
+                var kept = row.Where(x => x.Key != "missing").ToList();
+                var freed = row.Where(x => x.Key == "missing").Sum(x => x.Span);
+                if (freed > 0) kept.Add((null, "", false, false, null, freed, -1));
+                row = kept;
+            }
+            if (row.All(x => x.Label is null)) continue;   // nothing to print in this row
+        }
+        rows.Add(row);
+    }
+    var lblPct = pairs switch { 1 => 25m, 2 => 18m, 3 => 11.5m, _ => 9m };
+    var valPct = Math.Round((100m - lblPct * pairs) / pairs, 3);
+    var fs = info.Size > 0 ? $"font-size:{Css(info.Size)}pt;" : "";
+}
+<table class="info-grid ptpl-pinfo @(design ? "ptpl-design-pinfo" : "") @(Model.SelectedPath == "p" ? "ptpl-sel" : "")" style="margin-top:0;table-layout:fixed;"
+       @(design ? Html.Raw($"data-path=\"p\" data-auto-pairs=\"{Model.AutoPairs}\" data-pairs=\"{pairs}\"") : Html.Raw(""))>
+    <colgroup>
+        @for (var i = 0; i < pairs; i++) { <col style="width:@(Css(lblPct))%"><col style="width:@(Css(valPct))%"> }
+    </colgroup>
+    @if (!string.IsNullOrWhiteSpace(info.Title) || Model.NotCustomised)
+    {
+        <thead>
+            <tr><th class="col-header" colspan="@(pairs * 2)" style="@fs">@(info.Title)@if (Model.NotCustomised) {<span class="ptpl-pinfo-note"> &nbsp;·&nbsp; the bills print their own grid - click to design it</span>}</th></tr>
+        </thead>
+    }
+    <tbody>
+        @for (var r = 0; r < rows.Count; r++)
+        {
+            <tr>
+                @foreach (var x in rows[r])
+                {
+                    var path = $"p.r{r}.c{x.Col}";
+                    var sel = design && Model.SelectedPath == path ? "ptpl-sel" : "";
+                    var dnd = design && !Model.NotCustomised && x.Col >= 0 ? Html.Raw($"data-path=\"{path}\" data-pi-cell=\"{r}.{x.Col}\"" + (x.Label is not null ? " draggable=\"true\"" : "")) : Html.Raw("");
+                    if (x.Label is not null)
+                    {
+                        <td class="lbl @sel" style="width:auto;white-space:normal;@fs" @dnd>@x.Label@if (design && !Model.NotCustomised) {<span class="pi-x" data-pi-remove="@x.Key" title="Remove @x.Label from the print">✕</span>}</td>
+                        <td class="@sel" colspan="@(x.Span * 2 - 1)" style="@fs@(x.Red ? "font-weight:600;color:#c00;" : "")" @dnd>@if (x.Bold) {<strong>@x.Value</strong>} else {@x.Value}</td>
+                    }
+                    else
+                    {
+                        <td class="pi-gap @sel" colspan="@(x.Span * 2)" @dnd>@if (design && !Model.NotCustomised) {<span>empty - drop a detail here</span>}</td>
+                    }
+                }
+            </tr>
+        }
+        @if (rows.Count == 0 && design)
+        {
+            <tr><td colspan="@(pairs * 2)" style="text-align:center;color:#9a8fb3;">No detail is printed - add details on the right</td></tr>
+        }
+    </tbody>
+</table>

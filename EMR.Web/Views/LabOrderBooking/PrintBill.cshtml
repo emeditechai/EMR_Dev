@@ -505,7 +505,35 @@
     }
 
     <!-- ══ PATIENT / DOCTOR INFO ══ -->
-    @if (half)
+    @if (printTemplate?.PatientInfo is { } pinfo)
+    {
+        @* Utility > Print Templates: the Patient Information section designed with the branch's Bill template *@
+        var pReceipts = Model.Payments.Where(p => !string.IsNullOrWhiteSpace(p.ReceiptNo)).Select(p => p.ReceiptNo!).Distinct().ToList();
+        var pv = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["patientName"] = Model.PatientName,
+            ["mobile"] = Model.PhoneNumber,
+            ["billNo"] = Model.BillNo,
+            ["email"] = Model.EmailId,
+            ["receiptNo"] = pReceipts.Count > 0 ? string.Join(", ", pReceipts) : null,
+            ["address"] = Model.Address,
+            ["ageGender"] = (string.IsNullOrWhiteSpace(genderAge) ? "" : genderAge) + (Model.LmpDate.HasValue ? $" · LMP {Model.LmpDate.Value:dd-MMM-yyyy}" : ""),
+            ["tokenNo"] = Model.TokenNo,
+            ["billedBy"] = Model.BranchName,
+            ["patientId"] = Model.PatientCode,
+            ["beneficiaryId"] = Model.IsB2B && !string.IsNullOrWhiteSpace(Model.BeneficiaryId) ? Model.BeneficiaryId + (string.IsNullOrWhiteSpace(Model.GovtSchemeName) ? "" : $" ({Model.GovtSchemeName})") : null,
+            ["billDate"] = billDate,
+            ["createdBy"] = Model.CreatedByName ?? Model.CreatedByUsername,
+            ["bookingDate"] = bookingDate + (string.IsNullOrWhiteSpace(Model.BookingNo) ? "" : " · " + Model.BookingNo),
+            ["collectionType"] = Model.CollectionType ?? "Lab",
+            ["referredBy"] = string.IsNullOrWhiteSpace(Model.ReferralDoctorName) ? "Self" : Model.ReferralDoctorName,
+            ["phlebotomist"] = Model.PhlebotomistName,
+            ["bookingCentre"] = Model.BranchName,
+            ["partnerName"] = Model.IsB2B && !string.IsNullOrWhiteSpace(Model.PartnerName) ? Model.PartnerName + (!string.IsNullOrEmpty(Model.PartnerCode) ? $" ({Model.PartnerCode})" : "") : null,
+        };
+        <partial name="_PrintPatientInfo" model="new EMR.Common.PrintPatientInfoView { Info = pinfo, Values = pv, AutoPairs = half ? 3 : 2 }" />
+    }
+    else if (half)
     {
         @* half sheet: the same details, three pairs a row *@
         var hReceipts = Model.Payments.Where(p => !string.IsNullOrWhiteSpace(p.ReceiptNo)).Select(p => p.ReceiptNo!).Distinct().ToList();

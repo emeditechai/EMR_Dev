@@ -8,3 +8,39 @@
 .pd-sheet-sized { display: flex; flex-direction: column; margin-top: -8mm; }   /* undo the paper's 8 mm top padding */
 .pd-sheet-sized > .pd-band-label:first-child { display: none; }               /* no margin above the header to hold it */
 .pd-sheet-sized > .pd-body { flex: 1 1 auto; height: auto; min-height: 20mm; }
+
+/* Bill templates: the bill title and the Patient Information section, drawn as the bills print them */
+.pd-bill-title { display: flex; justify-content: center; position: relative; font: bold 11px Arial, sans-serif; border-top: 1.5px solid #111;
+                 border-bottom: 1.5px solid #111; padding: 2px 0; margin-top: 1mm; }
+.pd-bill-title span:last-child { position: absolute; right: 0; }
+#pdCanvas .ptpl-pinfo { width: 100%; border-collapse: collapse; border: 1px solid #111; font-family: Arial, Helvetica, sans-serif; cursor: pointer; }
+#pdCanvas .ptpl-pinfo th, #pdCanvas .ptpl-pinfo td { border: 1px solid #111; padding: 2px 5px; font-size: 10.5px; vertical-align: top; text-align: left; }
+#pdCanvas .ptpl-pinfo .col-header { background: #f0f0f0; font-weight: bold; }
+#pdCanvas .ptpl-pinfo .lbl { font-weight: bold; white-space: nowrap; }
+#pdCanvas .ptpl-pinfo:hover { outline: 2px dashed #c4b5fd; outline-offset: 1px; }
+#pdCanvas .ptpl-pinfo.ptpl-sel { outline: 2px solid #7c3aed; outline-offset: 1px; }
+#pdCanvas .ptpl-pinfo-note { font-weight: normal; color: #7c3aed; font-size: 9px; }
+/* the properties pane: the details list */
+.pi-list { max-height: 420px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 6px; }
+.pi-item { display: flex; align-items: center; gap: 4px; padding: 3px 4px; border-bottom: 1px solid #f1f1f4; font-size: 12px; }
+.pi-item:last-child { border-bottom: 0; }
+.pi-item.off { opacity: .55; }
+.pi-item input[type=text] { flex: 1 1 auto; min-width: 0; font-size: 12px; padding: 1px 4px; }
+.pi-item .pi-docs { font-size: 9px; color: #6b7280; white-space: nowrap; }
+.pi-item .btn { padding: 0 4px; font-size: 11px; line-height: 1.4; }
+/* remove a detail right on the page: a ✕ on its label (designer-patient.js) */
+#pdCanvas .ptpl-pinfo td.lbl { position: relative; }
+#pdCanvas .ptpl-pinfo .pi-x { display: none; position: absolute; top: 1px; right: 2px; width: 14px; height: 14px; line-height: 14px; text-align: center;
+                              font-size: 9px; font-weight: bold; color: #fff; background: #dc2626; border-radius: 50%; cursor: pointer; }
+#pdCanvas .ptpl-pinfo td.lbl:hover .pi-x { display: block; }
+.pi-sub { font-size: 11px; font-weight: 700; color: #6b5a8e; text-transform: uppercase; letter-spacing: .04em; margin: 6px 0 3px; }
+.pi-item .pi-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the grid's places: draggable, a drop target highlighted, gaps visible on the page only */
+#pdCanvas .ptpl-pinfo td[draggable="true"] { cursor: grab; }
+#pdCanvas .ptpl-pinfo td.ptpl-sel { outline: 2px solid #7c3aed; outline-offset: -2px; background: rgba(124, 58, 237, .06); }
+#pdCanvas .ptpl-pinfo td.pi-over { background: #ede9fe !important; outline: 2px dashed #7c3aed; outline-offset: -2px; }
+#pdCanvas .ptpl-pinfo td.pi-gap { background: repeating-linear-gradient(135deg, #fbfaff, #fbfaff 5px, #f3f0fb 5px, #f3f0fb 10px); text-align: center; vertical-align: middle; }
+#pdCanvas .ptpl-pinfo td.pi-gap span { font-size: 8.5px; color: #a89cc8; }
+.pi-grip { color: #a1a1aa; cursor: grab; font-size: 10px; }
+.pi-item[draggable="true"] { cursor: grab; }
+a.pi-name { text-decoration: none; color: #312e81; }

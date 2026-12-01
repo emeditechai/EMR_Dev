@@ -167,11 +167,14 @@
 @section Scripts {
 <link rel="stylesheet" href="~/css/views/PrintTemplates/designer-paper.css" asp-append-version="true" />
 <script src="~/js/views/PrintTemplates/designer-resize.js" asp-append-version="true"></script>
+<script src="~/js/views/PrintTemplates/designer-patient.js" asp-append-version="true"></script>
 <script>
 (function () {
     const KIND = '@Model.Kind', ID = @Model.TemplateId, CAN_MANAGE = @(canManage ? "true" : "false");
     const FIELDS = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(fields, PrintLayout.Json));
     const FONTS = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(PrintFonts.All, PrintLayout.Json));
+    // Bill templates: the details of the Patient Information section (EMR.Common/PrintPatientInfo, js/.../designer-patient.js)
+    const PI_FIELDS = @Html.Raw(Model.Kind == "BILL" ? System.Text.Json.JsonSerializer.Serialize(EMR.Common.PrintPatientFields.All, PrintLayout.Json) : "[]");
     let layout = @Html.Raw(PrintLayout.Parse(Model.DraftJson)?.ToJson() ?? PrintLayoutStarters.Blank().ToJson());
     let selected = 'h.r0.c0', dirty = false, history = [];
     const $ = s => document.querySelector(s);
@@ -415,6 +418,7 @@
         pageinfo: () => ({ type: 'pageinfo', size: 7.5, align: 'right', color: '#555555' })
     };
     document.querySelectorAll('.pd-add').forEach(btn => btn.addEventListener('click', () => {
+        if (window.PdPatient?.owns(selected)) selected = 'h';   // blocks go into the header, not the patient section
         let s = parse(selected);
         if (!s.col) {   // no column selected: the first column of the band's first row
             if (!s.band.rows.length) s.band.rows.push({ cols: [{ span: 12, vAlign: 'top', blocks: [] }] });
@@ -441,6 +445,7 @@
     document.addEventListener('mousedown', e => { keysOn = !!e.target.closest('#pdCanvas'); });
     document.addEventListener('keydown', e => {
         if (!CAN_MANAGE || !keysOn || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') || document.querySelector('.swal2-container')) return;
+        if (window.PdPatient?.owns(selected)) { window.PdPatient.key(e); return; }   // a place of the Patient Information section
         const k = e.key, s = parse(selected);
         const arrow = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k);
         if (!arrow && !['Delete', 'Backspace', 'Escape'].includes(k)) return;
@@ -503,6 +508,7 @@
     };
 
     function props() {
+        if (window.PdPatient?.owns(selected)) { window.PdPatient.props(); return; }   // the Patient Information section / a place of it
         const s = parse(selected), p = $('#pdProps');
         const where = `<div class="small text-muted mb-2">${s.bandKey === 'f' ? 'Footer' : 'Header'}${s.row ? ' · row ' + (s.r + 1) : ''}${s.col ? ' · column ' + (s.c + 1) : ''}</div>`;
         let h = '';
@@ -595,6 +601,7 @@
         p.innerHTML = h;
     }
 
+    window.PdPatient?.init({ get: () => layout, change, esc, fields: PI_FIELDS, canManage: CAN_MANAGE, select: p => selected = p, selected: () => selected });
     $('#pdProps').addEventListener('input', e => apply(e.target));
     $('#pdProps').addEventListener('change', e => { if (e.target.id === 'pdImage') upload(e.target); else apply(e.target, true); });
     $('#pdProps').addEventListener('click', e => {
