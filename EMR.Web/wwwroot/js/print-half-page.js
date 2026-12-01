@@ -1,23 +1,23 @@
-/* LAB bill (LabOrderBooking/PrintBill) - Hospital Settings > LAB > LAB Bill Print Page Size = A4 Half Page (SQLScripts/2581).
-   The paper is A4 portrait and only its top half is printed (the page's bottom margin is the lower half). This lays the
-   bill out on half-A4 sheets: every sheet starts with a copy of the head part (header, bill title, patient details) and
-   takes as many rows of the bill as fit; a table is split between rows, its column header repeated on the next sheet.
-   Each sheet ends with "Page x of y". Runs at once (before the print dialog and before headless Chrome writes the PDF
-   sent by WhatsApp / e-mail) and before print-fit.js applies the screen zoom. */
+/* LAB bill (LabOrderBooking/PrintBill) - Hospital Settings > LAB > LAB Bill Print Page Size = A5 Landscape or A4 Half Page
+   (SQLScripts/2581): a half sheet, 210 mm wide, the bill at true size (css/print-half-page.css). This lays the bill out on
+   half sheets: every sheet starts with a copy of the head part (header, bill title, patient details) and takes as many rows
+   of the bill as fit; a table is split between rows, its column header repeated on the next sheet. Each sheet ends with
+   "Page x of y". A4 Half Page: A4 portrait paper with only its top half printed. Runs at once (before the print dialog and
+   before headless Chrome writes the PDF sent by WhatsApp / e-mail) and before print-fit.js applies the screen zoom. */
 (function () {
     'use strict';
     var me = document.currentScript;
-    var wrap = document.querySelector('body.a4h .page-wrap');
+    var wrap = document.querySelector('body.half .page-wrap');
     if (!wrap) return;
     var head = wrap.querySelector('.a4h-head');
     var bodyPart = wrap.querySelector('.a4h-body');
     if (!head || !bodyPart) return;
 
-    // printable height of one half sheet: 297 - 8 (top margin) - 156.5 (bottom margin = the lower half + 8) = 132.5 mm,
-    // less 3.5 mm of safety for late web fonts and rounding; measured as the browser draws it (visual px, as
-    // getBoundingClientRect measures the sheets inside the zoomed page)
+    // printable height of one sheet (data-sheet-mm: A5 landscape 132 mm, A4 half page 132.5 mm) less 3.5 mm of safety for
+    // late web fonts and rounding; measured as the browser draws it (px, as getBoundingClientRect measures the sheets)
+    var sheetMm = parseFloat((me && me.getAttribute('data-sheet-mm')) || '132') - 3.5;
     var probe = document.createElement('div');
-    probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:129mm;visibility:hidden';
+    probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:' + sheetMm + 'mm;visibility:hidden';
     document.body.appendChild(probe);
     var limit = probe.getBoundingClientRect().height;
     probe.remove();
