@@ -8,9 +8,9 @@ namespace EMR.Web.Services;
 
 /// <summary>
 /// Super Admin sign-in second step (SQLScripts/2579). After the password is accepted, a 6-digit code is sent on WhatsApp
-/// and by e-mail; the session starts only when the code is typed. With appsettings SuperAdminOtp:WhatsAppNumbers set, the
-/// user first types the last 4 digits of one of those numbers and the WhatsApp goes to that number only; the e-mail goes to
-/// every SuperAdminOtp:Emails address. Without them, the Super Admin's own mobile / e-mail (User Master) is used.
+/// and by e-mail; the session starts only when the code is typed. The user first types the last 4 digits of one of
+/// <see cref="WhatsAppNumbers"/> and the WhatsApp goes to that number only; the e-mail goes to every <see cref="Emails"/>
+/// address. The recipients are fixed in the code on purpose (not in appsettings), the same for every client.
 /// A code works once, expires after <see cref="CodeMinutes"/> minutes and is cancelled after <see cref="MaxWrongTries"/>
 /// wrong tries. Only a SHA-256 hash of the code is stored.
 /// </summary>
@@ -20,7 +20,7 @@ public interface ISuperAdminOtpService
     /// <paramref name="mobile"/>: the configured number chosen by its last 4 digits (WhatsApp to that number only).</summary>
     Task<OtpSendResult> SendAsync(User user, string? ip, string? mobile = null);
 
-    /// <summary>True when SuperAdminOtp:WhatsAppNumbers is set: the user picks the number by its last 4 digits first.</summary>
+    /// <summary>True when there are fixed WhatsApp numbers: the user picks the number by its last 4 digits first.</summary>
     bool AsksForMobile { get; }
 
     /// <summary>The configured number ending in these 4 digits, or null.</summary>
@@ -39,7 +39,6 @@ public sealed class SuperAdminOtpService(
     IWhatsAppService whatsApp,
     IEmailService email,
     IAuditLogService audit,
-    IConfiguration config,
     ILogger<SuperAdminOtpService> logger) : ISuperAdminOtpService
 {
     public const int CodeMinutes = 5;
@@ -48,13 +47,19 @@ public sealed class SuperAdminOtpService(
     public const int MaxCodesPerWindow = 5;
     public const int ThrottleMinutes = 15;
 
-    public bool AsksForMobile => List("SuperAdminOtp:WhatsAppNumbers").Count > 0;
+    /// <summary>The only mobiles a Super Admin sign-in code goes to on WhatsApp (chosen by the last 4 digits).</summary>
+    private static readonly string[] WhatsAppNumbers = ["9831205476", "9804049930", "9007524092"];
+
+    /// <summary>Every Super Admin sign-in code is also e-mailed to these addresses.</summary>
+    private static readonly string[] Emails = ["purojit2010@gmail.com", "ap.porel27@gmail.com"];
+
+    public bool AsksForMobile => WhatsAppNumbers.Length > 0;
 
     public string? FindMobile(string? last4)
     {
         var d = new string((last4 ?? "").Where(char.IsAsciiDigit).ToArray());
         if (d.Length != 4) return null;
-        return List("SuperAdminOtp:WhatsAppNumbers")
+        return WhatsAppNumbers
             .FirstOrDefault(m => new string(m.Where(char.IsAsciiDigit).ToArray()).EndsWith(d, StringComparison.Ordinal));
     }
 
@@ -70,12 +75,11 @@ public sealed class SuperAdminOtpService(
             return new(0, $"Too many codes were sent in the last {ThrottleMinutes} minutes. Try again later.", null);
         }
 
-        // appsettings SuperAdminOtp:WhatsAppNumbers / SuperAdminOtp:Emails when set (the same recipients for every Super Admin);
-        // otherwise the Super Admin's own mobile / e-mail from User Master
-        var mobiles = mobile is { Length: > 0 } ? [mobile] : List("SuperAdminOtp:WhatsAppNumbers");
+        // the fixed recipients (WhatsAppNumbers / Emails); the Super Admin's own mobile / e-mail only if they were emptied
+        var mobiles = mobile is { Length: > 0 } ? [mobile] : WhatsAppNumbers.ToList();
         if (mobiles.Count == 0 && new[] { user.PhoneNumber, user.Phone }.Select(x => x?.Trim()).FirstOrDefault(x => !string.IsNullOrEmpty(x)) is { } own)
             mobiles.Add(own);
-        var mails = List("SuperAdminOtp:Emails").Where(ValidMail).ToList();
+        var mails = Emails.Where(ValidMail).ToList();
         if (mails.Count == 0 && user.Email?.Trim() is { } ownMail && ValidMail(ownMail))
             mails.Add(ownMail);
 
@@ -174,10 +178,6 @@ public sealed class SuperAdminOtpService(
 
     // ---- helpers ------------------------------------------------------------------------------------------------------
 
-    private List<string> List(string key) =>
-        (config.GetSection(key).Get<string[]>() ?? [])
-            .Select(x => x?.Trim()).Where(x => !string.IsNullOrEmpty(x)).Select(x => x!)
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     private static bool ValidMail(string m) =>
         m.Contains('@') && !m.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase);

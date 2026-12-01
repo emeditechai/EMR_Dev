@@ -190,7 +190,7 @@ public class AccountController(
             var otp = HttpContext.RequestServices.GetRequiredService<ISuperAdminOtpService>();
             if (otp.AsksForMobile)
             {
-                // the last 4 digits of one of the SuperAdminOtp:WhatsAppNumbers first; the code goes to that number
+                // the last 4 digits of one of the fixed Super Admin WhatsApp numbers first; the code goes to that number
                 WriteOtpPending(new OtpPending(user.Id, 0, model.RememberMe, "", null, 0));
                 await auditLogService.LogAsync("AuthSuccess", "Login", "Super Admin password verified; awaiting the mobile number for the sign-in code.", user.Id);
                 return RedirectToAction(nameof(LoginOtp));
@@ -268,7 +268,7 @@ public class AccountController(
         return View();
     }
 
-    /// <summary>The last 4 digits of one of the SuperAdminOtp:WhatsAppNumbers: the code is sent on WhatsApp to that number
+    /// <summary>The last 4 digits of one of the fixed Super Admin WhatsApp numbers (SuperAdminOtpService): the code is sent on WhatsApp to that number
     /// (and by e-mail). Three wrong answers end the sign-in.</summary>
     [HttpPost]
     [AllowAnonymous]
