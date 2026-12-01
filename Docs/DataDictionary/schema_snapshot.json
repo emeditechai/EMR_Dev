@@ -17811,6 +17811,19 @@
    "type": "int"
   },
   {
+   "col": "OpdBillPrintPageSize",
+   "def": "('A4')",
+   "descr": null,
+   "ident": false,
+   "len": 5,
+   "nullable": false,
+   "ord": 182,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "varchar"
+  },
+  {
    "col": "IdentificationTypeId",
    "def": null,
    "descr": null,
@@ -61908,7 +61921,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-01T08:23:39",
+ "extracted_on": "2026-12-01T14:41:10",
  "fk": [
   {
    "col": "LedgerId",
