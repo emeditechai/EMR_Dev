@@ -217,13 +217,13 @@
                     <table class="table mb-0 cr-table" id="tblCash">
                         <thead><tr>
                             <th class="ps-3 no-sort">Person</th><th class="no-sort text-end">Cash collected</th><th class="no-sort text-end">Cash refunds paid</th>
-                            <th class="no-sort text-end">Given to petty cash</th><th class="no-sort text-end">Returned from petty cash</th><th class="no-sort text-end">Net cash to hand over</th>
+                            <th class="no-sort text-end">Petty cash replenished</th><th class="no-sort text-end">Petty expenses</th><th class="no-sort text-end">Float returned</th><th class="no-sort text-end">Net cash to hand over</th>
                         </tr></thead>
                         <tbody></tbody><tfoot></tfoot>
                     </table>
                 </div>
-                <div class="px-3 py-2 text-muted fs-9">Net cash = cash collected &minus; cash refunds &minus; cash given to petty cash (float issued or replenished) + float returned.
-                    Petty expenses are paid from the float, so they are not deducted again. Petty cash belongs to the branch: it also shows in the LAB registers.</div>
+                <div class="px-3 py-2 text-muted fs-9">Net cash = cash collected &minus; cash refunds + petty cash replenished (float issued or replenished by the person) &minus; petty expenses (entered by the person) &minus; float returned.
+                    Petty cash belongs to the branch: it also shows in the LAB registers.</div>
             </div>
         </div>
         <div class="col-lg-5">
@@ -528,36 +528,43 @@
         return t;
     }
 
-    // ── 2274: cash hand-over per person and petty cash ──
+    // ── 2274: cash hand-over per person and petty cash. As the LAB register (SQLScripts 2596): the petty cash counter's cash
+    //    is in the same hands as the collection - a float issued / replenished adds to the cash to hand over, an expense
+    //    paid and a float returned take from it (petty rows: PETTYOUT issue / replenish, PETTYIN returned, PETTYEXP expense) ──
     const isCash = s => /cash/i.test(s || '');
     function cashRows() {
         const map = new Map();
-        const get = n => { const k = n || 'Not recorded'; let g = map.get(k); if (!g) { g = { name: k, cash: 0, refunds: 0, toPetty: 0, fromPetty: 0 }; map.set(k, g); } return g; };
+        const get = n => { const k = n || 'Not recorded'; let g = map.get(k); if (!g) { g = { name: k, cash: 0, refunds: 0, toPetty: 0, expenses: 0, fromPetty: 0 }; map.set(k, g); } return g; };
         receipts.filter(r => isCash(r.paymentMode)).forEach(r => get(r.collectedBy).cash += Number(r.amount) || 0);
         refunds.filter(r => isCash(r.paymentMode)).forEach(r => get(r.collectedBy).refunds += Number(r.amount) || 0);
-        petty.forEach(r => { const e = Number(r.pettyCash) || 0; if (e < 0) get(r.collectedBy).toPetty -= e; else if (e > 0) get(r.collectedBy).fromPetty += e; });
-        return [...map.values()].map(g => ({ ...g, net: g.cash - g.refunds - g.toPetty + g.fromPetty })).sort((a, b) => b.cash - a.cash);
+        petty.forEach(r => {
+            const g = get(r.collectedBy), e = Number(r.pettyCash) || 0;
+            if (e < 0) g.toPetty -= e; else if (e > 0) g.fromPetty += e;
+            g.expenses += Number(r.pettyExpense) || 0;
+        });
+        return [...map.values()].map(g => ({ ...g, net: g.cash - g.refunds + g.toPetty - g.expenses - g.fromPetty })).sort((a, b) => b.cash - a.cash);
     }
     function renderCash() {
         const list = cashRows();
         const neg = v => v ? `<span class="text-danger">&minus; ${money(v)}</span>` : '<span class="text-muted">&mdash;</span>';
         $('#tblCash tbody').html(list.length ? list.map(g => `<tr><td class="ps-3 fw-semibold">${esc(g.name)}</td>
-            <td class="text-end amt">${money(g.cash)}</td><td class="text-end amt">${neg(g.refunds)}</td><td class="text-end amt">${neg(g.toPetty)}</td>
-            <td class="text-end amt">${g.fromPetty ? '+ ' + money(g.fromPetty) : '<span class="text-muted">&mdash;</span>'}</td>
+            <td class="text-end amt">${money(g.cash)}</td><td class="text-end amt">${neg(g.refunds)}</td>
+            <td class="text-end amt">${g.toPetty ? '<span class="text-success">+ ' + money(g.toPetty) + '</span>' : '<span class="text-muted">&mdash;</span>'}</td>
+            <td class="text-end amt">${neg(g.expenses)}</td><td class="text-end amt">${neg(g.fromPetty)}</td>
             <td class="text-end amt fw-bold ${g.net < 0 ? 'text-danger' : 'text-success'}">${money(g.net)}</td></tr>`).join('')
-            : '<tr><td colspan="6" class="text-muted text-center py-3">No cash movement in this period.</td></tr>');
+            : '<tr><td colspan="7" class="text-muted text-center py-3">No cash movement in this period.</td></tr>');
         const s = f => list.reduce((t, g) => t + g[f], 0);
         $('#tblCash tfoot').html(list.length > 1 ? `<tr class="fw-bold"><td class="ps-3">Total</td><td class="text-end amt">${money(s('cash'))}</td>
-            <td class="text-end amt">${money(s('refunds'))}</td><td class="text-end amt">${money(s('toPetty'))}</td><td class="text-end amt">${money(s('fromPetty'))}</td>
+            <td class="text-end amt">${money(s('refunds'))}</td><td class="text-end amt">${money(s('toPetty'))}</td><td class="text-end amt">${money(s('expenses'))}</td><td class="text-end amt">${money(s('fromPetty'))}</td>
             <td class="text-end amt">${money(s('net'))}</td></tr>` : '');
     }
+    const pettyAdds = r => (Number(r.pettyCash) || 0) < 0;   // a float issued / replenished adds to the cash to hand over
     function renderPetty() {
         $('#lblPettyCount').text(petty.length);
-        const out = sum(petty, r => Number(r.pettyCash) < 0 ? -r.pettyCash : 0), back = sum(petty, r => Number(r.pettyCash) > 0 ? r.pettyCash : 0);
-        $('#lblPettyTotals').text(petty.length ? `out of the till ${money(out)}${back ? ' · back ' + money(back) : ''} · expenses ${money(sum(petty, r => r.pettyExpense))}` : '');
+        const added = sum(petty, r => Number(r.pettyCash) < 0 ? -r.pettyCash : 0), back = sum(petty, r => Number(r.pettyCash) > 0 ? r.pettyCash : 0);
+        $('#lblPettyTotals').text(petty.length ? `replenished ${money(added)} · expenses ${money(sum(petty, r => r.pettyExpense))}${back ? ' · returned ' + money(back) : ''}` : '');
         $('#pettyList').html(petty.length ? petty.slice().sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate)).map(r => {
-            const e = Number(r.pettyCash) || 0;
-            const eff = e < 0 ? '<span class="text-danger">out of the till</span>' : e > 0 ? '<span class="text-success">back to the till</span>' : '<span class="text-muted">from the float</span>';
+            const eff = pettyAdds(r) ? '<span class="text-success">+ cash to hand over</span>' : '<span class="text-danger">&minus; cash to hand over</span>';
             return `<div class="d-flex justify-content-between border-bottom py-2"><div class="me-2">
                 <span class="fw-semibold">${esc(r.billNo)}</span> <span class="text-muted">${esc(r.patientName || '')} &middot; ${fmtDT(r.paymentDate)}${r.receiptNo ? ' &middot; ' + esc(r.receiptNo) : ''}</span>
                 ${r.doctorName || r.reference ? `<div class="text-muted fs-9">${esc([r.doctorName, r.reference].filter(Boolean).join(' · '))}</div>` : ''}
@@ -597,10 +604,10 @@
     const refundRows = () => refunds.map((r, i) => ({ '#': i + 1, 'Refund Date': fmtDT(r.paymentDate), 'Bill No': r.billNo, 'Token': r.tokenNo,
         'Patient': r.patientName, 'Patient ID': r.patientCode, 'Mode': r.paymentMode, 'Reference': r.reference, 'Refund': r.amount, 'Paid By': r.collectedBy }));
     const cashExport = () => cashRows().map(g => ({ 'Person': g.name, 'Cash Collected': g.cash, 'Cash Refunds Paid': g.refunds,
-        'Given to Petty Cash': g.toPetty, 'Returned from Petty Cash': g.fromPetty, 'Net Cash to Hand Over': g.net }));
-    const pettyEffect = r => Number(r.pettyCash) < 0 ? 'Out of the till' : Number(r.pettyCash) > 0 ? 'Back to the till' : 'From the float';
+        'Petty Cash Replenished': g.toPetty, 'Petty Expenses': g.expenses, 'Float Returned': g.fromPetty, 'Net Cash to Hand Over': g.net }));
+    const pettyEffect = r => pettyAdds(r) ? 'Add' : 'Less';
     const pettyExport = () => petty.map((r, i) => ({ '#': i + 1, 'Date': fmtDT(r.paymentDate), 'Movement': r.billNo, 'Counter': r.patientName, 'Voucher No': r.receiptNo,
-        'Amount': r.amount, 'Effect on Till': pettyEffect(r), 'Payee': r.doctorName || '', 'Detail': r.reference || '', 'By': r.collectedBy }));
+        'Amount': r.amount, 'Cash to Hand Over': pettyEffect(r), 'Payee': r.doctorName || '', 'Detail': r.reference || '', 'By': r.collectedBy }));
     function fileBase() { return `OPD_Daily_Collection_${$('#txtFrom').val()}_to_${$('#txtTo').val()}`; }
 
     $('#btnExcel').on('click', function () {
@@ -615,8 +622,8 @@
         const cash = cashExport();
         if (cash.length) {
             const tot = f => cash.reduce((t, g) => t + g[f], 0);
-            cash.push({ 'Person': 'TOTAL', 'Cash Collected': tot('Cash Collected'), 'Cash Refunds Paid': tot('Cash Refunds Paid'), 'Given to Petty Cash': tot('Given to Petty Cash'),
-                        'Returned from Petty Cash': tot('Returned from Petty Cash'), 'Net Cash to Hand Over': tot('Net Cash to Hand Over') });
+            cash.push({ 'Person': 'TOTAL', 'Cash Collected': tot('Cash Collected'), 'Cash Refunds Paid': tot('Cash Refunds Paid'), 'Petty Cash Replenished': tot('Petty Cash Replenished'),
+                        'Petty Expenses': tot('Petty Expenses'), 'Float Returned': tot('Float Returned'), 'Net Cash to Hand Over': tot('Net Cash to Hand Over') });
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cash), 'Cash Hand-over');
         }
         if (petty.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(pettyExport()), 'Petty Cash');
@@ -660,17 +667,17 @@
         const cash = cashRows();
         if (cash.length) {
             const tot = f => cash.reduce((t, g) => t + g[f], 0);
-            doc.text('Cash hand-over (cash collected - cash refunds - given to petty cash + returned)', 40, doc.lastAutoTable.finalY + 18);
+            doc.text('Cash hand-over (cash collected - cash refunds + petty cash replenished - petty expenses - float returned)', 40, doc.lastAutoTable.finalY + 18);
             doc.autoTable({ ...opts, startY: doc.lastAutoTable.finalY + 24,
-                head: [['Person', 'Cash Collected', 'Cash Refunds Paid', 'Given to Petty Cash', 'Returned from Petty Cash', 'Net Cash to Hand Over']],
-                body: cash.map(g => [g.name, f2(g.cash), f2(g.refunds), f2(g.toPetty), f2(g.fromPetty), f2(g.net)]),
-                foot: [['TOTAL', f2(tot('cash')), f2(tot('refunds')), f2(tot('toPetty')), f2(tot('fromPetty')), f2(tot('net'))]],
-                columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } } });
+                head: [['Person', 'Cash Collected', 'Cash Refunds Paid', 'Petty Cash Replenished', 'Petty Expenses', 'Float Returned', 'Net Cash to Hand Over']],
+                body: cash.map(g => [g.name, f2(g.cash), f2(g.refunds), f2(g.toPetty), f2(g.expenses), f2(g.fromPetty), f2(g.net)]),
+                foot: [['TOTAL', f2(tot('cash')), f2(tot('refunds')), f2(tot('toPetty')), f2(tot('expenses')), f2(tot('fromPetty')), f2(tot('net'))]],
+                columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' } } });
         }
         if (petty.length) {
-            doc.text('Petty cash (expenses are paid from the float, not from the till)', 40, doc.lastAutoTable.finalY + 18);
+            doc.text('Petty cash', 40, doc.lastAutoTable.finalY + 18);
             doc.autoTable({ ...opts, startY: doc.lastAutoTable.finalY + 24, headStyles: { fillColor: [180, 83, 9] },
-                head: [['#', 'Date', 'Movement', 'Counter', 'Voucher No', 'Amount', 'Effect on Till', 'Payee / Detail', 'By']],
+                head: [['#', 'Date', 'Movement', 'Counter', 'Voucher No', 'Amount', 'Cash to Hand Over', 'Payee / Detail', 'By']],
                 body: petty.map((r, i) => [i + 1, fmtDT(r.paymentDate), r.billNo || '', r.patientName || '', r.receiptNo || '', f2(r.amount), pettyEffect(r),
                     [r.doctorName, r.reference].filter(Boolean).join(' · '), r.collectedBy || '']),
                 columnStyles: { 5: { halign: 'right' } } });

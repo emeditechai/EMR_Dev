@@ -186,6 +186,7 @@ public class B2CCollectionCashHandoverRow
     public decimal CashCollected { get; set; }
     public decimal CashRefunds { get; set; }
     public decimal ToPettyCash { get; set; }
+    public decimal PettyExpenses { get; set; }   // 2596: approved petty expenses entered by the person
     public decimal FromPettyCash { get; set; }
     public decimal NetCash { get; set; }
 }
@@ -198,7 +199,7 @@ public class B2CCollectionPettyMovementRow
     public string? CounterName { get; set; }
     public string? VoucherNo { get; set; }
     public decimal Amount { get; set; }
-    public decimal CashEffect { get; set; }                // on the till: issue / replenish < 0, return > 0, expense 0
+    public decimal CashEffect { get; set; }                // 2596: on the cash to hand over: issue / replenish > 0, expense / return < 0
     public string? PayeeName { get; set; }
     public string? Detail { get; set; }
     public int? PersonId { get; set; }

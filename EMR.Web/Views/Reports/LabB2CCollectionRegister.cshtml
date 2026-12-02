@@ -166,7 +166,7 @@
         }
     </div>
 
-    <!-- 2269: cash hand-over - the receipts above are the gross collection; petty cash takes cash out of the till -->
+    <!-- 2269 / 2596: cash hand-over - the receipts above are the gross collection; the petty cash counter's cash is in the same hands -->
     <div class="row g-2 mb-2">
         <div class="col-12 col-xl-7">
             <div class="cr-card p-3 h-100">
@@ -178,12 +178,12 @@
                     <table class="table table-sm align-middle mb-1 fs-8" id="tblCash">
                         <thead class="table-light"><tr>
                             <th>Person</th><th class="text-end">Cash collected</th><th class="text-end">Cash refunds paid</th>
-                            <th class="text-end">Given to petty cash</th><th class="text-end">Returned from petty cash</th><th class="text-end">Net cash to hand over</th>
+                            <th class="text-end">Petty cash replenished</th><th class="text-end">Petty expenses</th><th class="text-end">Float returned</th><th class="text-end">Net cash to hand over</th>
                         </tr></thead>
                         <tbody></tbody><tfoot class="fw-bold"></tfoot>
                     </table>
                 </div>
-                <div class="text-muted fs-9">Net cash = cash collected &minus; cash refunds &minus; cash given to petty cash (float issued or replenished) + float returned. Petty expenses are paid from the float, so they are not deducted again.</div>
+                <div class="text-muted fs-9">Net cash = cash collected &minus; cash refunds + petty cash replenished (float issued or replenished by the person) &minus; petty expenses (entered by the person) &minus; float returned.</div>
             </div>
         </div>
         <div class="col-12 col-xl-5">
@@ -361,13 +361,14 @@
         const dash = v => Number(v) ? money(v) : '<span class="text-muted">—</span>';
         $('#tblCash tbody').html(list.length ? list.map(r => `<tr>
             <td>${esc(r.personName)}</td><td class="text-end">${dash(r.cashCollected)}</td><td class="text-end">${Number(r.cashRefunds) ? `<a href="#tblRefunds" class="text-danger text-decoration-none" title="See the cancellations and refunds below">&minus; ${money(r.cashRefunds)}</a>` : '<span class="text-muted">—</span>'}</td>
-            <td class="text-end">${Number(r.toPettyCash) ? '&minus; ' + money(r.toPettyCash) : '<span class="text-muted">—</span>'}</td>
-            <td class="text-end">${Number(r.fromPettyCash) ? '+ ' + money(r.fromPettyCash) : '<span class="text-muted">—</span>'}</td>
+            <td class="text-end">${Number(r.toPettyCash) ? '+ ' + money(r.toPettyCash) : '<span class="text-muted">—</span>'}</td>
+            <td class="text-end">${Number(r.pettyExpenses) ? '&minus; ' + money(r.pettyExpenses) : '<span class="text-muted">—</span>'}</td>
+            <td class="text-end">${Number(r.fromPettyCash) ? '&minus; ' + money(r.fromPettyCash) : '<span class="text-muted">—</span>'}</td>
             <td class="text-end">${net(r.netCash)}</td></tr>`).join('')
-            : '<tr><td colspan="6" class="text-muted text-center py-3">No cash movement in this period.</td></tr>');
+            : '<tr><td colspan="7" class="text-muted text-center py-3">No cash movement in this period.</td></tr>');
         $('#tblCash tfoot').html(list.length > 1 ? `<tr><td>Total</td><td class="text-end">${money(sum('cashCollected'))}</td>
-            <td class="text-end">&minus; ${money(sum('cashRefunds'))}</td><td class="text-end">&minus; ${money(sum('toPettyCash'))}</td>
-            <td class="text-end">+ ${money(sum('fromPettyCash'))}</td><td class="text-end">${net(sum('netCash'))}</td></tr>` : '');
+            <td class="text-end">&minus; ${money(sum('cashRefunds'))}</td><td class="text-end">+ ${money(sum('toPettyCash'))}</td>
+            <td class="text-end">&minus; ${money(sum('pettyExpenses'))}</td><td class="text-end">&minus; ${money(sum('fromPettyCash'))}</td><td class="text-end">${net(sum('netCash'))}</td></tr>` : '');
     }
 
     // 2270: one line per cancellation / refund of the period; cash refunds of the period make up "cash refunds paid"
@@ -413,7 +414,7 @@
             return `<div class="d-flex justify-content-between border-top py-1 gap-2">
                 <div><span class="fw-semibold">${esc(m.movement)}</span> <span class="text-muted">${esc(m.counterName || '')} · ${fmtD(m.txnDate)}${m.voucherNo ? ' · ' + esc(m.voucherNo) : ''}</span>
                     ${m.payeeName || m.detail ? `<div class="text-muted fs-9">${esc([m.payeeName, m.detail].filter(Boolean).join(' · '))}</div>` : ''}</div>
-                <div class="text-end text-nowrap">${money(m.amount)}<div class="fs-9 ${eff < 0 ? 'text-danger' : eff > 0 ? 'text-success' : 'text-muted'}">${eff < 0 ? 'out of the till' : eff > 0 ? 'back to the till' : 'from the float'}</div></div></div>`;
+                <div class="text-end text-nowrap">${money(m.amount)}<div class="fs-9 ${eff < 0 ? 'text-danger' : eff > 0 ? 'text-success' : 'text-muted'}">${eff < 0 ? '&minus; cash to hand over' : eff > 0 ? '+ cash to hand over' : ''}</div></div></div>`;
         }).join('') : '<div class="text-muted fs-9">No petty cash movement in this period.</div>');
     }
 
@@ -578,7 +579,7 @@
     function modeRows() { return (lastData.byMode || []).map(m => ({ 'Payment Mode': m.paymentMode, 'Receipts': m.receiptCount, 'Amount': n2(m.amount) })); }
     function cashRows() {
         return (lastData.cashHandover || []).map(r => ({ 'Person': r.personName, 'Cash Collected': n2(r.cashCollected), 'Cash Refunds Paid': n2(r.cashRefunds),
-            'Given to Petty Cash': n2(r.toPettyCash), 'Returned from Petty Cash': n2(r.fromPettyCash), 'Net Cash to Hand Over': n2(r.netCash) }));
+            'Petty Cash Replenished': n2(r.toPettyCash), 'Petty Expenses': n2(r.pettyExpenses), 'Float Returned': n2(r.fromPettyCash), 'Net Cash to Hand Over': n2(r.netCash) }));
     }
     function refundRows() {
         return (lastData.refunds || []).map(r => ({ 'Cancellation No': r.cancellationNo, 'Cancellation Date': fmtDT(r.cancellationDate), 'Type': r.cancellationType,
@@ -589,7 +590,7 @@
     }
     function pettyMoveRows() {
         return (lastData.pettyMovements || []).map(m => ({ 'Date': fmtD(m.txnDate), 'Movement': m.movement, 'Counter': m.counterName || '', 'Voucher No': m.voucherNo || '',
-            'Amount': n2(m.amount), 'Effect on Till': n2(m.cashEffect) < 0 ? 'Out of the till' : n2(m.cashEffect) > 0 ? 'Back to the till' : 'From the float',
+            'Amount': n2(m.amount), 'Cash to Hand Over': n2(m.cashEffect) < 0 ? 'Less' : n2(m.cashEffect) > 0 ? 'Add' : '',
             'Payee': m.payeeName || '', 'Detail': m.detail || '', 'By': m.personName }));
     }
     function pettyCounterRows() {
@@ -609,7 +610,7 @@
         sheet('By Collector', coll, { 'Collected By': 'TOTAL', 'Receipts': sumOf(coll, 'Receipts'), 'Amount': sumOf(coll, 'Amount') });
         const cash = cashRows();
         sheet('Cash Hand-over', cash, { 'Person': 'TOTAL', 'Cash Collected': sumOf(cash, 'Cash Collected'), 'Cash Refunds Paid': sumOf(cash, 'Cash Refunds Paid'),
-            'Given to Petty Cash': sumOf(cash, 'Given to Petty Cash'), 'Returned from Petty Cash': sumOf(cash, 'Returned from Petty Cash'), 'Net Cash to Hand Over': sumOf(cash, 'Net Cash to Hand Over') });
+            'Petty Cash Replenished': sumOf(cash, 'Petty Cash Replenished'), 'Petty Expenses': sumOf(cash, 'Petty Expenses'), 'Float Returned': sumOf(cash, 'Float Returned'), 'Net Cash to Hand Over': sumOf(cash, 'Net Cash to Hand Over') });
         const refunds = refundRows();
         sheet('Cancellations & Refunds', refunds, { 'Cancellation No': 'TOTAL', 'Cancelled Amount': sumOf(refunds, 'Cancelled Amount'), 'Discount Taken Back': sumOf(refunds, 'Discount Taken Back'),
             'Refunded': (lastData.refunds || []).filter(r => r.refundInPeriod).reduce((a, r) => a + n2(r.refundAmount), 0) });
@@ -656,11 +657,11 @@
             ['TOTAL', sumOf(coll, 'receiptCount'), rs(sumOf(coll, 'amount'))], [1, 2]);
 
         const cash = lastData.cashHandover || [];
-        section('Cash hand-over (cash only: collected - cash refunds - given to petty cash + returned from petty cash)',
-            ['Person', 'Cash Collected', 'Cash Refunds Paid', 'Given to Petty Cash', 'Returned from Petty Cash', 'Net Cash to Hand Over'],
-            cash.map(r => [r.personName, rs(r.cashCollected), rs(r.cashRefunds), rs(r.toPettyCash), rs(r.fromPettyCash), rs(r.netCash)]),
-            ['TOTAL', rs(sumOf(cash, 'cashCollected')), rs(sumOf(cash, 'cashRefunds')), rs(sumOf(cash, 'toPettyCash')), rs(sumOf(cash, 'fromPettyCash')), rs(sumOf(cash, 'netCash'))],
-            [1, 2, 3, 4, 5]);
+        section('Cash hand-over (cash only: collected - cash refunds + petty cash replenished - petty expenses - float returned)',
+            ['Person', 'Cash Collected', 'Cash Refunds Paid', 'Petty Cash Replenished', 'Petty Expenses', 'Float Returned', 'Net Cash to Hand Over'],
+            cash.map(r => [r.personName, rs(r.cashCollected), rs(r.cashRefunds), rs(r.toPettyCash), rs(r.pettyExpenses), rs(r.fromPettyCash), rs(r.netCash)]),
+            ['TOTAL', rs(sumOf(cash, 'cashCollected')), rs(sumOf(cash, 'cashRefunds')), rs(sumOf(cash, 'toPettyCash')), rs(sumOf(cash, 'pettyExpenses')), rs(sumOf(cash, 'fromPettyCash')), rs(sumOf(cash, 'netCash'))],
+            [1, 2, 3, 4, 5, 6]);
 
         const refunds = lastData.refunds || [];
         section('Cancellations & refunds', ['Cancellation', 'Bill / Token', 'Patient', 'Items Cancelled', 'Cancelled', 'Discount Back', 'Refunded', 'Refund Mode & Date', 'Status', 'Reason', 'By'],
@@ -671,9 +672,9 @@
             ['TOTAL', '', '', '', rs(sumOf(refunds, 'cancelledAmount')), rs(sumOf(refunds, 'discountAdjusted')), rs(refunds.filter(r => r.refundInPeriod).reduce((a, r) => a + n2(r.refundAmount), 0)), '', '', '', ''], [4, 5, 6]);
 
         const moves = lastData.pettyMovements || [];
-        section('Petty cash movements (expenses are paid from the float, not from the till)', ['Date', 'Movement', 'Counter', 'Voucher No', 'Amount', 'Effect on Till', 'Payee / Detail', 'By'],
+        section('Petty cash movements', ['Date', 'Movement', 'Counter', 'Voucher No', 'Amount', 'Cash to Hand Over', 'Payee / Detail', 'By'],
             moves.map(m => [fmtD(m.txnDate), m.movement, m.counterName || '', m.voucherNo || '', rs(m.amount),
-                n2(m.cashEffect) < 0 ? 'Out of the till' : n2(m.cashEffect) > 0 ? 'Back to the till' : 'From the float', [m.payeeName, m.detail].filter(Boolean).join(' · '), m.personName]),
+                n2(m.cashEffect) < 0 ? 'Less' : n2(m.cashEffect) > 0 ? 'Add' : '', [m.payeeName, m.detail].filter(Boolean).join(' · '), m.personName]),
             null, [4]);
 
         const counters = lastData.pettyCounters || [];

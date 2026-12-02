@@ -118,6 +118,58 @@ public class ReportsController : Controller
         return Json(new { success = false, message = result.ErrorMessage });
     }
 
+    // ── Reports > Consolidated Collection Register (SQLScripts/2597) ──
+    // Every user, whatever the role, sees only their own collection: the user always comes from the login.
+
+    /// <summary>The bill print of each entity's module (add a module here with its entity in the procedure).</summary>
+    private static readonly Dictionary<string, (string Controller, string Action, string Param)> CollectionBillPrint = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["OPD"] = ("OPD", "PrintBill", "id"),
+        ["LAB"] = ("LabOrderBooking", "PrintBill", "labOrderId"),
+    };
+
+    [HttpGet]
+    public IActionResult ConsolidatedCollection() => View();
+
+    [HttpGet]
+    public async Task<IActionResult> GetConsolidatedCollectionData(string fromDate, string toDate, string? entities)
+    {
+        var branchId = User.GetCurrentBranchId() ?? HttpContext.Session.GetInt32("SelectedBranchId") ?? 1;
+        if (!DateTime.TryParse(fromDate, out var fDate)) fDate = DateTime.Today;
+        if (!DateTime.TryParse(toDate, out var tDate)) tDate = DateTime.Today;
+        if (tDate < fDate) (fDate, tDate) = (tDate, fDate);
+        if ((tDate - fDate).TotalDays > 366)
+            return Json(new { success = false, message = "Please select a date range of up to one year." });
+
+        var query = new Dictionary<string, string?>
+        {
+            ["branchId"] = branchId.ToString(),
+            ["fromDate"] = fDate.ToString("yyyy-MM-dd"),
+            ["toDate"] = tDate.ToString("yyyy-MM-dd"),
+            ["entities"] = entities,
+            ["userId"] = User.GetUserId().ToString(),
+            ["isSuperAdmin"] = User.IsSuperAdmin() ? "true" : "false"
+        };
+        var result = await _reportApi.GetConsolidatedCollectionRawAsync(query);
+        if (!result.IsSuccess)
+            return Json(new { success = false, message = result.ErrorMessage ?? "Unable to load the report." });
+
+        // each receipt / refund row gets its bill print link (encrypted ?q=, CLAUDE.md)
+        var data = System.Text.Json.Nodes.JsonNode.Parse(result.Data!)!.AsObject();
+        foreach (var set in new[] { "receipts", "refunds" })
+        {
+            if (data[set] is not System.Text.Json.Nodes.JsonArray rows) continue;
+            foreach (var row in rows.OfType<System.Text.Json.Nodes.JsonObject>())
+            {
+                var module = row["ModuleCode"]?.GetValue<string>();
+                var refId = row["ModuleRefId"]?.GetValue<int>();
+                if (module is not null && refId is > 0 && CollectionBillPrint.TryGetValue(module, out var print))
+                    row["PrintUrl"] = Url.ActionEncrypted(print.Action, print.Controller, new Dictionary<string, object?> { [print.Param] = refId });
+            }
+        }
+        return Json(new { success = true, data });
+    }
+
     // ── Reports > LAB > Daily Collection Register (B2C + direct B2B receipts, SQLScripts/2255) ──
     /// <summary>Administrator (active role) or super admin sees every user's collections; others only their own.</summary>
     private bool CanSeeAllCollections() =>

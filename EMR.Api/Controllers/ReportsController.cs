@@ -210,6 +210,39 @@ public class ReportsController : ControllerBase
         }
     }
 
+    private static readonly string[] ConsolidatedCollectionSections = { "entities", "receipts", "refunds", "petty", "counters", "handover", "total", "meta" };
+
+    /// <summary>Reports > Consolidated Collection Register: the signed-in user's own collection of every billing entity
+    /// (OPD bill, LAB bill B2C / B2B ...) with the common petty cash and the cash to hand over (SQLScripts/2597).</summary>
+    [HttpGet("consolidated-collection")]
+    public async Task<IActionResult> GetConsolidatedCollection(
+        [FromQuery] int branchId,
+        [FromQuery] DateTime fromDate,
+        [FromQuery] DateTime toDate,
+        [FromQuery] string? entities = null,
+        [FromQuery] int userId = 0,
+        [FromQuery] bool isSuperAdmin = false)
+    {
+        if (branchId <= 0) return BadRequest(new { message = "Valid branchId is required." });
+        if (userId <= 0) return BadRequest(new { message = "The signed-in user could not be identified." });
+        if (Math.Abs((toDate.Date - fromDate.Date).TotalDays) > 366)
+            return BadRequest(new { message = "Please select a date range of up to one year." });
+
+        var parameters = new Dictionary<string, object?>
+        {
+            ["BranchId"] = branchId, ["UserId"] = userId, ["FromDate"] = fromDate.Date, ["ToDate"] = toDate.Date,
+            ["Entities"] = string.IsNullOrWhiteSpace(entities) ? null : entities.Trim(), ["IsSuperAdmin"] = isSuperAdmin
+        };
+        try
+        {
+            return Ok(await _reportService.RunLabSectionsAsync("dbo.usp_Api_Report_ConsolidatedCollection", parameters, ConsolidatedCollectionSections));
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 50010 or 50011)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+        }
+    }
+
     private static readonly string[] OwnerMisSections =
         { "summary", "trend", "tests", "departments", "doctors", "partners", "quality", "ageing", "modes", "branches", "items", "executives" };   // items: SQLScripts/2252; executives: 2449
 

@@ -1,0 +1,48 @@
+/* Reports > Consolidated Collection Register (Views/Reports/ConsolidatedCollection.cshtml) - the look of the LAB / OPD
+   daily collection registers. */
+.cc-wrap { --cc-line: #e2e8f0; --cc-muted: #64748b; --cc-ink: #0f172a; }
+.cc-wrap .fs-7 { font-size: .85rem !important; }
+.cc-wrap .fs-8 { font-size: .78rem !important; }
+.cc-wrap .fs-9 { font-size: .7rem !important; }
+.cc-card { background: #fff; border: 1px solid var(--cc-line); border-radius: .75rem; }
+.cc-kpi { position: relative; overflow: hidden; padding: .9rem 1rem; border-left: 4px solid var(--k); }
+.cc-kpi .k-label { font-size: .66rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--cc-muted); }
+.cc-kpi .k-val { font-size: 1.4rem; font-weight: 800; color: var(--cc-ink); line-height: 1.2; }
+.cc-kpi .k-sub { font-size: .7rem; color: var(--cc-muted); }
+.cc-kpi .k-ico { position: absolute; right: .8rem; top: .8rem; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center;
+                 justify-content: center; background: var(--kb); color: var(--k); font-size: 1.05rem; }
+.cc-section-title { font-size: .72rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--cc-muted); }
+.btn-quick.active { background: #0f766e; border-color: #0f766e; color: #fff; }
+
+/* entity filter: one chip per billing entity */
+.cc-chip { border: 1px solid var(--cc-line); background: #fff; border-radius: 999px; padding: .2rem .75rem; font-size: .76rem; color: var(--cc-ink);
+           display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; user-select: none; }
+.cc-chip .dot { width: 9px; height: 9px; border-radius: 3px; }
+.cc-chip .n { color: var(--cc-muted); font-size: .7rem; }
+.cc-chip.on { border-color: #0f766e; background: #f0fdfa; font-weight: 600; }
+.cc-chip:not(.on) { opacity: .6; }
+
+.bar-row { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; border-bottom: 1px dashed #eef2f6; }
+.bar-row:last-child { border-bottom: 0; }
+.bar-row .dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.bar-row .bar { height: 5px; border-radius: 3px; background: #eef2f6; overflow: hidden; margin-top: 3px; }
+.bar-row .bar > span { display: block; height: 100%; }
+.bar-row.off { opacity: .45; }
+
+.cc-table thead th { position: sticky; top: 0; z-index: 1; background: #f8fafc; color: var(--cc-muted); font-size: .66rem; font-weight: 700;
+                     letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; border-bottom: 1px solid var(--cc-line); }
+.cc-table tbody td { font-size: .78rem; vertical-align: middle; border-color: #eef2f6; }
+.cc-table tfoot td { font-size: .8rem; font-weight: 800; background: #f8fafc; }
+.rcpt-no { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; color: #0f766e; }
+.amt { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tbl-scroll { max-height: 62vh; overflow: auto; }
+tr.row-cancelled td { background: #fff7f7; }
+#tblCash tr.petty td { color: #92400e; }
+#tblCash tr.grand td { font-weight: 800; border-top: 2px solid #334155; }
+
+@media print {
+    .emr-topbar, footer, .no-print, .cc-charts { display: none !important; }
+    .tbl-scroll { max-height: none; overflow: visible; }
+    .cc-card { border: 0; }
+    body { background: #fff !important; }
+}
