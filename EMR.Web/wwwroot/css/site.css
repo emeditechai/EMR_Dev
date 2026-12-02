@@ -797,6 +797,8 @@ body {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .auth-login .ar-input::placeholder { color: #a9a4bb; }
+/* long e-mail / user name: the text shrinks to fit (_AuthLayout.js); still too long -> "..." until the field is clicked */
+.auth-login .ar-input:not(:focus) { text-overflow: ellipsis; }
 .auth-login .ar-input:hover { border-color: #c4bdd6; }
 .auth-login .ar-input:focus { border-color: #644098; box-shadow: 0 0 0 3px rgba(100, 64, 152, 0.15); }
 .auth-login .ar-control:focus-within .ar-lead-ico { color: #644098; }
