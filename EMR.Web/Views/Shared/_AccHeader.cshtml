@@ -8,7 +8,43 @@
         <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
     </ol>
 </nav>
-<h4 class="fw-bold mb-0 text-primary"><i class="bi @(ViewData["AccIcon"] ?? "bi-calculator") me-2"></i>@ViewData["Title"]</h4>
+@{
+    // Back button: a sub-page goes to its list, a list / master / report hub goes back to where the user came from
+    // (the menu has no Accounts landing page), falling back to Home when there is no previous page of this site.
+    var accCtl = ViewContext.RouteData.Values["controller"] as string ?? "";
+    var accAct = ViewContext.RouteData.Values["action"] as string ?? "";
+    (string Url, string Text)? accParent = accCtl switch
+    {
+        "PettyExpense" when accAct != "Index" => (Url.Action("Index", "PettyExpense")!, "Petty Expenses"),
+        "AccVouchers" when accAct != "Index" => (Url.Action("Index", "AccVouchers")!, "Vouchers"),
+        "AccReports" when accAct is not ("Index" or "Voucher") => (Url.Action("Index", "AccReports")!, "Accounts Reports"),
+        _ => null
+    };
+    var accHome = Url.Action("Index", "Home")!;
+}
+<div class="d-flex align-items-center gap-2">
+    @if (accParent is { } ap)
+    {
+        <a href="@ap.Url" class="btn btn-sm btn-outline-secondary" title="Back to @ap.Text"><i class="bi bi-arrow-left me-1"></i>Back to @ap.Text</a>
+    }
+    else
+    {
+        <a href="@accHome" class="btn btn-sm btn-outline-secondary" title="Back to the previous page" data-acc-back><i class="bi bi-arrow-left me-1"></i>Back</a>
+    }
+    <h4 class="fw-bold mb-0 text-primary"><i class="bi @(ViewData["AccIcon"] ?? "bi-calculator") me-2"></i>@ViewData["Title"]</h4>
+</div>
+<script>
+    (function () {
+        var b = document.currentScript.previousElementSibling.querySelector('[data-acc-back]');
+        if (!b) return;
+        b.addEventListener('click', function (e) {
+            var ref = document.referrer;
+            if (ref && ref.indexOf(location.origin + '/') === 0 && ref.split('#')[0] !== location.href.split('#')[0] && !/\/Account\/Log(in|out)/i.test(ref)) {
+                e.preventDefault(); history.back();
+            }
+        });
+    })();
+</script>
 @if (ViewData["AccSubtitle"] is string sub)
 {
     <div class="text-muted small">@sub</div>

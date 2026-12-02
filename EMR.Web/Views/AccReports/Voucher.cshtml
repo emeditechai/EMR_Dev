@@ -17,7 +17,6 @@
         <div class="d-flex gap-2 acc-noprint">
             @if (h.ReferenceType == "PETTY_EXP" && h.ReferenceId.HasValue) { <a asp-controller="PettyExpense" asp-action="Details" asp-encrypted-id="@h.ReferenceId" asp-permission="UTILITY.ACCOUNTS.PETTYEXPENSE" class="btn btn-outline-primary"><i class="bi bi-receipt me-1"></i>Open Petty Expense</a> }
             @if (h.ReferenceType == "MANUAL_VCH" && h.ReferenceId.HasValue) { <a asp-controller="AccVouchers" asp-action="Details" asp-encrypted-id="@h.ReferenceId" asp-permission="UTILITY.ACCOUNTS.VOUCHERS" class="btn btn-outline-primary"><i class="bi bi-journal-plus me-1"></i>Open Voucher</a> }
-            <button type="button" class="btn btn-outline-secondary" onclick="history.back()"><i class="bi bi-arrow-left me-1"></i>Back</button>
         </div>
     </div>
 

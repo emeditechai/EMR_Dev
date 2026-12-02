@@ -378,10 +378,10 @@ public sealed partial class PatientAppController(
         var total = priced.Sum(x => x.Item.Rate);
         var companyId = patient.CompanyId ?? 1;
         await labOrderService.CreateSampleCollectionAsync(order.LabOrderId, menu.BranchId, companyId, AppUserId);
-        await ledgerService.PostLabBillLedgerAsync(order.LabOrderId, total, menu.BranchId, companyId, null, order.BillNo);
+        await ledgerService.PostLabBillLedgerAsync(order.LabOrderId, total, menu.BranchId, companyId, AppUserId, order.BillNo);
         try
         {
-            await con.ExecuteAsync("dbo.usp_Ledger_SyncLabGst", new { order.LabOrderId, UserId = (int?)null }, commandType: CommandType.StoredProcedure);
+            await con.ExecuteAsync("dbo.usp_Ledger_SyncLabGst", new { order.LabOrderId, UserId = (int?)AppUserId }, commandType: CommandType.StoredProcedure);
         }
         catch (Exception ex) { logger.LogError(ex, "GST ledger sync failed for LabOrderId {LabOrderId}", order.LabOrderId); }
 
@@ -521,7 +521,7 @@ public sealed partial class PatientAppController(
 
         // as OPD > New Service Booking: the ledger entry, the audit trail and the confirmation by WhatsApp / e-mail
         var total = await con.ExecuteScalarAsync<decimal?>("SELECT TotalAmount FROM dbo.PatientOPDService WHERE OPDServiceId = @Id", new { Id = opdServiceId }) ?? 0;
-        await ledgerService.PostOpdBillLedgerAsync(opdServiceId, total, branchId, patient.CompanyId, null, billNo);
+        await ledgerService.PostOpdBillLedgerAsync(opdServiceId, total, branchId, patient.CompanyId, AppUserId, billNo);
         var name = $"{patient.FirstName} {patient.LastName}".Trim();
         await AuditAsync(con, "OPD Billing", "OPD.ServiceBooking",
             $"OPD Service Booking bill {billNo} created from the patient app for {name} ({patient.PatientCode}). Token: {(string.IsNullOrEmpty(tokenNo) ? "Pending Payment" : tokenNo)}.",
