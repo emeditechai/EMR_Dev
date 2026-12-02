@@ -5955,6 +5955,32 @@
    "type": "datetime"
   },
   {
+   "col": "PettyExpense",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 9,
+   "nullable": false,
+   "ord": 36,
+   "prec": 18,
+   "scale": 2,
+   "tbl": "CashClosing",
+   "type": "decimal"
+  },
+  {
+   "col": "PettyRule",
+   "def": "((1))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 37,
+   "prec": 3,
+   "scale": 0,
+   "tbl": "CashClosing",
+   "type": "tinyint"
+  },
+  {
    "col": "CashClosingLineId",
    "def": null,
    "descr": null,
@@ -6083,6 +6109,71 @@
    "scale": 0,
    "tbl": "CashClosingPetty",
    "type": "int"
+  },
+  {
+   "col": "ExpenseId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 1,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "CashClosingPettyExpense",
+   "type": "int"
+  },
+  {
+   "col": "CashClosingId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 2,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "CashClosingPettyExpense",
+   "type": "int"
+  },
+  {
+   "col": "RuleNo",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 1,
+   "prec": 3,
+   "scale": 0,
+   "tbl": "CashClosingRule",
+   "type": "tinyint"
+  },
+  {
+   "col": "StartsOn",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 3,
+   "nullable": false,
+   "ord": 2,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "CashClosingRule",
+   "type": "date"
+  },
+  {
+   "col": "Note",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 400,
+   "nullable": true,
+   "ord": 3,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "CashClosingRule",
+   "type": "nvarchar"
   },
   {
    "col": "DoctorId",
@@ -61921,7 +62012,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-01T14:41:10",
+ "extracted_on": "2026-12-02T12:55:03",
  "fk": [
   {
    "col": "LedgerId",
@@ -62279,6 +62370,13 @@
    "rcol": "CashClosingId",
    "rtbl": "CashClosing",
    "tbl": "CashClosingPetty"
+  },
+  {
+   "col": "CashClosingId",
+   "fk": "FK_CashClosingPettyExpense_Closing",
+   "rcol": "CashClosingId",
+   "rtbl": "CashClosing",
+   "tbl": "CashClosingPettyExpense"
   },
   {
    "col": "CertificateId",
@@ -66302,6 +66400,16 @@
    "tbl": "CashClosingPetty"
   },
   {
+   "col": "ExpenseId",
+   "k": 1,
+   "tbl": "CashClosingPettyExpense"
+  },
+  {
+   "col": "RuleNo",
+   "k": 1,
+   "tbl": "CashClosingRule"
+  },
+  {
    "col": "RemovalId",
    "k": 1,
    "tbl": "CentralRegisterRemoval"
@@ -68807,6 +68915,8 @@
   "CashClosing",
   "CashClosingLine",
   "CashClosingPetty",
+  "CashClosingPettyExpense",
+  "CashClosingRule",
   "CentralRegisterRemoval",
   "CertificateDoctorProfile",
   "CertificateNotificationLog",

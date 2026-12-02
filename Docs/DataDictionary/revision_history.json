@@ -535,5 +535,16 @@
   ],
   "date": "01 Dec 2026",
   "version": "1.46"
+ },
+ {
+  "by": "abhikporel",
+  "changes": [
+   "New table CashClosingPettyExpense (2 columns, module not yet grouped)",
+   "New table CashClosingRule (3 columns, module not yet grouped)",
+   "CashClosing: new column(s) PettyExpense, PettyRule",
+   "New foreign key CashClosingPettyExpense.CashClosingId -> CashClosing.CashClosingId"
+  ],
+  "date": "02 Dec 2026",
+  "version": "1.47"
  }
 ]
