@@ -29,6 +29,11 @@
         </div>
     </div>
 
+    @* earlier days still open: listed only when the switch is on (kept per module in this browser) *@
+    <div id="dcPendingBar" class="form-check form-switch mb-2 d-none">
+        <input class="form-check-input" type="checkbox" role="switch" id="dcShowPending" autocomplete="off">
+        <label class="form-check-label small" for="dcShowPending">Show earlier days not closed <span class="badge bg-warning-subtle text-warning-emphasis border ms-1" id="dcPendingCount">0</span></label>
+    </div>
     <div id="dcPending" class="alert alert-warning d-none"></div>
     <div id="dcSentBack" class="alert alert-danger d-none"></div>
     <div id="dcError" class="alert alert-danger d-none"></div>
@@ -46,15 +51,17 @@
                         <tr><td class="lbl">Opening float <span class="small">(kept at your last @moduleTitle closing)</span></td><td class="dc-amt" id="sOpening">-</td></tr>
                         <tr><td class="lbl">+ @moduleTitle cash receipts</td><td class="dc-amt" id="sReceipts">-</td></tr>
                         <tr><td class="lbl">&minus; Cash refunds paid</td><td class="dc-amt" id="sRefunds">-</td></tr>
-                        <tr><td class="lbl">&minus; Given to petty cash</td><td class="dc-amt" id="sPettyOut">-</td></tr>
-                        <tr><td class="lbl">+ Returned from petty cash</td><td class="dc-amt" id="sPettyIn">-</td></tr>
+                        @* 2598: as the Daily Collection Registers - the petty cash is in the same hands as the collection *@
+                        <tr><td class="lbl">+ Petty cash replenished <span class="small">(float issued / replenished by you)</span></td><td class="dc-amt" id="sPettyOut">-</td></tr>
+                        <tr><td class="lbl">&minus; Petty expenses <span class="small">(entered by you)</span></td><td class="dc-amt" id="sPettyExp">-</td></tr>
+                        <tr><td class="lbl">&minus; Float returned</td><td class="dc-amt" id="sPettyIn">-</td></tr>
                         <tr class="exp"><td>Expected cash in the till</td><td class="dc-amt" id="sExpected">-</td></tr>
                     </tbody>
                 </table>
                 <div class="px-3 py-2 border-top d-none" id="dcPettyBox">
                     <div class="form-check form-switch mb-0">
                         <input class="form-check-input" type="checkbox" role="switch" id="dcIncludePetty" checked>
-                        <label class="form-check-label small" for="dcIncludePetty">Include the petty cash floats of the day in this closing
+                        <label class="form-check-label small" for="dcIncludePetty">Include the petty cash of the day (floats and expenses) in this closing
                             (<span id="dcPettyCount">0</span> not closed yet). Turn off to leave them for the @otherModules closing.</label>
                     </div>
                 </div>
@@ -160,7 +167,7 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmtD = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
     const fmtT = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); };
-    const KIND = { RECEIPT: 'Receipt', REFUND: 'Refund', PETTYOUT: 'Petty cash out', PETTYIN: 'Petty cash back' };
+    const KIND = { RECEIPT: 'Receipt', REFUND: 'Refund', PETTYOUT: 'Petty cash replenished', PETTYIN: 'Float returned', PETTYEXP: 'Petty expense' };
     const STATUS = { S: ['Submitted', 'bg-primary-subtle text-primary'], B: ['Sent back', 'bg-danger-subtle text-danger'], V: ['Verified', 'bg-success-subtle text-success'] };
     let header = null, receiversLoaded = false;
 
@@ -199,6 +206,7 @@
         $('sRefunds').textContent = money(h.cashRefunds);
         $('sPettyOut').textContent = money(h.pettyOut);
         $('sPettyIn').textContent = money(h.pettyIn);
+        $('sPettyExp').textContent = money(h.pettyExpense);
         $('sExpected').textContent = money(h.expectedCash);
         $('sExpected').classList.toggle('text-danger', h.expectedCash < 0);
         $('dcSeq').textContent = h.cashClosingId ? 'Correcting closing #' + h.seqNo : (h.seqNo > 1 ? 'Closing #' + h.seqNo + ' of the day' : 'First closing of the day');
@@ -216,12 +224,14 @@
             <td class="text-nowrap">${fmtT(t.txnAt)}</td><td>${KIND[t.kind] || t.kind}</td><td class="font-monospace">${esc(t.refNo || '')}</td>
             <td>${esc(t.billNo || '')}${t.billNo ? '<br>' : ''}<span class="text-muted">${esc(t.partyName || '')}</span></td>
             <td>${esc(t.modeName)}${t.isCash ? '' : ' <span class="badge bg-light text-dark border">not in till</span>'}</td>
-            <td class="text-end font-monospace ${t.kind === 'RECEIPT' || t.kind === 'PETTYIN' ? '' : 'text-danger'}">${t.kind === 'RECEIPT' || t.kind === 'PETTYIN' ? '' : '&minus; '}${money(t.amount)}</td></tr>`).join('')
+            <td class="text-end font-monospace ${t.kind === 'RECEIPT' || t.kind === 'PETTYOUT' ? '' : 'text-danger'}">${t.kind === 'RECEIPT' || t.kind === 'PETTYOUT' ? '' : '&minus; '}${money(t.amount)}</td></tr>`).join('')
             : '<tr><td colspan="6" class="text-muted text-center py-3">No transaction since your last closing of this day.</td></tr>';
 
-        // earlier days still open
+        // earlier days still open (shown when the switch is on)
         const pend = res.pending || [];
-        $('dcPending').classList.toggle('d-none', pend.length === 0);
+        $('dcPendingBar').classList.toggle('d-none', pend.length === 0);
+        $('dcPendingCount').textContent = pend.length;
+        $('dcPending').classList.toggle('d-none', pend.length === 0 || !$('dcShowPending').checked);
         $('dcPending').innerHTML = pend.length ? '<i class="bi bi-exclamation-triangle me-1"></i><strong>Earlier days to close:</strong> ' + pend.map(p =>
             `<a href="#" class="dc-goto ms-2" data-date="${p.businessDate.slice(0, 10)}">${fmtD(p.businessDate)}</a> <span class="small text-muted">(${p.module === 'PETTY' ? 'petty cash not closed' : p.reason === 'SENT_BACK' ? 'sent back' : p.reason === 'LATE_CASH' ? 'cash after closing' : 'not closed'})</span>`).join(',')
             + (h.blockBilling ? '<div class="small mt-1">Billing is blocked until they are closed (Hospital Settings).</div>' : '') : '';
@@ -331,6 +341,13 @@
     $('dcDate').addEventListener('change', load);
     $('dcReload').addEventListener('click', load);
     $('dcIncludePetty').addEventListener('change', load);
+    // the "earlier days not closed" switch: off by default, remembered per module
+    const pendKey = 'dayClosing.showPending.' + module;
+    $('dcShowPending').checked = localStorage.getItem(pendKey) === '1';
+    $('dcShowPending').addEventListener('change', function () {
+        localStorage.setItem(pendKey, this.checked ? '1' : '0');
+        $('dcPending').classList.toggle('d-none', !this.checked || $('dcPending').innerHTML === '');
+    });
     $('dcPending').addEventListener('click', function (e) {
         const a = e.target.closest('.dc-goto'); if (!a) return;
         e.preventDefault(); $('dcDate').value = a.dataset.date; load();

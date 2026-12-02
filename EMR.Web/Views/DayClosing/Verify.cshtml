@@ -88,7 +88,7 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmtDT = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); };
     const STATUS = { S: ['Submitted', 'bg-primary-subtle text-primary'], B: ['Sent back', 'bg-danger-subtle text-danger'], V: ['Verified', 'bg-success-subtle text-success'] };
-    const KIND = { RECEIPT: 'Receipts', REFUND: 'Refunds paid', PETTYOUT: 'Given to petty cash', PETTYIN: 'Returned from petty cash' };
+    const KIND = { RECEIPT: 'Receipts', REFUND: 'Refunds paid', PETTYOUT: 'Petty cash replenished', PETTYIN: 'Float returned', PETTYEXP: 'Petty expenses' };
     const diffText = d => d === 0 ? '<span class="text-success">Tallied</span>' : `<span class="${d < 0 ? 'text-danger' : 'text-warning-emphasis'}">${d < 0 ? 'Short ' : 'Excess '}${money(Math.abs(d))}</span>`;
     let board = null, current = null;
     // a submitted closing, a user with Verify, and not their own unless Hospital Settings allows it
@@ -144,7 +144,9 @@
             <div class="row g-3">
                 <div class="col-md-6"><table class="table table-sm mb-0">
                     ${row('Opening float', money(c.openingFloat))}${row('+ Cash receipts', money(c.cashReceipts))}${row('&minus; Cash refunds paid', money(c.cashRefunds))}
-                    ${row('&minus; Given to petty cash', money(c.pettyOut))}${row('+ Returned from petty cash', money(c.pettyIn))}
+                    ${c.pettyRule >= 2   // 2598: the rule of the Daily Collection Registers; an earlier closing keeps its own
+                        ? row('+ Petty cash replenished', money(c.pettyOut)) + row('&minus; Petty expenses', money(c.pettyExpense)) + row('&minus; Float returned', money(c.pettyIn))
+                        : row('&minus; Given to petty cash', money(c.pettyOut)) + row('+ Returned from petty cash', money(c.pettyIn))}
                     ${row('<b>Expected</b>', '<b>' + money(c.expectedCash) + '</b>')}${row('<b>Counted</b>', '<b>' + money(c.countedCash) + '</b>')}${row('<b>Difference</b>', diffText(c.difference))}
                 </table></div>
                 <div class="col-md-6"><table class="table table-sm mb-0">

@@ -173,6 +173,8 @@ public sealed class DayClosingHeader
     public decimal CashRefunds { get; set; }
     public decimal PettyOut { get; set; }
     public decimal PettyIn { get; set; }
+    /// <summary>2598: approved petty expenses entered by the user (less in the expected cash).</summary>
+    public decimal PettyExpense { get; set; }
     public decimal ExpectedCash { get; set; }
     public decimal NonCashTotal { get; set; }
     public int TxnCount { get; set; }
@@ -226,6 +228,9 @@ public sealed class DayClosingRow
     public decimal CashRefunds { get; set; }
     public decimal PettyOut { get; set; }
     public decimal PettyIn { get; set; }
+    public decimal PettyExpense { get; set; }
+    /// <summary>2598: 1 = the rule before (petty out less, petty in more), 2 = the Daily Collection Registers' rule.</summary>
+    public int PettyRule { get; set; } = 1;
     public decimal ExpectedCash { get; set; }
     public decimal NonCashTotal { get; set; }
     public decimal CountedCash { get; set; }

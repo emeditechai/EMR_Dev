@@ -15,7 +15,8 @@
         }
         catch (System.Text.Json.JsonException) { }
     }
-    string Kind(string k) => k switch { "RECEIPT" => "Receipts", "REFUND" => "Refunds paid", "PETTYOUT" => "Given to petty cash", "PETTYIN" => "Returned from petty cash", _ => k };
+    string Kind(string k) => k switch { "RECEIPT" => "Receipts", "REFUND" => "Refunds paid", "PETTYOUT" => c.PettyRule >= 2 ? "Petty cash replenished" : "Given to petty cash",
+                                        "PETTYIN" => c.PettyRule >= 2 ? "Float returned" : "Returned from petty cash", "PETTYEXP" => "Petty expenses", _ => k };
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -67,8 +68,18 @@
             <tr><td>Opening float</td><td class="num">@M(c.OpeningFloat)</td></tr>
             <tr><td>+ Cash receipts</td><td class="num">@M(c.CashReceipts)</td></tr>
             <tr><td>&minus; Cash refunds paid</td><td class="num">@M(c.CashRefunds)</td></tr>
-            <tr><td>&minus; Given to petty cash</td><td class="num">@M(c.PettyOut)</td></tr>
-            <tr><td>+ Returned from petty cash</td><td class="num">@M(c.PettyIn)</td></tr>
+            @if (c.PettyRule >= 2)
+            {
+                @* 2598: the rule of the Daily Collection Registers; an earlier closing keeps its own *@
+                <tr><td>+ Petty cash replenished</td><td class="num">@M(c.PettyOut)</td></tr>
+                <tr><td>&minus; Petty expenses</td><td class="num">@M(c.PettyExpense)</td></tr>
+                <tr><td>&minus; Float returned</td><td class="num">@M(c.PettyIn)</td></tr>
+            }
+            else
+            {
+                <tr><td>&minus; Given to petty cash</td><td class="num">@M(c.PettyOut)</td></tr>
+                <tr><td>+ Returned from petty cash</td><td class="num">@M(c.PettyIn)</td></tr>
+            }
             <tr class="tot"><td>Expected cash</td><td class="num">@M(c.ExpectedCash)</td></tr>
             <tr class="tot"><td>Counted cash</td><td class="num">@M(c.CountedCash)</td></tr>
             <tr class="tot"><td>Difference (@(c.Difference == 0 ? "tallied" : c.Difference < 0 ? "short" : "excess"))</td><td class="num">@M(c.Difference)</td></tr>
