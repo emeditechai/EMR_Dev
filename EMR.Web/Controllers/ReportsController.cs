@@ -119,20 +119,27 @@ public class ReportsController : Controller
     }
 
     // ── Reports > Consolidated Collection Register (SQLScripts/2597) ──
-    // Every user, whatever the role, sees only their own collection: the user always comes from the login.
+    // An Administrator (active role) or Super Admin sees every user's collection or one user's (2599); anyone else only
+    // their own - the user always comes from the login and the procedure enforces it.
 
     /// <summary>The bill print of each entity's module (add a module here with its entity in the procedure).</summary>
     private static readonly Dictionary<string, (string Controller, string Action, string Param)> CollectionBillPrint = new(StringComparer.OrdinalIgnoreCase)
     {
         ["OPD"] = ("OPD", "PrintBill", "id"),
         ["LAB"] = ("LabOrderBooking", "PrintBill", "labOrderId"),
+        ["PHR"] = ("PhSales", "Print", "id"),
+        ["IPD"] = ("IpdAdmission", "PrintReceipt", "id"),   // the advance / payment receipt (PrintRefId = IpdAdvance)
     };
 
     [HttpGet]
-    public IActionResult ConsolidatedCollection() => View();
+    public IActionResult ConsolidatedCollection()
+    {
+        ViewBag.CanSeeAllCollections = CanSeeAllCollections();
+        return View();
+    }
 
     [HttpGet]
-    public async Task<IActionResult> GetConsolidatedCollectionData(string fromDate, string toDate, string? entities)
+    public async Task<IActionResult> GetConsolidatedCollectionData(string fromDate, string toDate, string? entities, int? collectedBy)
     {
         var branchId = User.GetCurrentBranchId() ?? HttpContext.Session.GetInt32("SelectedBranchId") ?? 1;
         if (!DateTime.TryParse(fromDate, out var fDate)) fDate = DateTime.Today;
@@ -148,7 +155,9 @@ public class ReportsController : Controller
             ["toDate"] = tDate.ToString("yyyy-MM-dd"),
             ["entities"] = entities,
             ["userId"] = User.GetUserId().ToString(),
-            ["isSuperAdmin"] = User.IsSuperAdmin() ? "true" : "false"
+            ["isSuperAdmin"] = User.IsSuperAdmin() ? "true" : "false",
+            ["isAdmin"] = CanSeeAllCollections() ? "true" : "false",
+            ["collectedBy"] = CanSeeAllCollections() ? (collectedBy is > 0 ? collectedBy.ToString() : null) : User.GetUserId().ToString()
         };
         var result = await _reportApi.GetConsolidatedCollectionRawAsync(query);
         if (!result.IsSuccess)
@@ -162,7 +171,7 @@ public class ReportsController : Controller
             foreach (var row in rows.OfType<System.Text.Json.Nodes.JsonObject>())
             {
                 var module = row["ModuleCode"]?.GetValue<string>();
-                var refId = row["ModuleRefId"]?.GetValue<int>();
+                var refId = row["PrintRefId"]?.GetValue<int>();   // the document each module prints (IPD: the receipt)
                 if (module is not null && refId is > 0 && CollectionBillPrint.TryGetValue(module, out var print))
                     row["PrintUrl"] = Url.ActionEncrypted(print.Action, print.Controller, new Dictionary<string, object?> { [print.Param] = refId });
             }

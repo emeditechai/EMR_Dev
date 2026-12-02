@@ -1,6 +1,8 @@
 /* Reports > Consolidated Collection Register (Views/Reports/ConsolidatedCollection.cshtml, SQLScripts/2597).
- * The signed-in user's own collection of every billing entity. The server returns named sets (PascalCase keys):
- *   entities (catalogue + the user's totals), receipts, refunds, petty (common), counters, handover (by entity), total, meta.
+ * The collection of every billing entity (OPD, LAB B2C / B2B, Pharmacy, IPD): an Administrator sees every user's or
+ * one user's (#selUser, SQLScripts/2599), anyone else only their own. The server returns named sets (PascalCase keys):
+ *   entities (catalogue + totals), receipts, refunds, petty (common), counters, handover (by entity), total, people
+ *   (the hand-over of each person), users (whom an Administrator can choose), meta.
  * The entity chips reload from the server (the hand-over is worked out there, the petty cash once); payment mode and
  * search only narrow the receipts list and its figures. A new entity (Pharmacy, IPD) needs nothing here. */
 (function () {
@@ -9,6 +11,7 @@
     const dataUrl = root.dataset.url;
     const branchName = root.dataset.branch || '';
     const me = root.dataset.me || '';
+    const seeAll = root.dataset.seeAll === '1';
     EmrExportLibs.guard('#btnExcel', 'excel'); EmrExportLibs.guard('#btnPdf', 'pdf');
 
     const COLORS = ['#0f766e', '#2563eb', '#7c3aed', '#db2777', '#d97706', '#0891b2', '#65a30d', '#b91c1c'];
@@ -42,28 +45,42 @@
         $('#btnExcel, #btnPdf, #btnPrint').prop('disabled', true);
         const q = { fromDate: $('#txtFrom').val(), toDate: $('#txtTo').val() };
         if (selected) q.entities = [...selected].join(',');
+        if (seeAll && $('#selUser').val()) q.collectedBy = $('#selUser').val();
         $.getJSON(dataUrl, q).done(res => {
             if (!res || !res.success) { showError(res && res.message || 'Unable to load the report.'); return; }
             data = res.data || {};
             if (!selected) selected = new Set((data.entities || []).filter(e => e.IsSelected).map(e => e.EntityCode));
             const f = new Date($('#txtFrom').val()), t = new Date($('#txtTo').val());
             $('#lblRange').text(iso(f) === iso(t) ? fmtD(f) : `${fmtD(f)} to ${fmtD(t)}`);
-            fillModes(); renderChips(); applyFilters();
-            renderEntities(); renderCash(); renderPetty(); renderRefunds();
+            fillUsers(); fillModes(); renderChips(); applyFilters();
+            renderEntities(); renderCash(); renderPeople(); renderPetty(); renderRefunds();
             $('#btnExcel, #btnPdf, #btnPrint').prop('disabled', false);
         }).fail(xhr => showError(xhr.status === 403 ? 'You do not have access to this report.' : 'Unable to load the report.'));
     }
     function showError(m) { $('#stateError').text(m).removeClass('d-none'); }
 
     // ── filters ──
+    const allOn = () => (data.entities || []).every(e => selected.has(e.EntityCode));
     function renderChips() {
-        $('#entityChips').html((data.entities || []).map(e => `<span class="cc-chip ${selected.has(e.EntityCode) ? 'on' : ''}" data-code="${esc(e.EntityCode)}" role="checkbox"
+        const total = sum(data.entities || [], 'Amount');
+        $('#entityChips').html(`<span class="cc-chip ${allOn() ? 'on' : ''}" data-code="*" role="checkbox" aria-checked="${allOn()}" tabindex="0" title="Every entity">
+            <i class="bi bi-check2-all"></i>All <span class="n">${money(total)}</span></span>` + (data.entities || []).map(e => `<span class="cc-chip ${selected.has(e.EntityCode) ? 'on' : ''}" data-code="${esc(e.EntityCode)}" role="checkbox"
             aria-checked="${selected.has(e.EntityCode)}" tabindex="0" title="${selected.has(e.EntityCode) ? 'Leave out' : 'Include'} ${esc(e.Title)}">
             <span class="dot" style="background:${colorOf(e.EntityCode)}"></span>${esc(e.Title)} <span class="n">${money(e.Amount)}</span></span>`).join(''));
     }
     function toggleEntity(code) {
+        if (code === '*') { selected = new Set((data.entities || []).map(e => e.EntityCode)); load(); return; }
+        // with All on, a chip picks that entity alone; after that chips add / leave out
+        if (allOn()) { selected = new Set([code]); load(); return; }
         if (selected.has(code)) { if (selected.size === 1) return; selected.delete(code); } else selected.add(code);
         load();
+    }
+    function fillUsers() {
+        if (!seeAll) return;
+        const cur = $('#selUser').val();
+        $('#selUser').html('<option value="">All users</option>' + (data.users || []).map(u => `<option value="${u.UserId}">${esc(u.UserName)}</option>`).join(''));
+        $('#selUser').val(cur && (data.users || []).some(u => String(u.UserId) === cur) ? cur : '');
+        $('#lblWho').text(((data.meta || [])[0] || {}).UserName || 'all users');
     }
     function fillModes() {
         const cur = $('#selMode').val();
@@ -74,7 +91,7 @@
     function applyFilters() {
         const mode = $('#selMode').val(), s = ($('#txtSearch').val() || '').trim().toLowerCase();
         view = (data.receipts || []).filter(r => (!mode || r.PaymentMode === mode) &&
-            (!s || [r.ReceiptNo, r.BillNo, r.TokenNo, r.PatientCode, r.PatientName, r.PhoneNumber, r.DoctorName, r.PartnerName]
+            (!s || [r.ReceiptNo, r.BillNo, r.TokenNo, r.PatientCode, r.PatientName, r.PhoneNumber, r.DoctorName, r.PartnerName, r.PersonName]
                 .some(v => String(v || '').toLowerCase().includes(s))));
         renderKpis(); renderModes(); renderDays(); renderTable();
     }
@@ -83,7 +100,8 @@
     function renderKpis() {
         const total = sum(view, 'PaidAmount');
         $('#kTotal').text(money(total));
-        $('#kTotalSub').text((data.handover || []).length > 1 ? (data.handover || []).map(h => `${h.Title.replace(/ Bill/, '')} ${money(sum(view.filter(r => r.EntityCode === h.EntityCode), 'PaidAmount'))}`).join(' · ') : 'amount received');
+        const n = (data.handover || []).length;
+        $('#kTotalSub').text(n > 1 ? `amount received · ${n} entities` : n === 1 ? data.handover[0].Title : 'amount received');
         $('#kReceipts').text(view.length);
         $('#kBills').text(new Set(view.map(r => r.ModuleCode + ':' + r.ModuleRefId)).size);
         $('#kPatients').text(new Set(view.map(r => r.PatientCode).filter(Boolean)).size);
@@ -133,10 +151,24 @@
         const line = (label, v, sign) => `<tr class="petty"><td colspan="3">${label}</td><td class="text-end amt">${n2(v) ? sign + ' ' + money(v) : '<span class="text-muted">&mdash;</span>'}</td></tr>`;
         $('#tblCash tfoot').html(`<tr class="fw-bold"><td>Cash of the entities</td><td class="text-end amt">${money(t.CashCollected)}</td><td class="text-end amt">${neg(t.CashRefunds)}</td>
                 <td class="text-end amt">${money(n2(t.CashCollected) - n2(t.CashRefunds))}</td></tr>` +
-            line('<i class="bi bi-plus-circle me-1"></i>Petty cash replenished (float issued / replenished by you)', t.PettyReplenished, '+') +
-            line('<i class="bi bi-dash-circle me-1"></i>Petty expenses (entered by you)', t.PettyExpenses, '&minus;') +
+            line('<i class="bi bi-plus-circle me-1"></i>Petty cash replenished (float issued / replenished)', t.PettyReplenished, '+') +
+            line('<i class="bi bi-dash-circle me-1"></i>Petty expenses', t.PettyExpenses, '&minus;') +
             line('<i class="bi bi-dash-circle me-1"></i>Float returned', t.FloatReturned, '&minus;') +
             `<tr class="grand"><td colspan="3">Net cash to hand over</td><td class="text-end amt ${n2(t.NetCash) < 0 ? 'text-danger' : 'text-success'}">${money(t.NetCash)}</td></tr>`);
+    }
+
+    // ── the hand-over of each person (all users, or more than one person) ──
+    function renderPeople() {
+        const list = data.people || [];
+        $('#peopleBox').toggleClass('d-none', !(seeAll && !$('#selUser').val() && list.length));
+        const neg = v => n2(v) ? `&minus; ${money(v)}` : '<span class="text-muted">&mdash;</span>';
+        $('#tblPeople tbody').html(list.map(p => `<tr><td class="fw-semibold">${esc(p.PersonName)}</td><td class="text-end amt">${money(p.CashCollected)}</td>
+            <td class="text-end amt">${neg(p.CashRefunds)}</td><td class="text-end amt">${n2(p.PettyReplenished) ? '+ ' + money(p.PettyReplenished) : '<span class="text-muted">&mdash;</span>'}</td>
+            <td class="text-end amt">${neg(p.PettyExpenses)}</td><td class="text-end amt">${neg(p.FloatReturned)}</td>
+            <td class="text-end amt fw-bold ${n2(p.NetCash) < 0 ? 'text-danger' : 'text-success'}">${money(p.NetCash)}</td></tr>`).join(''));
+        const f = k => money(sum(list, k));
+        $('#tblPeople tfoot').html(list.length > 1 ? `<tr class="fw-bold"><td>Total</td><td class="text-end amt">${f('CashCollected')}</td><td class="text-end amt">${f('CashRefunds')}</td>
+            <td class="text-end amt">${f('PettyReplenished')}</td><td class="text-end amt">${f('PettyExpenses')}</td><td class="text-end amt">${f('FloatReturned')}</td><td class="text-end amt">${f('NetCash')}</td></tr>` : '');
     }
 
     // ── petty cash (common) ──
@@ -148,14 +180,15 @@
                     <span>${money(c.Balance)} <span class="text-muted">of ${money(c.FloatAmount)}</span></span></div>
                 <div class="progress" style="height:5px;"><div class="progress-bar ${c.IsLow ? 'bg-danger' : 'bg-success'}" style="width:${pct.toFixed(0)}%"></div></div>
                 <div class="text-muted fs-9 text-end">${n2(c.ToReplenish) ? money(c.ToReplenish) + ' to replenish' : 'full'}${c.IsLow ? ' · <span class="text-danger">low balance</span>' : ''}</div></div>`;
-        }).join('') : '<div class="text-muted fs-8">No petty cash counter of yours at this branch.</div>');
-        $('#pettyMoves').html(moves.length ? '<div class="text-muted fs-9 mb-1">Your movements in this period</div>' + moves.map(m => {
+        }).join('') : '<div class="text-muted fs-8">No petty cash counter at this branch.</div>');
+        $('#pettyMoves').html(moves.length ? '<div class="text-muted fs-9 mb-1">Movements in this period</div>' + moves.map(m => {
             const eff = n2(m.CashEffect);
             return `<div class="d-flex justify-content-between border-top py-1 gap-2">
                 <div><span class="fw-semibold">${esc(m.Movement)}</span> <span class="text-muted">${esc(m.CounterName || '')} · ${fmtD(m.TxnDate)}${m.VoucherNo ? ' · ' + esc(m.VoucherNo) : ''}</span>
-                    ${m.PayeeName || m.Detail ? `<div class="text-muted fs-9">${esc([m.PayeeName, m.Detail].filter(Boolean).join(' · '))}</div>` : ''}</div>
+                    ${m.PayeeName || m.Detail ? `<div class="text-muted fs-9">${esc([m.PayeeName, m.Detail].filter(Boolean).join(' · '))}</div>` : ''}
+                    ${seeAll ? `<div class="text-muted fs-9">by ${esc(m.PersonName || '')}</div>` : ''}</div>
                 <div class="text-end text-nowrap">${money(m.Amount)}<div class="fs-9 ${eff < 0 ? 'text-danger' : 'text-success'}">${eff < 0 ? '&minus;' : '+'} cash to hand over</div></div></div>`;
-        }).join('') : '<div class="text-muted fs-9">No petty cash movement by you in this period.</div>');
+        }).join('') : '<div class="text-muted fs-9">No petty cash movement in this period.</div>');
     }
 
     // ── tables ──
@@ -177,9 +210,9 @@
             <td class="text-end amt">${money(r.BillNetAmount)}</td><td class="text-end amt">${money(r.BillBalanceDue)}</td>
             <td><span class="badge ${r.PaymentStatus === 'P' ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis'} border">${statusText(r.PaymentStatus)}</span>
                 ${ct ? `<div><span class="badge ${ct === 'Bill cancelled' ? 'bg-danger' : 'bg-warning-subtle text-warning-emphasis border'}">${ct}</span></div>` : ''}</td>
-            ${printCell(r)}</tr>`;
-        }).join('') : '<tr><td colspan="13" class="text-muted text-center py-4">No money receipt collected by you in this period.</td></tr>');
-        $('#tblReceipts tfoot').html(view.length ? `<tr><td colspan="8" class="text-end">Total (${view.length} receipts)</td><td class="text-end amt text-success">${money(sum(view, 'PaidAmount'))}</td><td colspan="4"></td></tr>` : '');
+            ${seeAll ? `<td>${esc(r.PersonName || '')}</td>` : ''}${printCell(r)}</tr>`;
+        }).join('') : `<tr><td colspan="${seeAll ? 14 : 13}" class="text-muted text-center py-4">No money receipt in this period.</td></tr>`);
+        $('#tblReceipts tfoot').html(view.length ? `<tr><td colspan="8" class="text-end">Total (${view.length} receipts)</td><td class="text-end amt text-success">${money(sum(view, 'PaidAmount'))}</td><td colspan="${seeAll ? 5 : 4}"></td></tr>` : '');
     }
     function renderRefunds() {
         const list = data.refunds || [];
@@ -188,8 +221,8 @@
         $('#tblRefunds tbody').html(list.map((r, i) => `<tr><td class="ps-3 text-muted">${i + 1}</td><td class="text-nowrap">${fmtDT(r.RefundDate)}</td><td>${entityBadge(r)}</td>
             <td class="fw-semibold">${esc(r.BillNo)}</td><td>${esc(r.PatientName || '')}<div class="text-muted fs-9">${esc(r.PatientCode || '')}</div></td>
             <td>${esc(r.RefundMode)}${r.IsCash ? ' <span class="badge bg-danger-subtle text-danger border">cash</span>' : ''}</td><td>${esc(r.Reference || '')}</td>
-            <td class="text-end amt text-danger">&minus; ${money(r.RefundAmount)}</td>${printCell(r)}</tr>`).join(''));
-        $('#tblRefunds tfoot').html(list.length ? `<tr><td colspan="7" class="text-end">Total</td><td class="text-end amt text-danger">&minus; ${money(sum(list, 'RefundAmount'))}</td><td></td></tr>` : '');
+            <td class="text-end amt text-danger">&minus; ${money(r.RefundAmount)}</td>${seeAll ? `<td>${esc(r.PersonName || '')}</td>` : ''}${printCell(r)}</tr>`).join(''));
+        $('#tblRefunds tfoot').html(list.length ? `<tr><td colspan="7" class="text-end">Total</td><td class="text-end amt text-danger">&minus; ${money(sum(list, 'RefundAmount'))}</td><td colspan="${seeAll ? 2 : 1}"></td></tr>` : '');
     }
 
     // ── exports ──
@@ -197,7 +230,10 @@
     const receiptRows = () => view.map((r, i) => ({ '#': i + 1, 'Receipt No': r.ReceiptNo, 'Receipt Date': fmtDT(r.ReceiptDate), 'Entity': r.EntityTitle,
         'Bill No': r.BillNo, 'Token': r.TokenNo || '', 'Patient': r.PatientName, 'Patient ID': r.PatientCode || '', 'Mobile': r.PhoneNumber || '',
         'Doctor / Partner': r.DoctorName || r.PartnerName || '', 'Payment Mode': r.PaymentMode, 'Reference': r.PaymentReference || '',
-        'Amount Collected': n2(r.PaidAmount), 'Bill Net': n2(r.BillNetAmount), 'Balance': n2(r.BillBalanceDue), 'Status': statusText(r.PaymentStatus) + (cancelText(r) ? ' (' + cancelText(r) + ')' : '') }));
+        'Amount Collected': n2(r.PaidAmount), 'Bill Net': n2(r.BillNetAmount), 'Balance': n2(r.BillBalanceDue), 'Status': statusText(r.PaymentStatus) + (cancelText(r) ? ' (' + cancelText(r) + ')' : ''),
+        'Collected By': r.PersonName || '' }));
+    const peopleRows = () => (data.people || []).map(p => ({ 'Person': p.PersonName, 'Cash Collected': n2(p.CashCollected), 'Cash Refunds': n2(p.CashRefunds),
+        'Petty Replenished': n2(p.PettyReplenished), 'Petty Expenses': n2(p.PettyExpenses), 'Float Returned': n2(p.FloatReturned), 'Net Cash to Hand Over': n2(p.NetCash) }));
     const entityRows = () => (data.entities || []).filter(e => selected.has(e.EntityCode)).map(e => ({ 'Entity': e.Title, 'Receipts': e.Receipts, 'Amount': n2(e.Amount), 'Cash': n2(e.CashAmount), 'Refunds': n2(e.Refunds) }));
     function handoverRows() {
         const t = (data.total || [])[0] || {};
@@ -207,9 +243,9 @@
                      { 'Line': '- Float returned', 'Amount': -n2(t.FloatReturned) }, { 'Line': 'Net cash to hand over', 'Amount': n2(t.NetCash) }]);
     }
     const pettyRows = () => (data.petty || []).map(m => ({ 'Date': fmtD(m.TxnDate), 'Movement': m.Movement, 'Counter': m.CounterName || '', 'Voucher No': m.VoucherNo || '',
-        'Amount': n2(m.Amount), 'Cash to Hand Over': n2(m.CashEffect) < 0 ? 'Less' : 'Add', 'Payee / Detail': [m.PayeeName, m.Detail].filter(Boolean).join(' · ') }));
+        'Amount': n2(m.Amount), 'Cash to Hand Over': n2(m.CashEffect) < 0 ? 'Less' : 'Add', 'Payee / Detail': [m.PayeeName, m.Detail].filter(Boolean).join(' · '), 'By': m.PersonName || '' }));
     const refundRows = () => (data.refunds || []).map((r, i) => ({ '#': i + 1, 'Refund Date': fmtDT(r.RefundDate), 'Entity': r.EntityTitle, 'Bill No': r.BillNo,
-        'Patient': r.PatientName || '', 'Mode': r.RefundMode, 'Reference': r.Reference || '', 'Refund': n2(r.RefundAmount) }));
+        'Patient': r.PatientName || '', 'Mode': r.RefundMode, 'Reference': r.Reference || '', 'Refund': n2(r.RefundAmount), 'Paid By': r.PersonName || '' }));
 
     $('#btnExcel').on('click', function () {
         const wb = XLSX.utils.book_new();
@@ -218,6 +254,7 @@
         add('Receipts', rc, { 'Payment Mode': 'TOTAL', 'Amount Collected': sum(rc, 'Amount Collected') });
         add('By Entity', entityRows(), null);
         add('Cash Hand-over', handoverRows(), null);
+        if (seeAll && !$('#selUser').val()) add('By Person', peopleRows(), null);
         add('Petty Cash', pettyRows(), null);
         const rf = refundRows(); add('Refunds', rf, { 'Reference': 'TOTAL', 'Refund': sum(rf, 'Refund') });
         if (!wb.SheetNames.length) return;
@@ -241,10 +278,14 @@
         const t = (data.total || [])[0] || {};
         doc.setFontSize(13); doc.text('Consolidated Collection Register', 40, 36);
         doc.setFontSize(9);
-        doc.text(`${me}${branchName ? '   Branch: ' + branchName : ''}   Period: ${$('#lblRange').text()}   Entities: ${(data.handover || []).map(h => h.Title).join(', ')}`, 40, 52);
+        doc.text(`${((data.meta || [])[0] || {}).UserName || me}${branchName ? '   Branch: ' + branchName : ''}   Period: ${$('#lblRange').text()}   Entities: ${(data.handover || []).map(h => h.Title).join(', ')}`, 40, 52);
         section('Cash hand-over', ['Line', 'Cash Collected', 'Cash Refunds Paid', 'Amount'],
             handoverRows().map(r => [r['Line'], r['Cash Collected'] === undefined ? '' : rs(r['Cash Collected']), r['Cash Refunds Paid'] === undefined ? '' : rs(r['Cash Refunds Paid']), rs(r['Amount'])]),
             null, [1, 2, 3]);
+        if (seeAll && !$('#selUser').val())
+            section('Cash hand-over by person', ['Person', 'Cash Collected', 'Cash Refunds', 'Petty Replenished', 'Petty Expenses', 'Float Returned', 'Net Cash'],
+                peopleRows().map(r => [r['Person'], rs(r['Cash Collected']), rs(r['Cash Refunds']), rs(r['Petty Replenished']), rs(r['Petty Expenses']), rs(r['Float Returned']), rs(r['Net Cash to Hand Over'])]),
+                null, [1, 2, 3, 4, 5, 6]);
         section('Money receipts', ['#', 'Receipt No', 'Receipt Date', 'Entity', 'Bill No', 'Patient', 'Mode', 'Collected', 'Bill Net', 'Balance', 'Status'],
             view.map((r, i) => [i + 1, r.ReceiptNo || '', fmtDT(r.ReceiptDate), r.EntityTitle, (r.BillNo || '') + (r.TokenNo ? '\n' + r.TokenNo : ''),
                 (r.PatientName || '') + '\n' + (r.PatientCode || ''), r.PaymentMode + (r.PaymentReference ? '\n' + r.PaymentReference : ''),
@@ -272,9 +313,10 @@
     $('#entityChips').on('click', '.cc-chip', function () { toggleEntity(this.dataset.code); })
                      .on('keydown', '.cc-chip', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleEntity(this.dataset.code); } });
     $('#selMode').on('change', applyFilters);
+    $('#selUser').on('change', load);
     $('#txtSearch').on('input', applyFilters);
     $('#btnApply').on('click', load);
-    $('#btnReset').on('click', function () { selected = null; $('#selMode').val(''); $('#txtSearch').val(''); setRange('today'); load(); });
+    $('#btnReset').on('click', function () { selected = null; $('#selMode').val(''); $('#selUser').val(''); $('#txtSearch').val(''); setRange('today'); load(); });
 
     setRange('today');
     load();
