@@ -174,7 +174,7 @@
     const FIELDS = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(fields, PrintLayout.Json));
     const FONTS = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(PrintFonts.All, PrintLayout.Json));
     // Bill templates: the details of the Patient Information section (EMR.Common/PrintPatientInfo, js/.../designer-patient.js)
-    const PI_FIELDS = @Html.Raw(Model.Kind == "BILL" ? System.Text.Json.JsonSerializer.Serialize(EMR.Common.PrintPatientFields.All, PrintLayout.Json) : "[]");
+    const PI_FIELDS = @Html.Raw(Model.Kind is "BILL" or "RX" ? System.Text.Json.JsonSerializer.Serialize(EMR.Common.PrintPatientFields.For(Model.Kind), PrintLayout.Json) : "[]");
     let layout = @Html.Raw(PrintLayout.Parse(Model.DraftJson)?.ToJson() ?? PrintLayoutStarters.Blank().ToJson());
     let selected = 'h.r0.c0', dirty = false, history = [];
     const $ = s => document.querySelector(s);
@@ -584,7 +584,7 @@
             </div>
             <div class="small text-muted mb-2">${s.bandKey === 'f'
                 ? 'Above: gap after the bill / report. Below: gap under the footer.'
-                : KIND === 'BILL'
+                : KIND === 'BILL' || KIND === 'RX'
                     ? 'Above: from the top edge of the paper to the header - set it to place the header on the sheet (keep at least 5 mm: most printers cannot print nearer the edge). Below: gap before the bill.'
                     : 'Above: gap under the page margin (8 mm from the top of the paper). Below: gap before the report.'} Printed as shown here.</div>
             <div class="row g-2 mb-2"><div class="col-6"><label class="form-label">Lowest height (mm)</label><input type="number" min="0" max="120" class="form-control form-control-sm" data-band="minHeightMm" value="${band.minHeightMm || 0}"></div>
@@ -601,7 +601,7 @@
         p.innerHTML = h;
     }
 
-    window.PdPatient?.init({ get: () => layout, change, esc, fields: PI_FIELDS, canManage: CAN_MANAGE, select: p => selected = p, selected: () => selected });
+    window.PdPatient?.init({ get: () => layout, change, esc, fields: PI_FIELDS, doc: KIND === 'RX' ? 'RX' : null, canManage: CAN_MANAGE, select: p => selected = p, selected: () => selected });
     $('#pdProps').addEventListener('input', e => apply(e.target));
     $('#pdProps').addEventListener('change', e => { if (e.target.id === 'pdImage') upload(e.target); else apply(e.target, true); });
     $('#pdProps').addEventListener('click', e => {

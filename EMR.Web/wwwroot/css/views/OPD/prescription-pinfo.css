@@ -1,0 +1,13 @@
+/* The Dr. Prescription template's Patient Information section on the doctor's prescription (OPD/PrintPrescription) -
+   the section's rules of prescription-pad.css only (that file also resets the whole page). */
+.rx-info { border: 1.2px solid #111; padding: 2.5mm 3mm; margin-top: 2mm; flex: 0 0 auto; }
+
+/* Utility > Print Templates > Dr. Prescription: the Patient Information section printed as the designer draws it
+   (the bills' grid - Views/OPD/PrintBill .info-grid): bordered cells, bold labels, the template's column widths */
+.rx-info.rx-info-designed { border: 0 !important; padding: 0 !important; }
+.rx-info-designed .ptpl-pinfo { width: 100%; border-collapse: collapse; border: 1px solid #111; margin: 0; table-layout: fixed; }
+.rx-info-designed .ptpl-pinfo th, .rx-info-designed .ptpl-pinfo td { border: 1px solid #111; padding: 2px 5px; vertical-align: top; font-size: 10.5px; }
+.rx-info-designed .ptpl-pinfo .col-header { background: #f0f0f0; font-weight: bold; text-align: left; }
+.rx-info-designed .ptpl-pinfo td.lbl { font-weight: bold; }
+.rx-info-designed .ptpl-pinfo td.pi-gap { border-left: 0; border-right: 0; }
+.rx-info-designed .ptpl-barcode svg { height: 9mm; width: 100%; max-width: 60mm; }

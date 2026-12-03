@@ -14,7 +14,7 @@
     function pi() { return ctx.get().patientInfo; }
     function field(key) { return ctx.fields.find(function (f) { return f.key === key; }); }
     function item(p, key) { return p.items.find(function (x) { return x.key === key; }); }
-    function docs(f) { return f.docs === 'LAB OPD' ? 'LAB · OPD' : f.docs + ' only'; }
+    function docs(f) { return f.docs === 'LAB OPD' ? 'LAB · OPD' : f.docs === 'RX' ? 'prescription' : f.docs + ' only'; }
     function autoPairs() { var t = document.querySelector('#pdCanvas .ptpl-pinfo'); return +(t && t.dataset.autoPairs) || 3; }
     function pairsOf(p) { return p.pairsPerRow || autoPairs(); }
     function empty() { return { key: null, span: 1 }; }
@@ -29,7 +29,7 @@
         return rows;
     }
     function defaults() {
-        return { items: ctx.fields.map(function (f) { return { key: f.key, show: f.shownByDefault, bold: f.bold, hideWhenEmpty: f.hideWhenEmpty }; }), pairsPerRow: 0, size: 0, closeGaps: true };
+        return { doc: ctx.doc || null, items: ctx.fields.map(function (f) { return { key: f.key, show: f.shownByDefault, bold: f.bold, hideWhenEmpty: f.hideWhenEmpty }; }), pairsPerRow: 0, size: 0, closeGaps: true };
     }
     // the grid as designed (made from the printed details in order the first time a place is changed)
     function grid(p) { return p.rows || chunk(p.items.filter(function (x) { return x.show && field(x.key); }).map(function (x) { return x.key; }), pairsOf(p)); }

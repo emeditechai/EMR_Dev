@@ -81,7 +81,7 @@
     var valPct = Math.Round((100m - lblPct * pairs) / pairs, 3);
     var fs = info.Size > 0 ? $"font-size:{Css(info.Size)}pt;" : "";
 }
-<table class="info-grid ptpl-pinfo @(design ? "ptpl-design-pinfo" : "") @(Model.SelectedPath == "p" ? "ptpl-sel" : "")" style="margin-top:0;table-layout:fixed;"
+<table class="info-grid ptpl-pinfo @(info.Doc == "RX" ? "ptpl-pinfo-rx" : "") @(design ? "ptpl-design-pinfo" : "") @(Model.SelectedPath == "p" ? "ptpl-sel" : "")" style="margin-top:0;table-layout:fixed;"
        @(design ? Html.Raw($"data-path=\"p\" data-auto-pairs=\"{Model.AutoPairs}\" data-pairs=\"{pairs}\"") : Html.Raw(""))>
     <colgroup>
         @for (var i = 0; i < pairs; i++) { <col style="width:@(Css(lblPct))%"><col style="width:@(Css(valPct))%"> }
@@ -104,7 +104,12 @@
                     if (x.Label is not null)
                     {
                         <td class="lbl @sel" style="width:auto;white-space:normal;@fs" @dnd>@x.Label@if (design && !Model.NotCustomised) {<span class="pi-x" data-pi-remove="@x.Key" title="Remove @x.Label from the print">✕</span>}</td>
-                        <td class="@sel" colspan="@(x.Span * 2 - 1)" style="@fs@(x.Red ? "font-weight:600;color:#c00;" : "")" @dnd>@if (x.Bold) {<strong>@x.Value</strong>} else {@x.Value}</td>
+                        <td class="@sel" colspan="@(x.Span * 2 - 1)" style="@fs@(x.Red ? "font-weight:600;color:#c00;" : "")" @dnd>@if (string.Equals(x.Key, "rxBarcode", StringComparison.OrdinalIgnoreCase) && x.Value != "—")
+                        {
+                            @* Dr. Prescription: the visit no as a barcode *@
+                            <div class="ptpl-barcode" style="max-width:60mm;height:9mm;">@Html.Raw(EMR.Common.Code128.Svg(x.Value))</div>
+                        }
+                        else if (x.Bold) {<strong>@x.Value</strong>} else {@x.Value}</td>
                     }
                     else
                     {

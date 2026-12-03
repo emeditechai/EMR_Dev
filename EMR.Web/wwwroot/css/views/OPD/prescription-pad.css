@@ -63,3 +63,17 @@ body { font-family: "Calibri", "Segoe UI", Arial, Helvetica, sans-serif; font-si
 
 /* Dr. Prescription print template footer (SQLScripts/2530): under the pad, at the foot of the page */
 .rx-template-footer { flex: 0 0 auto; margin-top: 2mm; }
+
+/* Utility > Print Templates > Dr. Prescription: the Patient Information section printed as the designer draws it
+   (the bills' grid - Views/OPD/PrintBill .info-grid): bordered cells, bold labels, the template's column widths */
+.rx-info.rx-info-designed { border: 0 !important; padding: 0 !important; }
+.rx-info-designed .ptpl-pinfo { width: 100%; border-collapse: collapse; border: 1px solid #111; margin: 0; table-layout: fixed; }
+.rx-info-designed .ptpl-pinfo th, .rx-info-designed .ptpl-pinfo td { border: 1px solid #111; padding: 2px 5px; vertical-align: top; font-size: 10.5px; }
+.rx-info-designed .ptpl-pinfo .col-header { background: #f0f0f0; font-weight: bold; text-align: left; }
+.rx-info-designed .ptpl-pinfo td.lbl { font-weight: bold; }
+.rx-info-designed .ptpl-pinfo td.pi-gap { border-left: 0; border-right: 0; }
+.rx-info-designed .ptpl-barcode svg { height: 9mm; width: 100%; max-width: 60mm; }
+
+/* a print template's header: its Space above is the distance from the paper's TOP EDGE (as on the bills) - the page has
+   no top padding then (@page margin is 0), so the print is the same whatever the print dialog's Margins */
+.rx-page.rx-edge { padding-top: 0; }

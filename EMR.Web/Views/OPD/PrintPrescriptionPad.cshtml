@@ -37,7 +37,7 @@
     <button type="button" class="rx-btn-close" onclick="window.close()">✕ Close</button>
 </div>
 
-<div class="rx-page">
+<div class="rx-page @(showHeader && printTemplate is not null ? "rx-edge" : "")">
 
     @* ── header ── *@
     @if (!showHeader)
@@ -75,6 +75,24 @@
     }
 
     @* ── the visit ── *@
+    @if (rxTemplate && printTemplate!.PatientInfo is { Doc: "RX" } rxInfo)
+    {
+        @* Utility > Print Templates > Dr. Prescription: the Patient Information section as designed (EMR.Common/PrintPatientInfo,
+           details PrintPatientFields.Rx); a detail the visit does not have is left out and the rest move up (Auto adjust) *@
+        var rxValues = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["rxRegId"] = Model.PatientCode, ["rxVisitId"] = Model.OPDBillNo, ["rxVisitDate"] = visitDate,
+            ["rxName"] = Model.PatientName, ["rxAge"] = Model.AgeText, ["rxSex"] = Model.Gender, ["rxAddress"] = Model.Address,
+            ["rxToken"] = Model.TokenNo, ["rxPhone"] = Model.PhoneNumber, ["rxConsultant"] = Model.DoctorName,
+            ["rxConsultantNo"] = regNo, ["rxDepartment"] = Model.Department, ["rxBarcode"] = Model.OPDBillNo,
+            ["rxBillNo"] = Model.OPDBillNo
+        };
+        <div class="rx-info rx-info-designed">
+            <partial name="_PrintPatientInfo" model="new PrintPatientInfoView { Info = rxInfo, Values = rxValues, AutoPairs = 3 }" />
+        </div>
+    }
+    else
+    {
     <div class="rx-info">
         <div class="rx-info-grid">
             <div class="rx-f rx-col1"><span class="rx-l">Registration ID</span><span class="rx-c">:</span><span class="rx-v">@V(Model.PatientCode)</span></div>
@@ -102,6 +120,8 @@
             </div>
         </div>
     </div>
+
+    }
 
     <div class="rx-title">PRESCRIPTION</div>
 

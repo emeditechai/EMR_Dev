@@ -168,6 +168,7 @@ public class PrintTemplatesController(
         ViewBag.Values = values;
         // a Bill template is drawn on the paper of the chosen branch's Hospital Settings > LAB > LAB Bill Print Page Size
         // (the LAB bill and the due Money Receipt print on it): A4 portrait, A5 landscape or the top half of A4
+        ViewBag.Kind = r.Kind;   // Bill and Dr. Prescription templates design the Patient Information section
         if (r.Kind == "BILL")
         {
             var size = (await runtime.SettingsAsync(r.BranchId > 0 ? r.BranchId : CurrentBranchId))?.LabBillPrintPageSize;

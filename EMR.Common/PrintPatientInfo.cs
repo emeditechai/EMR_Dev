@@ -9,6 +9,9 @@ namespace EMR.Common;
 /// </summary>
 public class PrintPatientInfo
 {
+    /// <summary>The template kind the section belongs to: null / BILL = the bills' details, RX = the Dr. Prescription
+    /// pad's (<see cref="PrintPatientFields.Rx"/>).</summary>
+    public string? Doc { get; set; }
     /// <summary>Every detail with its own settings (label, bold, leave out when empty) and whether it is printed. Without
     /// <see cref="Rows"/> the printed ones go row by row in this order.</summary>
     public List<PrintInfoItem> Items { get; set; } = [];
@@ -27,18 +30,23 @@ public class PrintPatientInfo
     public decimal Size { get; set; }
 
     /// <summary>Every known detail, the bills' current ones shown - the starting point of a template's section.</summary>
-    public static PrintPatientInfo Default() => new()
+    public static PrintPatientInfo Default(string? doc = null) => new()
     {
-        Items = PrintPatientFields.All.Select(f => new PrintInfoItem { Key = f.Key, Show = f.ShownByDefault, Bold = f.Bold, HideWhenEmpty = f.HideWhenEmpty }).ToList()
+        Doc = doc == "RX" ? "RX" : null,
+        Items = PrintPatientFields.For(doc).Select(f => new PrintInfoItem { Key = f.Key, Show = f.ShownByDefault, Bold = f.Bold, HideWhenEmpty = f.HideWhenEmpty }).ToList()
     };
 
     /// <summary>Unknown details dropped, a duplicate kept once, details added to the catalogue later appended (hidden).</summary>
     public static PrintPatientInfo? Normalize(PrintPatientInfo? p)
     {
         if (p is null) return null;
+        // the kind: given, else from the details it holds (an RX section holds the rx* details)
+        p.Doc = p.Doc == "RX" || (p.Doc is null && (p.Items ?? []).Any(i => i?.Key?.StartsWith("rx", StringComparison.OrdinalIgnoreCase) == true)) ? "RX" : null;
+        var catalogue = PrintPatientFields.For(p.Doc);
+        bool Known(string? k) => catalogue.Any(f => string.Equals(f.Key, k, StringComparison.OrdinalIgnoreCase));
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        p.Items = (p.Items ?? []).Where(i => i is not null && PrintPatientFields.Find(i.Key) is not null && seen.Add(i.Key!)).ToList();
-        foreach (var f in PrintPatientFields.All.Where(f => !seen.Contains(f.Key)))
+        p.Items = (p.Items ?? []).Where(i => i is not null && Known(i.Key) && seen.Add(i.Key!)).ToList();
+        foreach (var f in catalogue.Where(f => !seen.Contains(f.Key)))
             p.Items.Add(new PrintInfoItem { Key = f.Key, Show = false, Bold = f.Bold, HideWhenEmpty = f.HideWhenEmpty });
         foreach (var i in p.Items)
             i.Label = string.IsNullOrWhiteSpace(i.Label) ? null : i.Label.Trim()[..Math.Min(i.Label.Trim().Length, 60)];
@@ -56,7 +64,7 @@ public class PrintPatientInfo
                 foreach (var c in (r.Cells ?? []).Where(c => c is not null))
                 {
                     if (used >= p.PairsPerRow) break;
-                    var key = PrintPatientFields.Find(c.Key)?.Key;
+                    var key = Known(c.Key) ? PrintPatientFields.Find(c.Key)?.Key : null;
                     if (key is not null && !placed.Add(key)) key = null;   // a detail is placed once
                     var span = Math.Clamp(c.Span, 1, p.PairsPerRow - used);
                     cells.Add(new PrintInfoCell { Key = key, Span = span });
@@ -132,7 +140,32 @@ public static class PrintPatientFields
         new("partnerName",    "Partner Name",        "LAB",     true,  true,  true,  false, "Sample Partner Lab (P001)"),
     ];
 
-    public static PrintPatientField? Find(string? key) => All.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Dr. Prescription pad (template kind RX): the visit's details, as the pad prints them (OPD/PrintPrescriptionPad).
+    /// Keys start with "rx" so a section is never mixed with the bills' details. rxBarcode prints the visit no as a barcode.</summary>
+    public static readonly IReadOnlyList<PrintPatientField> Rx =
+    [
+        new("rxRegId",        "Registration ID", "RX", true,  false, false, false, "PKOL2627000001"),
+        new("rxVisitId",      "Visit ID",        "RX", true,  false, false, false, "OPD/HO2627000134"),
+        new("rxVisitDate",    "Visit Date",      "RX", true,  false, false, false, "03-Dec-2026 11:00 AM"),
+        new("rxName",         "Patient Name",    "RX", true,  true,  false, false, "MR. SAMPLE PATIENT"),
+        new("rxAge",          "Age",             "RX", true,  false, false, false, "35 Y"),
+        new("rxSex",          "Sex",             "RX", true,  false, false, false, "Male"),
+        new("rxAddress",      "Address",         "RX", true,  false, false, false, "12, Sample Road, Kolkata"),
+        new("rxToken",        "Token No.",       "RX", true,  false, false, false, "HO-0005"),
+        new("rxPhone",        "Phone No.",       "RX", true,  false, false, false, "9800000000"),
+        new("rxConsultant",   "Consultant",      "RX", true,  true,  false, false, "DR. SAMPLE DOCTOR"),
+        new("rxConsultantNo", "Consultant No.",  "RX", true,  false, true,  false, "WBMC 12345"),
+        new("rxDepartment",   "Department",      "RX", true,  false, false, false, "General Medicine"),
+        new("rxBarcode",      "Barcode",         "RX", true,  false, true,  false, "OPD/HO2627000134"),
+        new("rxBillNo",       "Bill No",         "RX", false, false, true,  false, "OPD/HO2627000134"),
+    ];
+
+    /// <summary>The details of a template kind: RX = the prescription pad's, anything else = the bills'.</summary>
+    public static IReadOnlyList<PrintPatientField> For(string? doc) => doc == "RX" ? Rx : All;
+
+    public static PrintPatientField? Find(string? key) =>
+        All.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.OrdinalIgnoreCase))
+        ?? Rx.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>Model of Views/Shared/_PrintPatientInfo.cshtml.</summary>

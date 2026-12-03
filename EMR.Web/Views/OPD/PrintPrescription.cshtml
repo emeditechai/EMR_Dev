@@ -5,6 +5,12 @@
     var b = Model.Booking;
     var d = Model.Doctor;
     var v = Model.Vitals;
+    // Dr. Prescription print template (Utility > Print Templates): header, Patient Information section, footer
+    var pad = ViewBag.Pad as EMR.Web.ApiClients.Models.PrescriptionPadInfo;
+    var rxLayout = ViewData["PrintTemplateIsRx"] is true ? ViewData["PrintTemplate"] as EMR.Common.PrintLayout : null;
+    var rxValues = ViewData["PrintValues"] as Dictionary<string, string?>;
+    var rxLogo = ViewData["PrintLogoUrl"] as string;
+    var rxShow = ViewBag.ShowHeaderFooter as bool? ?? true;
 
     // We'll parse the saved EmrDataJson so we can lookup values by FieldId
     Dictionary<int, string> fieldValues = new Dictionary<int, string>();
@@ -243,9 +249,29 @@
             body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
     </style>
+    <link rel="stylesheet" href="~/css/views/OPD/prescription-pinfo.css" asp-append-version="true" />
+    <style>.rx-tpl-wrap .rx-info { margin-bottom: 4mm; }</style>
+    @if (rxLayout is not null && pad is not null && rxShow)
+    {
+        @* the template header's Space above is measured from the paper's top edge (as on the bills and the pad) *@
+        <style>@@page { size: A4; margin: 0 15mm 15mm 15mm; } @@page :first { margin-top: 0; }</style>
+    }
 </head>
 @* no auto print when headless Chrome renders the bill to PDF for WhatsApp / e-mail: Chrome 158+ writes no PDF when the page opens its print dialog *@
 <body onload="@(Context.Request.Headers.UserAgent.ToString().Contains("HeadlessChrome") ? null : "window.print()")">
+    @if (rxLayout is not null && pad is not null)
+    {
+        @if (rxShow)
+        {
+            <partial name="_PrintBand" model="new EMR.Common.PrintBandView { Band = rxLayout.Header, Values = rxValues!, LogoUrl = rxLogo }" />
+        }
+        else
+        {
+            <div style="height: 30mm;"></div>
+        }
+    }
+    else
+    {
     <div class="header">
         <div class="clinic-info">
             <h1>@Model.HospitalName</h1>
@@ -258,6 +284,25 @@
             <p>Reg No: @(string.IsNullOrEmpty(d.MedicalLicenseNo) ? "N/A" : d.MedicalLicenseNo)</p>
         </div>
     </div>
+    }
+
+    @if (rxLayout?.PatientInfo is { Doc: "RX" } rxInfo && pad is not null)
+    {
+        var visitDate = pad.VisitDate.ToString("dd-MMM-yyyy") + (pad.AppointmentTime.HasValue ? " " + DateTime.Today.Add(pad.AppointmentTime.Value).ToString("hh:mm tt") : "");
+        var regNo = string.Join(" ", new[] { pad.RegistrationNo, pad.RegistrationCouncil }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        var vals = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["rxRegId"] = pad.PatientCode, ["rxVisitId"] = pad.OPDBillNo, ["rxVisitDate"] = visitDate,
+            ["rxName"] = pad.PatientName, ["rxAge"] = pad.AgeText, ["rxSex"] = pad.Gender, ["rxAddress"] = pad.Address,
+            ["rxToken"] = pad.TokenNo, ["rxPhone"] = pad.PhoneNumber, ["rxConsultant"] = pad.DoctorName,
+            ["rxConsultantNo"] = regNo, ["rxDepartment"] = pad.Department, ["rxBarcode"] = pad.OPDBillNo, ["rxBillNo"] = pad.OPDBillNo
+        };
+        <div class="rx-tpl-wrap"><div class="rx-info rx-info-designed">
+            <partial name="_PrintPatientInfo" model="new EMR.Common.PrintPatientInfoView { Info = rxInfo, Values = vals, AutoPairs = 3 }" />
+        </div></div>
+    }
+    else
+    {
 
     <div class="patient-bar">
         <div class="p-item">
@@ -293,6 +338,7 @@
             <strong>@b.Status</strong>
         </div>
     </div>
+    }
 
     @{ var sc = Model.EmrData?.SavedConsultation; }
     @if (sc?.ReferToDoctorId is > 0 && !string.IsNullOrWhiteSpace(sc.ReferToDoctorName))
@@ -383,5 +429,9 @@
             Dr. @d.FullName
         </div>
     </div>
+    @if (rxLayout is not null && pad is not null && rxShow)
+    {
+        <partial name="_PrintBand" model="new EMR.Common.PrintBandView { Band = rxLayout.Footer, IsFooter = true, Values = rxValues!, LogoUrl = rxLogo }" />
+    }
 </body>
 </html>

@@ -23,28 +23,38 @@
 {
     <div class="pd-paper-size" title="Hospital Settings > LAB > LAB Bill Print Page Size of the branch in Fill with: the LAB bill and the due Money Receipt print on this paper (the OPD bill: OPD Bill Print Page Size)">@paperName</div>
 }
-<div class="pd-sheet @(paperName is not null ? "pd-sheet-sized" : "")" style="@(sheetMm > 0 ? $"min-height:{sheetMm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm" : "")">
+<div class="pd-sheet @(paperName is not null || ViewBag.Kind as string == "RX" ? "pd-sheet-sized" : "")" style="@(sheetMm > 0 ? $"min-height:{sheetMm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm" : "")">
 <div class="pd-band-label">Header</div>
 <partial name="_PrintBand" model="header" />
-@if (pageSize is not null)
+@{ var isRx = ViewBag.Kind as string == "RX"; }
+@if (pageSize is not null || isRx)
 {
-    @* Bill templates: the bill title, then the Patient Information section (EMR.Common/PrintPatientInfo) - selectable, path "p" *@
+    @* Bill and Dr. Prescription templates: the title, then the Patient Information section (EMR.Common/PrintPatientInfo) -
+       selectable, path "p"; the prescription pad has its own details (PrintPatientFields.Rx) *@
     var pinfoView = new EMR.Common.PrintPatientInfoView
     {
-        Info = Model.PatientInfo ?? EMR.Common.PrintPatientInfo.Default(),
-        Values = EMR.Common.PrintPatientFields.All.ToDictionary(f => f.Key, f => (string?)f.Sample, StringComparer.OrdinalIgnoreCase),
-        AutoPairs = pageSize == "A4" ? 2 : 3,
+        Info = Model.PatientInfo ?? EMR.Common.PrintPatientInfo.Default(isRx ? "RX" : null),
+        Values = EMR.Common.PrintPatientFields.For(isRx ? "RX" : null).ToDictionary(f => f.Key, f => (string?)f.Sample, StringComparer.OrdinalIgnoreCase),
+        AutoPairs = isRx || pageSize != "A4" ? 3 : 2,
         DesignMode = true,
         SelectedPath = selected,
         NotCustomised = Model.PatientInfo is null
     };
-    <div class="pd-bill-title"><span>Bill of Supply cum Receipt</span><span class="ms-auto">Original</span></div>
-    <partial name="_PrintPatientInfo" model="pinfoView" />
+    @if (isRx)
+    {
+        <partial name="_PrintPatientInfo" model="pinfoView" />
+        <div class="pd-bill-title"><span class="mx-auto">PRESCRIPTION</span></div>
+    }
+    else
+    {
+        <div class="pd-bill-title"><span>Bill of Supply cum Receipt</span><span class="ms-auto">Original</span></div>
+        <partial name="_PrintPatientInfo" model="pinfoView" />
+    }
 }
 <div class="pd-body">
     <div class="pd-body-inner">
         <div class="pd-body-title">Bill / report body</div>
-        <div>printed exactly as today - only the header@(pageSize is not null ? ", the patient information" : "") and footer come from this template</div>
+        <div>printed exactly as today - only the header@(pageSize is not null || isRx ? ", the patient information" : "") and footer come from this template</div>
     </div>
 </div>
 <div class="pd-band-label">Footer</div>

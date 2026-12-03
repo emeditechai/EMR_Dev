@@ -2878,6 +2878,14 @@ public class OPDController(
             Vitals = vitals,
             EmrData = emrData
         };
+        // Utility > Print Templates > Dr. Prescription: the same header, Patient Information section and footer as the
+        // prescription pad (OPD/PrintPrescriptionPad); without a template the print stays as before
+        try
+        {
+            ViewBag.Pad = await PrescriptionPadPrint.PrepareAsync(this, serviceBookingApiClient, dbContext,
+                HttpContext.RequestServices.GetRequiredService<IPrintTemplateRuntime>(), opdServiceId, User.GetCurrentBranchId(), null);
+        }
+        catch (HttpRequestException) { }
 
         return View(vm);
     }
