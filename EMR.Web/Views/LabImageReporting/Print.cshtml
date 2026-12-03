@@ -391,6 +391,30 @@
 
         void InfoBoxes(bool itemFinal)
         {
+            @if (ViewBag.InfoVm is EMR.Common.LabReportPrintViewModel iv)
+            {
+                string Or(string? v) => string.IsNullOrWhiteSpace(v) ? "—" : v.Trim();
+                string Dt(DateTime? v) => v.HasValue ? v.Value.ToString("dd/MMM/yyyy HH:mm") : "—";
+                void Row(string l, string v, string cls = "") { <div class="info-row"><div class="info-label">@l</div><div class="info-val @cls">: @v</div></div> }
+            <div class="info-boxes-container">
+                <div class="info-box">
+                    <div class="info-box-title">Patient Information</div>
+                    @{ Row("Name", Or(iv.PatientName)); Row("Age/Gender", Or(iv.AgeGender)); Row("Mobile No", Or(iv.PatientPhone)); Row("Patient ID", Or(iv.PatientCode)); Row("Address", Or(iv.PatientAddress)); }
+                </div>
+                <div class="info-box">
+                    <div class="info-box-title">Specimen Information</div>
+                    @{ Row("Bill No", Or(iv.BillNo)); Row("Collected", Dt(iv.Collected)); Row("Received", Dt(iv.Received)); Row("Reported", Dt(iv.Reported));
+                       if (ViewBag.LabSerialNo is string sn && !string.IsNullOrWhiteSpace(sn)) { Row("Lab Serial No", sn); } else if (!string.IsNullOrWhiteSpace(iv.LabSerialNo)) { Row("Lab Serial No", iv.LabSerialNo!); }
+                       Row("Report Status", itemFinal ? "Final Report" : "Provisional Report", itemFinal ? "status-val final" : "status-val"); }
+                </div>
+                <div class="info-box">
+                    <div class="info-box-title">@iv.ClientBoxTitle</div>
+                    @{ Row(iv.ClientLabel + " Code", Or(iv.ClientCode)); Row(iv.ClientLabel + " Name", Or(iv.ClientName)); Row(iv.ClientLabel + " Add.", Or(iv.ClientAddress));
+                       Row(iv.ClientLabel + " No.", Or(iv.ClientPhone)); Row("Ref Doctor", Or(iv.RefDoctor)); }
+                </div>
+            </div>
+                return;
+            }
             <div class="info-boxes-container">
                 <div class="info-box">
                     <div class="info-box-title">Patient Information</div>
@@ -471,7 +495,9 @@
             @* Required B2C Lab Report Print Header = No: blank strip for the pre-printed letterhead's footer *@
             if (ViewBag.ShowLetterhead is false)
             {
-            <div style="height: 15mm;"></div>
+            <div style="height: 15mm; display: flex; align-items: flex-end; justify-content: flex-end;">
+                <div class="pg-no" style="font-size: 8px; color: #555;">Page @pageNumber of @totalPages</div>
+            </div>
             }
             else if (tplFooters.TryGetValue(pageNumber, out var tplFooter))
             {
@@ -483,7 +509,7 @@
                 <div class="footer-note">This test has been performed at @(ViewBag.HospitalName ?? "eMeditech Hospital")</div>
                 <div class="footer-meta">
                     <div>Printed on @DateTime.Now.ToString("dd/MMM/yyyy HH:mm") by @(ViewBag.PrintedBy ?? "System") | Bill @(d.BillNo ?? "—")</div>
-                    <div>Page @pageNumber of @totalPages</div>
+                    <div class="pg-no">Page @pageNumber of @totalPages</div>
                 </div>
             </div>
             }
@@ -497,7 +523,9 @@
     {
         pageNo++;
         bool itemFinal = item.ReportStatusId == 5;   // approved = final; validated = provisional
-    <div class="report-page sheet watermark-container @(pageNo > 1 ? "page-break" : "")">
+    @* A4 sheet as a table: the browser repeats <thead> (patient details) and <tfoot> (signatures + footer)
+       on every printed page of a long report; the top / bottom margins live in them so each page keeps its margins *@
+    <div class="report-page sheet rpt-sheet watermark-container @(pageNo > 1 ? "page-break" : "")">
         @if (!itemFinal)
         {
             <div class="watermark">
@@ -506,14 +534,20 @@
             </div>
         }
 
-        <!-- Letterhead -->
-        @{ Letterhead(); }
-
-        <!-- 3 Info Boxes -->
+        @* the letterhead on the first page only: Chrome repeats a table head only while it is under ~1/4 of the page *@
+        <div class="rpt-letterhead">@{ Letterhead(); }</div>
+        <table class="rpt">
+        <thead><tr><td class="rpt-head">
         @{ InfoBoxes(itemFinal); }
-
-        <!-- Investigation Report -->
-        <div class="mb-4 report-body">
+        </td></tr></thead>
+        <tfoot><tr><td class="rpt-foot">
+        <div class="sign-off-block">
+        @{ Signatures(); }
+        @{ PageFooter(pageNo); }
+        </div>
+        </td></tr></tfoot>
+        <tbody><tr><td class="rpt-body">
+        <div class="report-body">
             <div class="report-title-bar">
                 @item.TestName @(!string.IsNullOrWhiteSpace(item.TestCode) ? $"({item.TestCode})" : "")
             </div>
@@ -534,18 +568,11 @@
             }
         </div>
 
-        <div class="text-center fw-bold fs-6 my-4 end-of-report">
+        <div class="text-center fw-bold fs-6 end-of-report">
             *** End Of Report ***
         </div>
-
-        <!-- Signature + page footer travel together as one unit - see .sign-off-block in @@media print -->
-        <div class="sign-off-block">
-        <!-- Signatory Footer (same signatories on every sheet of the test) -->
-        @{ Signatures(); }
-
-        <!-- Page Footer -->
-        @{ PageFooter(pageNo); }
-        </div>
+        </td></tr></tbody>
+        </table>
     </div>
 
         @* SQLScripts/2391: the external document of this approved test - each page on a sheet of its own, same letterhead and footer *@
@@ -572,23 +599,103 @@
         }
     }
 
+    <style>
+        /* descriptive report sheet (table layout): 12 mm sides on the sheet, 12 mm top / bottom inside the repeated head / foot */
+        .report-page.sheet.rpt-sheet { padding: 0 12mm !important; display: flex; flex-direction: column; }
+        .rpt-letterhead { padding-top: 12mm; flex: none; }
+        .rpt { width: 100%; flex: 1 1 auto; border-collapse: collapse; }
+        .rpt td { padding: 0; vertical-align: top; }
+        .rpt-head { padding-top: 3mm !important; }
+        /* patient / specimen / branch boxes as on the Lab Report PDF (EMR.Common/LabReportPdfDocument InfoBox):
+           1.1pt frame, 8.5pt bold titles over a thin grey rule, 7.5pt rows, a 58pt label column, semi-bold values */
+        .info-boxes-container { border: 1.1pt solid #000 !important; display: flex !important; gap: 0 !important; margin: 0 !important; }
+        .info-boxes-container .info-box { border: 0 !important; border-right: 1.1pt solid #000 !important; padding: 3pt !important; margin: 0 !important; border-radius: 0 !important; flex: 1 1 0; }
+        .info-boxes-container .info-box:last-child { border-right: 0 !important; }
+        .info-boxes-container .info-box-title { font-size: 8.5pt !important; font-weight: 700 !important; color: #000 !important; text-transform: none !important;
+            letter-spacing: 0 !important; background: none !important; padding: 0 0 2pt !important; margin: 0 0 1pt !important; border-bottom: 0.8pt solid #999 !important; }
+        .info-boxes-container .info-row { display: flex !important; margin: 1pt 0 0 !important; padding: 0 !important; line-height: 1.25 !important; border: 0 !important; }
+        .info-boxes-container .info-label { flex: 0 0 58pt !important; width: 58pt !important; font-size: 7.5pt !important; color: #333 !important; font-weight: 400 !important; }
+        .info-boxes-container .info-val { flex: 1 1 auto !important; font-size: 7.5pt !important; font-weight: 600 !important; color: #000 !important; }
+        .info-boxes-container .info-val.status-val { color: #b26a00 !important; }
+        .info-boxes-container .info-val.status-val.final { color: #1b7a3a !important; }
+        .report-title-bar.cont::after { content: ' (continued)'; font-weight: 400; }
+        /* a report running on to more pages repeats one footer: its sheet number would be wrong on the next pages */
+        .rpt-head .info-boxes-container { margin-bottom: 4mm; }
+        .rpt tbody tr { height: 100%; }
+        .rpt-body .report-body { margin: 0; }
+        .rpt-body .end-of-report { margin: 4mm 0 2mm; }
+        .rpt-foot { vertical-align: bottom !important; padding-bottom: 10mm !important; }
+        .rpt-foot .sign-off-block { margin-top: 0 !important; padding-top: 4mm; }
+        .rpt-foot .signature-block { margin: 0 0 6px !important; }
+        .rpt-foot .page-footer { margin-top: 4px !important; }
+        .report-page.sheet.rpt-sheet.flow { height: auto; min-height: 296mm; overflow: visible; display: block; }
+        .report-page.sheet.rpt-sheet.flow .rpt { height: auto; }
+        .report-page.sheet.rpt-sheet.flow .rpt tbody tr { height: auto; }
+        @@media print {
+            .report-page.sheet.rpt-sheet { padding: 0 12mm !important; }
+            .report-page.sheet.rpt-sheet.flow { height: auto; }
+            .rpt thead { display: table-header-group; }
+            .rpt tfoot { display: table-footer-group; }
+            .rpt thead tr, .rpt tfoot tr { break-inside: avoid; page-break-inside: avoid; }
+            .report-html-content p, .report-html-content li { break-inside: avoid; }
+            .report-html-content h1, .report-html-content h2, .report-html-content h3, .report-html-content h4,
+            .report-html-content strong:only-child { break-after: avoid; }
+        }
+    </style>
     <script>
         // Every test on ONE A4 sheet with its signatures at the bottom: a report taller than the room left is scaled
         // down step by step (to ~62% at most); beyond that the sheet runs on to a second page (.flow) as before.
         (function () {
             function fitSheets() {
-                document.querySelectorAll('.report-page.sheet:not(.ext-doc-page)').forEach(function (page) {
-                    var body = page.querySelector('.report-body'), html = page.querySelector('.report-html-content');
-                    if (!body || !html) return;
-                    page.classList.remove('flow');
-                    html.style.zoom = '';
-                    var z = 1;
-                    while (body.scrollHeight > body.clientHeight + 1 && z > 0.62) {
-                        z = Math.round((z - 0.04) * 100) / 100;
-                        html.style.zoom = z;
-                    }
-                    if (body.scrollHeight > body.clientHeight + 1) { html.style.zoom = ''; page.classList.add('flow'); }
+                // a slightly long report is eased onto one sheet (down to 90%, standard text size); a longer one is split into
+                // more A4 sheets, each a copy of the sheet - same letterhead space, patient details, signatures and footer -
+                // so the header gap is the same on every page; then every sheet is numbered "Page x of y"
+                document.querySelectorAll('.report-page.rpt-sheet[data-cont]').forEach(function (c) {
+                    var first = document.querySelector('.report-page.rpt-sheet[data-group="' + c.dataset.cont + '"]');
+                    var to = first && first.querySelector('.report-html-content');
+                    c.querySelectorAll('.report-html-content > *').forEach(function (n) { if (to) to.appendChild(n); });
+                    c.remove();
                 });
+                var gid = 0;
+                document.querySelectorAll('.report-page.rpt-sheet:not([data-cont])').forEach(function (page) {
+                    var html = page.querySelector('.report-html-content');
+                    if (!html) return;
+                    page.dataset.group = page.dataset.group || String(++gid);
+                    html.style.zoom = '';
+                    var over = function (pg) { return pg.scrollHeight > pg.clientHeight + 1; };
+                    var z = 1;
+                    while (over(page) && z > 0.9) { z = Math.round((z - 0.02) * 100) / 100; html.style.zoom = z; }
+                    if (!over(page)) return;
+                    html.style.zoom = '';
+                    // a report kept in one wrapper block is split by the blocks inside it
+                    while (html.children.length === 1 && html.firstElementChild.children.length > 1 && !/^(P|TABLE|UL|OL|H\d)$/.test(html.firstElementChild.tagName)) {
+                        var w = html.firstElementChild;
+                        while (w.firstChild) html.insertBefore(w.firstChild, w);
+                        w.remove();
+                    }
+                    var nodes = Array.prototype.slice.call(html.childNodes).filter(function (n) { return n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()); });
+                    html.innerHTML = '';                  // start the first sheet empty, then fill sheet by sheet
+                    var cur = page, curHtml = html, after = page;
+                    nodes.forEach(function (n) {
+                        curHtml.appendChild(n);
+                        if (over(cur) && curHtml.childNodes.length > 1) {
+                            var next = page.cloneNode(true);
+                            next.removeAttribute('data-group'); next.dataset.cont = page.dataset.group;
+                            next.classList.add('page-break');
+                            var t = next.querySelector('.report-title-bar'); if (t) t.classList.add('cont');
+                            var nh = next.querySelector('.report-html-content'); nh.innerHTML = '';
+                            after.parentNode.insertBefore(next, after.nextSibling);
+                            after = next; cur = next; curHtml = nh;
+                            curHtml.appendChild(n);
+                        }
+                    });
+                    // "End Of Report" on the last sheet of the test only
+                    document.querySelectorAll('.report-page.rpt-sheet[data-cont="' + page.dataset.group + '"], .report-page.rpt-sheet[data-group="' + page.dataset.group + '"]').forEach(function (sh) {
+                        var e = sh.querySelector('.end-of-report'); if (e) e.style.visibility = sh === after ? '' : 'hidden';
+                    });
+                });
+                var all = document.querySelectorAll('.report-page.sheet');
+                all.forEach(function (sh, k) { var pn = sh.querySelector('.pg-no'); if (pn) pn.textContent = 'Page ' + (k + 1) + ' of ' + all.length; });
             }
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fitSheets); else fitSheets();
             window.addEventListener('load', fitSheets);          // logo / signature images change the room left

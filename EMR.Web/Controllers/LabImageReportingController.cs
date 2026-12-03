@@ -598,6 +598,18 @@ namespace EMR.Web.Controllers
                 ? (await LabFranchiseHeader.ForOrderAsync(dbContext, labOrderId) ?? true)
                 : (settings?.LabB2CReportPrintHeaderRequired ?? true));
             ViewBag.PrintedBy = printedBy;
+            // the Patient / Specimen / Branch boxes as on the Lab Report PDF: the same builder fills them (age in
+            // years / months / days, branch code, address and phone; a B2B bill's franchise or company)
+            try
+            {
+                LabReportPrintMetaDto? infoMeta = null;
+                try { infoMeta = await labReportingApiClient.GetPrintMetaAsync(labOrderId); } catch (HttpRequestException) { }
+                LabOrderDetailDto? infoOrder = null;
+                try { infoOrder = await labOrderApiClient.GetOrderDetailAsync(labOrderId); } catch (HttpRequestException) { }
+                var infoBranch = await dbContext.BranchMasters.FirstOrDefaultAsync(b => b.BranchId == detail.BranchId);
+                ViewBag.InfoVm = EMR.Web.Services.LabReportPrintBuilder.Build(detail, infoOrder, infoMeta, settings, infoBranch, printedBy, DateTime.Now);
+            }
+            catch (Exception) { /* the boxes fall back to the reporting detail */ }
             // embed = shown inside the Pathologist Dashboard's report viewer, which has its own Print / Close.
             ViewBag.Embed = embed;
 
