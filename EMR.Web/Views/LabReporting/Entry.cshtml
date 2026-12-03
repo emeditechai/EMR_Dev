@@ -66,7 +66,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
     @if (screen.MixedTypes)
     {
-        <link rel="stylesheet" href="~/lib/quill/quill.snow.css" />
+        <link rel="stylesheet" href="~/lib/jodit/jodit.fat.min.css" />
     }
     <link rel="stylesheet" href="~/css/views/LabReporting/Entry.css" asp-append-version="true" />
 }
@@ -1028,7 +1028,8 @@
     <script src="~/js/views/LabReporting/Entry.js" asp-append-version="true"></script>
     @if (screen.MixedTypes)
     {
-        <script src="~/lib/quill/quill.min.js"></script>
+        <script src="~/lib/jodit/jodit.fat.min.js"></script>
+        <script src="~/js/emr-word-editor.js" asp-append-version="true"></script>
         <partial name="~/Views/LabReporting/_LabReportingMixedTypeScripts.cshtml" />
     }
     <partial name="_LabAuditHistoryScripts" />

@@ -38,7 +38,7 @@
 }
 
 @section HeadStyles {
-    <link rel="stylesheet" href="~/lib/quill/quill.snow.css" />
+    <link rel="stylesheet" href="~/lib/jodit/jodit.fat.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
     <link rel="stylesheet" href="~/css/views/LabImageReporting/Entry.css" asp-append-version="true" />
 }
@@ -436,7 +436,7 @@
 <!-- ========================================================================= -->
 <!-- Template / Image Report Editor Modal                                      -->
 <!-- ========================================================================= -->
-<div class="modal fade" id="modalReportEditor" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="modalReportEditorTitle" aria-hidden="true">
+<div class="modal fade" id="modalReportEditor" tabindex="-1" data-bs-focus="false" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="modalReportEditorTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-xl">
         <div class="modal-content shadow-lg border-0">
             <!-- Modal Header -->
@@ -488,7 +488,7 @@
                     </div>
                 </div>
 
-                <!-- Quill Rich Text Editor Container -->
+                <!-- Word-style editor (EmrWordEditor / Jodit): fonts, sizes, tables, bullets -->
                 <div id="imageReportEditor"></div>
             </div>
 
@@ -562,7 +562,8 @@
 </div>
 
 @section Scripts {
-    <script src="~/lib/quill/quill.min.js"></script>
+    <script src="~/lib/jodit/jodit.fat.min.js"></script>
+    <script src="~/js/emr-word-editor.js" asp-append-version="true"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
     <script>
         $(document).ready(function () {
@@ -585,21 +586,12 @@
             let currentItemStatusId = 0;
             let currentPlaceholders = {};
 
-            // Initialize Quill
-            const quill = new Quill('#imageReportEditor', {
-                theme: 'snow',
-                modules: {
-                    toolbar: [
-                        [{ 'header': [1, 2, 3, false] }],
-                        ['bold', 'italic', 'underline', 'strike'],
-                        [{ 'color': [] }, { 'background': [] }],
-                        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-                        [{ 'align': [] }],
-                        ['blockquote', 'code-block'],
-                        ['clean']
-                    ]
-                },
-                placeholder: 'Enter detailed findings, impression, and conclusion here...'
+            // Word-style editor (fonts, sizes, tables, bullets); its popups open inside the modal so they can take focus
+            const quill = EmrWordEditor.create(document.getElementById('imageReportEditor'), {
+                placeholder: 'Enter detailed findings, impression, and conclusion here...',
+                height: 380,
+                maxHeight: 560,
+                popupRoot: document.getElementById('modalReportEditor')
             });
 
             // ── Update Action Buttons Visibility Across Page (Header & Sticky Bar) ──
@@ -749,7 +741,7 @@
                     // Pending Entry
                     $('#editorCurrentStatusBadge').addClass('bg-secondary-subtle text-secondary border').text('Pending Entry');
                     $('.btn-modal-submit').html('<i class="bi bi-send-check me-1"></i>Submit Report').show();
-                    quill.enable(true);
+                    EmrWordEditor.setLocked(quill, false);
                     $('#btnResetToDefaultTemplate').removeClass('d-none');
                     $('.quick-tags-panel').removeClass('d-none');
                     $('#alertApprovedNotice').addClass('d-none');
@@ -758,7 +750,7 @@
                     $('#editorCurrentStatusBadge').addClass('bg-primary-subtle text-primary border border-primary-subtle').text('Report Entered');
                     $('.btn-modal-submit').html('<i class="bi bi-send-check me-1"></i>Submit Changes').show();
                     $('.btn-modal-validate').show();
-                    quill.enable(true);
+                    EmrWordEditor.setLocked(quill, false);
                     $('#btnResetToDefaultTemplate').removeClass('d-none');
                     $('.quick-tags-panel').removeClass('d-none');
                     $('#alertApprovedNotice').addClass('d-none');
@@ -771,7 +763,7 @@
                     } else {
                         $('.badge-modal-pathologist').removeClass('d-none');
                     }
-                    quill.enable(true);
+                    EmrWordEditor.setLocked(quill, false);
                     $('#btnResetToDefaultTemplate').removeClass('d-none');
                     $('.quick-tags-panel').removeClass('d-none');
                     $('#alertApprovedNotice').addClass('d-none');
@@ -779,7 +771,7 @@
                     // Report Approved
                     $('#editorCurrentStatusBadge').addClass('bg-info-subtle text-info border border-info-subtle').text('Report Approved');
                     $('.badge-modal-approved').removeClass('d-none');
-                    quill.enable(false);
+                    EmrWordEditor.setLocked(quill, true);
                     $('#btnResetToDefaultTemplate').addClass('d-none');
                     $('.quick-tags-panel').addClass('d-none');
                     $('#alertApprovedNotice').removeClass('d-none');
@@ -834,7 +826,7 @@
 
             // Load template via AJAX into Quill editor
             function loadTemplateForEditor(forceDefault) {
-                quill.root.innerHTML = '<p class="text-muted">Loading report template...</p>';
+                EmrWordEditor.setHtml(quill, '<p>Loading report template...</p>');
                 $('#modalReportEditor').modal('show');
 
                 $.get('@Url.Action("GetTemplateJson", "LabImageReporting")', {
@@ -844,7 +836,7 @@
                     forceDefault: forceDefault
                 }).done(function (res) {
                     if (res.success) {
-                        quill.root.innerHTML = res.html || '';
+                        EmrWordEditor.setHtml(quill, EmrWordEditor.normalize(res.html || ''));
                         if (res.modality) {
                             $('#editorModalityBadge').text(res.modality).show();
                         } else {
@@ -854,7 +846,7 @@
                         updateModalActionButtonsVisibility(res.statusId);
                     } else {
                         toastr.error(res.message || 'Failed to load template.');
-                        quill.root.innerHTML = '<p>Error loading template.</p>';
+                        EmrWordEditor.setHtml(quill, '<p>Error loading template.</p>');
                     }
                 }).fail(function () {
                     toastr.error('Server error loading template.');
@@ -882,11 +874,7 @@
             $('.quick-tag-badge').on('click', function () {
                 const tag = $(this).data('tag');
                 const val = (currentPlaceholders && currentPlaceholders[tag]) ? currentPlaceholders[tag] : tag;
-                const range = quill.getSelection(true);
-                if (range) {
-                    quill.insertText(range.index, val, 'user');
-                    quill.setSelection(range.index + val.length);
-                }
+                EmrWordEditor.insertText(quill, String(val));
             });
 
             // ── Core Save / Submit / Validate / Approve Function ───────────────
@@ -981,8 +969,8 @@
 
             // 1. Modal: Submit / Report Entry (Status 2)
             $('.btn-modal-submit').on('click', function () {
-                const htmlContent = quill.root.innerHTML;
-                if (!htmlContent || htmlContent.trim() === '' || htmlContent === '<p><br></p>') {
+                const htmlContent = EmrWordEditor.getHtml(quill);
+                if (!htmlContent) {
                     toastr.warning('Please enter report findings before submitting.');
                     return;
                 }
@@ -1002,8 +990,8 @@
 
             // 2. Modal: Validate Report (Status 3) - with SweetAlert2 confirmation
             $('.btn-modal-validate').on('click', function () {
-                const htmlContent = quill.root.innerHTML;
-                if (!htmlContent || htmlContent.trim() === '' || htmlContent === '<p><br></p>') {
+                const htmlContent = EmrWordEditor.getHtml(quill);
+                if (!htmlContent) {
                     toastr.warning('Please enter report findings before validating.');
                     return;
                 }
@@ -1035,8 +1023,8 @@
 
             // 3. Modal: Approve Report (Status 5) - with SweetAlert2 confirmation
             $('.btn-modal-approve').on('click', function () {
-                const htmlContent = quill.root.innerHTML;
-                if (!htmlContent || htmlContent.trim() === '' || htmlContent === '<p><br></p>') {
+                const htmlContent = EmrWordEditor.getHtml(quill);
+                if (!htmlContent) {
                     toastr.warning('Please enter report findings before approving.');
                     return;
                 }

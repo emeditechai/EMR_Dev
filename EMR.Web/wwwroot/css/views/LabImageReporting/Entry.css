@@ -209,23 +209,9 @@
         #modalReportEditor .modal-dialog {
             max-width: 940px;
         }
-        #imageReportEditor {
-            min-height: 380px;
-            max-height: 520px;
-            overflow-y: auto;
-            font-size: 0.95rem;
-            line-height: 1.6;
-            background: #ffffff;
-        }
-        .ql-toolbar.ql-snow {
-            border-radius: 0.5rem 0.5rem 0 0;
-            background: #f8fafc;
-            border-color: #cbd5e1;
-        }
-        .ql-container.ql-snow {
-            border-radius: 0 0 0.5rem 0.5rem;
-            border-color: #cbd5e1;
-        }
+        /* Word-style editor (Jodit): it scrolls its own text area, so the toolbar and the table / font popups stay visible */
+        #imageReportEditor .jodit-container { border-color: #cbd5e1; border-radius: 0.5rem; }
+        #imageReportEditor .jodit-wysiwyg { font-size: 0.95rem; line-height: 1.6; }
         .quick-tag-badge {
             cursor: pointer;
             user-select: none;

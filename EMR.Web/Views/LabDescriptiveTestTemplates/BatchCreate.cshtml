@@ -7,7 +7,7 @@
 @section HeadStyles {
 <link rel="stylesheet" href="~/lib/select2/dist/css/select2.min.css" />
 <link rel="stylesheet" href="~/lib/select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.min.css" />
-<link rel="stylesheet" href="~/lib/quill/quill.snow.css" />
+<link rel="stylesheet" href="~/lib/jodit/jodit.fat.min.css" />
 <link rel="stylesheet" href="~/css/views/LabDescriptiveTestTemplates/BatchCreate.css" asp-append-version="true" />
 }
 
@@ -368,32 +368,16 @@
 
 @section Scripts {
 <script src="~/lib/select2/dist/js/select2.min.js"></script>
-<script src="~/lib/quill/quill.min.js"></script>
+<script src="~/lib/jodit/jodit.fat.min.js"></script>
+<script src="~/js/emr-word-editor.js" asp-append-version="true"></script>
 <script>
 $(function () {
     var quillInstances = {};
     var activeQuillIndex = 0;
 
-    var quillToolbar = [
-        [{ 'header': [1, 2, 3, false] }],
-        ['bold', 'italic', 'underline'],
-        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-        [{ 'align': [] }],
-        ['link'],
-        [{ 'color': [] }],
-        ['clean']
-    ];
 
     function initQuill(container, index) {
-        var quill = new Quill(container, {
-            theme: 'snow',
-            modules: { toolbar: quillToolbar, clipboard: { matchVisual: false } },
-            placeholder: 'Enter default content for this section...'
-        });
-
-        quill.on('focus', function () {
-            activeQuillIndex = index;
-        });
+        var quill = EmrWordEditor.create(container, { placeholder: 'Enter default content for this section...', onFocus: function () { activeQuillIndex = index; } });
 
         quillInstances[index] = quill;
         return quill;
@@ -480,9 +464,7 @@ $(function () {
         var tag = $(this).data('insert');
         var quill = quillInstances[activeQuillIndex];
         if (quill) {
-            var range = quill.getSelection(true);
-            quill.insertText(range.index, tag, 'user');
-            quill.setSelection(range.index + tag.length, 0);
+            EmrWordEditor.insertText(quill, String(tag));
         }
     });
 
@@ -511,6 +493,7 @@ $(function () {
     window.removeSection = function (btn) {
         var card = $(btn).closest('.section-card');
         var idx = card.find('.quill-editor').data('index');
+        if (quillInstances[idx]) quillInstances[idx].destruct();
         delete quillInstances[idx];
         card.slideUp(200, function () {
             $(this).remove();
@@ -532,8 +515,7 @@ $(function () {
             var idx = $card.find('.quill-editor').data('index');
             var quill = quillInstances[idx];
             if (quill) {
-                var html = quill.root.innerHTML;
-                if (html === '<p><br></p>') html = '';
+                var html = EmrWordEditor.getHtml(quill);
                 $card.find('.hidden-content').val(html);
             }
 
