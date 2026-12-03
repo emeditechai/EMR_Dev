@@ -48,6 +48,12 @@ public class AccReportsController(IAccountsService accounts) : AccountsControlle
     public async Task<IActionResult> IncomeExpense(DateTime? fromDate, DateTime? toDate, int? branchId)
         => View(await TrialAsync("IncomeExpense", "Income and Expense Statement", fromDate, toDate, branchId));
 
+    /// <summary>Cashier Cash Statement (2600): cash by user and by petty cash counter, opening and closing, with every cash line.</summary>
+    [HttpGet]
+    [RequiresPermission(PageCode, PermissionControls.View)]
+    public async Task<IActionResult> CashierStatement(DateTime? fromDate, DateTime? toDate, int? branchId, int? personId)
+        => View(await CashierAsync(fromDate, toDate, branchId, personId));
+
     [HttpGet]
     [RequiresPermission(PageCode, PermissionControls.View)]
     public async Task<IActionResult> ExpenseSummary(DateTime? fromDate, DateTime? toDate, int? branchId)
@@ -115,7 +121,7 @@ public class AccReportsController(IAccountsService accounts) : AccountsControlle
     /// <summary>The report on screen, with the same filters, as Excel (format = xlsx) or PDF (format = pdf).</summary>
     [HttpGet]
     [RequiresPermission(PageCode, PermissionControls.Export)]
-    public async Task<IActionResult> Export(string report, string? format, string? book, int? ledgerId, DateTime? fromDate, DateTime? toDate, int? branchId, int? voucherTypeId, bool manualOnly = false)
+    public async Task<IActionResult> Export(string report, string? format, string? book, int? ledgerId, DateTime? fromDate, DateTime? toDate, int? branchId, int? voucherTypeId, bool manualOnly = false, int? personId = null)
     {
         AccReportViewModel m;
         var g = new AccReportGrid { Company = User.GetCompanyName() };
@@ -182,6 +188,32 @@ public class AccReportsController(IAccountsService accounts) : AccountsControlle
                 g.Widths = [1.6f, 2f, 1.2f, 1.6f, 1.4f, 4f];
                 foreach (var x in m.AuditIssues) g.Rows.Add([x.Source, x.DocNo, x.DocDate, x.BranchName, x.Amount, x.Issue]);
                 g.Rows.Add([$"{m.AuditIssues.Count} problem(s)", null, null, null, m.AuditIssues.Sum(x => x.Amount), m.AuditIssues.Count == 0 ? "Every document checked is posted correctly." : null]);
+                break;
+
+            case "CashierStatement":
+                m = await CashierAsync(fromDate, toDate, branchId, personId);
+                var cs = m.Cashier;
+                g.Heads = ["User / Counter", "Opening", "OPD", "LAB", "IPD", "Pharmacy", "Refunds", "To petty", "From petty", "Other", "Closing"];
+                g.Widths = [2.6f, 1.3f, 1.3f, 1.3f, 1.3f, 1.3f, 1.3f, 1.3f, 1.3f, 1.3f, 1.5f];
+                g.Rows.Add(["Cash hand-over by user", null, null, null, null, null, null, null, null, null, null]);
+                g.GroupRows.Add(g.Rows.Count - 1);
+                foreach (var x in cs.Users) g.Rows.Add([x.PersonName, x.Opening, x.Opd, x.Lab, x.Ipd, x.Pharmacy, -x.Refunds, -x.ToPetty, x.FromPetty, x.Other, x.Closing]);
+                g.Rows.Add(["Total of users", cs.Users.Sum(x => x.Opening), cs.Users.Sum(x => x.Opd), cs.Users.Sum(x => x.Lab), cs.Users.Sum(x => x.Ipd), cs.Users.Sum(x => x.Pharmacy),
+                    -cs.Users.Sum(x => x.Refunds), -cs.Users.Sum(x => x.ToPetty), cs.Users.Sum(x => x.FromPetty), cs.Users.Sum(x => x.Other), cs.Users.Sum(x => x.Closing)]);
+                g.GroupRows.Add(g.Rows.Count - 1);
+                if (m.PersonId is null)
+                {
+                    g.Rows.Add(["Cash Book: opening " + cs.Book.BookOpening.ToString("N2") + "  +  users " + cs.Users.Sum(x => x.Closing).ToString("N2") + "  =  closing " + cs.Book.BookClosing.ToString("N2"), null, null, null, null, null, null, null, null, null, null]);
+                }
+                g.Rows.Add(["Petty cash counters  (Opening | Issued / replenished | Expenses | Returned | Shortage / excess | Other | Closing)", null, null, null, null, null, null, null, null, null, null]);
+                g.GroupRows.Add(g.Rows.Count - 1);
+                foreach (var x in cs.Counters)
+                    g.Rows.Add([$"{x.CounterName} ({x.Custodian})", x.Opening, x.Issued, -x.Expenses, -x.Returned, x.ShortExcess, x.Other, null, null, null, x.Closing]);
+                g.Rows.Add(["Cash lines  (date | voucher | source | ledger | narration: cash in, cash out)", null, null, null, null, null, null, null, null, null, null]);
+                g.GroupRows.Add(g.Rows.Count - 1);
+                foreach (var x in cs.Lines)
+                    g.Rows.Add([$"{x.PersonName} | {x.TransactionDate:dd-MMM-yyyy HH:mm} | {x.VoucherNo} | {x.Source} | {x.LedgerName} | {x.Narration}", null, null, null, null, null, null, null, null, x.DebitAmount, -x.CreditAmount]);
+                g.Rows.Add(["Total cash lines", null, null, null, null, null, null, null, null, cs.Lines.Sum(x => x.DebitAmount), -cs.Lines.Sum(x => x.CreditAmount)]);
                 break;
 
             default:
@@ -252,6 +284,16 @@ public class AccReportsController(IAccountsService accounts) : AccountsControlle
     {
         var m = await BaseAsync("ExpenseSummary", "Petty Expense Summary", fromDate, toDate, branchId);
         m.ExpenseSummary = await accounts.GetExpenseSummaryAsync(CompanyId, m.FromDate, m.ToDate, m.BranchId, null);
+        return m;
+    }
+
+    private async Task<AccReportViewModel> CashierAsync(DateTime? fromDate, DateTime? toDate, int? branchId, int? personId)
+    {
+        var (from, to) = Period(fromDate, toDate, monthByDefault: false);
+        var m = await BaseAsync("CashierStatement", "Cashier Cash Statement", from, to, branchId);
+        m.Users = await accounts.GetUsersAsync(CompanyId);
+        m.PersonId = personId is > 0 ? personId : null;
+        m.Cashier = await accounts.GetCashierStatementAsync(CompanyId, m.FromDate, m.ToDate, m.BranchId, m.PersonId);
         return m;
     }
 

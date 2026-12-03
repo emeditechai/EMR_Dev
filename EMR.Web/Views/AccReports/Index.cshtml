@@ -7,7 +7,8 @@
         ("Cash and Bank", [
             ("Petty Cash Book", "Each counter: float received, expenses, running balance.", "bi-safe", "LedgerStatement", new() { ["book"] = "PettyCashBook" }),
             ("Cash Book", "Cash ledger with billing receipts and payments together.", "bi-cash-stack", "LedgerStatement", new() { ["book"] = "CashBook" }),
-            ("Bank Book", "Each bank ledger with running balance.", "bi-bank", "LedgerStatement", new() { ["book"] = "BankBook" })]),
+            ("Bank Book", "Each bank ledger with running balance.", "bi-bank", "LedgerStatement", new() { ["book"] = "BankBook" }),
+            ("Cashier Cash Statement", "Cash by user: OPD, LAB, IPD, Pharmacy, refunds and petty cash, with the closing to hand over; petty cash counters with their closing.", "bi-person-badge", "CashierStatement", new())]),
         ("Vouchers", [
             ("Day Book", "Every voucher of a day with its debit and credit lines.", "bi-journal-text", "DayBook", new()),
             ("Voucher Register", "Petty cash, payment, receipt, contra and journal vouchers, with cancelled ones and their reversals.", "bi-card-list", "DayBook", new() { ["manualOnly"] = "true" })]),

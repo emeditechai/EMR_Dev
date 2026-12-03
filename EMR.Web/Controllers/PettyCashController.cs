@@ -93,6 +93,27 @@ public class PettyCashController(IAccountsService accounts, IAuditLogService aud
         });
     }
 
+    /// <summary>"Counter cash" panel (SQLScripts/2600): for a day, the cash from OPD / LAB / IPD / Pharmacy receipts by user,
+    /// the petty cash counters, and the two together - read from the ledger, cancelled entries left out.</summary>
+    [HttpGet]
+    [RequiresPermission(CountersPage, PermissionControls.View)]
+    public async Task<IActionResult> CounterCash(DateTime? date)
+    {
+        var day = (date ?? DateTime.Today).Date;
+        var cs = await accounts.GetCashierStatementAsync(CompanyId, day, day, ScopeBranch(), null);
+        decimal till = cs.Users.Sum(u => u.Closing), petty = cs.Counters.Sum(c => c.Closing);
+        return Json(new
+        {
+            success = true,
+            date = day.ToString("yyyy-MM-dd"),
+            receipts = cs.Users.Sum(u => u.Receipts), opd = cs.Users.Sum(u => u.Opd), lab = cs.Users.Sum(u => u.Lab), ipd = cs.Users.Sum(u => u.Ipd),
+            pharmacy = cs.Users.Sum(u => u.Pharmacy), refunds = cs.Users.Sum(u => u.Refunds), toPetty = cs.Users.Sum(u => u.ToPetty), fromPetty = cs.Users.Sum(u => u.FromPetty),
+            other = cs.Users.Sum(u => u.Other), till, petty, consolidated = till + petty,
+            users = cs.Users.Select(u => new { name = u.PersonName, u.Opd, u.Lab, u.Ipd, u.Pharmacy, u.Refunds, u.ToPetty, u.FromPetty, u.Other, u.Closing }),
+            counters = cs.Counters.Select(c => new { name = c.CounterName, c.Custodian, c.Opening, c.Issued, c.Expenses, c.Returned, c.ShortExcess, c.Closing })
+        });
+    }
+
     // ── Daily closing ─────────────────────────────────────────────────────────
     [HttpGet]
     [RequiresPermission(ClosingPage, PermissionControls.View)]

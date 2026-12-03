@@ -80,6 +80,9 @@ public interface IAccountsService
     Task<(string? VoucherNo, decimal Difference)> SaveOpeningAsync(int companyId, AccOpeningForm f, int userId);
     Task<(List<AccReconLedgerRow> Ledgers, List<AccReconIssueRow> Issues)> GetReconAsync(int companyId, int? branchId);
     Task<AccReconRepairResult> RepairPostingsAsync(int companyId, int? branchId, int userId);
+
+    /// <summary>SQLScripts/2600: cash by user (OPD, LAB, IPD, Pharmacy, refunds, petty cash, other) and by petty cash counter, from the ledger; cancelled entries left out.</summary>
+    Task<AccCashierStatement> GetCashierStatementAsync(int companyId, DateTime from, DateTime to, int? branchId, int? personId);
 }
 
 public class AccountsService(IDbConnectionFactory db) : IAccountsService
@@ -530,6 +533,20 @@ public class AccountsService(IDbConnectionFactory db) : IAccountsService
             LEFT JOIN dbo.Users u ON u.Id = t.CreatedBy
             WHERE t.TransactionId = @transactionId
             ORDER BY CASE WHEN d.DebitAmount > 0 THEN 0 ELSE 1 END, d.TransactionDetailId", new { transactionId })).ToList();
+    }
+
+    public async Task<AccCashierStatement> GetCashierStatementAsync(int companyId, DateTime from, DateTime to, int? branchId, int? personId)
+    {
+        using var con = db.CreateConnection();
+        using var multi = await con.QueryMultipleAsync("dbo.usp_AccRpt_CashierStatement",
+            new { CompanyId = companyId, FromDate = from.Date, ToDate = to.Date, BranchId = branchId, UserId = personId }, commandType: Sp, commandTimeout: 120);
+        return new AccCashierStatement
+        {
+            Book = await multi.ReadSingleOrDefaultAsync<AccCashBookTotals>() ?? new(),
+            Users = (await multi.ReadAsync<AccCashierRow>()).ToList(),
+            Counters = (await multi.ReadAsync<AccCashCounterRow>()).ToList(),
+            Lines = (await multi.ReadAsync<AccCashLine>()).ToList()
+        };
     }
 
     public async Task<(List<AccAuditIssueRow> Issues, List<AccAuditSummaryRow> Summary)> GetPostingAuditAsync(int companyId, DateTime from, DateTime to, int? branchId)

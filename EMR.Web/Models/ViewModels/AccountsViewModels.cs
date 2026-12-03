@@ -559,6 +559,75 @@ public class AccAuditSummaryRow
     public int Problems { get; set; }
 }
 
+// ── Cashier Cash Statement (SQLScripts/2600, usp_AccRpt_CashierStatement) ───────────────────
+public class AccCashBookTotals
+{
+    public decimal BookOpening { get; set; }
+    public decimal PeriodDebit { get; set; }
+    public decimal PeriodCredit { get; set; }
+    public decimal BookClosing { get; set; }
+}
+
+/// <summary>One user's cash (on the CASH-type ledgers) for the period: what they received by module, paid back, moved to / from petty cash, and the closing to hand over.</summary>
+public class AccCashierRow
+{
+    public int? PersonId { get; set; }
+    public string PersonName { get; set; } = "";
+    public decimal Opening { get; set; }
+    public decimal Opd { get; set; }
+    public decimal Lab { get; set; }
+    public decimal Ipd { get; set; }
+    public decimal Pharmacy { get; set; }
+    public decimal Refunds { get; set; }
+    public decimal ToPetty { get; set; }
+    public decimal FromPetty { get; set; }
+    public decimal Other { get; set; }
+    public decimal Closing { get; set; }
+    public decimal Receipts => Opd + Lab + Ipd + Pharmacy - Refunds;
+}
+
+/// <summary>One petty cash counter (its PETTY ledger) for the period.</summary>
+public class AccCashCounterRow
+{
+    public int CounterId { get; set; }
+    public string CounterName { get; set; } = "";
+    public string? BranchName { get; set; }
+    public string? Custodian { get; set; }
+    public decimal FloatAmount { get; set; }
+    public decimal Opening { get; set; }
+    public decimal Issued { get; set; }
+    public decimal Expenses { get; set; }
+    public decimal Returned { get; set; }
+    public decimal ShortExcess { get; set; }
+    public decimal Other { get; set; }
+    public decimal Closing { get; set; }
+}
+
+public class AccCashLine
+{
+    public long TransactionId { get; set; }
+    public DateTime TransactionDate { get; set; }
+    public string? VoucherNo { get; set; }
+    public string? VoucherTypeName { get; set; }
+    public string Source { get; set; } = "";
+    public string? ReferenceType { get; set; }
+    public string? LedgerName { get; set; }
+    public decimal DebitAmount { get; set; }
+    public decimal CreditAmount { get; set; }
+    public string? Narration { get; set; }
+    public string? BranchName { get; set; }
+    public int? PersonId { get; set; }
+    public string PersonName { get; set; } = "";
+}
+
+public class AccCashierStatement
+{
+    public AccCashBookTotals Book { get; set; } = new();
+    public List<AccCashierRow> Users { get; set; } = [];
+    public List<AccCashCounterRow> Counters { get; set; } = [];
+    public List<AccCashLine> Lines { get; set; } = [];
+}
+
 /// <summary>Filters and data of every Accounts report page (one model, the view uses what it needs).</summary>
 public class AccReportViewModel
 {
@@ -583,6 +652,11 @@ public class AccReportViewModel
     public List<AccExpenseSummaryRow> ExpenseSummary { get; set; } = [];
     public List<AccAuditIssueRow> AuditIssues { get; set; } = [];
     public List<AccAuditSummaryRow> AuditSummary { get; set; } = [];
+
+    // Cashier Cash Statement (2600)
+    public int? PersonId { get; set; }
+    public List<AccOption> Users { get; set; } = [];
+    public AccCashierStatement Cashier { get; set; } = new();
 }
 
 public class AccVoucherPrintViewModel

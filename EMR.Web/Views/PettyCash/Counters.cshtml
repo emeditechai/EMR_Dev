@@ -74,6 +74,35 @@
     </div>
 </div>
 
+<!-- 2600: counter cash of a day - receipts by user, petty cash, consolidated (from the ledger) -->
+<div class="container-fluid px-4 pb-4">
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-2 d-flex flex-wrap align-items-center gap-2">
+            <span class="fw-bold"><i class="bi bi-cash-stack me-1 text-primary"></i>Counter cash</span>
+            <span class="small text-muted">Cash from OPD, LAB, IPD and Pharmacy receipts, petty cash, and the two together. Cancelled entries are left out.</span>
+            <input type="date" id="ccDate" class="form-control form-control-sm ms-auto" style="width:160px" value="@DateTime.Today.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            <a asp-controller="AccReports" asp-action="CashierStatement" asp-permission="REPORTS.ACCOUNTS" class="btn btn-sm btn-outline-secondary"><i class="bi bi-person-badge me-1"></i>Cashier Cash Statement</a>
+        </div>
+        <div class="card-body">
+            <div class="row g-3 mb-3">
+                <div class="col-md-4"><div class="border rounded p-2 h-100"><div class="small text-muted">From receipts (cash to hand over)</div><div class="fs-5 fw-bold text-success" id="ccTill">—</div><div class="small text-muted" id="ccTillNote"></div></div></div>
+                <div class="col-md-4"><div class="border rounded p-2 h-100"><div class="small text-muted">Petty cash in hand</div><div class="fs-5 fw-bold text-primary" id="ccPetty">—</div><div class="small text-muted" id="ccPettyNote"></div></div></div>
+                <div class="col-md-4"><div class="border rounded p-2 h-100" style="background:#f0fdf4"><div class="small text-muted">Consolidated cash</div><div class="fs-5 fw-bold" id="ccTotal">—</div><div class="small text-muted">receipts cash + petty cash</div></div></div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-3">
+                    <thead class="bg-light"><tr><th>User</th><th class="text-end">OPD</th><th class="text-end">LAB</th><th class="text-end">IPD</th><th class="text-end">Pharmacy</th><th class="text-end">Refunds</th><th class="text-end">To petty</th><th class="text-end">From petty</th><th class="text-end">Other</th><th class="text-end">Hand over</th></tr></thead>
+                    <tbody id="ccUsers"></tbody>
+                </table>
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="bg-light"><tr><th>Counter</th><th>Custodian</th><th class="text-end">Opening</th><th class="text-end">Issued / Replenished</th><th class="text-end">Expenses</th><th class="text-end">Returned</th><th class="text-end">Shortage / Excess</th><th class="text-end">Closing</th></tr></thead>
+                    <tbody id="ccCounters"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Counter -->
 <div class="modal fade" id="counterModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -220,6 +249,35 @@
             var $ = function (id) { return document.getElementById(id); };
             var inr = function (n) { return '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
             var counterModal = new bootstrap.Modal($('counterModal')), floatModal = new bootstrap.Modal($('floatModal')), historyModal = new bootstrap.Modal($('historyModal'));
+
+            // 2600: counter cash of the chosen day
+            var m0 = function (n) { return Number(n) ? inr(n) : '<span class="text-muted">—</span>'; };
+            var neg = function (n) { return Number(n) ? '<span class="text-danger">− ' + inr(n) + '</span>' : '<span class="text-muted">—</span>'; };
+            var pos = function (n) { return Number(n) ? '<span class="text-success">+ ' + inr(n) + '</span>' : '<span class="text-muted">—</span>'; };
+            var esc = function (t) { var d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; };
+            function loadCounterCash() {
+                fetch('@Url.Action("CounterCash")?date=' + encodeURIComponent($('ccDate').value), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        if (!d.success) return;
+                        $('ccTill').textContent = inr(d.till);
+                        $('ccTillNote').textContent = 'Receipts ' + inr(d.receipts) + ' (OPD ' + inr(d.opd) + ', LAB ' + inr(d.lab) + ', IPD ' + inr(d.ipd) + ', Pharmacy ' + inr(d.pharmacy) + (Number(d.refunds) ? ', refunds −' + inr(d.refunds) : '') + ')'
+                            + (Number(d.toPetty) ? ', to petty −' + inr(d.toPetty) : '') + (Number(d.fromPetty) ? ', from petty +' + inr(d.fromPetty) : '') + (Number(d.other) ? ', other ' + inr(d.other) : '');
+                        $('ccPetty').textContent = inr(d.petty);
+                        $('ccPettyNote').textContent = d.counters.length + ' counter(s), closing of the day';
+                        $('ccTotal').textContent = inr(d.consolidated);
+                        $('ccUsers').innerHTML = d.users.length ? d.users.map(function (u) {
+                            return '<tr><td class="fw-semibold">' + esc(u.name) + '</td><td class="text-end">' + m0(u.opd) + '</td><td class="text-end">' + m0(u.lab) + '</td><td class="text-end">' + m0(u.ipd) + '</td><td class="text-end">' + m0(u.pharmacy)
+                                + '</td><td class="text-end">' + neg(u.refunds) + '</td><td class="text-end">' + neg(u.toPetty) + '</td><td class="text-end">' + pos(u.fromPetty) + '</td><td class="text-end">' + m0(u.other) + '</td><td class="text-end fw-bold">' + inr(u.closing) + '</td></tr>';
+                        }).join('') : '<tr><td colspan="10" class="text-center text-muted py-3">No cash entries on this day.</td></tr>';
+                        $('ccCounters').innerHTML = d.counters.length ? d.counters.map(function (c) {
+                            return '<tr><td class="fw-semibold">' + esc(c.name) + '</td><td>' + esc(c.custodian) + '</td><td class="text-end">' + m0(c.opening) + '</td><td class="text-end">' + pos(c.issued) + '</td><td class="text-end">' + neg(c.expenses)
+                                + '</td><td class="text-end">' + neg(c.returned) + '</td><td class="text-end">' + m0(c.shortExcess) + '</td><td class="text-end fw-bold">' + inr(c.closing) + '</td></tr>';
+                        }).join('') : '<tr><td colspan="8" class="text-center text-muted py-3">No petty cash counter.</td></tr>';
+                    });
+            }
+            $('ccDate').addEventListener('change', loadCounterCash);
+            loadCounterCash();
 
             document.querySelectorAll('[data-acc-counter]').forEach(function (btn) {
                 btn.addEventListener('click', function () {

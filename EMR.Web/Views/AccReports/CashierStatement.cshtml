@@ -1,0 +1,137 @@
+@model EMR.Web.Models.ViewModels.AccReportViewModel
+@* Reports > Accounts > Cashier Cash Statement (SQLScripts/2600). From the ledger: every CASH-type ledger line by the user who
+   entered it, by module, with the closing each user hands over; the petty cash counters with their closing; every cash line.
+   Cancelled entries (and their reversals) are left out. *@
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["AccIcon"] = "bi-person-badge";
+    ViewData["AccSubtitle"] = "Cash by user from the ledger: OPD, LAB, IPD and Pharmacy receipts, refunds and petty cash. Cancelled entries are left out.";
+    var c = Model.Cashier;
+    var u = c.Users;
+    string M(decimal v) => v == 0 ? "—" : v.ToString("N2");
+    string Out(decimal v) => v == 0 ? "—" : "− " + v.ToString("N2");
+    string In(decimal v) => v == 0 ? "—" : "+ " + v.ToString("N2");
+    var srcName = new Dictionary<string, string> { ["OPD"] = "OPD", ["LAB"] = "LAB", ["IPD"] = "IPD", ["PHARMACY"] = "Pharmacy", ["REFUND"] = "Refund", ["PETTY"] = "Petty cash", ["OTHER"] = "Other" };
+    var receipts = u.Sum(x => x.Receipts);
+    var till = u.Sum(x => x.Closing);
+    var petty = c.Counters.Sum(x => x.Closing);
+}
+
+<div class="container-fluid px-4 py-3 acc-rpt">
+    <div class="mb-3 acc-noprint"><partial name="_AccHeader" /></div>
+    <partial name="_AccAlerts" />
+    <partial name="_Filter" model="Model" />
+
+    @* summary: receipts, cash after petty, petty cash in hand, consolidated *@
+    <div class="row g-3 mb-3">
+        <div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body py-2">
+            <div class="small text-muted">Cash from receipts (net of refunds)</div><div class="fs-5 fw-bold">₹@receipts.ToString("N2")</div>
+            <div class="small text-muted">OPD @M(u.Sum(x => x.Opd)) · LAB @M(u.Sum(x => x.Lab)) · IPD @M(u.Sum(x => x.Ipd)) · Pharmacy @M(u.Sum(x => x.Pharmacy))</div></div></div></div>
+        <div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body py-2">
+            <div class="small text-muted">Cash to hand over (users)</div><div class="fs-5 fw-bold text-success">₹@till.ToString("N2")</div>
+            <div class="small text-muted">after petty cash given @Out(u.Sum(x => x.ToPetty)) / returned @In(u.Sum(x => x.FromPetty))</div></div></div></div>
+        <div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body py-2">
+            <div class="small text-muted">Petty cash in hand (counters)</div><div class="fs-5 fw-bold text-primary">₹@petty.ToString("N2")</div>
+            <div class="small text-muted">@c.Counters.Count counter(s), closing of the period</div></div></div></div>
+        <div class="col-md-3"><div class="card border-0 shadow-sm h-100" style="background:#f0fdf4"><div class="card-body py-2">
+            <div class="small text-muted">Consolidated cash</div><div class="fs-5 fw-bold">₹@((till + petty).ToString("N2"))</div>
+            <div class="small text-muted">hand-over + petty cash in hand</div></div></div></div>
+    </div>
+
+    @* section 1: per user *@
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white py-2"><span class="fw-bold"><i class="bi bi-people me-1"></i>Cash hand-over by user</span>
+            <span class="small text-muted ms-2">Cash Account and the other cash ledgers. Opening is 0: each user hands over their cash every day.</span></div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th class="ps-3">User</th><th class="num">Opening</th><th class="num">OPD</th><th class="num">LAB</th><th class="num">IPD</th><th class="num">Pharmacy</th><th class="num">Refunds</th><th class="num">To petty</th><th class="num">From petty</th><th class="num">Other</th><th class="num pe-3">Closing (hand over)</th></tr></thead>
+                <tbody>
+                    @if (u.Count == 0)
+                    {
+                        <tr><td colspan="11" class="text-center py-4 text-muted">No cash entries in this period.</td></tr>
+                    }
+                    @foreach (var x in u)
+                    {
+                        <tr>
+                            <td class="ps-3 fw-semibold">@x.PersonName</td><td class="num">@M(x.Opening)</td><td class="num">@M(x.Opd)</td><td class="num">@M(x.Lab)</td><td class="num">@M(x.Ipd)</td><td class="num">@M(x.Pharmacy)</td>
+                            <td class="num text-danger">@Out(x.Refunds)</td><td class="num text-danger">@Out(x.ToPetty)</td><td class="num text-success">@In(x.FromPetty)</td><td class="num">@M(x.Other)</td>
+                            <td class="num pe-3 fw-bold @(x.Closing < 0 ? "text-danger" : "text-success")">@x.Closing.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+                @if (u.Count > 0)
+                {
+                    <tfoot><tr><td class="ps-3">Total</td><td class="num">@M(u.Sum(x => x.Opening))</td><td class="num">@M(u.Sum(x => x.Opd))</td><td class="num">@M(u.Sum(x => x.Lab))</td><td class="num">@M(u.Sum(x => x.Ipd))</td><td class="num">@M(u.Sum(x => x.Pharmacy))</td>
+                        <td class="num">@Out(u.Sum(x => x.Refunds))</td><td class="num">@Out(u.Sum(x => x.ToPetty))</td><td class="num">@In(u.Sum(x => x.FromPetty))</td><td class="num">@M(u.Sum(x => x.Other))</td><td class="num pe-3">@till.ToString("N2")</td></tr></tfoot>
+                }
+            </table>
+        </div>
+        @if (Model.PersonId is null)
+        {
+            <div class="card-footer bg-white small text-muted">
+                Cash Book: opening <strong>₹@c.Book.BookOpening.ToString("N2")</strong> + users' closing <strong>₹@till.ToString("N2")</strong> = closing <strong>₹@c.Book.BookClosing.ToString("N2")</strong>
+                @if (Model.BranchId is not null) { <span>(this branch; ledger opening balances are counted for all branches only)</span> }
+            </div>
+        }
+    </div>
+
+    @* section 2: petty cash counters *@
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white py-2"><span class="fw-bold"><i class="bi bi-safe me-1"></i>Petty cash counters</span>
+            <span class="small text-muted ms-2">The closing is what the custodian holds; it should match the counted cash in Petty Cash Closing.</span></div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th class="ps-3">Counter</th><th>Custodian</th><th class="num">Float</th><th class="num">Opening</th><th class="num">Issued / Replenished</th><th class="num">Expenses</th><th class="num">Returned</th><th class="num">Shortage / Excess</th><th class="num">Other</th><th class="num pe-3">Closing</th></tr></thead>
+                <tbody>
+                    @if (c.Counters.Count == 0)
+                    {
+                        <tr><td colspan="10" class="text-center py-4 text-muted">No petty cash counter.</td></tr>
+                    }
+                    @foreach (var x in c.Counters)
+                    {
+                        <tr>
+                            <td class="ps-3 fw-semibold">@x.CounterName <div class="small text-muted">@x.BranchName</div></td><td>@x.Custodian</td><td class="num">@M(x.FloatAmount)</td><td class="num">@M(x.Opening)</td>
+                            <td class="num text-success">@In(x.Issued)</td><td class="num text-danger">@Out(x.Expenses)</td><td class="num text-danger">@Out(x.Returned)</td><td class="num">@M(x.ShortExcess)</td><td class="num">@M(x.Other)</td>
+                            <td class="num pe-3 fw-bold">@x.Closing.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+                @if (c.Counters.Count > 1)
+                {
+                    <tfoot><tr><td class="ps-3" colspan="3">Total</td><td class="num">@M(c.Counters.Sum(x => x.Opening))</td><td class="num">@In(c.Counters.Sum(x => x.Issued))</td><td class="num">@Out(c.Counters.Sum(x => x.Expenses))</td><td class="num">@Out(c.Counters.Sum(x => x.Returned))</td><td class="num">@M(c.Counters.Sum(x => x.ShortExcess))</td><td class="num">@M(c.Counters.Sum(x => x.Other))</td><td class="num pe-3">@petty.ToString("N2")</td></tr></tfoot>
+                }
+            </table>
+        </div>
+    </div>
+
+    @* section 3: details *@
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-2"><span class="fw-bold"><i class="bi bi-list-ul me-1"></i>Cash lines</span> <span class="small text-muted ms-2">@c.Lines.Count line(s). Click a voucher to open it.</span></div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th class="ps-3">User</th><th>Date / Time</th><th>Voucher No.</th><th>Source</th><th>Ledger</th><th class="num">Cash in</th><th class="num">Cash out</th><th class="pe-3">Narration</th></tr></thead>
+                <tbody>
+                    @if (c.Lines.Count == 0)
+                    {
+                        <tr><td colspan="8" class="text-center py-4 text-muted">No cash lines.</td></tr>
+                    }
+                    @foreach (var x in c.Lines)
+                    {
+                        <tr>
+                            <td class="ps-3">@x.PersonName</td><td class="text-nowrap small">@x.TransactionDate.ToString("dd-MMM-yyyy HH:mm")</td>
+                            <td class="font-monospace small text-nowrap"><a asp-action="Voucher" asp-encrypted-route-id="@x.TransactionId">@x.VoucherNo</a></td>
+                            <td><span class="badge bg-light text-dark border">@(srcName.TryGetValue(x.Source, out var sn) ? sn : x.Source)</span></td>
+                            <td class="small">@x.LedgerName</td>
+                            <td class="num">@(x.DebitAmount != 0 ? x.DebitAmount.ToString("N2") : "")</td><td class="num">@(x.CreditAmount != 0 ? x.CreditAmount.ToString("N2") : "")</td>
+                            <td class="small pe-3">@x.Narration</td>
+                        </tr>
+                    }
+                </tbody>
+                @if (c.Lines.Count > 0)
+                {
+                    <tfoot><tr><td class="ps-3" colspan="5">Total</td><td class="num">@c.Lines.Sum(x => x.DebitAmount).ToString("N2")</td><td class="num">@c.Lines.Sum(x => x.CreditAmount).ToString("N2")</td><td></td></tr></tfoot>
+                }
+            </table>
+        </div>
+    </div>
+</div>

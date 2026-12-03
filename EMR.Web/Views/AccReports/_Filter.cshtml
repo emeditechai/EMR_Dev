@@ -8,7 +8,7 @@
     {
         ["report"] = action, ["book"] = isBook ? Model.Report : null, ["ledgerId"] = Model.LedgerId?.ToString(), ["fromDate"] = Model.FromDate.ToString("yyyy-MM-dd"),
         ["toDate"] = Model.ToDate.ToString("yyyy-MM-dd"), ["branchId"] = Model.BranchId?.ToString(), ["voucherTypeId"] = Model.VoucherTypeId?.ToString(),
-        ["manualOnly"] = Model.Report == "VoucherRegister" ? "true" : null
+        ["manualOnly"] = Model.Report == "VoucherRegister" ? "true" : null, ["personId"] = Model.PersonId?.ToString()
     };
     var pdf = new Dictionary<string, string?>(export) { ["format"] = "pdf" };
 }
@@ -64,6 +64,19 @@
                         @foreach (var b in Model.Branches)
                         {
                             <option value="@b.Id" selected="@(Model.BranchId == b.Id)">@b.Name</option>
+                        }
+                    </select>
+                </div>
+            }
+            @if (action == "CashierStatement")
+            {
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold text-muted">User</label>
+                    <select name="personId" class="form-select">
+                        <option value="">All users</option>
+                        @foreach (var u in Model.Users)
+                        {
+                            <option value="@u.Id" selected="@(Model.PersonId == u.Id)">@u.Name</option>
                         }
                     </select>
                 </div>
