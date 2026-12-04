@@ -9,15 +9,37 @@
                  style="width:70px;height:70px;background:#fef3c7;color:#b45309;">
                 <i class="bi bi-shield-lock-fill" style="font-size:1.9rem;"></i>
             </div>
+            @if (Model.NotLabBranch)
+            {
+                @* Branch Master > Is Lab = 0 (LabReportingAccessAttribute) *@
+                <h5 class="fw-bold text-dark mb-2">Lab reporting is not allowed at this branch</h5>
+                <p class="text-muted fs-8 mb-3">@Model.Message</p>
+            }
+            else
+            {
             <h5 class="fw-bold text-dark mb-2">Lab Reporting Entry is not available to you</h5>
             <p class="text-muted fs-8 mb-3">
                 This screen is only for users marked as a <strong>Pathologist</strong> or a <strong>Lab Technician</strong>
                 in the User Master. Ask an administrator to enable <em>Is Pathologist</em> or <em>Is Lab Technician</em>
                 on your user (User Master &rsaquo; Clinical &amp; Status) and assign your Department Access.
             </p>
+            }
             <a class="btn btn-outline-secondary btn-sm px-3" asp-controller="Home" asp-action="Index">
                 <i class="bi bi-arrow-left me-1"></i>Back to Home
             </a>
         </div>
     </div>
 </div>
+
+@if (Model.NotLabBranch)
+{
+    @section Scripts {
+        <script>
+            (function () {
+                var msg = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Message ?? ""));
+                if (window.Swal) Swal.fire({ icon: 'warning', title: 'Not a lab branch', text: msg, confirmButtonText: 'OK' });
+                else alert(msg);
+            })();
+        </script>
+    }
+}

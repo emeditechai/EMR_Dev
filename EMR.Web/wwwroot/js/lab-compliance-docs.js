@@ -223,18 +223,28 @@
             });
             if (!toShow.length || typeof Swal === 'undefined') return;
 
-            var chain = Promise.resolve();
-            toShow.forEach(function (key) {
-                chain = chain.then(function () {
-                    return Swal.fire({
-                        icon: 'warning',
-                        title: 'Document Required',
-                        text: ALERT_TEXT[key],
-                        confirmButtonText: 'OK',
-                        confirmButtonColor: '#0d6efd'
-                    });
-                });
+            // one alert for everything the new test(s) need - not one per document, one after another
+            if (toShow.length === 1) {
+                Swal.fire({ icon: 'warning', title: 'Document Required', text: ALERT_TEXT[toShow[0]],
+                            confirmButtonText: 'OK', confirmButtonColor: '#0d6efd', allowEnterKey: true, focusConfirm: true, didOpen: focusOk });
+                return;
+            }
+            Swal.fire({
+                icon: 'warning',
+                title: 'Documents Required',
+                html: 'The selected test(s) need:<ul style="text-align:left;margin:10px auto 0;display:inline-block;">' +
+                      toShow.map(function (k) { return '<li>' + $('<div>').text(ALERT_TEXT[k]).html() + '</li>'; }).join('') + '</ul>',
+                confirmButtonText: 'OK',
+                confirmButtonColor: '#0d6efd',
+                allowEnterKey: true, focusConfirm: true, didOpen: focusOk
             });
+        }
+
+        // Enter closes the alert: the test search box takes the focus back after a test is added, so the OK button
+        // is focused once the box has done so (and again shortly after, in case the search box grabs it late)
+        function focusOk() {
+            var go = function () { var b = Swal.getConfirmButton && Swal.getConfirmButton(); if (b && Swal.isVisible()) b.focus(); };
+            go(); setTimeout(go, 50); setTimeout(go, 250);
         }
 
         function refreshRequiredFromGrid() {
