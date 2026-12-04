@@ -235,6 +235,240 @@
    "type": "datetime"
   },
   {
+   "col": "HandoverId",
+   "def": null,
+   "descr": null,
+   "ident": true,
+   "len": 4,
+   "nullable": false,
+   "ord": 1,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "int"
+  },
+  {
+   "col": "CompanyId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 2,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "int"
+  },
+  {
+   "col": "BranchId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 3,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "int"
+  },
+  {
+   "col": "HandoverDate",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 3,
+   "nullable": false,
+   "ord": 4,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "date"
+  },
+  {
+   "col": "Amount",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 9,
+   "nullable": false,
+   "ord": 5,
+   "prec": 18,
+   "scale": 2,
+   "tbl": "Acc_CashHandover",
+   "type": "decimal"
+  },
+  {
+   "col": "FromUserId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 6,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "int"
+  },
+  {
+   "col": "ToUserId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 7,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "int"
+  },
+  {
+   "col": "Remarks",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 600,
+   "nullable": true,
+   "ord": 8,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "nvarchar"
+  },
+  {
+   "col": "Status",
+   "def": "('P')",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 9,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "char"
+  },
+  {
+   "col": "FromTransactionId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 8,
+   "nullable": true,
+   "ord": 10,
+   "prec": 19,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "bigint"
+  },
+  {
+   "col": "FromVoucherNo",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 100,
+   "nullable": true,
+   "ord": 11,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "nvarchar"
+  },
+  {
+   "col": "ToTransactionId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 8,
+   "nullable": true,
+   "ord": 12,
+   "prec": 19,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "bigint"
+  },
+  {
+   "col": "ToVoucherNo",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 100,
+   "nullable": true,
+   "ord": 13,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "nvarchar"
+  },
+  {
+   "col": "CreatedBy",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 14,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "int"
+  },
+  {
+   "col": "CreatedDate",
+   "def": "(getdate())",
+   "descr": null,
+   "ident": false,
+   "len": 8,
+   "nullable": false,
+   "ord": 15,
+   "prec": 23,
+   "scale": 3,
+   "tbl": "Acc_CashHandover",
+   "type": "datetime"
+  },
+  {
+   "col": "CancelledBy",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 16,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "int"
+  },
+  {
+   "col": "CancelledDate",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 8,
+   "nullable": true,
+   "ord": 17,
+   "prec": 23,
+   "scale": 3,
+   "tbl": "Acc_CashHandover",
+   "type": "datetime"
+  },
+  {
+   "col": "CancelReason",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 600,
+   "nullable": true,
+   "ord": 18,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "Acc_CashHandover",
+   "type": "nvarchar"
+  },
+  {
    "col": "ExpenseHeadId",
    "def": null,
    "descr": null,
@@ -1878,7 +2112,7 @@
    "descr": null,
    "ident": false,
    "len": 4,
-   "nullable": false,
+   "nullable": true,
    "ord": 4,
    "prec": 10,
    "scale": 0,
@@ -2172,6 +2406,19 @@
    "type": "nvarchar"
   },
   {
+   "col": "IsUserMode",
+   "def": "((0))",
+   "descr": "1 = user-wise expense (entered with PettyCashNoCounter on): no counter; posted Dr expense / Cr Cash Account in the name of the user who entered it.",
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 27,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "Acc_PettyExpense",
+   "type": "bit"
+  },
+  {
    "col": "LineId",
    "def": null,
    "descr": null,
@@ -2439,6 +2686,19 @@
    "len": 1,
    "nullable": false,
    "ord": 15,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "Acc_Settings",
+   "type": "bit"
+  },
+  {
+   "col": "PettyCashNoCounter",
+   "def": "((0))",
+   "descr": "Petty cash without counters (user-wise): expenses are entered per user with no counter and posted Dr expense / Cr Cash Account in the user's name. 0 = counters (default).",
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 16,
    "prec": 1,
    "scale": 0,
    "tbl": "Acc_Settings",
@@ -62012,7 +62272,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-02T12:55:03",
+ "extracted_on": "2026-12-04T22:36:45",
  "fk": [
   {
    "col": "LedgerId",
@@ -66040,6 +66300,11 @@
    "tbl": "Acc_BranchLock"
   },
   {
+   "col": "HandoverId",
+   "k": 1,
+   "tbl": "Acc_CashHandover"
+  },
+  {
    "col": "ExpenseHeadId",
    "k": 1,
    "tbl": "Acc_ExpenseHead"
@@ -68853,6 +69118,7 @@
  "tables": [
   "Acc_Attachment",
   "Acc_BranchLock",
+  "Acc_CashHandover",
   "Acc_ExpenseHead",
   "Acc_LedgerGroup",
   "Acc_LedgerMaster",
@@ -69376,6 +69642,10 @@
   "tbl_mst_analyzer"
  ],
  "tdesc": [
+  {
+   "d": "Cash handed over from one user to another (Petty Expense > Hand Over Cash). Posted as two Contra vouchers through Cash Hand-over (Clearing), one in each user's name.",
+   "tbl": "Acc_CashHandover"
+  },
   {
    "d": "Lab order items left out of the Doctor IP commission before it was calculated (manual or scheduled run). Restoring an item sets IsActive = 0.",
    "tbl": "Doctor_IP_Commission_Omitted"
