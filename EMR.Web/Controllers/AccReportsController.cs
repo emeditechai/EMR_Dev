@@ -193,27 +193,27 @@ public class AccReportsController(IAccountsService accounts) : AccountsControlle
             case "CashierStatement":
                 m = await CashierAsync(fromDate, toDate, branchId, personId);
                 var cs = m.Cashier;
-                g.Heads = ["User / Counter", "Opening", "OPD", "LAB", "IPD", "Pharmacy", "Refunds", "To petty", "From petty", "Other", "Closing"];
-                g.Widths = [2.6f, 1.3f, 1.3f, 1.3f, 1.3f, 1.3f, 1.3f, 1.3f, 1.3f, 1.3f, 1.5f];
-                g.Rows.Add(["Cash hand-over by user", null, null, null, null, null, null, null, null, null, null]);
+                g.Heads = ["User / Counter", "Opening", "OPD", "LAB", "IPD", "Pharmacy", "Refunds", "To petty", "From petty", "Petty expenses", "Other", "Closing"];
+                g.Widths = [2.6f, 1.2f, 1.2f, 1.2f, 1.2f, 1.2f, 1.2f, 1.2f, 1.2f, 1.3f, 1.2f, 1.5f];
+                g.Rows.Add(["Cash hand-over by user", null, null, null, null, null, null, null, null, null, null, null]);
                 g.GroupRows.Add(g.Rows.Count - 1);
-                foreach (var x in cs.Users) g.Rows.Add([x.PersonName, x.Opening, x.Opd, x.Lab, x.Ipd, x.Pharmacy, -x.Refunds, -x.ToPetty, x.FromPetty, x.Other, x.Closing]);
+                foreach (var x in cs.Users) g.Rows.Add([x.PersonName, x.Opening, x.Opd, x.Lab, x.Ipd, x.Pharmacy, -x.Refunds, -x.ToPetty, x.FromPetty, -x.PettyExpense, x.Other, x.Closing]);
                 g.Rows.Add(["Total of users", cs.Users.Sum(x => x.Opening), cs.Users.Sum(x => x.Opd), cs.Users.Sum(x => x.Lab), cs.Users.Sum(x => x.Ipd), cs.Users.Sum(x => x.Pharmacy),
-                    -cs.Users.Sum(x => x.Refunds), -cs.Users.Sum(x => x.ToPetty), cs.Users.Sum(x => x.FromPetty), cs.Users.Sum(x => x.Other), cs.Users.Sum(x => x.Closing)]);
+                    -cs.Users.Sum(x => x.Refunds), -cs.Users.Sum(x => x.ToPetty), cs.Users.Sum(x => x.FromPetty), -cs.Users.Sum(x => x.PettyExpense), cs.Users.Sum(x => x.Other), cs.Users.Sum(x => x.Closing)]);
                 g.GroupRows.Add(g.Rows.Count - 1);
                 if (m.PersonId is null)
                 {
-                    g.Rows.Add(["Cash Book: opening " + cs.Book.BookOpening.ToString("N2") + "  +  users " + cs.Users.Sum(x => x.Closing).ToString("N2") + "  =  closing " + cs.Book.BookClosing.ToString("N2"), null, null, null, null, null, null, null, null, null, null]);
+                    g.Rows.Add(["Cash Book: opening " + cs.Book.BookOpening.ToString("N2") + "  +  users " + cs.Users.Sum(x => x.Closing).ToString("N2") + "  =  closing " + cs.Book.BookClosing.ToString("N2"), null, null, null, null, null, null, null, null, null, null, null]);
                 }
-                g.Rows.Add(["Petty cash counters  (Opening | Issued / replenished | Expenses | Returned | Shortage / excess | Other | Closing)", null, null, null, null, null, null, null, null, null, null]);
+                g.Rows.Add(["Petty cash counters  (Opening | Issued / replenished | Expenses | Returned | Shortage / excess | Other | Closing)", null, null, null, null, null, null, null, null, null, null, null]);
                 g.GroupRows.Add(g.Rows.Count - 1);
                 foreach (var x in cs.Counters)
-                    g.Rows.Add([$"{x.CounterName} ({x.Custodian})", x.Opening, x.Issued, -x.Expenses, -x.Returned, x.ShortExcess, x.Other, null, null, null, x.Closing]);
-                g.Rows.Add(["Cash lines  (date | voucher | source | ledger | narration: cash in, cash out)", null, null, null, null, null, null, null, null, null, null]);
+                    g.Rows.Add([$"{x.CounterName} ({x.Custodian})", x.Opening, x.Issued, -x.Expenses, -x.Returned, x.ShortExcess, x.Other, null, null, null, null, x.Closing]);
+                g.Rows.Add(["Cash lines  (date | voucher | source | ledger | narration: cash in, cash out)", null, null, null, null, null, null, null, null, null, null, null]);
                 g.GroupRows.Add(g.Rows.Count - 1);
                 foreach (var x in cs.Lines)
-                    g.Rows.Add([$"{x.PersonName} | {x.TransactionDate:dd-MMM-yyyy HH:mm} | {x.VoucherNo} | {x.Source} | {x.LedgerName} | {x.Narration}", null, null, null, null, null, null, null, null, x.DebitAmount, -x.CreditAmount]);
-                g.Rows.Add(["Total cash lines", null, null, null, null, null, null, null, null, cs.Lines.Sum(x => x.DebitAmount), -cs.Lines.Sum(x => x.CreditAmount)]);
+                    g.Rows.Add([$"{x.PersonName} | {x.TransactionDate:dd-MMM-yyyy HH:mm} | {x.VoucherNo} | {x.Source} | {x.LedgerName} | {x.Narration}", null, null, null, null, null, null, null, null, null, x.DebitAmount, -x.CreditAmount]);
+                g.Rows.Add(["Total cash lines", null, null, null, null, null, null, null, null, null, cs.Lines.Sum(x => x.DebitAmount), -cs.Lines.Sum(x => x.CreditAmount)]);
                 break;
 
             default:

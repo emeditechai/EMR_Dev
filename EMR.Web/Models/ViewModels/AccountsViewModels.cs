@@ -140,6 +140,7 @@ public class AccSettingsDto
     [Range(1, 12)] public byte FinancialYearStartMonth { get; set; } = 4;
     public bool PettyGstInputCredit { get; set; }
     public bool PettyDailyClosingRequired { get; set; }
+    public bool PettyCashNoCounter { get; set; }   // 2601: petty cash without counters (user-wise): no counter; posted Dr expense / Cr Cash Account in the user's name
     public bool AllowCashBelowZero { get; set; }   // on: a voucher / float entry may take a cash ledger below zero (SQLScripts/2583)
     public bool AllowBankBelowZero { get; set; }   // on: ... a bank ledger below zero - an overdraft   // on: an earlier day with entries must be closed before a later entry (SQLScripts/2582)
 }
@@ -295,8 +296,10 @@ public class AccPettyExpenseDto
     public int ExpenseId { get; set; }
     public int BranchId { get; set; }
     public string BranchName { get; set; } = "";
-    public int CounterId { get; set; }
-    public string CounterName { get; set; } = "";
+    public int? CounterId { get; set; }
+    public string? CounterName { get; set; }
+    public bool IsUserMode { get; set; }            // 2601: entered without a counter - posted Dr expense / Cr Cash Account in the user's name
+    public string CounterText => IsUserMode ? "User-wise (no counter)" : CounterName ?? "";
     public DateTime ExpenseDate { get; set; }
     public string? PayeeName { get; set; }
     public string? BillNo { get; set; }
@@ -334,12 +337,17 @@ public class AccPettyExpenseIndexViewModel
     public int? CounterId { get; set; }
     public string? Status { get; set; }
     public string? Search { get; set; }
+    public bool UserMode { get; set; }              // 2601: petty cash without counters is on
+    public List<AccOption> Users { get; set; } = [];          // 2602: who can receive a hand-over
+    public List<AccHandoverDto> Handovers { get; set; } = []; // 2602: today's hand-overs given or received by the user
+    public int CurrentUserId { get; set; }
 }
 
 public class AccPettyExpenseForm
 {
     public int ExpenseId { get; set; }
-    [Range(1, int.MaxValue, ErrorMessage = "Select the petty cash counter.")] public int CounterId { get; set; }
+    public int CounterId { get; set; }               // required unless IsUserMode (checked in the controller)
+    public bool IsUserMode { get; set; }            // 2601: user-wise expense (no counter); set by the server, not by the form
     [DataType(DataType.Date)] public DateTime ExpenseDate { get; set; } = DateTime.Today;
     [StringLength(150)] public string? PayeeName { get; set; }
     [StringLength(50)] public string? BillNo { get; set; }
@@ -559,6 +567,41 @@ public class AccAuditSummaryRow
     public int Problems { get; set; }
 }
 
+/// <summary>2601: the user's cash of a day for the user-wise petty cash screen.</summary>
+public class AccUserCashDto
+{
+    public decimal Opd { get; set; }
+    public decimal Lab { get; set; }
+    public decimal Pharmacy { get; set; }
+    public decimal Ipd { get; set; }
+    public decimal Refunds { get; set; }
+    public decimal Other { get; set; }
+    public decimal ExpensesApproved { get; set; }
+    public decimal ExpensesPending { get; set; }
+    public decimal HandedOver { get; set; }        // 2602: cash handed to another user today
+    public decimal Received { get; set; }          // 2602: cash received from another user today
+    public decimal CashInHand { get; set; }        // receipts - refunds - petty expenses - handed over + received
+    public decimal Collected => Opd + Lab + Pharmacy + Ipd - Refunds;
+}
+
+/// <summary>2602: cash handed from one user to another (two Contra vouchers through Cash Hand-over (Clearing)).</summary>
+public class AccHandoverDto
+{
+    public int HandoverId { get; set; }
+    public DateTime HandoverDate { get; set; }
+    public decimal Amount { get; set; }
+    public int FromUserId { get; set; }
+    public string FromName { get; set; } = "";
+    public int ToUserId { get; set; }
+    public string ToName { get; set; } = "";
+    public string? Remarks { get; set; }
+    public string Status { get; set; } = "P";
+    public string? FromVoucherNo { get; set; }
+    public string? ToVoucherNo { get; set; }
+    public DateTime CreatedDate { get; set; }
+    public string? CancelReason { get; set; }
+}
+
 // ── Cashier Cash Statement (SQLScripts/2600, usp_AccRpt_CashierStatement) ───────────────────
 public class AccCashBookTotals
 {
@@ -581,6 +624,7 @@ public class AccCashierRow
     public decimal Refunds { get; set; }
     public decimal ToPetty { get; set; }
     public decimal FromPetty { get; set; }
+    public decimal PettyExpense { get; set; }      // 2601: user-wise petty expenses paid from the user's cash (Cr Cash Account)
     public decimal Other { get; set; }
     public decimal Closing { get; set; }
     public decimal Receipts => Opd + Lab + Ipd + Pharmacy - Refunds;

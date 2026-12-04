@@ -41,6 +41,13 @@
                             <label asp-for="Settings.AllowPettyOverdraw" class="form-check-label fw-semibold">Allow an expense above the counter balance</label>
                         </div>
                         <div class="form-check form-switch mt-3">
+                            <input asp-for="Settings.PettyCashNoCounter" class="form-check-input" type="checkbox" role="switch">
+                            <label asp-for="Settings.PettyCashNoCounter" class="form-check-label fw-semibold">Petty cash without counters (user-wise)</label>
+                            <div class="form-text">On: each user enters petty expenses on the Petty Expense screen with no counter. An approved expense is posted from the user's own cash
+                                (Dr expense, Cr Cash Account, in the user's name); the screen shows the user's cash of the day from OPD, LAB and Pharmacy. Off (default): petty cash works by counter, as before.
+                                Expenses keep the way they were entered.</div>
+                        </div>
+                        <div class="form-check form-switch mt-3">
                             <input asp-for="Settings.PettyDailyClosingRequired" class="form-check-input" type="checkbox" role="switch">
                             <label asp-for="Settings.PettyDailyClosingRequired" class="form-check-label fw-semibold">Daily closing required</label>
                             <div class="form-text">On: a counter must be closed for every day it was used before anything can be entered on it for a later day.

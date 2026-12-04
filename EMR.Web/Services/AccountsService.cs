@@ -49,7 +49,15 @@ public interface IAccountsService
     Task<List<AccFloatDto>> GetFloatHistoryAsync(int counterId);
     Task<List<AccPettyExpenseDto>> GetPettyExpensesAsync(int companyId, int? branchId, DateTime from, DateTime to, int? counterId, string? status, string? search);
     Task<AccPettyExpenseDto?> GetPettyExpenseAsync(int companyId, int expenseId);
-    Task<(int ExpenseId, string Status, string? VoucherNo)> SavePettyExpenseAsync(AccPettyExpenseForm f, int companyId, int userId);
+    Task<(int ExpenseId, string Status, string? VoucherNo)> SavePettyExpenseAsync(AccPettyExpenseForm f, int companyId, int userId, int? branchId = null);
+    /// <summary>2601: the user's own cash of a day (OPD, LAB, Pharmacy, IPD receipts and refunds from the ledger) and their user-wise petty expenses.</summary>
+    Task<AccUserCashDto> GetPettyUserCashAsync(int companyId, int? branchId, int userId, DateTime date);
+    /// <summary>2602: hand cash to another user - two Contra vouchers, one in each user's name.</summary>
+    Task<(int HandoverId, string? FromVoucherNo, string? ToVoucherNo)> SaveHandoverAsync(int companyId, int branchId, int fromUserId, int toUserId, decimal amount, string? remarks, int userId);
+    Task CancelHandoverAsync(int companyId, int handoverId, string reason, int userId);
+    Task<List<AccHandoverDto>> GetHandoversAsync(int companyId, int userId, DateTime date);
+    /// <summary>2602: who can receive a cash hand-over - active staff users (User_Type U), not marketing executives, franchise or doctor logins.</summary>
+    Task<List<AccOption>> GetHandoverUsersAsync(int companyId, int excludeUserId);
     Task ApprovePettyExpenseAsync(int expenseId, int companyId, int userId);
     Task RejectPettyExpenseAsync(int expenseId, int companyId, string? reason, int userId);
     Task CancelPettyExpenseAsync(int expenseId, int companyId, string? reason, int userId);
@@ -139,7 +147,7 @@ public class AccountsService(IDbConnectionFactory db) : IAccountsService
         await con.ExecuteAsync("dbo.usp_Acc_Settings_Save", new
         {
             s.CompanyId, s.PettyApprovalRequired, s.PettyAutoApproveLimit, s.PettyMaxPerVoucher, s.AllowPettyOverdraw, s.AllowSelfApproval,
-            s.VoucherApprovalRequired, s.BackDateDays, s.FinancialYearStartMonth, s.PettyGstInputCredit, s.PettyDailyClosingRequired, s.AllowCashBelowZero, s.AllowBankBelowZero, UserId = userId
+            s.VoucherApprovalRequired, s.BackDateDays, s.FinancialYearStartMonth, s.PettyGstInputCredit, s.PettyDailyClosingRequired, s.AllowCashBelowZero, s.AllowBankBelowZero, s.PettyCashNoCounter, UserId = userId
         }, commandType: Sp);
     }
 
@@ -326,13 +334,13 @@ public class AccountsService(IDbConnectionFactory db) : IAccountsService
     }
 
     private static readonly string ExpenseSql = $@"
-        SELECT e.ExpenseId, e.BranchId, b.BranchName, e.CounterId, c.CounterName, e.ExpenseDate, e.PayeeName, e.BillNo, e.BillDate, e.TotalAmount, e.Narration,
+        SELECT e.ExpenseId, e.BranchId, b.BranchName, e.CounterId, c.CounterName, e.IsUserMode, e.ExpenseDate, e.PayeeName, e.BillNo, e.BillDate, e.TotalAmount, e.Narration,
                e.Status, e.TransactionId, e.VoucherNo, e.CreatedBy, {U("cu")} AS CreatedByName, e.CreatedDate, {U("au")} AS ApprovedByName, e.ApprovedDate,
                e.IsAutoApproved, {U("ru")} AS RejectedByName, e.RejectedDate, e.RejectReason, {U("xu")} AS CancelledByName, e.CancelledDate, e.CancelReason,
                (SELECT STRING_AGG(h.HeadName, ', ') FROM dbo.Acc_PettyExpenseLine l JOIN dbo.Acc_ExpenseHead h ON h.ExpenseHeadId = l.ExpenseHeadId WHERE l.ExpenseId = e.ExpenseId) AS Heads,
                (SELECT COUNT(*) FROM dbo.Acc_Attachment a WHERE a.RefType = 'PETTY_EXP' AND a.RefId = e.ExpenseId AND a.IsDeleted = 0) AS AttachmentCount
         FROM dbo.Acc_PettyExpense e
-        JOIN dbo.Acc_PettyCashCounter c ON c.CounterId = e.CounterId
+        LEFT JOIN dbo.Acc_PettyCashCounter c ON c.CounterId = e.CounterId
         JOIN dbo.Branchmaster b ON b.BranchID = e.BranchId
         LEFT JOIN dbo.Users cu ON cu.Id = e.CreatedBy
         LEFT JOIN dbo.Users au ON au.Id = e.ApprovedBy
@@ -363,14 +371,14 @@ public class AccountsService(IDbConnectionFactory db) : IAccountsService
         return e;
     }
 
-    public async Task<(int ExpenseId, string Status, string? VoucherNo)> SavePettyExpenseAsync(AccPettyExpenseForm f, int companyId, int userId)
+    public async Task<(int ExpenseId, string Status, string? VoucherNo)> SavePettyExpenseAsync(AccPettyExpenseForm f, int companyId, int userId, int? branchId = null)
     {
         using var con = db.CreateConnection();
         var lines = JsonSerializer.Serialize(f.Lines.Select(l => new { l.ExpenseHeadId, l.Amount, l.GstAmount, l.Remarks }));
         return await con.QuerySingleAsync<(int, string, string?)>("dbo.usp_Acc_PettyExpense_Save", new
         {
             f.ExpenseId, CompanyId = companyId, f.CounterId, ExpenseDate = f.ExpenseDate.Date, f.PayeeName, f.BillNo, BillDate = f.BillDate?.Date, f.Narration,
-            LinesJson = lines, UserId = userId
+            LinesJson = lines, UserId = userId, BranchId = branchId
         }, commandType: Sp);
     }
 
@@ -533,6 +541,49 @@ public class AccountsService(IDbConnectionFactory db) : IAccountsService
             LEFT JOIN dbo.Users u ON u.Id = t.CreatedBy
             WHERE t.TransactionId = @transactionId
             ORDER BY CASE WHEN d.DebitAmount > 0 THEN 0 ELSE 1 END, d.TransactionDetailId", new { transactionId })).ToList();
+    }
+
+    public async Task<AccUserCashDto> GetPettyUserCashAsync(int companyId, int? branchId, int userId, DateTime date)
+    {
+        using var con = db.CreateConnection();
+        return await con.QuerySingleOrDefaultAsync<AccUserCashDto>("dbo.usp_Acc_PettyUserCash",
+                   new { CompanyId = companyId, BranchId = branchId, UserId = userId, Date = date.Date }, commandType: Sp) ?? new();
+    }
+
+    public async Task<(int HandoverId, string? FromVoucherNo, string? ToVoucherNo)> SaveHandoverAsync(int companyId, int branchId, int fromUserId, int toUserId, decimal amount, string? remarks, int userId)
+    {
+        using var con = db.CreateConnection();
+        return await con.QuerySingleAsync<(int, string?, string?)>("dbo.usp_Acc_CashHandover_Save",
+            new { CompanyId = companyId, BranchId = branchId, FromUserId = fromUserId, ToUserId = toUserId, Amount = amount, Remarks = remarks, UserId = userId }, commandType: Sp);
+    }
+
+    public async Task CancelHandoverAsync(int companyId, int handoverId, string reason, int userId)
+    {
+        using var con = db.CreateConnection();
+        await con.ExecuteAsync("dbo.usp_Acc_CashHandover_Cancel", new { HandoverId = handoverId, CompanyId = companyId, Reason = reason, UserId = userId }, commandType: Sp);
+    }
+
+    public async Task<List<AccOption>> GetHandoverUsersAsync(int companyId, int excludeUserId)
+    {
+        using var con = db.CreateConnection();
+        return (await con.QueryAsync<AccOption>($@"
+            SELECT u.Id, {U("u")} AS Name FROM dbo.Users u
+            WHERE u.IsActive = 1 AND ISNULL(u.CompanyId, 1) = @companyId AND u.Id <> @excludeUserId
+              AND ISNULL(u.User_Type, 'U') = 'U' AND ISNULL(u.Is_MarketingExecutive, 0) = 0
+            ORDER BY 2", new { companyId, excludeUserId })).ToList();
+    }
+
+    public async Task<List<AccHandoverDto>> GetHandoversAsync(int companyId, int userId, DateTime date)
+    {
+        using var con = db.CreateConnection();
+        return (await con.QueryAsync<AccHandoverDto>($@"
+            SELECT h.HandoverId, h.HandoverDate, h.Amount, h.FromUserId, {U("fu")} AS FromName, h.ToUserId, {U("tu")} AS ToName, h.Remarks, h.Status,
+                   h.FromVoucherNo, h.ToVoucherNo, h.CreatedDate, h.CancelReason
+            FROM dbo.Acc_CashHandover h
+            LEFT JOIN dbo.Users fu ON fu.Id = h.FromUserId
+            LEFT JOIN dbo.Users tu ON tu.Id = h.ToUserId
+            WHERE h.CompanyId = @companyId AND h.HandoverDate = @date AND (h.FromUserId = @userId OR h.ToUserId = @userId)
+            ORDER BY h.HandoverId DESC", new { companyId, userId, date = date.Date })).ToList();
     }
 
     public async Task<AccCashierStatement> GetCashierStatementAsync(int companyId, DateTime from, DateTime to, int? branchId, int? personId)

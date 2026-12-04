@@ -12,8 +12,11 @@ namespace EMR.Web.ViewComponents;
 /// does, so an empty group never renders. Hiding is a courtesy - every page is checked again on the request.
 /// </summary>
 public class DatabaseNavViewComponent(IPermissionDataSource data, IPermissionService permissions, IMemoryCache cache,
-    EMR.Web.Services.ILabReportingEligibility labReporting) : ViewComponent
+    EMR.Web.Services.ILabReportingEligibility labReporting, EMR.Web.Services.IAccountsService accounts) : ViewComponent
 {
+    /// <summary>2601: cache key of "petty cash without counters" per company; Accounts Settings clears it on save.</summary>
+    public static string PettyUserModeKey(int companyId) => $"acc:pettyusermode:{companyId}";
+
     public async Task<IViewComponentResult> InvokeAsync()
     {
         var subject = PermissionSubjectReader.FromPrincipal(HttpContext.User);
@@ -29,6 +32,13 @@ public class DatabaseNavViewComponent(IPermissionDataSource data, IPermissionSer
         var hidden = (await labReporting.CheckAsync(HttpContext)).Allowed
             ? new HashSet<string>()
             : new HashSet<string>(EMR.Web.Services.LabReportingEligibility.PageCodes, StringComparer.OrdinalIgnoreCase);
+        // 2601: petty cash without counters (user-wise) - the counter / float screens are not used, so they are not in the menu
+        var userMode = await cache.GetOrCreateAsync(PettyUserModeKey(subject.CompanyId), async e =>
+        {
+            e.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1);
+            try { return (await accounts.GetSettingsAsync(subject.CompanyId)).PettyCashNoCounter; } catch { return false; }
+        });
+        if (userMode) { hidden.Add("UTILITY.ACCOUNTS.COUNTERS"); hidden.Add("UTILITY.ACCOUNTS.CLOSING"); }
         return View(Build(tree!, set, hidden));
     }
 

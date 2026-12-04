@@ -91,7 +91,7 @@
             </div>
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-3">
-                    <thead class="bg-light"><tr><th>User</th><th class="text-end">OPD</th><th class="text-end">LAB</th><th class="text-end">IPD</th><th class="text-end">Pharmacy</th><th class="text-end">Refunds</th><th class="text-end">To petty</th><th class="text-end">From petty</th><th class="text-end">Other</th><th class="text-end">Hand over</th></tr></thead>
+                    <thead class="bg-light"><tr><th>User</th><th class="text-end">OPD</th><th class="text-end">LAB</th><th class="text-end">IPD</th><th class="text-end">Pharmacy</th><th class="text-end">Refunds</th><th class="text-end">To petty</th><th class="text-end">From petty</th><th class="text-end">Petty expenses</th><th class="text-end">Other</th><th class="text-end">Hand over</th></tr></thead>
                     <tbody id="ccUsers"></tbody>
                 </table>
                 <table class="table table-sm align-middle mb-0">
@@ -262,14 +262,14 @@
                         if (!d.success) return;
                         $('ccTill').textContent = inr(d.till);
                         $('ccTillNote').textContent = 'Receipts ' + inr(d.receipts) + ' (OPD ' + inr(d.opd) + ', LAB ' + inr(d.lab) + ', IPD ' + inr(d.ipd) + ', Pharmacy ' + inr(d.pharmacy) + (Number(d.refunds) ? ', refunds −' + inr(d.refunds) : '') + ')'
-                            + (Number(d.toPetty) ? ', to petty −' + inr(d.toPetty) : '') + (Number(d.fromPetty) ? ', from petty +' + inr(d.fromPetty) : '') + (Number(d.other) ? ', other ' + inr(d.other) : '');
+                            + (Number(d.toPetty) ? ', to petty −' + inr(d.toPetty) : '') + (Number(d.fromPetty) ? ', from petty +' + inr(d.fromPetty) : '') + (Number(d.pettyExpense) ? ', petty expenses −' + inr(d.pettyExpense) : '') + (Number(d.other) ? ', other ' + inr(d.other) : '');
                         $('ccPetty').textContent = inr(d.petty);
                         $('ccPettyNote').textContent = d.counters.length + ' counter(s), closing of the day';
                         $('ccTotal').textContent = inr(d.consolidated);
                         $('ccUsers').innerHTML = d.users.length ? d.users.map(function (u) {
                             return '<tr><td class="fw-semibold">' + esc(u.name) + '</td><td class="text-end">' + m0(u.opd) + '</td><td class="text-end">' + m0(u.lab) + '</td><td class="text-end">' + m0(u.ipd) + '</td><td class="text-end">' + m0(u.pharmacy)
-                                + '</td><td class="text-end">' + neg(u.refunds) + '</td><td class="text-end">' + neg(u.toPetty) + '</td><td class="text-end">' + pos(u.fromPetty) + '</td><td class="text-end">' + m0(u.other) + '</td><td class="text-end fw-bold">' + inr(u.closing) + '</td></tr>';
-                        }).join('') : '<tr><td colspan="10" class="text-center text-muted py-3">No cash entries on this day.</td></tr>';
+                                + '</td><td class="text-end">' + neg(u.refunds) + '</td><td class="text-end">' + neg(u.toPetty) + '</td><td class="text-end">' + pos(u.fromPetty) + '</td><td class="text-end">' + neg(u.pettyExpense) + '</td><td class="text-end">' + m0(u.other) + '</td><td class="text-end fw-bold">' + inr(u.closing) + '</td></tr>';
+                        }).join('') : '<tr><td colspan="11" class="text-center text-muted py-3">No cash entries on this day.</td></tr>';
                         $('ccCounters').innerHTML = d.counters.length ? d.counters.map(function (c) {
                             return '<tr><td class="fw-semibold">' + esc(c.name) + '</td><td>' + esc(c.custodian) + '</td><td class="text-end">' + m0(c.opening) + '</td><td class="text-end">' + pos(c.issued) + '</td><td class="text-end">' + neg(c.expenses)
                                 + '</td><td class="text-end">' + neg(c.returned) + '</td><td class="text-end">' + m0(c.shortExcess) + '</td><td class="text-end fw-bold">' + inr(c.closing) + '</td></tr>';

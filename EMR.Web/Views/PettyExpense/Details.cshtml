@@ -26,7 +26,7 @@
                 </div>
                 <div class="card-body">
                     <div class="row g-3 mb-3">
-                        <div class="col-md-4"><div class="text-muted small">Counter</div><div class="fw-semibold">@Model.CounterName</div><div class="small text-muted">@Model.BranchName</div></div>
+                        <div class="col-md-4"><div class="text-muted small">Counter</div><div class="fw-semibold">@Model.CounterText</div><div class="small text-muted">@Model.BranchName</div></div>
                         <div class="col-md-4"><div class="text-muted small">Paid To</div><div class="fw-semibold">@(Model.PayeeName ?? "-")</div></div>
                         <div class="col-md-4"><div class="text-muted small">Bill</div><div class="fw-semibold">@(Model.BillNo ?? "-") @(Model.BillDate.HasValue ? "(" + Model.BillDate.Value.ToString("dd-MMM-yyyy") + ")" : "")</div></div>
                         @if (!string.IsNullOrEmpty(Model.Narration))
@@ -116,7 +116,7 @@
                             </div>
                             @if (Model.Status == AccStatus.Approved)
                             {
-                                <div class="form-text">A reversal voucher is posted today and the cash returns to the counter. Nothing is deleted.</div>
+                                <div class="form-text">@(Model.IsUserMode ? "A reversal voucher is posted today and the cash returns to your cash (Cash Account). Nothing is deleted." : "A reversal voucher is posted today and the cash returns to the counter. Nothing is deleted.")</div>
                             }
                         </form>
                     </div>

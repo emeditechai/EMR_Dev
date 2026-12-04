@@ -28,7 +28,11 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
         {
             Expenses = await accounts.GetPettyExpensesAsync(CompanyId, ScopeBranch(), from, to, counterId, status, search),
             Counters = await accounts.GetCountersAsync(CompanyId, ScopeBranch()),
-            FromDate = from, ToDate = to, CounterId = counterId, Status = status, Search = search
+            FromDate = from, ToDate = to, CounterId = counterId, Status = status, Search = search,
+            UserMode = (await accounts.GetSettingsAsync(CompanyId)).PettyCashNoCounter,
+            Users = await accounts.GetHandoverUsersAsync(CompanyId, UserId),
+            Handovers = await accounts.GetHandoversAsync(CompanyId, UserId, DateTime.Today),
+            CurrentUserId = UserId
         });
     }
 
@@ -37,6 +41,12 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
     public async Task<IActionResult> Create(int? counterId = null)
     {
         var form = await FillAsync(new AccPettyExpenseForm { Lines = [new AccPettyExpenseLineDto()] });
+        if (form.Settings.PettyCashNoCounter)
+        {
+            // 2601: user-wise petty cash - no counter, no voucher
+            form.IsUserMode = true;
+            return View("Form", form);
+        }
         form.CounterId = counterId is > 0 && form.Counters.Any(c => c.CounterId == counterId) ? counterId.Value
                        : form.Counters.Count == 1 ? form.Counters[0].CounterId : 0;
         if (form.Counters.Count == 0)
@@ -60,7 +70,7 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
 
         return View("Form", await FillAsync(new AccPettyExpenseForm
         {
-            ExpenseId = e.ExpenseId, CounterId = e.CounterId, ExpenseDate = e.ExpenseDate, PayeeName = e.PayeeName, BillNo = e.BillNo, BillDate = e.BillDate,
+            ExpenseId = e.ExpenseId, CounterId = e.CounterId ?? 0, IsUserMode = e.IsUserMode, ExpenseDate = e.ExpenseDate, PayeeName = e.PayeeName, BillNo = e.BillNo, BillDate = e.BillDate,
             Narration = e.Narration, Lines = e.Lines
         }));
     }
@@ -121,6 +131,60 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
         return View(e);
     }
 
+    /// <summary>2601: the logged-in user's cash of a day (OPD, LAB, Pharmacy, IPD receipts less refunds, from the ledger) and their user-wise petty expenses.</summary>
+    [HttpGet]
+    [RequiresPermission(PageCode, PermissionControls.View)]
+    public async Task<IActionResult> MyCash(DateTime? date)
+    {
+        var day = (date ?? DateTime.Today).Date;
+        var c = await accounts.GetPettyUserCashAsync(CompanyId, OwnBranchId, UserId, day);
+        return Json(new
+        {
+            success = true, date = day.ToString("dd-MMM-yyyy"), opd = c.Opd, lab = c.Lab, pharmacy = c.Pharmacy, ipd = c.Ipd, refunds = c.Refunds,
+            collected = c.Collected, expensesApproved = c.ExpensesApproved, expensesPending = c.ExpensesPending,
+            handedOver = c.HandedOver, received = c.Received, cashInHand = c.CashInHand
+        });
+    }
+
+    /// <summary>2602: hand the user's cash to another user (two Contra vouchers through Cash Hand-over (Clearing), one in each name).</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequiresPermission(PageCode, PermissionControls.Create)]
+    public async Task<IActionResult> HandOver(int toUserId, decimal amount, string? remarks)
+    {
+        if (OwnBranchId is not int branchId) return BackToList("Your login has no branch. Sign in to a branch to hand over cash.", error: true);
+        if (amount <= 0 || decimal.Round(amount, 2) != amount) return BackToList("Enter the amount handed over, with at most two decimals.", error: true);
+        try
+        {
+            var (id, fromNo, toNo) = await accounts.SaveHandoverAsync(CompanyId, branchId, UserId, toUserId, amount, remarks, UserId);
+            await audit.LogAsync("Cash Hand-over", "Accounts.PettyExpense", $"Cash hand-over #{id} of {amount:N2} to user {toUserId}: vouchers {fromNo} / {toNo}", UserId, branchId);
+            return BackToList($"₹{amount:N2} handed over. Vouchers {fromNo} and {toNo}.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Cash hand-over of {Amount} to {ToUserId} failed", amount, toUserId);
+            return BackToList(Msg(ex), error: true);
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequiresPermission(PageCode, PermissionControls.Create)]
+    public async Task<IActionResult> CancelHandOver(int id, string? reason)
+    {
+        try
+        {
+            await accounts.CancelHandoverAsync(CompanyId, id, reason ?? "", UserId);
+            await audit.LogAsync("Cancel Cash Hand-over", "Accounts.PettyExpense", $"Cash hand-over #{id} cancelled: {reason}", UserId, OwnBranchId);
+            return BackToList("Hand-over cancelled. Both vouchers are reversed.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Cash hand-over {HandoverId} could not be cancelled", id);
+            return BackToList(Msg(ex), error: true);
+        }
+    }
+
     /// <summary>Balance and limits of a counter for the entry form.</summary>
     [HttpGet]
     [RequiresPermission(PageCode, PermissionControls.View)]
@@ -145,7 +209,8 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
         {
             await accounts.ApprovePettyExpenseAsync(id, CompanyId, UserId);
             var e = await accounts.GetPettyExpenseAsync(CompanyId, id);
-            await audit.LogAsync("Approve Petty Expense", "Accounts.PettyExpense", $"Petty expense #{id} approved and posted: {e?.VoucherNo}, {e?.TotalAmount:N2}", UserId, e?.BranchId);
+            await audit.LogAsync("Approve Petty Expense", "Accounts.PettyExpense",
+                $"Petty expense #{id} approved and posted{(e?.IsUserMode == true ? " (user-wise, Cr Cash Account)" : "")}: {e?.VoucherNo}, {e?.TotalAmount:N2}", UserId, e?.BranchId);
             return BackToList($"Expense approved and posted. Voucher {e?.VoucherNo}.", action: nameof(Details), route: new { id });
         }
         catch (Exception ex)
@@ -205,7 +270,7 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
         if (e is null) return BackToList("Expense not found.", error: true);
         return View("~/Views/AccVouchers/Print.cshtml", new AccVoucherPrintViewModel
         {
-            Title = "Petty Cash Voucher", CompanyName = User.GetCompanyName(), BranchName = $"{e.BranchName} - {e.CounterName}", VoucherNo = e.DisplayNo,
+            Title = "Petty Cash Voucher", CompanyName = User.GetCompanyName(), BranchName = $"{e.BranchName} - {e.CounterText}", VoucherNo = e.DisplayNo,
             VoucherDate = e.ExpenseDate, PayeeName = e.PayeeName, PaymentMode = "Cash", InstrumentNo = e.BillNo is null ? null : $"Bill {e.BillNo}",
             Narration = e.Narration, StatusName = AccStatus.Name(e.Status), PreparedBy = e.CreatedByName,
             ApprovedBy = e.IsAutoApproved ? "Auto-approved (within limit)" : e.ApprovedByName, TotalAmount = e.TotalAmount,
@@ -234,7 +299,7 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
         foreach (var e in rows)
         {
             ws.Cell(r, 1).Value = e.ExpenseDate; ws.Cell(r, 1).Style.DateFormat.Format = "dd-MMM-yyyy";
-            ws.Cell(r, 2).Value = e.DisplayNo; ws.Cell(r, 3).Value = e.BranchName; ws.Cell(r, 4).Value = e.CounterName; ws.Cell(r, 5).Value = e.PayeeName;
+            ws.Cell(r, 2).Value = e.DisplayNo; ws.Cell(r, 3).Value = e.BranchName; ws.Cell(r, 4).Value = e.CounterText; ws.Cell(r, 5).Value = e.PayeeName;
             ws.Cell(r, 6).Value = e.Heads; ws.Cell(r, 7).Value = e.BillNo; ws.Cell(r, 8).Value = e.Narration;
             ws.Cell(r, 9).Value = e.TotalAmount; ws.Cell(r, 9).Style.NumberFormat.Format = "#,##0.00";
             ws.Cell(r, 10).Value = AccStatus.Name(e.Status); ws.Cell(r, 11).Value = e.CreatedByName;
@@ -272,8 +337,17 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
         // a blank amount box is not a binding error: empty lines are dropped and the rest is checked below
         foreach (var key in ModelState.Keys.Where(k => k.StartsWith("Lines[")).ToList()) ModelState.Remove(key);
         form.Lines = form.Lines.Where(l => l.ExpenseHeadId > 0 || l.Amount != 0).ToList();
-        var counter = form.CounterId > 0 ? await accounts.GetCounterAsync(CompanyId, form.CounterId) : null;
-        if (counter is null || !CanUseBranch(counter.BranchId)) ModelState.AddModelError(nameof(form.CounterId), "Select the petty cash counter.");
+        // 2601: user-wise (no counter) - a new expense follows the setting, an existing one keeps the way it was entered
+        var existing = isNew ? null : await LoadAsync(form.ExpenseId);
+        form.IsUserMode = existing?.IsUserMode ?? (await accounts.GetSettingsAsync(CompanyId)).PettyCashNoCounter;
+        var branchId = existing?.BranchId ?? OwnBranchId;
+        var counter = !form.IsUserMode && form.CounterId > 0 ? await accounts.GetCounterAsync(CompanyId, form.CounterId) : null;
+        if (form.IsUserMode)
+        {
+            form.CounterId = 0;
+            if (branchId is null) ModelState.AddModelError(string.Empty, "Your login has no branch. Sign in to a branch to enter a petty expense.");
+        }
+        else if (counter is null || !CanUseBranch(counter.BranchId)) ModelState.AddModelError(nameof(form.CounterId), "Select the petty cash counter.");
         if (form.Lines.Count == 0) ModelState.AddModelError(string.Empty, "Add at least one expense head with an amount.");
         if (form.Lines.Any(l => l.ExpenseHeadId <= 0)) ModelState.AddModelError(string.Empty, "Select the expense head on every line.");
         if (form.Lines.Any(l => l.Amount <= 0 || decimal.Round(l.Amount, 2) != l.Amount)) ModelState.AddModelError(string.Empty, "Every line needs an amount greater than zero, with at most two decimals.");
@@ -282,13 +356,14 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
 
         try
         {
-            var (id, status, voucherNo) = await accounts.SavePettyExpenseAsync(form, CompanyId, UserId);
+            var (id, status, voucherNo) = await accounts.SavePettyExpenseAsync(form, CompanyId, UserId, form.IsUserMode ? branchId : null);
             var (_, fileError) = await SaveAttachmentsAsync(accounts, RefType, id, files);
             if (fileError is not null) TempData["ErrorMessage"] = "The expense is saved, but an attachment was not: " + fileError;
             var total = form.Lines.Sum(l => l.Amount);
             await audit.LogAsync(isNew ? "Create Petty Expense" : "Update Petty Expense", "Accounts.PettyExpense",
-                $"Petty expense #{id} of {total:N2} from counter '{counter!.CounterName}'" + (status == AccStatus.Approved ? $" - auto-approved and posted, voucher {voucherNo}" : " - waiting for approval"),
-                UserId, counter.BranchId);
+                $"Petty expense #{id} of {total:N2} " + (form.IsUserMode ? "(user-wise, no counter)" : $"from counter '{counter!.CounterName}'")
+                + (status == AccStatus.Approved ? $" - auto-approved and posted, voucher {voucherNo}" : " - waiting for approval"),
+                UserId, form.IsUserMode ? branchId : counter!.BranchId);
             return BackToList(status == AccStatus.Approved ? $"Expense saved and posted. Voucher {voucherNo}." : "Expense saved. It is waiting for approval.",
                 action: nameof(Details), route: new { id });
         }

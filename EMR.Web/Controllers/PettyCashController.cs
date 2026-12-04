@@ -107,9 +107,9 @@ public class PettyCashController(IAccountsService accounts, IAuditLogService aud
             success = true,
             date = day.ToString("yyyy-MM-dd"),
             receipts = cs.Users.Sum(u => u.Receipts), opd = cs.Users.Sum(u => u.Opd), lab = cs.Users.Sum(u => u.Lab), ipd = cs.Users.Sum(u => u.Ipd),
-            pharmacy = cs.Users.Sum(u => u.Pharmacy), refunds = cs.Users.Sum(u => u.Refunds), toPetty = cs.Users.Sum(u => u.ToPetty), fromPetty = cs.Users.Sum(u => u.FromPetty),
+            pharmacy = cs.Users.Sum(u => u.Pharmacy), refunds = cs.Users.Sum(u => u.Refunds), toPetty = cs.Users.Sum(u => u.ToPetty), fromPetty = cs.Users.Sum(u => u.FromPetty), pettyExpense = cs.Users.Sum(u => u.PettyExpense),
             other = cs.Users.Sum(u => u.Other), till, petty, consolidated = till + petty,
-            users = cs.Users.Select(u => new { name = u.PersonName, u.Opd, u.Lab, u.Ipd, u.Pharmacy, u.Refunds, u.ToPetty, u.FromPetty, u.Other, u.Closing }),
+            users = cs.Users.Select(u => new { name = u.PersonName, u.Opd, u.Lab, u.Ipd, u.Pharmacy, u.Refunds, u.ToPetty, u.FromPetty, u.PettyExpense, u.Other, u.Closing }),
             counters = cs.Counters.Select(c => new { name = c.CounterName, c.Custodian, c.Opening, c.Issued, c.Expenses, c.Returned, c.ShortExcess, c.Closing })
         });
     }

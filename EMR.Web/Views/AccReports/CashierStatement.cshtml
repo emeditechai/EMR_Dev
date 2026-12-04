@@ -11,7 +11,7 @@
     string M(decimal v) => v == 0 ? "—" : v.ToString("N2");
     string Out(decimal v) => v == 0 ? "—" : "− " + v.ToString("N2");
     string In(decimal v) => v == 0 ? "—" : "+ " + v.ToString("N2");
-    var srcName = new Dictionary<string, string> { ["OPD"] = "OPD", ["LAB"] = "LAB", ["IPD"] = "IPD", ["PHARMACY"] = "Pharmacy", ["REFUND"] = "Refund", ["PETTY"] = "Petty cash", ["OTHER"] = "Other" };
+    var srcName = new Dictionary<string, string> { ["OPD"] = "OPD", ["LAB"] = "LAB", ["IPD"] = "IPD", ["PHARMACY"] = "Pharmacy", ["REFUND"] = "Refund", ["PETTY"] = "Petty cash", ["PETTYEXP"] = "Petty expense", ["OTHER"] = "Other" };
     var receipts = u.Sum(x => x.Receipts);
     var till = u.Sum(x => x.Closing);
     var petty = c.Counters.Sum(x => x.Closing);
@@ -29,7 +29,7 @@
             <div class="small text-muted">OPD @M(u.Sum(x => x.Opd)) · LAB @M(u.Sum(x => x.Lab)) · IPD @M(u.Sum(x => x.Ipd)) · Pharmacy @M(u.Sum(x => x.Pharmacy))</div></div></div></div>
         <div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body py-2">
             <div class="small text-muted">Cash to hand over (users)</div><div class="fs-5 fw-bold text-success">₹@till.ToString("N2")</div>
-            <div class="small text-muted">after petty cash given @Out(u.Sum(x => x.ToPetty)) / returned @In(u.Sum(x => x.FromPetty))</div></div></div></div>
+            <div class="small text-muted">after petty cash given @Out(u.Sum(x => x.ToPetty)) / returned @In(u.Sum(x => x.FromPetty))@(u.Sum(x => x.PettyExpense) != 0 ? " / petty expenses " + Out(u.Sum(x => x.PettyExpense)) : "")</div></div></div></div>
         <div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body py-2">
             <div class="small text-muted">Petty cash in hand (counters)</div><div class="fs-5 fw-bold text-primary">₹@petty.ToString("N2")</div>
             <div class="small text-muted">@c.Counters.Count counter(s), closing of the period</div></div></div></div>
@@ -44,17 +44,17 @@
             <span class="small text-muted ms-2">Cash Account and the other cash ledgers. Opening is 0: each user hands over their cash every day.</span></div>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
-                <thead><tr><th class="ps-3">User</th><th class="num">Opening</th><th class="num">OPD</th><th class="num">LAB</th><th class="num">IPD</th><th class="num">Pharmacy</th><th class="num">Refunds</th><th class="num">To petty</th><th class="num">From petty</th><th class="num">Other</th><th class="num pe-3">Closing (hand over)</th></tr></thead>
+                <thead><tr><th class="ps-3">User</th><th class="num">Opening</th><th class="num">OPD</th><th class="num">LAB</th><th class="num">IPD</th><th class="num">Pharmacy</th><th class="num">Refunds</th><th class="num">To petty</th><th class="num">From petty</th><th class="num">Petty expenses</th><th class="num">Other</th><th class="num pe-3">Closing (hand over)</th></tr></thead>
                 <tbody>
                     @if (u.Count == 0)
                     {
-                        <tr><td colspan="11" class="text-center py-4 text-muted">No cash entries in this period.</td></tr>
+                        <tr><td colspan="12" class="text-center py-4 text-muted">No cash entries in this period.</td></tr>
                     }
                     @foreach (var x in u)
                     {
                         <tr>
                             <td class="ps-3 fw-semibold">@x.PersonName</td><td class="num">@M(x.Opening)</td><td class="num">@M(x.Opd)</td><td class="num">@M(x.Lab)</td><td class="num">@M(x.Ipd)</td><td class="num">@M(x.Pharmacy)</td>
-                            <td class="num text-danger">@Out(x.Refunds)</td><td class="num text-danger">@Out(x.ToPetty)</td><td class="num text-success">@In(x.FromPetty)</td><td class="num">@M(x.Other)</td>
+                            <td class="num text-danger">@Out(x.Refunds)</td><td class="num text-danger">@Out(x.ToPetty)</td><td class="num text-success">@In(x.FromPetty)</td><td class="num text-danger">@Out(x.PettyExpense)</td><td class="num">@M(x.Other)</td>
                             <td class="num pe-3 fw-bold @(x.Closing < 0 ? "text-danger" : "text-success")">@x.Closing.ToString("N2")</td>
                         </tr>
                     }
@@ -62,7 +62,7 @@
                 @if (u.Count > 0)
                 {
                     <tfoot><tr><td class="ps-3">Total</td><td class="num">@M(u.Sum(x => x.Opening))</td><td class="num">@M(u.Sum(x => x.Opd))</td><td class="num">@M(u.Sum(x => x.Lab))</td><td class="num">@M(u.Sum(x => x.Ipd))</td><td class="num">@M(u.Sum(x => x.Pharmacy))</td>
-                        <td class="num">@Out(u.Sum(x => x.Refunds))</td><td class="num">@Out(u.Sum(x => x.ToPetty))</td><td class="num">@In(u.Sum(x => x.FromPetty))</td><td class="num">@M(u.Sum(x => x.Other))</td><td class="num pe-3">@till.ToString("N2")</td></tr></tfoot>
+                        <td class="num">@Out(u.Sum(x => x.Refunds))</td><td class="num">@Out(u.Sum(x => x.ToPetty))</td><td class="num">@In(u.Sum(x => x.FromPetty))</td><td class="num">@Out(u.Sum(x => x.PettyExpense))</td><td class="num">@M(u.Sum(x => x.Other))</td><td class="num pe-3">@till.ToString("N2")</td></tr></tfoot>
                 }
             </table>
         </div>

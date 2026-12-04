@@ -10,7 +10,8 @@ namespace EMR.Web.Controllers;
 /// The settings are one row per company, applied to every branch: petty cash limits and approval, GST input credit,
 /// back-dating, financial year. The books are locked branch by branch (LOCK): no entry dated on or before the lock.
 /// </summary>
-public class AccSettingsController(IAccountsService accounts, IAuditLogService audit, ILogger<AccSettingsController> logger) : AccountsControllerBase
+public class AccSettingsController(IAccountsService accounts, IAuditLogService audit, ILogger<AccSettingsController> logger,
+    Microsoft.Extensions.Caching.Memory.IMemoryCache cache) : AccountsControllerBase
 {
     public const string PageCode = "UTILITY.ACCOUNTS.SETTINGS";
     public const string LockControl = "LOCK";
@@ -29,9 +30,10 @@ public class AccSettingsController(IAccountsService accounts, IAuditLogService a
         try
         {
             await accounts.SaveSettingsAsync(form, UserId);
+            cache.Remove(EMR.Web.ViewComponents.DatabaseNavViewComponent.PettyUserModeKey(CompanyId));   // menu: counter screens shown / hidden at once
             await audit.LogAsync("Update Accounts Settings", "Accounts.Settings",
                 $"Petty approval {(form.PettyApprovalRequired ? "on" : "off")}, auto-approve up to {form.PettyAutoApproveLimit:N2}, max per voucher {form.PettyMaxPerVoucher:N2}, " +
-                $"GST input credit {(form.PettyGstInputCredit ? "on" : "off")}, daily closing {(form.PettyDailyClosingRequired ? "required" : "optional")}, cash below zero {(form.AllowCashBelowZero ? "allowed" : "refused")}, bank below zero {(form.AllowBankBelowZero ? "allowed" : "refused")}, voucher approval {(form.VoucherApprovalRequired ? "on" : "off")}, back-date {form.BackDateDays} day(s)",
+                $"GST input credit {(form.PettyGstInputCredit ? "on" : "off")}, daily closing {(form.PettyDailyClosingRequired ? "required" : "optional")}, petty cash {(form.PettyCashNoCounter ? "user-wise (no counter)" : "by counter")}, cash below zero {(form.AllowCashBelowZero ? "allowed" : "refused")}, bank below zero {(form.AllowBankBelowZero ? "allowed" : "refused")}, voucher approval {(form.VoucherApprovalRequired ? "on" : "off")}, back-date {form.BackDateDays} day(s)",
                 UserId, OwnBranchId);
             return BackToList("Accounts settings saved.");
         }

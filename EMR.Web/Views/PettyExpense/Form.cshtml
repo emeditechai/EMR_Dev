@@ -6,6 +6,7 @@
     var s = Model.Settings;
     var minDate = DateTime.Today.AddDays(-s.BackDateDays);
     var gst = s.PettyGstInputCredit;
+    var userMode = Model.IsUserMode;   // 2601: user-wise petty cash - no counter, no voucher, no cash deduction
 }
 
 <div class="container-fluid px-4 py-3">
@@ -24,16 +25,26 @@
                 <div class="card border-0 shadow-sm mb-3">
                     <div class="card-body">
                         <div class="row g-3">
-                            <div class="col-md-5">
-                                <label asp-for="CounterId" class="form-label fw-semibold required-field">Petty Cash Counter</label>
-                                <select asp-for="CounterId" class="form-select" id="peCounter">
-                                    @if (Model.Counters.Count != 1) { <option value="0">-- Select --</option> }
-                                    @foreach (var c in Model.Counters)
-                                    {
-                                        <option value="@c.CounterId">@c.CounterName (@c.BranchName)</option>
-                                    }
-                                </select>
-                            </div>
+                            @if (userMode)
+                            {
+                                <div class="col-md-5">
+                                    <label class="form-label fw-semibold">Petty Cash</label>
+                                    <div class="form-control bg-light"><i class="bi bi-person-badge me-1 text-primary"></i>User-wise (no counter)</div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="col-md-5">
+                                    <label asp-for="CounterId" class="form-label fw-semibold required-field">Petty Cash Counter</label>
+                                    <select asp-for="CounterId" class="form-select" id="peCounter">
+                                        @if (Model.Counters.Count != 1) { <option value="0">-- Select --</option> }
+                                        @foreach (var c in Model.Counters)
+                                        {
+                                            <option value="@c.CounterId">@c.CounterName (@c.BranchName)</option>
+                                        }
+                                    </select>
+                                </div>
+                            }
                             <div class="col-md-3">
                                 <label asp-for="ExpenseDate" class="form-label fw-semibold required-field">Expense Date</label>
                                 <input asp-for="ExpenseDate" type="date" class="form-control" min="@minDate.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
@@ -109,6 +120,30 @@
             </div>
 
             <div class="col-lg-4">
+                @if (userMode)
+                {
+                    <!-- 2601: the user's own cash of the expense date (from the ledger); expenses here are not posted and deduct no cash -->
+                    <div class="card border-0 shadow-sm mb-3">
+                        <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0"><i class="bi bi-wallet2 me-2 text-primary"></i>My Cash <span class="small text-muted fw-normal" id="mcDate"></span></h6></div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-1"><span class="text-muted">OPD</span><span class="font-monospace" id="mcOpd">-</span></div>
+                            <div class="d-flex justify-content-between mb-1"><span class="text-muted">LAB</span><span class="font-monospace" id="mcLab">-</span></div>
+                            <div class="d-flex justify-content-between mb-1"><span class="text-muted">Pharmacy</span><span class="font-monospace" id="mcPharmacy">-</span></div>
+                            <div class="d-flex justify-content-between mb-1 d-none" id="mcIpdRow"><span class="text-muted">IPD</span><span class="font-monospace" id="mcIpd">-</span></div>
+                            <div class="d-flex justify-content-between mb-1 d-none" id="mcRefundRow"><span class="text-muted">Refunds paid</span><span class="font-monospace text-danger" id="mcRefunds">-</span></div>
+                            <div class="d-flex justify-content-between border-top pt-2 mb-1"><span class="fw-semibold">Cash collected</span><strong class="font-monospace" id="mcCollected">-</strong></div>
+                            <div class="d-flex justify-content-between mb-1"><span class="text-muted">Petty expenses approved</span><span class="font-monospace text-danger" id="mcApproved">-</span></div>
+                            <div class="d-flex justify-content-between mb-1"><span class="text-muted">Waiting approval</span><span class="font-monospace" id="mcPending">-</span></div>
+                            <div class="d-flex justify-content-between mb-1 d-none" id="mcGivenRow"><span class="text-muted">Handed over</span><span class="font-monospace text-danger" id="mcGiven">-</span></div>
+                            <div class="d-flex justify-content-between mb-1 d-none" id="mcRecvRow"><span class="text-muted">Received</span><span class="font-monospace text-success" id="mcRecv">-</span></div>
+                            <div class="d-flex justify-content-between border-top pt-2"><span class="fw-semibold">Cash in hand</span><strong class="font-monospace text-success fs-5" id="mcInHand">-</strong></div>
+                            <div class="d-flex justify-content-between mt-2"><span class="text-muted">After this expense</span><strong class="font-monospace" id="ciAfter">-</strong></div>
+                            <div class="small text-muted mt-2">Your own cash of the day from the ledger. An approved petty expense is paid from it (Dr expense, Cr Cash Account, in your name).</div>
+                        </div>
+                    </div>
+                }
+                else
+                {
                 <div class="card border-0 shadow-sm mb-3">
                     <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0"><i class="bi bi-safe me-2 text-primary"></i>Counter</h6></div>
                     <div class="card-body">
@@ -119,9 +154,11 @@
                         <div class="small text-muted mt-2" id="ciClosing"></div>
                     </div>
                 </div>
+                }
                 <div class="card border-0 shadow-sm mb-3">
                     <div class="card-body small text-muted">
                         <div><i class="bi bi-check2-circle me-1 text-success"></i>
+                            @if (userMode) { <span>User-wise: on approval it is posted from your cash (Dr expense, Cr Cash Account) in your name.</span> <br /> }
                             @if (!s.PettyApprovalRequired) { <span>Posts to the ledger as soon as it is saved.</span> }
                             else { <span>Up to <strong>₹@s.PettyAutoApproveLimit.ToString("N2")</strong> is approved on save; above it waits for an approver.</span> }
                         </div>
@@ -149,7 +186,8 @@
             var inr = function (n) { return '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
             var body = $('peLines'), available = null;
             var autoLimit = @s.PettyAutoApproveLimit.ToString("0.00"), maxVoucher = @s.PettyMaxPerVoucher.ToString("0.00"),
-                approval = @(s.PettyApprovalRequired ? "true" : "false"), overdraw = @(s.AllowPettyOverdraw ? "true" : "false");
+                approval = @(s.PettyApprovalRequired ? "true" : "false"), overdraw = @(s.AllowPettyOverdraw ? "true" : "false"),
+                userMode = @(userMode ? "true" : "false");
 
             // Lines[i] must stay 0..n-1 without gaps for the server to read every line
             function reindex() {
@@ -165,14 +203,40 @@
                 $('peTotal').textContent = inr(sum);
                 var hint = '', bad = false;
                 if (sum > maxVoucher) { hint = 'Above the maximum of ' + inr(maxVoucher) + ' per petty voucher.'; bad = true; }
-                else if (available !== null && sum > available && !overdraw) { hint = 'Only ' + inr(available) + ' is available in this counter.'; bad = true; }
+                else if (!userMode && available !== null && sum > available && !overdraw) { hint = 'Only ' + inr(available) + ' is available in this counter.'; bad = true; }
+                else if (userMode && available !== null && sum > available) { hint = 'More than the cash you hold today (' + inr(available) + '). It can still be saved.'; }
                 else if (sum > 0) hint = (!approval || sum <= autoLimit) ? 'Will be approved and posted on save.' : 'Will wait for an approver.';
                 $('peHint').textContent = hint; $('peHint').className = 'small ' + (bad ? 'text-danger fw-semibold' : 'text-muted');
                 $('ciAfter').textContent = available === null ? '-' : inr(available - sum);
                 $('ciAfter').classList.toggle('text-danger', available !== null && sum > available);
             }
 
+            // 2601: user-wise - the user's cash of the expense date
+            function loadMyCash() {
+                var d = $('ExpenseDate').value;
+                fetch('@Url.Action("MyCash")?date=' + encodeURIComponent(d), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (r) { return r.json(); })
+                    .then(function (c) {
+                        if (!c.success) return;
+                        $('mcDate').textContent = c.date;
+                        $('mcOpd').textContent = inr(c.opd); $('mcLab').textContent = inr(c.lab); $('mcPharmacy').textContent = inr(c.pharmacy);
+                        $('mcIpd').textContent = inr(c.ipd); $('mcIpdRow').classList.toggle('d-none', !Number(c.ipd));
+                        $('mcRefunds').textContent = '− ' + inr(c.refunds); $('mcRefundRow').classList.toggle('d-none', !Number(c.refunds));
+                        $('mcCollected').textContent = inr(c.collected);
+                        $('mcApproved').textContent = Number(c.expensesApproved) ? '− ' + inr(c.expensesApproved) : inr(0);
+                        $('mcPending').textContent = inr(c.expensesPending);
+                        $('mcGiven').textContent = '− ' + inr(c.handedOver); $('mcGivenRow').classList.toggle('d-none', !Number(c.handedOver));
+                        $('mcRecv').textContent = '+ ' + inr(c.received); $('mcRecvRow').classList.toggle('d-none', !Number(c.received));
+                        // an expense being edited is already in "waiting"; the rest is what the user holds
+                        var own = @(isNew ? "0" : Model.Lines.Sum(l => l.Amount).ToString("0.00"));
+                        available = Number(c.cashInHand) - Number(c.expensesPending) + own;
+                        $('mcInHand').textContent = inr(c.cashInHand);
+                        total();
+                    });
+            }
+
             function loadCounter() {
+                if (userMode) { loadMyCash(); return; }
                 var id = $('peCounter').value;
                 available = null; ['ciBalance', 'ciPending', 'ciAvailable'].forEach(function (x) { $(x).textContent = '-'; }); $('ciClosing').textContent = '';
                 if (!id || id === '0') { total(); return; }
@@ -209,7 +273,8 @@
                     if (o.value.toLowerCase() === name && o.dataset.head && first.value === '0' && first.querySelector('option[value="' + o.dataset.head + '"]')) first.value = o.dataset.head;
                 });
             });
-            $('peCounter').addEventListener('change', loadCounter);
+            if (userMode) $('ExpenseDate').addEventListener('change', loadMyCash);
+            else $('peCounter').addEventListener('change', loadCounter);
             $('expenseForm').addEventListener('submit', function () { $('peSave').disabled = true; });   // no double post
             loadCounter();
         });
