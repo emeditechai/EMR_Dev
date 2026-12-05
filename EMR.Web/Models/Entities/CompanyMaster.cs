@@ -56,6 +56,9 @@ public class CompanyMaster
     public string? Pincode { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    /// <summary>One ABDM HFR ID for every branch (SQLScripts/2605): saving it on a branch writes it to all, new branches get it.</summary>
+    public bool HfrSameForAllBranches { get; set; }
     public int? CreatedBy { get; set; }
     /// <summary>Web sign-in of the company's users is allowed only from Valid From to Valid To (both included), SQLScripts/2472.</summary>
     [System.ComponentModel.DataAnnotations.Schema.Column(TypeName = "date")]

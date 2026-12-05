@@ -29,6 +29,10 @@ public class BranchMaster
     [MaxLength(20)]
     public string? Pincode { get; set; }
 
+    /// <summary>ABDM Health Facility Registry ID of this branch (SQLScripts/2605); see CompanyMaster.HfrSameForAllBranches.</summary>
+    [MaxLength(30)]
+    public string? HfrId { get; set; }
+
     public bool IsHOBranch { get; set; }
     public bool IsLab { get; set; }
     public bool IsActive { get; set; } = true;

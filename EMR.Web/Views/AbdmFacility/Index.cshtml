@@ -1,0 +1,111 @@
+@model EMR.Web.Controllers.AbdmFacilityController.PageModel
+@{
+    ViewData["Title"] = "ABDM Facility IDs";
+    var withId = Model.Branches.Count(b => !string.IsNullOrEmpty(b.HfrId));
+}
+
+<div class="container-fluid px-4 py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+                    <li class="breadcrumb-item text-muted">Settings</li>
+                    <li class="breadcrumb-item active" aria-current="page">ABDM Facility IDs</li>
+                </ol>
+            </nav>
+            <h4 class="fw-bold mb-0 text-primary"><i class="bi bi-hospital me-2"></i>ABDM Facility IDs (HFR)</h4>
+            <div class="text-muted small mt-1">
+                The Health Facility Registry ID ABDM issues for each registered branch (facility.abdm.gov.in). Used for ABHA
+                Scan and Share at the desk and to tag health records sent to ABDM. A branch without an ID can still verify and
+                create ABHA.
+            </div>
+        </div>
+        @if (Model.Companies.Count > 0)
+        {
+            <div style="min-width:260px">
+                <label class="form-label small mb-1" for="hfrCompany">Company</label>
+                <select class="form-select" id="hfrCompany">
+                    @foreach (var c in Model.Companies)
+                    {
+                        <option value="@c.Url" selected="@(c.Id == Model.CompanyId)">@c.Name</option>
+                    }
+                </select>
+            </div>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.Error))
+    {
+        <div class="alert alert-danger py-2"><i class="bi bi-exclamation-triangle me-1"></i>@Model.Error</div>
+    }
+
+    <form asp-action="Save" method="post" id="hfrForm">
+        <input type="hidden" name="companyId" value="@Model.CompanyId" />
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between flex-wrap gap-2">
+                    <div>
+                        <div class="fw-semibold">@Model.CompanyName</div>
+                        <div class="small text-muted">@Model.Branches.Count branch@(Model.Branches.Count == 1 ? "" : "es"), @withId with an HFR ID</div>
+                    </div>
+                </div>
+                <div class="form-check form-switch mt-3">
+                    <input class="form-check-input" type="checkbox" role="switch" id="hfrSameForAll" name="sameForAll" value="true" checked="@Model.SameForAll" />
+                    <input type="hidden" name="sameForAll" value="false" />
+                    <label class="form-check-label fw-semibold" for="hfrSameForAll">Use one HFR ID for all branches</label>
+                    <div class="form-text mt-0">
+                        On: the ID below is saved on every branch of the company, and new branches get it too (all branches work
+                        under one registration). Off: enter each branch's own ID in the table.
+                    </div>
+                </div>
+                <div class="row mt-2" id="hfrSharedBox">
+                    <div class="col-md-5">
+                        <label class="form-label small mb-1" for="hfrShared">HFR ID for all branches</label>
+                        <input class="form-control font-monospace text-uppercase" id="hfrShared" name="sharedHfrId" value="@Model.SharedHfrId"
+                               maxlength="30" placeholder="e.g. IN2710000123" autocomplete="off" spellcheck="false" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-3">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Branch</th><th>Code</th><th></th><th style="width:300px">HFR ID</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var b in Model.Branches)
+                        {
+                            <tr class="@(b.IsActive ? "" : "text-muted")">
+                                <td class="fw-semibold">@b.BranchName</td>
+                                <td>@b.BranchCode</td>
+                                <td>
+                                    @if (b.IsHOBranch) { <span class="badge text-bg-warning me-1">Head Office</span> }
+                                    @if (b.IsLab) { <span class="badge text-bg-light border me-1">Lab</span> }
+                                    @if (!b.IsActive) { <span class="badge text-bg-secondary">Inactive</span> }
+                                </td>
+                                <td>
+                                    <input type="hidden" name="branchIds" value="@b.BranchId" />
+                                    <input class="form-control form-control-sm font-monospace text-uppercase hfr-branch" name="hfrIds" value="@b.HfrId"
+                                           maxlength="30" placeholder="Not registered yet" autocomplete="off" spellcheck="false"
+                                           aria-label="HFR ID of @b.BranchName" />
+                                </td>
+                            </tr>
+                        }
+                        @if (Model.Branches.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-muted text-center py-3">This company has no branches yet.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" asp-permission="SETTINGS.ABDMFACILITY:EDIT"><i class="bi bi-save me-1"></i>Save</button>
+    </form>
+</div>
+
+<script src="~/js/views/AbdmFacility/Index.js" asp-append-version="true"></script>

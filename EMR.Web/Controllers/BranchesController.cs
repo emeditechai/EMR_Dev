@@ -166,6 +166,11 @@ public class BranchesController(
         {
             try
             {
+                // 2605: a company with one ABDM HFR ID for all branches (Settings > ABDM Facility IDs) gives it to the new branch
+                branch.HfrId = await dbContext.CompanyMasters.Where(c => c.CompanyId == companyId && c.HfrSameForAllBranches)
+                    .SelectMany(c => c.Branches).Where(b => b.HfrId != null && b.HfrId != "")
+                    .OrderByDescending(b => b.IsHOBranch).Select(b => b.HfrId).FirstOrDefaultAsync();
+
                 dbContext.BranchMasters.Add(branch);
                 await dbContext.SaveChangesAsync();
 
