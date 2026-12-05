@@ -1,5 +1,6 @@
-// ABDM M1 Phase A (SQLScripts/2604): "Verify with ABDM" next to the ABHA Number field (OPD registration, IPD admission,
-// LAB B2C / B2B booking). Loaded by Views/Shared/_AbhaVerifyDialog.cshtml only while Hospital Settings > Enable ABHA is on.
+// ABDM M1 (SQLScripts/2604): "Verify" next to the ABHA Number field (OPD registration, IPD admission, LAB B2C / B2B
+// booking): verify an ABHA (Phase A), or create one with the patient's Aadhaar OTP, ABHA Address and ABHA card (Phase B).
+// Loaded by Views/Shared/_AbhaVerifyDialog.cshtml only while Hospital Settings > Enable ABHA is on.
 // The form's own save is unchanged: the badge comes from the server's record of verified ABHA numbers.
 (function () {
     const modalEl = document.getElementById('abhaVerifyModal');
@@ -12,12 +13,14 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const digits = s => String(s || '').replace(/\D/g, '');
     let handle = null, profile = null, patients = [], loadedId = null;
+    // Which OTP the OTP box is for: 'verify' (ABHA login), 'enrol' (Aadhaar OTP to create) or 'enrolMobile' (the ABHA mobile).
+    let otpMode = 'verify', cardHandle = null, created = false;
 
     // ── button and badge next to the field ────────────────────────────────────────────────
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn btn-outline-primary';
-    btn.title = 'Verify this ABHA with ABDM (OTP to the patient)';
+    btn.title = 'Verify this ABHA with ABDM, or create an ABHA (OTP to the patient)';
     btn.innerHTML = '<i class="bi bi-patch-check"></i> Verify';
     const group = document.createElement('div');
     group.className = 'input-group';
@@ -64,9 +67,11 @@
     // ── dialog ───────────────────────────────────────────────────────────────────────────
     function status(text, cls) { $('abhaVerifyStatus').className = 'small mt-2 ' + (cls || 'text-muted'); $('abhaVerifyStatus').textContent = text || ''; }
     function show(step, on) { modalEl.querySelectorAll('[data-abha-step="' + step + '"]').forEach(e => e.classList.toggle('d-none', !on)); }
+    const steps = ['number', 'mobile', 'create', 'otp', 'address', 'result'];
+    function only(step) { steps.forEach(x => show(x, x === step)); }
     function tab(name) {
         modalEl.querySelectorAll('[data-abha-tab]').forEach(t => t.classList.toggle('active', t.dataset.abhaTab === name));
-        show('number', name === 'number'); show('mobile', name === 'mobile'); show('otp', false); show('result', false);
+        only(name);
         handle = null; status('');
     }
     function reset() {
@@ -75,6 +80,14 @@
         $('abhaVerifyNumber').value = field.value;
         $('abhaVerifyMobile').value = digits((phoneField() || {}).value).slice(-10);
         $('abhaVerifyOtp').value = '';
+        $('abhaAadhaar').value = '';
+        $('abhaEnrolMobile').value = $('abhaVerifyMobile').value;
+        $('abhaConsent').checked = false;
+        $('abhaAddressInput').value = '';
+        $('abhaSkipMobile').classList.add('d-none');
+        $('abhaCard').classList.add('d-none');
+        $('abhaResultNote').textContent = '';
+        otpMode = 'verify'; cardHandle = null; created = false;
         $('abhaAccounts').innerHTML = '';
         $('abhaSendOtpAccount').classList.add('d-none');
         $('abhaUseBlank').classList.add('d-none');
@@ -89,26 +102,37 @@
     // ABDM refuses a new OTP for 30 seconds: hold both Send OTP buttons with a countdown so the desk does not ask too soon.
     let waitTimer = null;
     function holdResend() {
-        const buttons = [$('abhaSendOtp'), $('abhaSendOtpAccount')];
+        const buttons = [$('abhaSendOtp'), $('abhaSendOtpAccount'), $('abhaEnrolSendOtp')];
         let left = 30;
         clearInterval(waitTimer);
         const tick = () => {
             buttons.forEach(b => {
                 b.dataset.wait = left > 0 ? '1' : '';
                 b.disabled = left > 0;
-                b.innerHTML = '<i class="bi bi-send me-1"></i>' + (left > 0 ? 'Resend OTP in ' + left + 's' : 'Resend OTP');
+                const what = b.id === 'abhaEnrolSendOtp' ? 'Aadhaar OTP' : 'OTP';
+                b.innerHTML = '<i class="bi bi-send me-1"></i>' + (left > 0 ? 'Resend ' + what + ' in ' + left + 's' : 'Resend ' + what);
             });
             if (left-- <= 0) clearInterval(waitTimer);
         };
         tick();
         waitTimer = setInterval(tick, 1000);
     }
-    function otpSent(r) {
+    function otpSent(r, mode) {
         if (!r.success) { status(r.message, 'text-danger'); return; }
         holdResend();
         handle = r.handle;
-        show('otp', true);
+        otpBox(mode || 'verify');
         status(r.message || 'OTP sent to the patient.', 'text-success');
+        $('abhaVerifyOtp').value = '';
+        $('abhaVerifyOtp').focus();
+    }
+
+    function otpBox(mode) {
+        otpMode = mode;
+        $('abhaOtpLabel').textContent = mode === 'enrol' ? 'OTP sent to the mobile linked to the Aadhaar'
+            : mode === 'enrolMobile' ? 'OTP sent to the mobile given for the ABHA' : 'OTP received by the patient';
+        $('abhaSkipMobile').classList.toggle('d-none', mode !== 'enrolMobile');
+        show('otp', true);
         $('abhaVerifyOtp').value = '';
         $('abhaVerifyOtp').focus();
     }
@@ -121,6 +145,8 @@
         if (e.target.id === 'abhaVerifyOtp') $('abhaVerifyOtpBtn').click();
         else if (e.target.id === 'abhaVerifyNumber') $('abhaSendOtp').click();
         else if (e.target.id === 'abhaVerifyMobile') $('abhaSearchMobile').click();
+        else if (e.target.id === 'abhaAadhaar' || e.target.id === 'abhaEnrolMobile') $('abhaEnrolSendOtp').click();
+        else if (e.target.id === 'abhaAddressInput') $('abhaCreateAddress').click();
     });
 
     $('abhaSendOtp').addEventListener('click', () => busy($('abhaSendOtp'), async () => {
@@ -155,10 +181,68 @@
 
     $('abhaVerifyOtpBtn').addEventListener('click', () => busy($('abhaVerifyOtpBtn'), async () => {
         if (!handle) { status('Send the OTP first.', 'text-danger'); return; }
-        status('Verifying…');
-        const r = await post(urls.verifyUrl, { handle, otp: $('abhaVerifyOtp').value });
+        status(otpMode === 'verify' ? 'Verifying…' : otpMode === 'enrol' ? 'Creating the ABHA…' : 'Verifying the mobile…');
+        const url = otpMode === 'enrol' ? urls.enrolVerifyUrl : otpMode === 'enrolMobile' ? urls.enrolMobileUrl : urls.verifyUrl;
+        await next(await post(url, { handle, otp: $('abhaVerifyOtp').value }));
+    }));
+
+    // ── create ABHA (Aadhaar OTP, then the mobile if it is not the Aadhaar one, then the ABHA Address) ──────────
+    $('abhaEnrolSendOtp').addEventListener('click', () => busy($('abhaEnrolSendOtp'), async () => {
+        const aadhaar = digits($('abhaAadhaar').value);
+        if (aadhaar.length !== 12) { status('Aadhaar number must have 12 digits.', 'text-danger'); return; }
+        if (digits($('abhaEnrolMobile').value).length < 10) { status('Enter the 10-digit mobile number for the ABHA.', 'text-danger'); return; }
+        if (!$('abhaConsent').checked) { status('Read the consent to the patient and tick that they agree.', 'text-danger'); return; }
+        status('Sending the Aadhaar OTP…');
+        otpSent(await post(urls.enrolOtpUrl, { aadhaar, mobile: $('abhaEnrolMobile').value, consent: true }), 'enrol');
+    }));
+    $('abhaSkipMobile').addEventListener('click', () => busy($('abhaSkipMobile'), async () => {
+        if (!handle) return;
+        await next(await post(urls.enrolSkipUrl, { handle }));
+    }));
+    $('abhaSuggestions').addEventListener('click', e => {
+        const b = e.target.closest('[data-abha-suggest]');
+        if (b) { $('abhaAddressInput').value = b.dataset.abhaSuggest; $('abhaAddressInput').focus(); }
+    });
+    $('abhaCreateAddress').addEventListener('click', () => busy($('abhaCreateAddress'), async () => {
+        if (!$('abhaAddressInput').value.trim()) { status('Choose or type the ABHA Address.', 'text-danger'); return; }
+        status('Creating the ABHA Address…');
+        await next(await post(urls.enrolAddressUrl, { handle, address: $('abhaAddressInput').value.trim(), skip: false }));
+    }));
+    $('abhaSkipAddress').addEventListener('click', () => busy($('abhaSkipAddress'), async () => {
+        await next(await post(urls.enrolAddressUrl, { handle, skip: true }));
+    }));
+
+    // Every answer says the next stage: another OTP for the mobile, the ABHA Address, or done (verified / created).
+    async function next(r) {
         if (!r.success) { status(r.message, 'text-danger'); return; }
+        if (r.stage === 'mobile') {
+            handle = r.handle;
+            $('abhaAadhaar').value = '';
+            modalEl.querySelector('.nav').classList.add('d-none');
+            only('otp');
+            otpBox('enrolMobile');
+            holdResend();
+            status(r.message, 'text-success');
+            return;
+        }
+        if (r.stage === 'address') {
+            handle = r.handle;
+            $('abhaAadhaar').value = '';
+            setValue('AbhaNumber', r.abhaNumber);
+            modalEl.querySelector('.nav').classList.add('d-none');
+            only('address');
+            $('abhaAddressSuffix').textContent = r.suffix || '@sbx';
+            $('abhaSuggestions').innerHTML = (r.suggestions || []).slice(0, 8).map(x =>
+                '<button type="button" class="btn btn-sm btn-outline-secondary" data-abha-suggest="' + esc(x) + '">' + esc(x) + '</button>').join('');
+            $('abhaAddressInput').value = (r.suggestions || [])[0] || '';
+            $('abhaAddressInput').focus();
+            status(r.message, 'text-success');
+            return;
+        }
         handle = null;
+        $('abhaAadhaar').value = '';
+        created = !!r.created;
+        cardHandle = r.cardHandle || null;
         profile = r.profile;
         patients = r.patients || [];
         // One patient already saved with this ABHA: load them instead of starting a new registration.
@@ -167,7 +251,7 @@
         if (profile.abhaAddress) setValue('AbhaAddress', profile.abhaAddress);
         shown = null; refreshBadge();
         showResult();
-    }));
+    }
 
     // ── compare and fill ─────────────────────────────────────────────────────────────────
     function genderField() { return $('ddlGender') || $('Gender') || document.querySelector('select[name="Gender"]'); }
@@ -224,8 +308,9 @@
     });
     function showResult() {
         modalEl.querySelector('.nav').classList.add('d-none');
-        show('number', false); show('mobile', false); show('otp', false); show('result', true);
-        $('abhaResultTitle').textContent = 'Verified: ' + profile.abhaNumber + (profile.abhaAddress ? ' (' + profile.abhaAddress + ')' : '');
+        only('result');
+        $('abhaResultTitle').textContent = (created ? 'ABHA created: ' : 'Verified: ') + profile.abhaNumber + (profile.abhaAddress ? ' (' + profile.abhaAddress + ')' : '');
+        $('abhaCard').classList.toggle('d-none', !cardHandle);
         $('abhaCompare').innerHTML = rows().map(r =>
             '<tr class="' + (same(r) || !r.abdm ? '' : 'table-warning') + '"><th class="fw-semibold">' + esc(r.label) + '</th><td>'
             + esc(r.show ?? r.abdm) + '</td><td>' + esc(r.el.value) + '</td></tr>').join('');
@@ -263,6 +348,27 @@
         }
         modal.hide();
     }
+    // ABHA card: posted (no handle in a URL), then opened as a file the desk can print or save.
+    $('abhaCard').addEventListener('click', () => busy($('abhaCard'), async () => {
+        if (!cardHandle) return;
+        const b = new FormData();
+        b.append('cardHandle', cardHandle);
+        b.append('__RequestVerificationToken', token());
+        status('Getting the ABHA card…');
+        try {
+            const res = await fetch(urls.cardUrl, { method: 'POST', body: b, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const type = res.headers.get('Content-Type') || '';
+            if (type.includes('json')) { const r = await res.json(); status(r.message, 'text-danger'); return; }
+            const blob = await res.blob();
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'ABHA-card-' + digits(profile.abhaNumber) + (type.includes('pdf') ? '.pdf' : type.includes('jpeg') ? '.jpg' : '.png');
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+            status('ABHA card downloaded.', 'text-success');
+        } catch { status('The ABHA card could not be downloaded.', 'text-danger'); }
+    }));
+
     $('abhaUseBlank').addEventListener('click', () => fill(true));
     $('abhaUseAll').addEventListener('click', () => fill(false));
 })();

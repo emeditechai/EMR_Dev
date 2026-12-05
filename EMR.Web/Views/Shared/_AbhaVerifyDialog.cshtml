@@ -1,13 +1,17 @@
-@* ABDM M1 Phase A (SQLScripts/2604): "Verify with ABDM" next to the ABHA Number field of OPD registration, IPD admission and
-   LAB B2C / B2B booking. Rendered only while Hospital Settings > OPD > Enable ABHA is on; abdm-abha-verify.js does the rest. *@
+@* ABDM M1 (SQLScripts/2604): "Verify" next to the ABHA Number field of OPD registration, IPD admission and LAB B2C / B2B
+   booking - verify an ABHA (Phase A) or create one with the patient's Aadhaar OTP, ABHA Address and ABHA card (Phase B).
+   Rendered only while Hospital Settings > OPD > Enable ABHA is on; abdm-abha-verify.js does the rest. *@
 <div class="modal fade" id="abhaVerifyModal" tabindex="-1" aria-labelledby="abhaVerifyTitle" aria-hidden="true"
      data-status-url="@Url.Action("AbhaStatusJson", "Abdm")" data-otp-url="@Url.Action("AbhaRequestOtpJson", "Abdm")"
      data-search-url="@Url.Action("AbhaSearchMobileJson", "Abdm")" data-select-url="@Url.Action("AbhaSelectAccountJson", "Abdm")"
-     data-verify-url="@Url.Action("AbhaVerifyOtpJson", "Abdm")">
+     data-verify-url="@Url.Action("AbhaVerifyOtpJson", "Abdm")" data-enrol-otp-url="@Url.Action("AbhaEnrolOtpJson", "Abdm")"
+     data-enrol-verify-url="@Url.Action("AbhaEnrolVerifyJson", "Abdm")" data-enrol-mobile-url="@Url.Action("AbhaEnrolMobileJson", "Abdm")"
+     data-enrol-skip-url="@Url.Action("AbhaEnrolSkipMobileJson", "Abdm")" data-enrol-address-url="@Url.Action("AbhaEnrolAddressJson", "Abdm")"
+     data-card-url="@Url.Action("AbhaCard", "Abdm")">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header py-2">
-                <h6 class="modal-title" id="abhaVerifyTitle"><i class="bi bi-patch-check me-1"></i>Verify ABHA with ABDM</h6>
+                <h6 class="modal-title" id="abhaVerifyTitle"><i class="bi bi-patch-check me-1"></i>ABHA with ABDM</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -15,6 +19,7 @@
                 <ul class="nav nav-pills nav-fill small mb-3" role="tablist">
                     <li class="nav-item"><button type="button" class="nav-link active py-1" data-abha-tab="number">By ABHA Number</button></li>
                     <li class="nav-item"><button type="button" class="nav-link py-1" data-abha-tab="mobile">By Mobile Number</button></li>
+                    <li class="nav-item"><button type="button" class="nav-link py-1" data-abha-tab="create">Create ABHA</button></li>
                 </ul>
 
                 <div data-abha-step="number">
@@ -38,12 +43,51 @@
                     <button type="button" class="btn btn-primary btn-sm mt-2 d-none" id="abhaSendOtpAccount"><i class="bi bi-send me-1"></i>Send OTP</button>
                 </div>
 
+                @* Create ABHA: the Aadhaar number is sent to ABDM encrypted and is not saved anywhere in eCare. *@
+                <div data-abha-step="create" class="d-none">
+                    <label class="form-label small mb-1" for="abhaAadhaar">Patient's Aadhaar number</label>
+                    <input type="text" class="form-control" id="abhaAadhaar" maxlength="14" inputmode="numeric" placeholder="12 digits" autocomplete="off" spellcheck="false" />
+                    <label class="form-label small mb-1 mt-2" for="abhaEnrolMobile">Mobile number for the ABHA</label>
+                    <input type="text" class="form-control" id="abhaEnrolMobile" maxlength="13" inputmode="numeric" placeholder="10 digits" autocomplete="off" />
+                    <div class="form-text">If it is not the mobile linked to the Aadhaar, it is verified with a second OTP.</div>
+                    <div class="border rounded p-2 mt-2 small bg-body-tertiary" style="max-height:9rem;overflow:auto" id="abhaConsentText">
+                        I agree of my own free will to share my Aadhaar number and the details linked to it with the National Health Authority
+                        (NHA) to create my Ayushman Bharat Health Account (ABHA) and ABHA Address, and to verify them by an OTP sent to my
+                        Aadhaar-linked mobile. I understand that:
+                        <ul class="mb-0 ps-3">
+                            <li>I could create an ABHA with another proof of identity instead of Aadhaar;</li>
+                            <li>my name, gender, date of birth, address, mobile and photograph from Aadhaar will be used for the ABHA;</li>
+                            <li>my health records will be shared through ABDM only with my consent, and I can withdraw consent or deactivate my ABHA;</li>
+                            <li>this hospital does not store my Aadhaar number.</li>
+                        </ul>
+                        The staff member below has explained this to me in a language I understand.
+                    </div>
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" id="abhaConsent">
+                        <label class="form-check-label small" for="abhaConsent">The patient has read or heard this and agrees.</label>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm mt-2" id="abhaEnrolSendOtp"><i class="bi bi-send me-1"></i>Send Aadhaar OTP</button>
+                </div>
+
                 <div data-abha-step="otp" class="d-none mt-3 border-top pt-3">
-                    <label class="form-label small mb-1" for="abhaVerifyOtp">OTP received by the patient</label>
+                    <label class="form-label small mb-1" for="abhaVerifyOtp" id="abhaOtpLabel">OTP received by the patient</label>
                     <div class="input-group">
                         <input type="text" class="form-control" id="abhaVerifyOtp" maxlength="8" inputmode="numeric" autocomplete="one-time-code" />
                         <button type="button" class="btn btn-success" id="abhaVerifyOtpBtn"><i class="bi bi-check2-circle me-1"></i>Verify</button>
                     </div>
+                    <button type="button" class="btn btn-link btn-sm px-0 d-none" id="abhaSkipMobile">Skip: keep the Aadhaar mobile on the ABHA</button>
+                </div>
+
+                <div data-abha-step="address" class="d-none">
+                    <div class="small mb-1">Choose the patient's ABHA Address (like an e-mail ID for health records):</div>
+                    <div id="abhaSuggestions" class="d-flex flex-wrap gap-1 mb-2"></div>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="abhaAddressInput" maxlength="18" placeholder="8 to 18 letters or digits" autocomplete="off" spellcheck="false" />
+                        <span class="input-group-text" id="abhaAddressSuffix">@@sbx</span>
+                    </div>
+                    <div class="form-text">One dot (.) and one underscore (_) are allowed, not at the start or end.</div>
+                    <button type="button" class="btn btn-primary btn-sm mt-2" id="abhaCreateAddress"><i class="bi bi-at me-1"></i>Create ABHA Address</button>
+                    <button type="button" class="btn btn-link btn-sm mt-2" id="abhaSkipAddress">Skip for now</button>
                 </div>
 
                 <div data-abha-step="result" class="d-none">
@@ -53,12 +97,13 @@
                         <thead><tr><th></th><th>ABDM</th><th>This form</th></tr></thead>
                         <tbody id="abhaCompare"></tbody>
                     </table>
-                    <div class="small text-muted">ABHA Number and ABHA Address are filled in. Highlighted rows differ from the form: check them with the patient. <b>Fill blank fields from ABDM</b> fills only the empty fields; <b>Use ABDM details</b> replaces every field with ABDM's value. Save the form to keep them.</div>
+                    <div class="small text-muted"><span id="abhaResultNote"></span>ABHA Number and ABHA Address are filled in. Highlighted rows differ from the form: check them with the patient. <b>Fill blank fields from ABDM</b> fills only the empty fields; <b>Use ABDM details</b> replaces every field with ABDM's value. Save the form to keep them.</div>
                 </div>
 
                 <div class="small mt-2" id="abhaVerifyStatus" role="status"></div>
             </div>
             <div class="modal-footer py-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm d-none me-auto" id="abhaCard"><i class="bi bi-person-vcard me-1"></i>ABHA card</button>
                 <button type="button" class="btn btn-outline-primary btn-sm d-none" id="abhaUseBlank">Fill blank fields from ABDM</button>
                 <button type="button" class="btn btn-primary btn-sm d-none" id="abhaUseAll">Use ABDM details</button>
                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>

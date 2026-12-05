@@ -1,12 +1,15 @@
 -- ============================================================================================================
--- 2604  ABDM M1 Phase A: ABHA number verification with ABDM (OPD registration, IPD admission, LAB B2C / B2B booking).
+-- 2604  ABDM M1: ABHA verification (Phase A) and creation (Phase B) with ABDM (OPD registration, IPD admission,
+--       LAB B2C / B2B booking).
 --   Used only when Hospital Settings > OPD > Enable ABHA (2355) is on; default off, so nothing changes until a company
 --   turns it on and saves its ABDM credentials.
 --   AbdmSettings          ABDM client ID / secret per company (secret encrypted by the application), Sandbox or Production.
---   AbdmAbhaVerification  one row each time an ABHA number was verified by OTP. A patient shows as verified while the
---                         ABHA number on the patient has a row in the same company and ABDM environment, so editing the
---                         number by hand drops the badge without any change to the save code.
+--   AbdmAbhaVerification  one row each time an ABHA number was verified by OTP, or created with the Aadhaar OTP
+--                         (Phase B). A patient shows as verified while the ABHA number on the patient has a row
+--                         in the same company and ABDM environment, so editing the number by hand drops the badge
+--                         without any change to the save code.
 --   AbdmApiLog            every call to ABDM (no Aadhaar number, full mobile number, OTP or token is written).
+--   Phase B (create ABHA, ABHA Address, ABHA card) needs no new table: the Aadhaar number is never stored.
 -- Re-runnable.
 -- ============================================================================================================
 SET NOCOUNT ON;
@@ -84,7 +87,7 @@ INSERT @d VALUES
  (N'AbdmAbhaVerification', N'Gender', N'Gender on the ABHA profile (M, F, O).'),
  (N'AbdmAbhaVerification', N'DateOfBirth', N'Date of birth on the ABHA profile as returned (may be the year only).'),
  (N'AbdmAbhaVerification', N'MobileLast4', N'Last 4 digits of the mobile on the ABHA profile.'),
- (N'AbdmAbhaVerification', N'Method', N'How the patient proved it: AADHAAR_OTP, MOBILE_OTP (ABHA number) or MOBILE_SEARCH.'),
+ (N'AbdmAbhaVerification', N'Method', N'How the patient proved it: AADHAAR_OTP, MOBILE_OTP (ABHA number), MOBILE_SEARCH, or AADHAAR_ENROL (ABHA created or found with the Aadhaar OTP).'),
  (N'AbdmAbhaVerification', N'VerifiedBy', N'User who did the verification.'),
  (N'AbdmAbhaVerification', N'VerifiedOn', N'When it was verified.'),
  (N'AbdmApiLog', N'LogId', N'Row key.'),

@@ -39,6 +39,15 @@ public sealed record AbhaProfile(
     string? Gender, string? DateOfBirth, int? YearOfBirth, string? Mobile, string? Email, string? Address, string? Pincode,
     string? StateName, string? DistrictName, string? Status);
 
+/// <summary>A patient login to ABDM after an OTP: the profile and the patient's ABDM token (kept only in memory, for the ABHA card).</summary>
+public sealed record AbhaLogin(AbhaProfile Profile, string? UserToken);
+
+/// <summary>
+/// Result of creating an ABHA with an Aadhaar OTP. IsNew is false when the Aadhaar already had an ABHA (ABDM returns it).
+/// MobileVerified is false when the mobile given for the ABHA is not the Aadhaar mobile: ABDM then wants an OTP to it.
+/// </summary>
+public sealed record AbhaEnrolment(string TxnId, AbhaLogin Login, bool IsNew, bool MobileVerified);
+
 /// <summary>An ABDM call that did not work, with a message that can be shown to the desk.</summary>
 public sealed class AbdmException(string message) : Exception(message);
 
@@ -65,7 +74,30 @@ public interface IAbdmService
     Task<(string TxnId, string Message)> RequestOtpForSearchedAccountAsync(AbdmCaller caller, string txnId, int index);
 
     /// <summary>Checks the OTP and reads the profile. Scope is what the OTP was requested for.</summary>
-    Task<AbhaProfile> VerifyOtpAsync(AbdmCaller caller, string txnId, string otp, string[] scope);
+    Task<AbhaLogin> VerifyOtpAsync(AbdmCaller caller, string txnId, string otp, string[] scope);
+
+    // ── M1 Phase B: create ABHA with Aadhaar OTP ──
+
+    /// <summary>Sends the Aadhaar OTP to create an ABHA. The Aadhaar number is encrypted for ABDM and never kept.</summary>
+    Task<(string TxnId, string Message)> RequestEnrolOtpAsync(AbdmCaller caller, string aadhaar);
+
+    /// <summary>Checks the Aadhaar OTP and creates the ABHA (or returns the one the Aadhaar already has).</summary>
+    Task<AbhaEnrolment> EnrolByAadhaarAsync(AbdmCaller caller, string txnId, string otp, string mobile);
+
+    /// <summary>Sends an OTP to the mobile given for the ABHA when it is not the Aadhaar mobile.</summary>
+    Task<(string TxnId, string Message)> RequestEnrolMobileOtpAsync(AbdmCaller caller, string txnId, string mobile);
+
+    /// <summary>Checks that mobile OTP; the mobile is then linked to the ABHA.</summary>
+    Task<string> VerifyEnrolMobileOtpAsync(AbdmCaller caller, string txnId, string otp);
+
+    /// <summary>ABHA Address suggestions for the new ABHA (without the @sbx / @abdm part).</summary>
+    Task<IReadOnlyList<string>> AbhaAddressSuggestionsAsync(AbdmCaller caller, string txnId);
+
+    /// <summary>Creates the patient's ABHA Address and makes it the preferred one; returns it in full (name@sbx).</summary>
+    Task<string> CreateAbhaAddressAsync(AbdmCaller caller, string txnId, string address);
+
+    /// <summary>The ABHA card (image or PDF, as ABDM sends it) for a patient logged in with an OTP.</summary>
+    Task<(byte[] Content, string ContentType)> AbhaCardAsync(AbdmCaller caller, string userToken);
 
     /// <summary>Records a verification; the patient shows as verified while its ABHA number matches one.</summary>
     Task RecordVerificationAsync(AbdmCaller caller, AbhaProfile profile, string method);
@@ -78,6 +110,34 @@ public interface IAbdmService
     {
         var digits = new string((value ?? "").Where(char.IsDigit).ToArray());
         return digits.Length == 14 ? $"{digits[..2]}-{digits[2..6]}-{digits[6..10]}-{digits[10..]}" : null;
+    }
+
+    /// <summary>12 digits, not starting with 0 or 1, with a valid Verhoeff check digit (UIDAI's own check).</summary>
+    static bool IsValidAadhaar(string digits)
+    {
+        if (digits.Length != 12 || digits[0] is '0' or '1' || !digits.All(char.IsDigit)) return false;
+        int[,] d =
+        {
+            {0,1,2,3,4,5,6,7,8,9},{1,2,3,4,0,6,7,8,9,5},{2,3,4,0,1,7,8,9,5,6},{3,4,0,1,2,8,9,5,6,7},{4,0,1,2,3,9,5,6,7,8},
+            {5,9,8,7,6,0,4,3,2,1},{6,5,9,8,7,1,0,4,3,2},{7,6,5,9,8,2,1,0,4,3},{8,7,6,5,9,3,2,1,0,4},{9,8,7,6,5,4,3,2,1,0}
+        };
+        int[,] p =
+        {
+            {0,1,2,3,4,5,6,7,8,9},{1,5,7,6,2,8,3,0,9,4},{5,8,0,3,7,9,6,1,4,2},{8,9,1,6,0,4,3,5,2,7},
+            {9,4,5,3,1,2,6,8,7,0},{4,2,8,6,5,7,3,9,0,1},{2,7,9,3,8,0,6,4,1,5},{7,0,4,6,9,1,3,2,5,8}
+        };
+        var c = 0;
+        for (var i = 0; i < 12; i++) c = d[c, p[i % 8, digits[11 - i] - '0']];
+        return c == 0;
+    }
+
+    /// <summary>10-digit Indian mobile from what was typed (+91 / 91 / 0 prefixes dropped), or null.</summary>
+    static string? MobileDigits(string? value)
+    {
+        var digits = new string((value ?? "").Where(char.IsDigit).ToArray());
+        if (digits.Length == 12 && digits.StartsWith("91")) digits = digits[2..];
+        if (digits.Length == 11 && digits.StartsWith('0')) digits = digits[1..];
+        return digits.Length == 10 && digits[0] >= '6' ? digits : null;
     }
 }
 
@@ -217,9 +277,7 @@ public sealed class AbdmService(
 
     public async Task<(string TxnId, IReadOnlyList<AbhaAccountChoice> Accounts)> SearchByMobileAsync(AbdmCaller caller, string mobile)
     {
-        var digits = Regex.Replace(mobile ?? "", "\\D", "");
-        if (digits.Length == 12 && digits.StartsWith("91")) digits = digits[2..];
-        if (digits.Length != 10) throw new AbdmException("Enter the 10-digit mobile number.");
+        var digits = IAbdmService.MobileDigits(mobile) ?? throw new AbdmException("Enter the 10-digit mobile number.");
         var (s, token, rsa) = await ReadyAsync(caller);
         using var _ = rsa;
         var json = await PostAsync(caller, s.Environment, token, "profile/account/abha/search",
@@ -251,10 +309,9 @@ public sealed class AbdmService(
         return (Str(json, "txnId") ?? txnId, Str(json, "message") ?? "OTP sent.");
     }
 
-    public async Task<AbhaProfile> VerifyOtpAsync(AbdmCaller caller, string txnId, string otp, string[] scope)
+    public async Task<AbhaLogin> VerifyOtpAsync(AbdmCaller caller, string txnId, string otp, string[] scope)
     {
-        var code = Regex.Replace(otp ?? "", "\\D", "");
-        if (code.Length is < 4 or > 8) throw new AbdmException("Enter the OTP the patient received.");
+        var code = OtpDigits(otp);
         var (s, token, rsa) = await ReadyAsync(caller);
         using var _ = rsa;
         var json = await PostAsync(caller, s.Environment, token, "profile/login/verify", new
@@ -270,23 +327,153 @@ public sealed class AbdmService(
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.TryAddWithoutValidation("X-token", "Bearer " + userToken);
         var p = await SendAsync(caller, s.Environment, "profile/account", request);
+        return new AbhaLogin(ReadProfile(p), userToken);
+    }
 
-        var number = IAbdmService.FormatAbhaNumber(Str(p, "ABHANumber"))
-                     ?? throw new AbdmException("ABDM did not return an ABHA number for this login.");
+    private static string OtpDigits(string? otp)
+    {
+        var code = Regex.Replace(otp ?? "", "\\D", "");
+        return code.Length is >= 4 and <= 8 ? code : throw new AbdmException("Enter the OTP the patient received.");
+    }
+
+    /// <summary>The profile as /profile/account or the ABHAProfile of an enrolment returns it (names and date formats differ).</summary>
+    private static AbhaProfile ReadProfile(JsonElement p)
+    {
+        var number = IAbdmService.FormatAbhaNumber(Str(p, "ABHANumber") ?? Str(p, "healthIdNumber"))
+                     ?? throw new AbdmException("ABDM did not return an ABHA number.");
         var day = Int(p, "dayOfBirth"); var month = Int(p, "monthOfBirth"); var year = Int(p, "yearOfBirth");
         string? dob = null;
         if (day is > 0 && month is > 0 && year is > 0)
         {
             try { dob = new DateTime(year.Value, month.Value, day.Value).ToString("yyyy-MM-dd"); } catch (ArgumentOutOfRangeException) { }
         }
-        dob ??= Str(p, "dateOfBirth") is { } raw && DateTime.TryParseExact(raw, new[] { "dd-MM-yyyy", "yyyy-MM-dd", "dd/MM/yyyy" },
-            null, System.Globalization.DateTimeStyles.None, out var d) ? d.ToString("yyyy-MM-dd") : null;
+        if (dob is null && (Str(p, "dateOfBirth") ?? Str(p, "dob")) is { } raw
+            && DateTime.TryParseExact(raw, new[] { "dd-MM-yyyy", "yyyy-MM-dd", "dd/MM/yyyy", "d-M-yyyy" }, null,
+                System.Globalization.DateTimeStyles.None, out var d))
+        {
+            dob = d.ToString("yyyy-MM-dd");
+            year ??= d.Year;
+        }
         var address = Str(p, "preferredAbhaAddress")
-                      ?? (Prop(p, "phrAddress") is { ValueKind: JsonValueKind.Array } phr ? phr.EnumerateArray().Select(x => x.GetString()).FirstOrDefault() : null);
-
-        return new AbhaProfile(number, address, Str(p, "firstName"), Str(p, "middleName"), Str(p, "lastName"), Str(p, "name"),
+                      ?? (Prop(p, "phrAddress") is { ValueKind: JsonValueKind.Array } phr ? phr.EnumerateArray().Select(x => x.GetString()).FirstOrDefault(x => !string.IsNullOrEmpty(x)) : null);
+        var first = Str(p, "firstName"); var middle = Str(p, "middleName"); var last = Str(p, "lastName");
+        var name = Str(p, "name") ?? string.Join(' ', new[] { first, middle, last }.Where(x => !string.IsNullOrEmpty(x)));
+        return new AbhaProfile(number, address, first, middle, last, string.IsNullOrEmpty(name) ? null : name,
             Str(p, "gender"), dob, year, Str(p, "mobile"), Str(p, "email"), Str(p, "address"), Str(p, "pincode") ?? Str(p, "pinCode"),
             Str(p, "stateName"), Str(p, "districtName"), Str(p, "abhaStatus"));
+    }
+
+    // ── M1 Phase B: create ABHA with Aadhaar OTP ─────────────────────────────────────────────
+
+    public async Task<(string TxnId, string Message)> RequestEnrolOtpAsync(AbdmCaller caller, string aadhaar)
+    {
+        var digits = Regex.Replace(aadhaar ?? "", "\\D", "");
+        if (!IAbdmService.IsValidAadhaar(digits)) throw new AbdmException("This is not a valid Aadhaar number. Check the 12 digits.");
+        var (s, token, rsa) = await ReadyAsync(caller);
+        using var _ = rsa;
+        var json = await PostAsync(caller, s.Environment, token, "enrollment/request/otp", new
+        {
+            txnId = "",
+            scope = new[] { "abha-enrol" },
+            loginHint = "aadhaar",
+            loginId = Encrypt(rsa, digits),
+            otpSystem = "aadhaar"
+        });
+        return (Str(json, "txnId") ?? throw new AbdmException("ABDM did not start the Aadhaar OTP."),
+                Str(json, "message") ?? "OTP sent to the Aadhaar mobile.");
+    }
+
+    public async Task<AbhaEnrolment> EnrolByAadhaarAsync(AbdmCaller caller, string txnId, string otp, string mobile)
+    {
+        var code = OtpDigits(otp);
+        var phone = IAbdmService.MobileDigits(mobile) ?? throw new AbdmException("Enter the patient's 10-digit mobile number for the ABHA.");
+        var (s, token, rsa) = await ReadyAsync(caller);
+        using var _ = rsa;
+        // The mobile goes as plain digits here (ABDM's format for this call); only the OTP is encrypted.
+        var json = await PostAsync(caller, s.Environment, token, "enrollment/enrol/byAadhaar", new
+        {
+            authData = new { authMethods = new[] { "otp" }, otp = new { txnId, otpValue = Encrypt(rsa, code), mobile = phone } },
+            consent = new { code = "abha-enrollment", version = "1.4" }
+        });
+        var profileJson = Prop(json, "ABHAProfile") is { ValueKind: JsonValueKind.Object } pj ? pj
+            : throw new AbdmException(Str(json, "message") ?? "ABDM did not create the ABHA.");
+        var profile = ReadProfile(profileJson);
+        var userToken = Prop(json, "tokens") is { ValueKind: JsonValueKind.Object } t ? Str(t, "token") : null;
+        var isNew = Prop(json, "isNew") is { ValueKind: JsonValueKind.True or JsonValueKind.False } n ? n.GetBoolean() : true;
+        // ABDM puts the mobile on the profile only when it is the Aadhaar mobile; otherwise it has to be verified by OTP.
+        var verified = IAbdmService.MobileDigits(profile.Mobile) == phone;
+        return new AbhaEnrolment(Str(json, "txnId") ?? txnId, new AbhaLogin(profile, userToken), isNew, verified);
+    }
+
+    public async Task<(string TxnId, string Message)> RequestEnrolMobileOtpAsync(AbdmCaller caller, string txnId, string mobile)
+    {
+        var phone = IAbdmService.MobileDigits(mobile) ?? throw new AbdmException("Enter the 10-digit mobile number.");
+        var (s, token, rsa) = await ReadyAsync(caller);
+        using var _ = rsa;
+        var json = await PostAsync(caller, s.Environment, token, "enrollment/request/otp", new
+        {
+            txnId,
+            scope = new[] { "abha-enrol", "mobile-verify" },
+            loginHint = "mobile",
+            loginId = Encrypt(rsa, phone),
+            otpSystem = "abdm"
+        });
+        return (Str(json, "txnId") ?? txnId, Str(json, "message") ?? "OTP sent to the mobile.");
+    }
+
+    public async Task<string> VerifyEnrolMobileOtpAsync(AbdmCaller caller, string txnId, string otp)
+    {
+        var code = OtpDigits(otp);
+        var (s, token, rsa) = await ReadyAsync(caller);
+        using var _ = rsa;
+        var json = await PostAsync(caller, s.Environment, token, "enrollment/auth/byAbdm", new
+        {
+            scope = new[] { "abha-enrol", "mobile-verify" },
+            authData = new { authMethods = new[] { "otp" }, otp = new { txnId, otpValue = Encrypt(rsa, code) } }
+        });
+        if (!string.Equals(Str(json, "authResult"), "success", StringComparison.OrdinalIgnoreCase))
+            throw new AbdmException(Str(json, "message") ?? "The OTP did not match.");
+        return Str(json, "txnId") ?? txnId;
+    }
+
+    public async Task<IReadOnlyList<string>> AbhaAddressSuggestionsAsync(AbdmCaller caller, string txnId)
+    {
+        var (s, token, rsa) = await ReadyAsync(caller);
+        rsa.Dispose();
+        using var request = new HttpRequestMessage(HttpMethod.Get, AbhaUrl(s.Environment) + "/enrollment/enrol/suggestion");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.TryAddWithoutValidation("Transaction_Id", txnId);
+        var json = await SendAsync(caller, s.Environment, "enrollment/enrol/suggestion", request);
+        return Prop(json, "abhaAddressList") is { ValueKind: JsonValueKind.Array } list
+            ? list.EnumerateArray().Select(x => x.GetString()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).Distinct().ToList()
+            : [];
+    }
+
+    public async Task<string> CreateAbhaAddressAsync(AbdmCaller caller, string txnId, string address)
+    {
+        var name = (address ?? "").Trim();
+        var at = name.IndexOf('@');
+        if (at >= 0) name = name[..at];
+        // ABDM's rule: 8 to 18 letters or digits, with at most one dot and one underscore, not at the start or end.
+        if (!Regex.IsMatch(name, "^[A-Za-z0-9](?!.*\\..*\\.)(?!.*_.*_)[A-Za-z0-9._]{6,16}[A-Za-z0-9]$"))
+            throw new AbdmException("ABHA Address: 8 to 18 letters or digits; one dot and one underscore are allowed, not at the start or end.");
+        var (s, token, rsa) = await ReadyAsync(caller);
+        rsa.Dispose();
+        var json = await PostAsync(caller, s.Environment, token, "enrollment/enrol/abha-address",
+            new { txnId, abhaAddress = name, preferred = 1 });
+        return Str(json, "preferredAbhaAddress") ?? name + "@" + CmId(s.Environment);
+    }
+
+    public async Task<(byte[] Content, string ContentType)> AbhaCardAsync(AbdmCaller caller, string userToken)
+    {
+        var (s, token, rsa) = await ReadyAsync(caller);
+        rsa.Dispose();
+        using var request = new HttpRequestMessage(HttpMethod.Get, AbhaUrl(s.Environment) + "/profile/account/abha-card");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.TryAddWithoutValidation("X-token", "Bearer " + userToken);
+        var (bytes, type) = await SendRawAsync(caller, s.Environment, "profile/account/abha-card", request);
+        if (bytes.Length == 0) throw new AbdmException("ABDM did not send the ABHA card.");
+        return (bytes, type ?? "image/png");
     }
 
     public async Task RecordVerificationAsync(AbdmCaller caller, AbhaProfile profile, string method)
@@ -339,8 +526,21 @@ public sealed class AbdmService(
 
     private static StringContent Json(object body) => new(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
 
-    /// <summary>Sends with REQUEST-ID / TIMESTAMP, logs the call (without the body) and turns ABDM errors into <see cref="AbdmException"/>.</summary>
+    /// <summary>Sends and reads the answer as JSON (see <see cref="SendRawAsync"/>).</summary>
     private async Task<JsonElement> SendAsync(AbdmCaller caller, string env, string api, HttpRequestMessage request)
+    {
+        var (bytes, _) = await SendRawAsync(caller, env, api, request);
+        return Parse(bytes);
+    }
+
+    private static JsonElement Parse(byte[] bytes)
+    {
+        if (bytes.Length == 0) return default;
+        try { return JsonDocument.Parse(bytes).RootElement.Clone(); } catch (JsonException) { return default; }
+    }
+
+    /// <summary>Sends with REQUEST-ID / TIMESTAMP, logs the call (without the body) and turns ABDM errors into <see cref="AbdmException"/>.</summary>
+    private async Task<(byte[] Bytes, string? ContentType)> SendRawAsync(AbdmCaller caller, string env, string api, HttpRequestMessage request)
     {
         var requestId = Guid.NewGuid().ToString();
         request.Headers.Add("REQUEST-ID", requestId);
@@ -352,22 +552,19 @@ public sealed class AbdmService(
         {
             using var response = await httpClients.CreateClient(HttpClientName).SendAsync(request);
             status = (int)response.StatusCode;
-            var text = await response.Content.ReadAsStringAsync();
-            JsonElement json = default;
-            if (!string.IsNullOrWhiteSpace(text))
-            {
-                try { json = JsonDocument.Parse(text).RootElement.Clone(); } catch (JsonException) { }
-            }
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            var type = response.Content.Headers.ContentType?.MediaType;
+            var json = type is null || type.Contains("json") ? Parse(bytes) : default;
             if (!response.IsSuccessStatusCode)
             {
                 error = ErrorText(json, status.Value);
                 throw new AbdmException(error);
             }
             // ABDM's own short answer (e.g. "OTP sent to mobile number ending with ******1234"), kept for the desk to check
-            // where an OTP went. Any longer run of digits is masked to its last 4.
+            // where an OTP went. Any longer run of digits (an Aadhaar or mobile number) is masked to its last 4.
             if (json.ValueKind == JsonValueKind.Object && Str(json, "message") is { Length: > 0 } said)
                 note = Regex.Replace(said, "\\d{5,}", m => new string('*', m.Length - 4) + m.Value[^4..]);
-            return json;
+            return (bytes, type);
         }
         catch (TaskCanceledException) { error = "ABDM did not answer in time. Try again."; throw new AbdmException(error); }
         catch (HttpRequestException ex) { error = "ABDM could not be reached: " + ex.Message; throw new AbdmException(error); }
@@ -400,7 +597,8 @@ public sealed class AbdmService(
         };
     }
 
-    private static string Clean(string message) => Regex.Replace(message, "^ABDM-\\d+:\\s*", "").Trim();
+    private static string Clean(string message) =>
+        Regex.Replace(Regex.Replace(message, "^ABDM-\\d+:\\s*", ""), "\\d{5,}", m => new string('*', m.Length - 4) + m.Value[^4..]).Trim();
 
     private async Task LogAsync(AbdmCaller caller, string env, string api, string requestId, int? status, bool ok, string? message, int ms)
     {
