@@ -157,6 +157,33 @@ public class PatientService(IDbConnectionFactory db, IHttpContextAccessor http) 
             new { Phone = "%" + phone + "%", BranchId = branchId, CompanyId });
     }
 
+    public async Task<IEnumerable<PatientQuickSearchResult>> SearchByAbhaNumberAsync(string abhaNumber, int? branchId = null)
+    {
+        using var con = db.CreateConnection();
+        return await con.QueryAsync<PatientQuickSearchResult>(@"
+            SELECT TOP 10
+                p.PatientId,
+                p.PatientCode,
+                LTRIM(RTRIM(
+                    ISNULL(p.Salutation + ' ', '') +
+                    p.FirstName + ' ' +
+                    ISNULL(p.MiddleName + ' ', '') +
+                    p.LastName
+                )) AS FullName,
+                p.PhoneNumber,
+                p.Gender,
+                p.DateOfBirth,
+                r.RelationName
+            FROM PatientMaster p
+            LEFT JOIN RelationMaster r ON r.RelationId = p.RelationId
+            WHERE p.IsActive = 1
+              AND (@BranchId IS NULL OR p.BranchId = @BranchId)
+              AND (@CompanyId IS NULL OR p.CompanyId = @CompanyId)
+              AND REPLACE(p.AbhaNumber, '-', '') = REPLACE(@Abha, '-', '')
+            ORDER BY p.CreatedDate DESC",
+            new { Abha = abhaNumber, BranchId = branchId, CompanyId });
+    }
+
     public async Task<IEnumerable<PatientQuickSearchResult>> SearchByCodeAsync(string code, int? branchId = null)
     {
         using var con = db.CreateConnection();

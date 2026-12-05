@@ -378,6 +378,7 @@ $('#AdmittingDoctorId').on('change', function () {
         dropBedIfInvalid('cannot be given to this patient');
         renderBeds();   // a bed reserved for this patient becomes selectable
     }
+    window.selectPatient = loadPatient;   // used by the ABHA "Verify with ABDM" dialog to load the patient saved with a verified ABHA
 
     async function loadStatus(patientId) {
         const box = document.getElementById('patientStatus'), seq = ++statusSeq;

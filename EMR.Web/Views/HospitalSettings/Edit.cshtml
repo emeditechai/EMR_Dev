@@ -373,7 +373,7 @@
                         <div class="lp-icon"><i class="bi bi-person-vcard"></i></div>
                         <div class="lp-body">
                             <div class="lp-label">ABHA</div>
-                            <div class="lp-desc">Optional ABHA fields on OPD and LAB forms. Applies to all branches.</div>
+                            <div class="lp-desc">Optional ABHA fields on OPD, IPD and LAB forms, with Verify through ABDM. Applies to all branches.</div>
                             <div class="form-check form-switch lp-switch ps-0">
                                 <input class="form-check-input" type="checkbox" role="switch" asp-for="EnableAbha">
                                 <label class="form-check-label" asp-for="EnableAbha">Enable ABHA</label>
@@ -535,6 +535,34 @@
                             <span asp-validation-for="PndtRegistrationNo" class="text-danger small d-block mt-1"></span>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            @* ABDM credentials for ABHA verification (SQLScripts/2604): one set per company, saved on its own, not with the main form *@
+            <div class="lab-section-title">ABDM Connection for ABHA Verification</div>
+            <div class="lab-param mb-4" style="--lp:#0369a1;--lp-bg:#e0f2fe;" id="abdmBox"
+                 data-load-url="@Url.Action("AbdmSettings")" data-save-url="@Url.Action("SaveAbdmSettings")" data-test-url="@Url.Action("TestAbdmSettings")">
+                <div class="lp-icon"><i class="bi bi-patch-check"></i></div>
+                <div class="lp-body w-100">
+                    <div class="lp-label">ABDM client credentials</div>
+                    <div class="lp-desc">Used by <b>Verify</b> next to the ABHA Number in OPD registration, IPD admission and LAB booking while
+                        <b>Enable ABHA</b> is on. Applies to all branches. Use the sandbox credentials until ABDM approves production.</div>
+                    <div class="row g-2 mt-1">
+                        <div class="col-md-3"><label class="form-label small mb-0" for="abdmEnvironment">Environment</label>
+                            <select class="form-select form-select-sm" id="abdmEnvironment">
+                                <option value="SANDBOX">Sandbox (testing)</option>
+                                <option value="PRODUCTION">Production (live)</option>
+                            </select></div>
+                        <div class="col-md-4"><label class="form-label small mb-0" for="abdmClientId">Client ID <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm" id="abdmClientId" maxlength="100" autocomplete="off" placeholder="e.g. SBX_..." /></div>
+                        <div class="col-md-5"><label class="form-label small mb-0" for="abdmClientSecret">Client secret <span class="text-danger" id="abdmSecretReq">*</span></label>
+                            <input type="password" class="form-control form-control-sm" id="abdmClientSecret" maxlength="200" autocomplete="new-password" /></div>
+                        <div class="col-12 text-md-end">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" id="abdmTest"><i class="bi bi-plug me-1"></i>Test connection</button>
+                            <button type="button" class="btn btn-primary btn-sm" id="abdmSave"><i class="bi bi-save me-1"></i>Save ABDM credentials</button>
+                        </div>
+                    </div>
+                    <div class="small mt-1 text-muted" id="abdmStatus"></div>
                 </div>
             </div>
 
@@ -1628,6 +1656,7 @@
 
 @section Scripts {
 <script src="~/js/views/HospitalSettings/Edit-2.js" asp-append-version="true"></script>
+<script src="~/js/views/HospitalSettings/abdm-settings.js" asp-append-version="true"></script>
 <script>
 (function () {
     const $ = id => document.getElementById(id);

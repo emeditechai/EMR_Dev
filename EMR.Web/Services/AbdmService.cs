@@ -1,0 +1,439 @@
+using System.Diagnostics;
+using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Dapper;
+using EMR.Web.Data;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Caching.Memory;
+
+namespace EMR.Web.Services;
+
+/// <summary>ABDM credentials of a company (dbo.AbdmSettings, SQLScripts/2604).</summary>
+public class AbdmSettings
+{
+    public int CompanyId { get; set; }
+    public string Environment { get; set; } = AbdmEnvironments.Sandbox;
+    public string? ClientId { get; set; }
+    public string? ClientSecretEnc { get; set; }
+    public DateTime? ModifiedDate { get; set; }
+}
+
+public static class AbdmEnvironments
+{
+    public const string Sandbox = "SANDBOX";
+    public const string Production = "PRODUCTION";
+}
+
+/// <summary>Who is calling: every ABDM call is logged against the company, branch and user.</summary>
+public readonly record struct AbdmCaller(int CompanyId, int? BranchId, int UserId);
+
+/// <summary>One ABHA account found by mobile number (the ABHA number comes back masked).</summary>
+public sealed record AbhaAccountChoice(int Index, string? AbhaNumber, string? Name, string? Gender);
+
+/// <summary>The ABHA profile after the patient entered the OTP.</summary>
+public sealed record AbhaProfile(
+    string AbhaNumber, string? AbhaAddress, string? FirstName, string? MiddleName, string? LastName, string? Name,
+    string? Gender, string? DateOfBirth, int? YearOfBirth, string? Mobile, string? Email, string? Address, string? Pincode,
+    string? StateName, string? DistrictName, string? Status);
+
+/// <summary>An ABDM call that did not work, with a message that can be shown to the desk.</summary>
+public sealed class AbdmException(string message) : Exception(message);
+
+/// <summary>
+/// ABDM ABHA V3 for M1 Phase A: verify an ABHA number with an OTP to the patient (Aadhaar OTP or the ABHA mobile),
+/// or find the ABHA by mobile number first. Aadhaar / mobile / OTP values are encrypted with ABDM's public key before
+/// they leave, and are never logged or stored. Server addresses come from "Abdm" in appsettings (defaults below).
+/// </summary>
+public interface IAbdmService
+{
+    Task<AbdmSettings?> GetSettingsAsync(int companyId);
+    Task SaveSettingsAsync(int companyId, string environment, string clientId, string? newSecret, int userId);
+
+    /// <summary>Gets a session token with the given (or saved) credentials. Nothing is cached when testing typed values.</summary>
+    Task<(bool Ok, string Message)> TestAsync(AbdmCaller caller, string environment, string clientId, string? secret);
+
+    /// <summary>Sends an OTP for an ABHA number: method "aadhaar" (to the Aadhaar mobile) or "mobile" (to the ABHA mobile).</summary>
+    Task<(string TxnId, string Message)> RequestOtpForAbhaNumberAsync(AbdmCaller caller, string abhaNumber, string method);
+
+    /// <summary>Lists the ABHA accounts registered on a mobile number.</summary>
+    Task<(string TxnId, IReadOnlyList<AbhaAccountChoice> Accounts)> SearchByMobileAsync(AbdmCaller caller, string mobile);
+
+    /// <summary>Sends an OTP to the mobile for one account found by <see cref="SearchByMobileAsync"/>.</summary>
+    Task<(string TxnId, string Message)> RequestOtpForSearchedAccountAsync(AbdmCaller caller, string txnId, int index);
+
+    /// <summary>Checks the OTP and reads the profile. Scope is what the OTP was requested for.</summary>
+    Task<AbhaProfile> VerifyOtpAsync(AbdmCaller caller, string txnId, string otp, string[] scope);
+
+    /// <summary>Records a verification; the patient shows as verified while its ABHA number matches one.</summary>
+    Task RecordVerificationAsync(AbdmCaller caller, AbhaProfile profile, string method);
+
+    /// <summary>Last verification of an ABHA number in the company's current ABDM environment, or null.</summary>
+    Task<(DateTime VerifiedOn, string? VerifiedBy, string? Name)?> GetVerificationAsync(int companyId, string abhaNumber);
+
+    /// <summary>"nn-nnnn-nnnn-nnnn" when the text has exactly 14 digits, otherwise null.</summary>
+    static string? FormatAbhaNumber(string? value)
+    {
+        var digits = new string((value ?? "").Where(char.IsDigit).ToArray());
+        return digits.Length == 14 ? $"{digits[..2]}-{digits[2..6]}-{digits[6..10]}-{digits[10..]}" : null;
+    }
+}
+
+public sealed class AbdmService(
+    IDbConnectionFactory db,
+    IDataProtectionProvider protection,
+    IHttpClientFactory httpClients,
+    IMemoryCache cache,
+    IConfiguration configuration,
+    ILogger<AbdmService> logger) : IAbdmService
+{
+    public const string HttpClientName = "Abdm";
+    private readonly IDataProtector protector = protection.CreateProtector("EMR.AbdmSettings.ClientSecret.v1");
+
+    // Sandbox addresses were checked against the sandbox on 2026-12-05; production ones are ABDM's published live hosts.
+    private string GatewayUrl(string env) => configuration[$"Abdm:{Env(env)}:GatewayUrl"]
+        ?? (env == AbdmEnvironments.Production ? "https://live.abdm.gov.in/api/hiecm/gateway/v3" : "https://dev.abdm.gov.in/api/hiecm/gateway/v3");
+    private string AbhaUrl(string env) => configuration[$"Abdm:{Env(env)}:AbhaUrl"]
+        ?? (env == AbdmEnvironments.Production ? "https://abha.abdm.gov.in/abha/api/v3" : "https://abhasbx.abdm.gov.in/abha/api/v3");
+    private static string Env(string env) => env == AbdmEnvironments.Production ? "Production" : "Sandbox";
+    private static string CmId(string env) => env == AbdmEnvironments.Production ? "abdm" : "sbx";
+
+    // ── settings ─────────────────────────────────────────────────────────────────────────────
+
+    public async Task<AbdmSettings?> GetSettingsAsync(int companyId)
+    {
+        using var con = db.CreateConnection();
+        return await con.QueryFirstOrDefaultAsync<AbdmSettings>(
+            "SELECT CompanyId, Environment, ClientId, ClientSecretEnc, ModifiedDate FROM dbo.AbdmSettings WHERE CompanyId = @companyId",
+            new { companyId });
+    }
+
+    public async Task SaveSettingsAsync(int companyId, string environment, string clientId, string? newSecret, int userId)
+    {
+        var enc = string.IsNullOrEmpty(newSecret) ? null : protector.Protect(newSecret);
+        using var con = db.CreateConnection();
+        await con.ExecuteAsync(@"
+            MERGE dbo.AbdmSettings AS t
+            USING (SELECT @companyId AS CompanyId) AS src ON t.CompanyId = src.CompanyId
+            WHEN MATCHED THEN UPDATE SET Environment = @environment, ClientId = @clientId,
+                 ClientSecretEnc = COALESCE(@enc, t.ClientSecretEnc), ModifiedBy = @userId, ModifiedDate = GETDATE()
+            WHEN NOT MATCHED THEN INSERT (CompanyId, Environment, ClientId, ClientSecretEnc, ModifiedBy)
+                 VALUES (@companyId, @environment, @clientId, @enc, @userId);",
+            new { companyId, environment, clientId, enc, userId });
+        cache.Remove(TokenKey(companyId));
+    }
+
+    private async Task<(AbdmSettings Settings, string Secret)> RequireSettingsAsync(int companyId)
+    {
+        var s = await GetSettingsAsync(companyId);
+        if (s is null || string.IsNullOrWhiteSpace(s.ClientId) || string.IsNullOrEmpty(s.ClientSecretEnc))
+            throw new AbdmException("ABDM is not set up. Save the ABDM client ID and secret in Hospital Settings > OPD.");
+        try { return (s, protector.Unprotect(s.ClientSecretEnc)); }
+        catch (CryptographicException) { throw new AbdmException("The saved ABDM secret cannot be read on this server. Save it again in Hospital Settings > OPD."); }
+    }
+
+    // ── session token and public key ─────────────────────────────────────────────────────────
+
+    private static string TokenKey(int companyId) => "Abdm:Token:" + companyId;
+
+    public async Task<(bool Ok, string Message)> TestAsync(AbdmCaller caller, string environment, string clientId, string? secret)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(secret)) secret = (await RequireSettingsAsync(caller.CompanyId)).Secret;
+            var (token, _) = await NewSessionAsync(caller, environment, clientId, secret);
+            using var rsa = await PublicKeyAsync(caller, environment, token);
+            return (true, $"Connected to ABDM {(environment == AbdmEnvironments.Production ? "production" : "sandbox")}. The ABHA service answered.");
+        }
+        catch (AbdmException ex) { return (false, ex.Message); }
+    }
+
+    private async Task<string> TokenAsync(AbdmCaller caller, AbdmSettings s, string secret)
+    {
+        if (cache.TryGetValue(TokenKey(caller.CompanyId), out string? token) && token is not null) return token;
+        (token, var expiresIn) = await NewSessionAsync(caller, s.Environment, s.ClientId!, secret);
+        cache.Set(TokenKey(caller.CompanyId), token, TimeSpan.FromSeconds(Math.Max(60, expiresIn - 120)));
+        return token;
+    }
+
+    private async Task<(string Token, int ExpiresIn)> NewSessionAsync(AbdmCaller caller, string env, string clientId, string secret)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, GatewayUrl(env) + "/sessions");
+        request.Headers.Add("X-CM-ID", CmId(env));
+        request.Content = Json(new { clientId, clientSecret = secret, grantType = "client_credentials" });
+        var json = await SendAsync(caller with { UserId = 0 }, env, "sessions", request);
+        var token = Str(json, "accessToken");
+        if (string.IsNullOrEmpty(token)) throw new AbdmException("ABDM did not return a session token. Check the client ID and secret.");
+        return (token, Int(json, "expiresIn") ?? 1200);
+    }
+
+    private async Task<RSA> PublicKeyAsync(AbdmCaller caller, string env, string token)
+    {
+        var key = "Abdm:PublicKey:" + env;
+        if (!cache.TryGetValue(key, out string? pem) || pem is null)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, AbhaUrl(env) + "/profile/public/certificate");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var json = await SendAsync(caller, env, "profile/public/certificate", request);
+            pem = Str(json, "publicKey") ?? throw new AbdmException("ABDM did not return its public key.");
+            cache.Set(key, pem, TimeSpan.FromHours(12));
+        }
+        var rsa = RSA.Create();
+        rsa.ImportSubjectPublicKeyInfo(Convert.FromBase64String(pem), out _);
+        return rsa;
+    }
+
+    /// <summary>RSA/ECB/OAEPWithSHA-1AndMGF1Padding, as ABDM expects for Aadhaar, mobile, OTP and login IDs.</summary>
+    private static string Encrypt(RSA rsa, string value) =>
+        Convert.ToBase64String(rsa.Encrypt(Encoding.UTF8.GetBytes(value), RSAEncryptionPadding.OaepSHA1));
+
+    private async Task<(AbdmSettings S, string Token, RSA Rsa)> ReadyAsync(AbdmCaller caller)
+    {
+        var (s, secret) = await RequireSettingsAsync(caller.CompanyId);
+        var token = await TokenAsync(caller, s, secret);
+        return (s, token, await PublicKeyAsync(caller, s.Environment, token));
+    }
+
+    // ── ABHA verification ────────────────────────────────────────────────────────────────────
+
+    public async Task<(string TxnId, string Message)> RequestOtpForAbhaNumberAsync(AbdmCaller caller, string abhaNumber, string method)
+    {
+        var formatted = IAbdmService.FormatAbhaNumber(abhaNumber) ?? throw new AbdmException("ABHA Number must have 14 digits.");
+        var aadhaar = method == "aadhaar";
+        var (s, token, rsa) = await ReadyAsync(caller);
+        using var _ = rsa;
+        var json = await PostAsync(caller, s.Environment, token, "profile/login/request/otp", new
+        {
+            scope = aadhaar ? new[] { "abha-login", "aadhaar-verify" } : new[] { "abha-login", "mobile-verify" },
+            loginHint = "abha-number",
+            loginId = Encrypt(rsa, formatted),
+            otpSystem = aadhaar ? "aadhaar" : "abdm"
+        });
+        return (Str(json, "txnId") ?? throw new AbdmException("ABDM did not start the OTP request."),
+                Str(json, "message") ?? "OTP sent.");
+    }
+
+    public async Task<(string TxnId, IReadOnlyList<AbhaAccountChoice> Accounts)> SearchByMobileAsync(AbdmCaller caller, string mobile)
+    {
+        var digits = Regex.Replace(mobile ?? "", "\\D", "");
+        if (digits.Length == 12 && digits.StartsWith("91")) digits = digits[2..];
+        if (digits.Length != 10) throw new AbdmException("Enter the 10-digit mobile number.");
+        var (s, token, rsa) = await ReadyAsync(caller);
+        using var _ = rsa;
+        var json = await PostAsync(caller, s.Environment, token, "profile/account/abha/search",
+            new { scope = new[] { "search-abha" }, mobile = Encrypt(rsa, digits) });
+
+        // The answer is a list of { txnId, ABHA: [ { index, ABHANumber, name, gender } ] }.
+        var first = json.ValueKind == JsonValueKind.Array ? json.EnumerateArray().FirstOrDefault() : json;
+        var txnId = Str(first, "txnId") ?? throw new AbdmException("No ABHA is registered on this mobile number.");
+        var accounts = new List<AbhaAccountChoice>();
+        if (Prop(first, "ABHA") is { ValueKind: JsonValueKind.Array } list)
+            foreach (var a in list.EnumerateArray())
+                accounts.Add(new AbhaAccountChoice(Int(a, "index") ?? accounts.Count + 1, Str(a, "ABHANumber"), Str(a, "name"), Str(a, "gender")));
+        if (accounts.Count == 0) throw new AbdmException("No ABHA is registered on this mobile number.");
+        return (txnId, accounts);
+    }
+
+    public async Task<(string TxnId, string Message)> RequestOtpForSearchedAccountAsync(AbdmCaller caller, string txnId, int index)
+    {
+        var (s, token, rsa) = await ReadyAsync(caller);
+        using var _ = rsa;
+        var json = await PostAsync(caller, s.Environment, token, "profile/login/request/otp", new
+        {
+            scope = new[] { "abha-login", "search-abha", "mobile-verify" },
+            loginHint = "index",
+            loginId = Encrypt(rsa, index.ToString()),
+            otpSystem = "abdm",
+            txnId
+        });
+        return (Str(json, "txnId") ?? txnId, Str(json, "message") ?? "OTP sent.");
+    }
+
+    public async Task<AbhaProfile> VerifyOtpAsync(AbdmCaller caller, string txnId, string otp, string[] scope)
+    {
+        var code = Regex.Replace(otp ?? "", "\\D", "");
+        if (code.Length is < 4 or > 8) throw new AbdmException("Enter the OTP the patient received.");
+        var (s, token, rsa) = await ReadyAsync(caller);
+        using var _ = rsa;
+        var json = await PostAsync(caller, s.Environment, token, "profile/login/verify", new
+        {
+            scope,
+            authData = new { authMethods = new[] { "otp" }, otp = new { txnId, otpValue = Encrypt(rsa, code) } }
+        });
+        if (!string.Equals(Str(json, "authResult"), "success", StringComparison.OrdinalIgnoreCase))
+            throw new AbdmException(Str(json, "message") ?? "The OTP did not match.");
+        var userToken = Str(json, "token") ?? throw new AbdmException("ABDM did not return the patient's login.");
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, AbhaUrl(s.Environment) + "/profile/account");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.TryAddWithoutValidation("X-token", "Bearer " + userToken);
+        var p = await SendAsync(caller, s.Environment, "profile/account", request);
+
+        var number = IAbdmService.FormatAbhaNumber(Str(p, "ABHANumber"))
+                     ?? throw new AbdmException("ABDM did not return an ABHA number for this login.");
+        var day = Int(p, "dayOfBirth"); var month = Int(p, "monthOfBirth"); var year = Int(p, "yearOfBirth");
+        string? dob = null;
+        if (day is > 0 && month is > 0 && year is > 0)
+        {
+            try { dob = new DateTime(year.Value, month.Value, day.Value).ToString("yyyy-MM-dd"); } catch (ArgumentOutOfRangeException) { }
+        }
+        dob ??= Str(p, "dateOfBirth") is { } raw && DateTime.TryParseExact(raw, new[] { "dd-MM-yyyy", "yyyy-MM-dd", "dd/MM/yyyy" },
+            null, System.Globalization.DateTimeStyles.None, out var d) ? d.ToString("yyyy-MM-dd") : null;
+        var address = Str(p, "preferredAbhaAddress")
+                      ?? (Prop(p, "phrAddress") is { ValueKind: JsonValueKind.Array } phr ? phr.EnumerateArray().Select(x => x.GetString()).FirstOrDefault() : null);
+
+        return new AbhaProfile(number, address, Str(p, "firstName"), Str(p, "middleName"), Str(p, "lastName"), Str(p, "name"),
+            Str(p, "gender"), dob, year, Str(p, "mobile"), Str(p, "email"), Str(p, "address"), Str(p, "pincode") ?? Str(p, "pinCode"),
+            Str(p, "stateName"), Str(p, "districtName"), Str(p, "abhaStatus"));
+    }
+
+    public async Task RecordVerificationAsync(AbdmCaller caller, AbhaProfile profile, string method)
+    {
+        var s = await GetSettingsAsync(caller.CompanyId);
+        var mobile = Regex.Replace(profile.Mobile ?? "", "\\D", "");
+        using var con = db.CreateConnection();
+        await con.ExecuteAsync(@"
+            INSERT dbo.AbdmAbhaVerification (CompanyId, BranchId, Environment, AbhaNumber, AbhaAddress, PatientName, Gender, DateOfBirth, MobileLast4, Method, VerifiedBy)
+            VALUES (@CompanyId, @BranchId, @env, @AbhaNumber, @AbhaAddress, @name, @Gender, @dob, @last4, @method, @UserId);",
+            new
+            {
+                caller.CompanyId, caller.BranchId, caller.UserId, env = s?.Environment ?? AbdmEnvironments.Sandbox,
+                profile.AbhaNumber, AbhaAddress = Cut(profile.AbhaAddress, 100), name = Cut(profile.Name, 200), Gender = Cut(profile.Gender, 10),
+                dob = profile.DateOfBirth ?? profile.YearOfBirth?.ToString(), last4 = mobile.Length >= 4 ? mobile[^4..] : null, method
+            });
+    }
+
+    public async Task<(DateTime VerifiedOn, string? VerifiedBy, string? Name)?> GetVerificationAsync(int companyId, string abhaNumber)
+    {
+        var formatted = IAbdmService.FormatAbhaNumber(abhaNumber);
+        if (formatted is null) return null;
+        using var con = db.CreateConnection();
+        var row = await con.QueryFirstOrDefaultAsync<VerificationRow>(@"
+            SELECT TOP 1 v.VerifiedOn, COALESCE(u.FullName, u.Username) AS VerifiedBy, v.PatientName AS Name
+              FROM dbo.AbdmAbhaVerification v
+              JOIN dbo.AbdmSettings s ON s.CompanyId = v.CompanyId AND s.Environment = v.Environment
+              LEFT JOIN dbo.Users u ON u.Id = v.VerifiedBy
+             WHERE v.CompanyId = @companyId AND v.AbhaNumber = @formatted
+             ORDER BY v.VerifiedOn DESC",
+            new { companyId, formatted });
+        return row is null ? null : (row.VerifiedOn, row.VerifiedBy, row.Name);
+    }
+
+    private sealed class VerificationRow
+    {
+        public DateTime VerifiedOn { get; set; }
+        public string? VerifiedBy { get; set; }
+        public string? Name { get; set; }
+    }
+
+    // ── HTTP ─────────────────────────────────────────────────────────────────────────────────
+
+    private async Task<JsonElement> PostAsync(AbdmCaller caller, string env, string token, string api, object body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, AbhaUrl(env) + "/" + api) { Content = Json(body) };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return await SendAsync(caller, env, api, request);
+    }
+
+    private static StringContent Json(object body) => new(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+
+    /// <summary>Sends with REQUEST-ID / TIMESTAMP, logs the call (without the body) and turns ABDM errors into <see cref="AbdmException"/>.</summary>
+    private async Task<JsonElement> SendAsync(AbdmCaller caller, string env, string api, HttpRequestMessage request)
+    {
+        var requestId = Guid.NewGuid().ToString();
+        request.Headers.Add("REQUEST-ID", requestId);
+        request.Headers.Add("TIMESTAMP", DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"));
+        var watch = Stopwatch.StartNew();
+        int? status = null;
+        string? error = null, note = null;
+        try
+        {
+            using var response = await httpClients.CreateClient(HttpClientName).SendAsync(request);
+            status = (int)response.StatusCode;
+            var text = await response.Content.ReadAsStringAsync();
+            JsonElement json = default;
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                try { json = JsonDocument.Parse(text).RootElement.Clone(); } catch (JsonException) { }
+            }
+            if (!response.IsSuccessStatusCode)
+            {
+                error = ErrorText(json, status.Value);
+                throw new AbdmException(error);
+            }
+            // ABDM's own short answer (e.g. "OTP sent to mobile number ending with ******1234"), kept for the desk to check
+            // where an OTP went. Any longer run of digits is masked to its last 4.
+            if (json.ValueKind == JsonValueKind.Object && Str(json, "message") is { Length: > 0 } said)
+                note = Regex.Replace(said, "\\d{5,}", m => new string('*', m.Length - 4) + m.Value[^4..]);
+            return json;
+        }
+        catch (TaskCanceledException) { error = "ABDM did not answer in time. Try again."; throw new AbdmException(error); }
+        catch (HttpRequestException ex) { error = "ABDM could not be reached: " + ex.Message; throw new AbdmException(error); }
+        finally
+        {
+            await LogAsync(caller, env, api, requestId, status, error is null, error ?? note, (int)watch.ElapsedMilliseconds);
+        }
+    }
+
+    /// <summary>ABDM answers either { error: { code, message } }, { code, message } or { field: "problem", timestamp }.</summary>
+    private static string ErrorText(JsonElement json, int status)
+    {
+        if (json.ValueKind == JsonValueKind.Object)
+        {
+            if (Prop(json, "error") is { ValueKind: JsonValueKind.Object } e && Str(e, "message") is { Length: > 0 } m1)
+                return Str(e, "code") == "ABDM-1114" ? "ABDM has no ABHA for these details. Check the number with the patient." : Clean(m1);
+            if (Str(json, "message") is { Length: > 0 } m2) return Clean(m2);
+            var fields = json.EnumerateObject()
+                .Where(p => p.Name != "timestamp" && p.Value.ValueKind == JsonValueKind.String)
+                .Select(p => p.Value.GetString()).ToList();
+            if (fields.Count > 0) return Clean(string.Join("; ", fields));
+        }
+        return status switch
+        {
+            401 => "ABDM refused the credentials (401). Check the client ID and secret.",
+            403 => "ABDM refused the request (403).",
+            429 => "Too many requests to ABDM. Wait a minute and try again.",
+            >= 500 => $"ABDM is not working right now ({status}). Try again later.",
+            _ => $"ABDM returned an error ({status})."
+        };
+    }
+
+    private static string Clean(string message) => Regex.Replace(message, "^ABDM-\\d+:\\s*", "").Trim();
+
+    private async Task LogAsync(AbdmCaller caller, string env, string api, string requestId, int? status, bool ok, string? message, int ms)
+    {
+        try
+        {
+            using var con = db.CreateConnection();
+            await con.ExecuteAsync(@"
+                INSERT dbo.AbdmApiLog (CompanyId, BranchId, UserId, Environment, Api, RequestId, HttpStatus, Success, Message, DurationMs)
+                VALUES (@CompanyId, @BranchId, @userId, @env, @api, @requestId, @status, @ok, @error, @ms);",
+                new { caller.CompanyId, caller.BranchId, userId = caller.UserId > 0 ? caller.UserId : (int?)null, env, api, requestId,
+                      status, ok, error = Cut(message, 500), ms });
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not write the ABDM call log for {Api}", api);
+        }
+    }
+
+    // ── JSON helpers (ABDM is not consistent about the case of names) ─────────────────────────
+
+    private static JsonElement? Prop(JsonElement e, string name)
+    {
+        if (e.ValueKind != JsonValueKind.Object) return null;
+        foreach (var p in e.EnumerateObject())
+            if (string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)) return p.Value;
+        return null;
+    }
+
+    private static string? Str(JsonElement e, string name) => Prop(e, name) is { } v
+        ? v.ValueKind switch { JsonValueKind.String => v.GetString() is { Length: > 0 } s ? s.Trim() : null, JsonValueKind.Number => v.GetRawText(), _ => null }
+        : null;
+
+    private static int? Int(JsonElement e, string name) => int.TryParse(Str(e, name), out var i) ? i : null;
+
+    private static string? Cut(string? s, int max) => s is null ? null : s.Length <= max ? s : s[..max];
+}

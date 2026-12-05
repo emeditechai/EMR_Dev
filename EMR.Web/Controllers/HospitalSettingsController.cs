@@ -20,8 +20,65 @@ public class HospitalSettingsController(
     IWebHostEnvironment webHostEnvironment,
     ILabDefaultSignatoryApiClient signatoryApiClient,
     ILabFtpService labFtpService,
-    IAppApkService appApkService) : Controller
+    IAppApkService appApkService,
+    IAbdmService abdmService) : Controller
 {
+    // ── ABDM credentials for ABHA verification (OPD tab, SQLScripts/2604) ─────────────────────
+    // One set per company, saved on their own (not with the main form). The secret is encrypted and never sent back.
+
+    [HttpGet]
+    [EMR.Shared.Security.RequiresPermission("SETTINGS.HOSPITALSETTINGS", EMR.Shared.Security.PermissionControls.View)]
+    public async Task<IActionResult> AbdmSettings()
+    {
+        var s = await abdmService.GetSettingsAsync(User.GetCompanyId());
+        return Json(new
+        {
+            success = true,
+            environment = s?.Environment ?? AbdmEnvironments.Sandbox,
+            clientId = s?.ClientId,
+            hasSecret = !string.IsNullOrEmpty(s?.ClientSecretEnc),
+            modifiedDate = s?.ModifiedDate
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EMR.Shared.Security.RequiresPermission("SETTINGS.HOSPITALSETTINGS", EMR.Shared.Security.PermissionControls.Edit)]
+    public async Task<IActionResult> SaveAbdmSettings(string? environment, string? clientId, string? clientSecret)
+    {
+        var (env, id, error) = ReadAbdmForm(environment, clientId);
+        if (error is not null) return Json(new { success = false, message = error });
+        var saved = await abdmService.GetSettingsAsync(User.GetCompanyId());
+        if (string.IsNullOrEmpty(clientSecret) && string.IsNullOrEmpty(saved?.ClientSecretEnc))
+            return Json(new { success = false, message = "Enter the ABDM client secret." });
+
+        await abdmService.SaveSettingsAsync(User.GetCompanyId(), env, id!, clientSecret?.Trim(), User.GetUserId());
+        await auditLogService.LogAsync("Update", "HospitalSettings",
+            $"ABDM credentials saved ({env}, client {id})", User.GetUserId(), User.GetCurrentBranchId());
+        return Json(new { success = true, message = "ABDM credentials saved for all branches." });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EMR.Shared.Security.RequiresPermission("SETTINGS.HOSPITALSETTINGS", EMR.Shared.Security.PermissionControls.Edit)]
+    public async Task<IActionResult> TestAbdmSettings(string? environment, string? clientId, string? clientSecret)
+    {
+        var (env, id, error) = ReadAbdmForm(environment, clientId);
+        if (error is not null) return Json(new { success = false, message = error });
+        var (ok, message) = await abdmService.TestAsync(
+            new AbdmCaller(User.GetCompanyId(), User.GetCurrentBranchId(), User.GetUserId()), env, id!, clientSecret?.Trim());
+        return Json(new { success = ok, message });
+    }
+
+    private static (string Env, string? ClientId, string? Error) ReadAbdmForm(string? environment, string? clientId)
+    {
+        var env = environment == AbdmEnvironments.Production ? AbdmEnvironments.Production : AbdmEnvironments.Sandbox;
+        var id = clientId?.Trim();
+        if (string.IsNullOrEmpty(id)) return (env, null, "Enter the ABDM client ID.");
+        if (id.Length > 100) return (env, null, "The client ID is too long.");
+        return (env, id, null);
+    }
+
     // ── FTP credentials for external lab report documents (Lab tab, SQLScripts/2354) ─────────
     // Saved on their own (not with the main form). The password is encrypted and never sent back to the page.
 

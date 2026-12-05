@@ -977,6 +977,7 @@
 </div>
 
 @section Scripts {
+    @if (governmentIds.Abha) { await Html.RenderPartialAsync("_AbhaVerifyDialog"); }
     <script src="~/js/date-entry.js" asp-append-version="true"></script>
     <partial name="_IdDocumentPreview" />
     <script src="~/lib/select2/dist/js/select2.min.js"></script>

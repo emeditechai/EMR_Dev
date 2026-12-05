@@ -17,6 +17,8 @@ public interface IPatientService
     /// <summary>Quick search by phone number – returns matching patients for popup.</summary>
     Task<IEnumerable<PatientQuickSearchResult>> SearchAnyAsync(string term, int? branchId = null);
     Task<IEnumerable<PatientQuickSearchResult>> SearchByPhoneAsync(string phone, int? branchId = null);
+    /// <summary>Patients whose saved ABHA number is this one (nn-nnnn-nnnn-nnnn); ABDM M1 verify dialog.</summary>
+    Task<IEnumerable<PatientQuickSearchResult>> SearchByAbhaNumberAsync(string abhaNumber, int? branchId = null);
 
     /// <summary>Quick search by patient code.</summary>
     Task<IEnumerable<PatientQuickSearchResult>> SearchByCodeAsync(string code, int? branchId = null);
