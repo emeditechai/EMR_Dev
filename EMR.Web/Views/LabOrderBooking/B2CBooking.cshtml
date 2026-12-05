@@ -2882,6 +2882,13 @@
                         var $self = $rel.find('option').filter(function () { return $(this).text().trim().toLowerCase() === 'self'; }).first();
                         if ($self.length) $rel.val($self.val()).trigger('change');
                     })(val, data);
+                    // a new patient (10 digits, no patient with this number): go on to the salutation (new-patient order)
+                    (function (v, list) {
+                        var digits = String(v || '').replace(/\D/g, '');
+                        if (digits.length !== 10 || (parseInt($('#PatientId').val()) || 0) > 0) return;
+                        if ((list || []).some(function (p) { return String(p.phoneNumber || '').replace(/\D/g, '').slice(-10) === digits; })) return;
+                        if (document.activeElement === phoneInput) document.getElementById('ddlSalutation')?.focus();
+                    })(val, data);
                     if (data?.length) {
                         phoneDrop.innerHTML = data.map((p, idx) => `
                             <button type="button"
@@ -3130,7 +3137,24 @@
             if (typeof showToast === 'function') {
                 showToast(`Patient ${p.firstName ?? ''} ${p.lastName ?? ''} (${p.patientCode}) loaded successfully.`, 'success');
             }
+
+            // the patient is filled in: go straight to adding tests - scroll to Search & Add Investigation and open its search
+            setTimeout(() => window.focusInvestigationSearch(), 300);
         }
+
+        window.focusInvestigationSearch = function () {
+            (() => {
+                const dd = document.getElementById('ddlInvestigations');
+                if (!dd) return;
+                dd.closest('.mb-3')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (window.jQuery && $(dd).data('select2')) {
+                    $(dd).select2('open');
+                    setTimeout(() => document.querySelector('.select2-container--open .select2-search__field')?.focus(), 50);
+                } else {
+                    dd.focus();
+                }
+            })();
+        };
 
         async function loadAndSet(childId, qsParam, action, parentVal, valProp, textProp, toSelect) {
             const data = await fetchJson(opdBase + action + '?' + qsParam + '=' + parentVal);
@@ -3167,6 +3191,38 @@
         }
 
         window.selectPatient = id => populatePatient(id);
+
+        // New patient entry order: Mobile -> Salutation -> First Name -> Last Name -> Age (years) -> Address -> Pincode.
+        // Enter or Tab moves along it; Shift+Tab, clicks and every other field keep the browser's own order.
+        (function () {
+            var chain = ['ddlSalutation', 'FirstName', 'LastName', 'AgeYears', 'Address', 'Pincode'];
+            chain.forEach(function (id, i) {
+                var el = document.getElementById(id);
+                var next = chain[i + 1] && document.getElementById(chain[i + 1]);
+                if (!el || !next) return;
+                el.addEventListener('keydown', function (e) {
+                    if ((e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) && !e.isComposing) {
+                        e.preventDefault();
+                        next.focus();
+                        if (next.select && next.tagName === 'INPUT') next.select();
+                    }
+                });
+            });
+            // Pincode -> Search & Add Investigation / Profile: on Enter / Tab, or when the 6th digit is typed
+            var pin = document.getElementById('Pincode');
+            if (pin) {
+                pin.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) { e.preventDefault(); window.focusInvestigationSearch(); }
+                });
+                pin.addEventListener('input', function () {
+                    if (this.value.replace(/\D/g, '').length === 6 && document.activeElement === this) window.focusInvestigationSearch();
+                });
+            }
+            // picking a salutation moves on to the first name
+            document.getElementById('ddlSalutation')?.addEventListener('change', function () {
+                if (document.activeElement === this) document.getElementById('FirstName')?.focus();
+            });
+        })();
 
         // ── Reset button – re-init Select2 after reset ────────────────────────
         document.getElementById('btnReset')?.addEventListener('click', () => {
