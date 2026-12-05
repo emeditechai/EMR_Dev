@@ -558,5 +558,15 @@
   ],
   "date": "04 Dec 2026",
   "version": "1.48"
+ },
+ {
+  "by": "purojitbhar",
+  "changes": [
+   "Branchmaster: new column(s) HfrId",
+   "CompanyMaster: new column(s) HfrSameForAllBranches",
+   "MS_Description changed on Branchmaster, CompanyMaster"
+  ],
+  "date": "06 Dec 2026",
+  "version": "1.49"
  }
 ]
