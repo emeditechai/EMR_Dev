@@ -43473,6 +43473,32 @@
    "type": "datetime"
   },
   {
+   "col": "ConfirmedBy",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 8,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "PhBillItemAlias",
+   "type": "int"
+  },
+  {
+   "col": "ConfirmedOn",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 8,
+   "nullable": true,
+   "ord": 9,
+   "prec": 23,
+   "scale": 3,
+   "tbl": "PhBillItemAlias",
+   "type": "datetime"
+  },
+  {
    "col": "CategoryId",
    "def": null,
    "descr": null,
@@ -62454,7 +62480,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-06T15:59:14",
+ "extracted_on": "2026-12-06T19:22:46",
  "fk": [
   {
    "col": "LedgerId",
@@ -69986,6 +70012,10 @@
   {
    "d": "Patient app first sign-in and forgot password: WhatsApp codes and the reset token a right code opens. Only hashes are stored.",
    "tbl": "PatientAppOtp"
+  },
+  {
+   "d": "Read bill item mapping: how a supplier prints an item (BillText, upper case) -> the Item Master item, confirmed by users (Hits = times confirmed). SupplierId 0 = any supplier.",
+   "tbl": "PhBillItemAlias"
   },
   {
    "d": "One duty day per phlebotomist: punch in and out with location, day status and review status.",

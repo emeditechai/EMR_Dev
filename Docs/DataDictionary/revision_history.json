@@ -576,5 +576,14 @@
   ],
   "date": "06 Dec 2026",
   "version": "1.50"
+ },
+ {
+  "by": "abhikporel",
+  "changes": [
+   "PhBillItemAlias: new column(s) ConfirmedBy, ConfirmedOn",
+   "MS_Description changed on PhBillItemAlias"
+  ],
+  "date": "06 Dec 2026",
+  "version": "1.51"
  }
 ]
