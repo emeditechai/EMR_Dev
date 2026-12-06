@@ -1,5 +1,6 @@
 // ABDM M1 (SQLScripts/2604): "Verify" next to the ABHA Number field (OPD registration, IPD admission, LAB B2C / B2B
 // booking): verify an ABHA (Phase A), or create one with the patient's Aadhaar OTP, ABHA Address and ABHA card (Phase B).
+// "Card" next to Verify: the same OTP by ABHA number or mobile, then the ABHA card downloads; the form is not changed.
 // Loaded by Views/Shared/_AbhaVerifyDialog.cshtml only while Hospital Settings > Enable ABHA is on.
 // The form's own save is unchanged: the badge comes from the server's record of verified ABHA numbers.
 (function () {
@@ -14,7 +15,9 @@
     const digits = s => String(s || '').replace(/\D/g, '');
     let handle = null, profile = null, patients = [], loadedId = null;
     // Which OTP the OTP box is for: 'verify' (ABHA login), 'enrol' (Aadhaar OTP to create) or 'enrolMobile' (the ABHA mobile).
-    let otpMode = 'verify', cardHandle = null, created = false;
+    let otpMode = 'verify', cardHandle = null, created = false, shareMode = false;
+    // Card only ("Card" button): verify by ABHA number or mobile, then download the card; the form is not touched.
+    let cardOnly = false;
 
     // ── button and badge next to the field ────────────────────────────────────────────────
     const btn = document.createElement('button');
@@ -27,6 +30,12 @@
     field.parentNode.insertBefore(group, field);
     group.appendChild(field);
     group.appendChild(btn);
+    const cardBtn = document.createElement('button');
+    cardBtn.type = 'button';
+    cardBtn.className = 'btn btn-outline-secondary';
+    cardBtn.title = "Download the patient's ABHA card (OTP to the patient); the form is not changed";
+    cardBtn.innerHTML = '<i class="bi bi-person-vcard"></i> Card';
+    group.appendChild(cardBtn);
     const badge = document.createElement('div');
     badge.className = 'small mt-1';
     group.insertAdjacentElement('afterend', badge);
@@ -67,14 +76,19 @@
     // ── dialog ───────────────────────────────────────────────────────────────────────────
     function status(text, cls) { $('abhaVerifyStatus').className = 'small mt-2 ' + (cls || 'text-muted'); $('abhaVerifyStatus').textContent = text || ''; }
     function show(step, on) { modalEl.querySelectorAll('[data-abha-step="' + step + '"]').forEach(e => e.classList.toggle('d-none', !on)); }
-    const steps = ['number', 'mobile', 'create', 'otp', 'address', 'result'];
+    const steps = ['number', 'mobile', 'create', 'queue', 'otp', 'address', 'result', 'card'];
     function only(step) { steps.forEach(x => show(x, x === step)); }
     function tab(name) {
         modalEl.querySelectorAll('[data-abha-tab]').forEach(t => t.classList.toggle('active', t.dataset.abhaTab === name));
         only(name);
         handle = null; status('');
+        if (name === 'queue') loadQueue();
     }
-    function reset() {
+    function reset(forCard) {
+        cardOnly = !!forCard;
+        modalEl.querySelectorAll('[data-abha-full]').forEach(e => e.classList.toggle('d-none', cardOnly));
+        $('abhaVerifyTitle').innerHTML = cardOnly ? '<i class="bi bi-person-vcard me-1"></i>Download ABHA card'
+                                                  : '<i class="bi bi-patch-check me-1"></i>ABHA with ABDM';
         handle = null; profile = null; patients = []; loadedId = null;
         $('abhaPatients').innerHTML = '';
         $('abhaVerifyNumber').value = field.value;
@@ -137,7 +151,43 @@
         $('abhaVerifyOtp').focus();
     }
 
-    btn.addEventListener('click', () => { reset(); modal.show(); });
+    btn.addEventListener('click', () => { reset(false); modal.show(); });
+    cardBtn.addEventListener('click', () => { reset(true); modal.show(); });
+
+    // ── Scan and Share queue: refreshed every 10 seconds while the pop-up is open, count on the tab ──────────
+    let queueTimer = null;
+    async function loadQueue() {
+        const r = await post(urls.queueUrl, {});
+        const list = r.success ? r.shares : [];
+        const count = $('abhaQueueCount');
+        count.textContent = list.length; count.classList.toggle('d-none', !list.length);
+        if (!modalEl.querySelector('[data-abha-step="queue"]:not(.d-none)')) return;
+        $('abhaQueue').innerHTML = !r.success ? '<div class="text-danger">' + esc(r.message) + '</div>'
+            : !list.length ? '<div class="text-muted">No patient is waiting. The list updates by itself.</div>'
+            : list.map(x => '<div class="list-group-item d-flex justify-content-between align-items-center gap-2">'
+                + '<div><span class="badge text-bg-primary me-2 fs-6">' + esc(x.tokenNumber) + '</span><b>' + esc(x.patientName) + '</b> '
+                + '<span class="text-muted">' + esc([x.gender, x.yearOfBirth].filter(Boolean).join(', ')) + '</span><br>'
+                + '<span class="text-muted">' + esc(x.abhaAddress || x.abhaNumber || '') + (x.mobileLast4 ? ', mobile …' + esc(x.mobileLast4) : '')
+                + ', at ' + esc(x.receivedOn) + (x.tokenSentOk === false ? ' <span class="text-warning">(token not delivered to the app)</span>' : '') + '</span></div>'
+                + '<div class="text-nowrap"><button type="button" class="btn btn-sm btn-primary" data-share-use="' + esc(x.shareId) + '">Use</button> '
+                + '<button type="button" class="btn btn-sm btn-outline-secondary" data-share-dismiss="' + esc(x.shareId) + '" title="Remove from the list"><i class="bi bi-x"></i></button></div></div>').join('');
+    }
+    modalEl.addEventListener('shown.bs.modal', () => { loadQueue(); queueTimer = setInterval(loadQueue, 10000); });
+    modalEl.addEventListener('hidden.bs.modal', () => clearInterval(queueTimer));
+    $('abhaQueue').addEventListener('click', async e => {
+        const use = e.target.closest('[data-share-use]'), drop = e.target.closest('[data-share-dismiss]');
+        if (use) {
+            use.disabled = true;
+            status('Loading the shared profile…');
+            await next(await post(urls.shareUseUrl, { shareId: use.dataset.shareUse }));
+            loadQueue();
+        } else if (drop) {
+            drop.disabled = true;
+            const r = await post(urls.shareDismissUrl, { shareId: drop.dataset.shareDismiss });
+            if (!r.success) status(r.message, 'text-danger');
+            loadQueue();
+        }
+    });
     modalEl.querySelectorAll('[data-abha-tab]').forEach(t => t.addEventListener('click', () => tab(t.dataset.abhaTab)));
     modalEl.addEventListener('keydown', e => {
         if (e.key !== 'Enter') return;
@@ -241,7 +291,9 @@
         }
         handle = null;
         $('abhaAadhaar').value = '';
+        if (cardOnly) { cardHandle = r.cardHandle || null; profile = r.profile; showCard(); return; }
         created = !!r.created;
+        shareMode = /^Token /.test(r.message || '');
         cardHandle = r.cardHandle || null;
         profile = r.profile;
         patients = r.patients || [];
@@ -309,7 +361,7 @@
     function showResult() {
         modalEl.querySelector('.nav').classList.add('d-none');
         only('result');
-        $('abhaResultTitle').textContent = (created ? 'ABHA created: ' : 'Verified: ') + profile.abhaNumber + (profile.abhaAddress ? ' (' + profile.abhaAddress + ')' : '');
+        $('abhaResultTitle').textContent = (created ? 'ABHA created: ' : shareMode ? 'Shared by the patient: ' : 'Verified: ') + profile.abhaNumber + (profile.abhaAddress ? ' (' + profile.abhaAddress + ')' : '');
         $('abhaCard').classList.toggle('d-none', !cardHandle);
         $('abhaCompare').innerHTML = rows().map(r =>
             '<tr class="' + (same(r) || !r.abdm ? '' : 'table-warning') + '"><th class="fw-semibold">' + esc(r.label) + '</th><td>'
@@ -348,8 +400,23 @@
         }
         modal.hide();
     }
+    // Card only: who was verified, and the card downloaded straight away (the button downloads it again).
+    function showCard() {
+        modalEl.querySelector('.nav').classList.add('d-none');
+        only('card');
+        const p = profile;
+        $('abhaCardTitle').textContent = 'Verified: ' + p.abhaNumber + (p.abhaAddress ? ' (' + p.abhaAddress + ')' : '');
+        $('abhaCardWho').innerHTML = '<b>' + esc(p.name || [p.firstName, p.middleName, p.lastName].filter(Boolean).join(' ')) + '</b> '
+            + '<span class="text-muted">' + esc([p.gender, p.dateOfBirth || p.yearOfBirth].filter(Boolean).join(', ')) + '</span>';
+        $('abhaCardDownload').classList.toggle('d-none', !cardHandle);
+        if (!cardHandle) { status('ABDM did not return the login needed for the card. Verify again.', 'text-danger'); return; }
+        downloadCard($('abhaCardDownload'));
+    }
+    $('abhaCardDownload').addEventListener('click', () => downloadCard($('abhaCardDownload')));
+
     // ABHA card: posted (no handle in a URL), then opened as a file the desk can print or save.
-    $('abhaCard').addEventListener('click', () => busy($('abhaCard'), async () => {
+    $('abhaCard').addEventListener('click', () => downloadCard($('abhaCard')));
+    const downloadCard = button => busy(button, async () => {
         if (!cardHandle) return;
         const b = new FormData();
         b.append('cardHandle', cardHandle);
@@ -367,7 +434,7 @@
             setTimeout(() => URL.revokeObjectURL(a.href), 60000);
             status('ABHA card downloaded.', 'text-success');
         } catch { status('The ABHA card could not be downloaded.', 'text-danger'); }
-    }));
+    });
 
     $('abhaUseBlank').addEventListener('click', () => fill(true));
     $('abhaUseAll').addEventListener('click', () => fill(false));

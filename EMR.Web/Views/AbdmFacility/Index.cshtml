@@ -74,7 +74,7 @@
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0">
                     <thead class="table-light">
-                        <tr><th>Branch</th><th>Code</th><th></th><th style="width:300px">HFR ID</th></tr>
+                        <tr><th>Branch</th><th>Code</th><th></th><th style="width:300px">HFR ID</th><th>Scan and Share</th></tr>
                     </thead>
                     <tbody>
                         @foreach (var b in Model.Branches)
@@ -93,11 +93,22 @@
                                            maxlength="30" placeholder="Not registered yet" autocomplete="off" spellcheck="false"
                                            aria-label="HFR ID of @b.BranchName" />
                                 </td>
+                                <td>
+                                    @if (b.QrImage is not null)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-primary hfr-qr" data-qr="@b.QrImage" data-url="@b.ShareUrl"
+                                                data-name="@b.BranchName" data-hfr="@b.HfrId"><i class="bi bi-qr-code me-1"></i>QR code</button>
+                                    }
+                                    else
+                                    {
+                                        <span class="small text-muted">Save an HFR ID first</span>
+                                    }
+                                </td>
                             </tr>
                         }
                         @if (Model.Branches.Count == 0)
                         {
-                            <tr><td colspan="4" class="text-muted text-center py-3">This company has no branches yet.</td></tr>
+                            <tr><td colspan="5" class="text-muted text-center py-3">This company has no branches yet.</td></tr>
                         }
                     </tbody>
                 </table>
@@ -106,6 +117,29 @@
 
         <button type="submit" class="btn btn-primary" asp-permission="SETTINGS.ABDMFACILITY:EDIT"><i class="bi bi-save me-1"></i>Save</button>
     </form>
+</div>
+
+@* Scan and Share QR code of a branch, to print and put up at the registration desk. *@
+<div class="modal fade" id="hfrQrModal" tabindex="-1" aria-labelledby="hfrQrTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title" id="hfrQrTitle"><i class="bi bi-qr-code me-1"></i>Scan and Share QR code</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center" id="hfrQrBody">
+                <div class="fw-semibold fs-5" id="hfrQrName"></div>
+                <img id="hfrQrImg" alt="Scan and Share QR code" style="width:260px;height:260px" />
+                <div class="fw-semibold">Scan with the ABHA app to share your details and get a token</div>
+                <div class="small text-muted mt-1">HFR ID <span id="hfrQrHfr" class="font-monospace"></span></div>
+                <div class="small text-muted text-break mt-2" id="hfrQrUrl"></div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-primary btn-sm" id="hfrQrPrint"><i class="bi bi-printer me-1"></i>Print</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script src="~/js/views/AbdmFacility/Index.js" asp-append-version="true"></script>

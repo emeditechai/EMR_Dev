@@ -91,6 +91,7 @@ builder.Services.AddScoped<EMR.Web.Services.IAiBillingFeatures, EMR.Web.Services
 builder.Services.AddScoped<EMR.Web.Services.IGovernmentIdFeatures, EMR.Web.Services.GovernmentIdFeatures>();
 // ABDM ABHA verification (SQLScripts/2604)
 builder.Services.AddScoped<EMR.Web.Services.IAbdmService, EMR.Web.Services.AbdmService>();
+builder.Services.AddScoped<EMR.Web.Services.IAbdmShareService, EMR.Web.Services.AbdmShareService>();   // ABDM Scan and Share queue (SQLScripts/2606)
 builder.Services.AddHttpClient(EMR.Web.Services.AbdmService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
 // Hospital Settings > LAB > Enable Ask AI Features (per branch, SQLScripts/2302): the AI Help Assistant
 builder.Services.AddScoped<EMR.Web.Services.IAskAiFeatures, EMR.Web.Services.AskAiFeatures>();

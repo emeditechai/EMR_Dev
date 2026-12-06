@@ -21,7 +21,7 @@ namespace EMR.Web.Controllers;
 [RequiresPermission("LAB.LABORDERBOOKING.B2CBOOKING")]
 [RequiresPermission("LAB.LABORDERBOOKING.B2BBOOKING")]
 public class AbdmController(IAbdmService abdm, IGovernmentIdFeatures governmentIds, IMemoryCache cache, IAuditLogService auditLogService,
-    IPatientService patientService, ApplicationDbContext dbContext) : Controller
+    IPatientService patientService, ApplicationDbContext dbContext, IAbdmShareService shares) : Controller
 {
     private const int MaxOtpTries = 3;
 
@@ -356,5 +356,57 @@ public class AbdmController(IAbdmService abdm, IGovernmentIdFeatures governmentI
             return File(content, type, "ABHA-card" + (type.Contains("pdf") ? ".pdf" : type.Contains("jpeg") ? ".jpg" : ".png"));
         }
         catch (AbdmException ex) { return Fail(ex.Message); }
+    }
+
+    // ── M1 Phase B: Scan and Share - the desk's queue (SQLScripts/2606) ──────────────────────
+
+    /// <summary>Profiles patients shared by scanning this branch's QR code, waiting for the desk (token order).</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AbhaShareQueueJson()
+    {
+        if (await GuardAsync() is { } off) return off;
+        var branchId = User.GetCurrentBranchId();
+        if (branchId is null) return Fail("Select a branch first.");
+        var list = await shares.WaitingAsync(branchId.Value);
+        return Json(new
+        {
+            success = true,
+            shares = list.Select(x => new
+            {
+                x.ShareId, x.TokenNumber, x.PatientName, x.AbhaNumber, x.AbhaAddress, x.Gender, x.YearOfBirth,
+                mobileLast4 = x.Mobile is { Length: >= 4 } m ? m[^4..] : null,
+                receivedOn = x.ReceivedOn.ToString("HH:mm"), x.TokenSentOk
+            })
+        });
+    }
+
+    /// <summary>Takes a share for the form: the profile comes from ABDM through the patient's own app, so it counts as verified.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AbhaShareUseJson(long shareId)
+    {
+        if (await GuardAsync() is { } off) return off;
+        var branchId = User.GetCurrentBranchId();
+        if (branchId is null) return Fail("Select a branch first.");
+        var share = await shares.TakeAsync(shareId, branchId.Value, User.GetUserId());
+        if (share is null) return Fail("This token is no longer waiting (used, dismissed or expired).");
+        var profile = IAbdmShareService.ToProfile(share);
+        if (IAbdmService.FormatAbhaNumber(profile.AbhaNumber) is null)
+            return Fail("The shared profile has no ABHA number.");
+        return await DoneAsync(new AbhaLogin(profile, null), "SCAN_SHARE",
+            $"Token {share.TokenNumber}: profile shared by the patient through ABDM.", created: false);
+    }
+
+    /// <summary>Removes a share from the queue (e.g. scanned by mistake).</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AbhaShareDismissJson(long shareId)
+    {
+        if (await GuardAsync() is { } off) return off;
+        var branchId = User.GetCurrentBranchId();
+        if (branchId is null) return Fail("Select a branch first.");
+        return await shares.DismissAsync(shareId, branchId.Value, User.GetUserId())
+            ? Json(new { success = true }) : Fail("This token is no longer waiting.");
     }
 }

@@ -1,5 +1,6 @@
 @* ABDM M1 (SQLScripts/2604): "Verify" next to the ABHA Number field of OPD registration, IPD admission and LAB B2C / B2B
    booking - verify an ABHA (Phase A) or create one with the patient's Aadhaar OTP, ABHA Address and ABHA card (Phase B).
+   "Card" opens it for the ABHA card only (OTP by ABHA number or mobile, nothing filled into the form).
    Rendered only while Hospital Settings > OPD > Enable ABHA is on; abdm-abha-verify.js does the rest. *@
 <div class="modal fade" id="abhaVerifyModal" tabindex="-1" aria-labelledby="abhaVerifyTitle" aria-hidden="true"
      data-status-url="@Url.Action("AbhaStatusJson", "Abdm")" data-otp-url="@Url.Action("AbhaRequestOtpJson", "Abdm")"
@@ -7,7 +8,8 @@
      data-verify-url="@Url.Action("AbhaVerifyOtpJson", "Abdm")" data-enrol-otp-url="@Url.Action("AbhaEnrolOtpJson", "Abdm")"
      data-enrol-verify-url="@Url.Action("AbhaEnrolVerifyJson", "Abdm")" data-enrol-mobile-url="@Url.Action("AbhaEnrolMobileJson", "Abdm")"
      data-enrol-skip-url="@Url.Action("AbhaEnrolSkipMobileJson", "Abdm")" data-enrol-address-url="@Url.Action("AbhaEnrolAddressJson", "Abdm")"
-     data-card-url="@Url.Action("AbhaCard", "Abdm")">
+     data-card-url="@Url.Action("AbhaCard", "Abdm")" data-queue-url="@Url.Action("AbhaShareQueueJson", "Abdm")"
+     data-share-use-url="@Url.Action("AbhaShareUseJson", "Abdm")" data-share-dismiss-url="@Url.Action("AbhaShareDismissJson", "Abdm")">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header py-2">
@@ -19,7 +21,8 @@
                 <ul class="nav nav-pills nav-fill small mb-3" role="tablist">
                     <li class="nav-item"><button type="button" class="nav-link active py-1" data-abha-tab="number">By ABHA Number</button></li>
                     <li class="nav-item"><button type="button" class="nav-link py-1" data-abha-tab="mobile">By Mobile Number</button></li>
-                    <li class="nav-item"><button type="button" class="nav-link py-1" data-abha-tab="create">Create ABHA</button></li>
+                    <li class="nav-item" data-abha-full><button type="button" class="nav-link py-1" data-abha-tab="create">Create ABHA</button></li>
+                    <li class="nav-item" data-abha-full><button type="button" class="nav-link py-1" data-abha-tab="queue">Scan and Share <span class="badge text-bg-danger d-none" id="abhaQueueCount"></span></button></li>
                 </ul>
 
                 <div data-abha-step="number">
@@ -69,6 +72,12 @@
                     <button type="button" class="btn btn-primary btn-sm mt-2" id="abhaEnrolSendOtp"><i class="bi bi-send me-1"></i>Send Aadhaar OTP</button>
                 </div>
 
+                @* Scan and Share: profiles patients shared by scanning this branch's QR code (Settings > ABDM Facility IDs). *@
+                <div data-abha-step="queue" class="d-none">
+                    <div class="small text-muted mb-2">Patients who scanned this branch's QR code with the ABHA app. Ask for the token number, then <b>Use</b> it.</div>
+                    <div id="abhaQueue" class="list-group small"></div>
+                </div>
+
                 <div data-abha-step="otp" class="d-none mt-3 border-top pt-3">
                     <label class="form-label small mb-1" for="abhaVerifyOtp" id="abhaOtpLabel">OTP received by the patient</label>
                     <div class="input-group">
@@ -98,6 +107,14 @@
                         <tbody id="abhaCompare"></tbody>
                     </table>
                     <div class="small text-muted"><span id="abhaResultNote"></span>ABHA Number and ABHA Address are filled in. Highlighted rows differ from the form: check them with the patient. <b>Fill blank fields from ABDM</b> fills only the empty fields; <b>Use ABDM details</b> replaces every field with ABDM's value. Save the form to keep them.</div>
+                </div>
+
+                @* Card only ("Card" next to the field): the patient's ABHA card after the OTP; nothing is filled into the form. *@
+                <div data-abha-step="card" class="d-none">
+                    <div class="alert alert-success py-2 small mb-2"><i class="bi bi-patch-check-fill me-1"></i><span id="abhaCardTitle"></span></div>
+                    <div class="small mb-2" id="abhaCardWho"></div>
+                    <button type="button" class="btn btn-primary" id="abhaCardDownload"><i class="bi bi-download me-1"></i>Download ABHA card</button>
+                    <div class="form-text">The card can be downloaded again for 25 minutes. Nothing on this form was changed.</div>
                 </div>
 
                 <div class="small mt-2" id="abhaVerifyStatus" role="status"></div>

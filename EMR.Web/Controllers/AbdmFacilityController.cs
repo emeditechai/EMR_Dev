@@ -15,7 +15,7 @@ namespace EMR.Web.Controllers;
 /// (VIEW / EDIT); a super admin picks the company, anyone else works on their own company only.
 /// </summary>
 [Authorize]
-public class AbdmFacilityController(ApplicationDbContext dbContext, IAuditLogService auditLogService) : Controller
+public class AbdmFacilityController(ApplicationDbContext dbContext, IAuditLogService auditLogService, IAbdmService abdm) : Controller
 {
     public const string PageCode = "SETTINGS.ABDMFACILITY";
 
@@ -30,6 +30,9 @@ public class AbdmFacilityController(ApplicationDbContext dbContext, IAuditLogSer
         public bool IsLab { get; set; }
         public bool IsActive { get; set; }
         public string? HfrId { get; set; }
+        /// <summary>Scan and Share (SQLScripts/2606): ABDM's share-profile address for this branch and its QR code (PNG data URI).</summary>
+        public string? ShareUrl { get; set; }
+        public string? QrImage { get; set; }
     }
 
     public sealed class PageModel
@@ -71,6 +74,15 @@ public class AbdmFacilityController(ApplicationDbContext dbContext, IAuditLogSer
                 IsHOBranch = b.IsHOBranch, IsLab = b.IsLab, IsActive = b.IsActive, HfrId = b.HfrId
             })
             .ToListAsync();
+
+        // Scan and Share QR code of each branch with an HFR ID; the counter is the branch code, so branches under one
+        // HFR ID still reach their own desk.
+        var env = (await abdm.GetSettingsAsync(companyId))?.Environment ?? AbdmEnvironments.Sandbox;
+        foreach (var b in branches.Where(b => !string.IsNullOrEmpty(b.HfrId)))
+        {
+            b.ShareUrl = $"{abdm.ShareProfileUrl(env)}?hip-id={Uri.EscapeDataString(b.HfrId!)}&counter-id={Uri.EscapeDataString(b.BranchCode)}";
+            b.QrImage = UpiQr.PngDataUri(b.ShareUrl, 10);
+        }
 
         var model = new PageModel
         {

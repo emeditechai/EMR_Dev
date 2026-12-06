@@ -8,6 +8,7 @@ using Dapper;
 using EMR.Web.Data;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.IdentityModel.Tokens;
 
 namespace EMR.Web.Services;
 
@@ -99,6 +100,17 @@ public interface IAbdmService
     /// <summary>The ABHA card (image or PDF, as ABDM sends it) for a patient logged in with an OTP.</summary>
     Task<(byte[] Content, string ContentType)> AbhaCardAsync(AbdmCaller caller, string userToken);
 
+    // ── M1 Phase B: Scan and Share (gateway side) ──
+
+    /// <summary>The ABDM gateway's signing keys, to check that a call to eCare really came from ABDM. Refresh after a key miss.</summary>
+    Task<IReadOnlyList<SecurityKey>> GatewaySigningKeysAsync(AbdmCaller caller, bool refresh);
+
+    /// <summary>Sends the token number for a profile the patient shared (patient-share/v3/on-share). True when ABDM took it.</summary>
+    Task<bool> SendShareTokenAsync(AbdmCaller caller, string requestId, string? abhaAddress, string? context, int tokenNumber, int expirySeconds);
+
+    /// <summary>ABDM's "share profile" address a branch's QR code points to (with hip-id and counter-id added).</summary>
+    string ShareProfileUrl(string environment);
+
     /// <summary>Records a verification; the patient shows as verified while its ABHA number matches one.</summary>
     Task RecordVerificationAsync(AbdmCaller caller, AbhaProfile profile, string method);
 
@@ -157,6 +169,11 @@ public sealed class AbdmService(
         ?? (env == AbdmEnvironments.Production ? "https://live.abdm.gov.in/api/hiecm/gateway/v3" : "https://dev.abdm.gov.in/api/hiecm/gateway/v3");
     private string AbhaUrl(string env) => configuration[$"Abdm:{Env(env)}:AbhaUrl"]
         ?? (env == AbdmEnvironments.Production ? "https://abha.abdm.gov.in/abha/api/v3" : "https://abhasbx.abdm.gov.in/abha/api/v3");
+    private string HiecmUrl(string env) => configuration[$"Abdm:{Env(env)}:HiecmUrl"]
+        ?? (env == AbdmEnvironments.Production ? "https://live.abdm.gov.in/api/hiecm" : "https://dev.abdm.gov.in/api/hiecm");
+    private string CertsUrl(string env) => configuration[$"Abdm:{Env(env)}:CertsUrl"] ?? GatewayUrl(env) + "/certs";
+    public string ShareProfileUrl(string env) => configuration[$"Abdm:{Env(env)}:ShareProfileUrl"]
+        ?? (env == AbdmEnvironments.Production ? "https://phr.abdm.gov.in/share-profile" : "https://phrsbx.abdm.gov.in/share-profile");
     private static string Env(string env) => env == AbdmEnvironments.Production ? "Production" : "Sandbox";
     private static string CmId(string env) => env == AbdmEnvironments.Production ? "abdm" : "sbx";
 
@@ -474,6 +491,51 @@ public sealed class AbdmService(
         var (bytes, type) = await SendRawAsync(caller, s.Environment, "profile/account/abha-card", request);
         if (bytes.Length == 0) throw new AbdmException("ABDM did not send the ABHA card.");
         return (bytes, type ?? "image/png");
+    }
+
+    // ── M1 Phase B: Scan and Share (gateway side) ────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<SecurityKey>> GatewaySigningKeysAsync(AbdmCaller caller, bool refresh)
+    {
+        var (s, secret) = await RequireSettingsAsync(caller.CompanyId);
+        var key = "Abdm:GatewayKeys:" + s.Environment;
+        if (!refresh && cache.TryGetValue(key, out IReadOnlyList<SecurityKey>? keys) && keys is { Count: > 0 }) return keys;
+        var token = await TokenAsync(caller, s, secret);
+        using var request = new HttpRequestMessage(HttpMethod.Get, CertsUrl(s.Environment));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Add("X-CM-ID", CmId(s.Environment));
+        var (bytes, _) = await SendRawAsync(caller with { UserId = 0 }, s.Environment, "gateway/certs", request);
+        keys = new JsonWebKeySet(Encoding.UTF8.GetString(bytes)).GetSigningKeys().ToList();
+        if (keys.Count == 0) throw new AbdmException("ABDM did not return its signing keys.");
+        cache.Set(key, keys, TimeSpan.FromHours(6));
+        return keys;
+    }
+
+    public async Task<bool> SendShareTokenAsync(AbdmCaller caller, string requestId, string? abhaAddress, string? context, int tokenNumber, int expirySeconds)
+    {
+        try
+        {
+            var (s, secret) = await RequireSettingsAsync(caller.CompanyId);
+            var token = await TokenAsync(caller, s, secret);
+            using var request = new HttpRequestMessage(HttpMethod.Post, HiecmUrl(s.Environment) + "/patient-share/v3/on-share")
+            {
+                Content = Json(new
+                {
+                    acknowledgement = new
+                    {
+                        abhaAddress,
+                        status = "SUCCESS",
+                        profile = new { context, tokenNumber = tokenNumber.ToString(), expiry = expirySeconds.ToString() }
+                    },
+                    response = new { requestId }
+                })
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            request.Headers.Add("X-CM-ID", CmId(s.Environment));
+            await SendRawAsync(caller, s.Environment, "patient-share/v3/on-share", request);
+            return true;
+        }
+        catch (AbdmException) { return false; }   // logged in AbdmApiLog; the desk still sees the share
     }
 
     public async Task RecordVerificationAsync(AbdmCaller caller, AbhaProfile profile, string method)
