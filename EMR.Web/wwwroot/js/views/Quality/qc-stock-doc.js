@@ -1,5 +1,5 @@
-/* Quality & Compliance > Stock Management - the document screens (SQLScripts/2498-2500).
-   One page for OPN (opening stock), PO, GRN, PRET (purchase return), IND (indent), ISS (issue / transfer), ADJ (adjustment)
+/* Quality & Compliance > Stock Management - the document screens (SQLScripts/2498-2500, 2607).
+   One page for OPN (opening stock), PIN (purchase indent), PO, GRN, PRET (purchase return), IND (indent), ISS (issue / transfer), ADJ (adjustment)
    and CNT (physical count). window.QcStockDoc = { docType, title, controller, perms, lookups, me, open }.
    Quantities in stock are consumption units; a line may be entered in packs (UnitMode P) or units (C).
    Every rule is checked again by the stored procedures; this page only guides. */
@@ -25,8 +25,11 @@
         OPN: { icon: 'bi-box-arrow-in-down', sub: 'Stock already on the shelf when tracking starts - lot, expiry and cost per store. Posted once, with an opening journal in Accounts.',
                head: ['store', 'date', 'remarks'], lotEntry: true, unitMode: true, rate: 'Cost', defaultMode: 'P',
                primary: { action: 'Post', label: 'Save & post', perm: 'POST', ask: 'Post this opening stock? Stock and accounts are updated; it cannot be edited afterwards.' } },
-        PO: { icon: 'bi-file-earmark-text', sub: 'Order reagents and consumables. Approved orders are received through Goods Receipt; part receipts keep the order open.',
-              head: ['store', 'supplier', 'date', 'expected', 'terms', 'remarks'], packOnly: true, rate: 'Rate / pack', disc: true, gst: true, amounts: true, received: true,
+        PIN: { icon: 'bi-cart-plus', sub: 'A store asks for items to be bought. An approved indent is ordered on Purchase Orders - in one or more orders; it closes when everything is ordered.',
+               head: ['store', 'prefSupplier', 'priority', 'expected', 'date', 'remarks'], packOnly: true, rate: 'Est. rate / pack', remarks: true, received: true,
+               primary: { action: 'Submit', label: 'Save & submit', perm: 'SUBMIT' } },
+        PO: { icon: 'bi-file-earmark-text', sub: 'Order reagents and consumables - directly or against an approved purchase indent. Approved orders are received through Goods Receipt; part receipts keep the order open.',
+              head: ['store', 'supplier', 'pin', 'date', 'expected', 'terms', 'remarks'], packOnly: true, rate: 'Rate / pack', disc: true, gst: true, amounts: true, received: true,
               primary: { action: 'Submit', label: 'Save & submit', perm: 'SUBMIT' } },
         GRN: { icon: 'bi-truck', sub: 'Receive supplier goods against the bill: batch number and expiry are required on every line. Reagent, kit and control lots wait in quarantine until accepted.',
                head: ['supplier', 'po', 'store', 'invNo', 'invDate', 'interstate', 'date', 'other', 'remarks'], lotEntry: true, batchRequired: true, packOnly: true, free: true,
@@ -48,12 +51,13 @@
     };
     const D = TYPES[T];
     const STATUS = {
-        OPN: ['DRAFT', 'POSTED', 'CANCELLED'], PO: ['DRAFT', 'SUBMITTED', 'APPROVED', 'PARTIAL', 'CLOSED', 'REJECTED', 'CANCELLED'],
+        OPN: ['DRAFT', 'POSTED', 'CANCELLED'], PIN: ['DRAFT', 'SUBMITTED', 'APPROVED', 'PARTIAL', 'CLOSED', 'REJECTED', 'CANCELLED'], PO: ['DRAFT', 'SUBMITTED', 'APPROVED', 'PARTIAL', 'CLOSED', 'REJECTED', 'CANCELLED'],
         GRN: ['DRAFT', 'POSTED', 'CANCELLED'], PRET: ['DRAFT', 'POSTED', 'CANCELLED'], IND: ['DRAFT', 'SUBMITTED', 'PARTIAL', 'CLOSED', 'REJECTED', 'CANCELLED'],
         ISS: ['DRAFT', 'INTRANSIT', 'RECEIVED', 'CANCELLED'], ADJ: ['DRAFT', 'SUBMITTED', 'POSTED', 'REJECTED', 'CANCELLED'], CNT: ['DRAFT', 'SUBMITTED', 'POSTED', 'REJECTED', 'CANCELLED']
     };
     const LABEL = { DRAFT: 'Draft', SUBMITTED: 'Submitted', APPROVED: 'Approved', PARTIAL: 'Part done', CLOSED: 'Closed', POSTED: 'Posted', REJECTED: 'Rejected',
         CANCELLED: 'Cancelled', INTRANSIT: 'In transit', RECEIVED: 'Received', QUARANTINE: 'Quarantine', ACCEPTED: 'Accepted', BLOCKED: 'Blocked', OPEN: 'Open' };
+    if (T === 'PIN') LABEL.PARTIAL = 'Part ordered';
     const badge = s => `<span class="qs-badge qs-st-${esc(s)}">${esc(LABEL[s] || s)}</span>`;
 
     const stores = L.stores || [], mine = stores.filter(s => s.IsMine), items = L.items || [], suppliers = L.suppliers || [];
@@ -69,7 +73,7 @@
     const top = document.getElementById('qsTopButtons');
     if (T === 'CNT') { if (P.ADD) top.insertAdjacentHTML('beforeend', '<button class="btn btn-primary px-3 shadow-sm" id="btnNew"><i class="bi bi-list-check me-1"></i>Start count</button>'); }
     else if (P.ADD) top.insertAdjacentHTML('beforeend', `<button class="btn btn-primary px-3 shadow-sm" id="btnNew"><i class="bi bi-plus-lg me-1"></i>New ${esc(newLabel())}</button>`);
-    function newLabel() { return { OPN: 'opening stock', PO: 'purchase order', GRN: 'receipt', PRET: 'return', IND: 'indent', ISS: 'issue', ADJ: 'adjustment' }[T] || 'document'; }
+    function newLabel() { return { OPN: 'opening stock', PIN: 'purchase indent', PO: 'purchase order', GRN: 'receipt', PRET: 'return', IND: 'indent', ISS: 'issue', ADJ: 'adjustment' }[T] || 'document'; }
 
     let scope = 'OUT';
     if (T === 'IND' || T === 'ISS') {
@@ -85,7 +89,10 @@
     // ── list ──────────────────────────────────────────────────────────────────────────────────────────────────
     const COLS = {
         OPN: [['No', r => mono(r.DocNo)], ['Date', r => QC.date(r.DocDate)], ['Store', r => esc(r.StoreName)], ['Lines', r => r.LineCount, 'c'], ['Value', r => money(r.StockValue), 'r']],
-        PO: [['No', r => mono(r.DocNo)], ['Date', r => QC.date(r.DocDate)], ['Supplier', r => esc(r.SupplierName)], ['Expected', r => QC.date(r.ExpectedDate)], ['Lines', r => r.LineCount, 'c'], ['Amount', r => money(r.NetAmount), 'r']],
+        PIN: [['No', r => mono(r.DocNo)], ['Date', r => QC.date(r.DocDate)], ['For store', r => esc(r.StoreName)], ['Preferred supplier', r => esc(r.SupplierName || '—')],
+              ['Needed by', r => QC.date(r.ExpectedDate)], ['Priority', r => r.Priority === 'Urgent' ? '<span class="badge bg-danger">Urgent</span>' : esc(r.Priority || '')],
+              ['Lines', r => r.LineCount, 'c'], ['Est. value', r => money(r.NetAmount), 'r']],
+        PO: [['No', r => mono(r.DocNo)], ['Date', r => QC.date(r.DocDate)], ['Supplier', r => esc(r.SupplierName)], ['Against', r => esc(r.RefDocNo || '—')], ['Expected', r => QC.date(r.ExpectedDate)], ['Lines', r => r.LineCount, 'c'], ['Amount', r => money(r.NetAmount), 'r']],
         GRN: [['No', r => mono(r.DocNo)], ['Date', r => QC.date(r.DocDate)], ['Supplier', r => esc(r.SupplierName)], ['Bill', r => esc(r.SupplierInvNo || '') + (r.SupplierInvDate ? '<div class="small text-muted">' + QC.date(r.SupplierInvDate) + '</div>' : '')],
               ['PO', r => esc(r.RefDocNo || '—')], ['Amount', r => money(r.NetAmount), 'r']],
         PRET: [['No', r => mono(r.DocNo)], ['Date', r => QC.date(r.DocDate)], ['Supplier', r => esc(r.SupplierName)], ['Against', r => esc(r.RefDocNo || '—')], ['Amount', r => money(r.NetAmount), 'r']],
@@ -129,9 +136,11 @@
         const inp = (id, label, type, val, w, attrs) => col(w || 3, `<label class="form-label small fw-semibold" for="${id}">${label}</label><input type="${type}" class="form-control" id="${id}" value="${esc(val ?? '')}" ${attrs || ''}/>`);
         const storeOpts = (list, v, ph) => `<option value="">${ph}</option>` + list.map(s => `<option value="${s.StoreId}" ${+v === s.StoreId ? 'selected' : ''}>${esc(storeLabel(s))}${s.StoreType === 'Bench' ? ' · bench' : ''}</option>`).join('');
         switch (k) {
-            case 'store': return sel('hStore', { IND: 'Requesting store', ISS: 'From store' }[T] || 'Store', storeOpts(mine, h.StoreId, '-- Store --'), true);
+            case 'store': return sel('hStore', { IND: 'Requesting store', ISS: 'From store', PIN: 'For store' }[T] || 'Store', storeOpts(mine, h.StoreId, '-- Store --'), true);
             case 'toStore': return sel('hToStore', T === 'IND' ? 'Ask from store' : 'To store', storeOpts(stores.filter(s => s.StoreId !== +h.StoreId), h.ToStoreId, '-- Store --'), true);
             case 'supplier': return sel('hSupplier', 'Supplier', '<option value="">-- Supplier --</option>' + suppliers.map(s => `<option value="${s.SupplierId}" ${+h.SupplierId === s.SupplierId ? 'selected' : ''}>${esc(s.SupplierName)}${s.IsApproved ? '' : ' (not approved)'}</option>`).join(''), true, 4);
+            case 'prefSupplier': return sel('hSupplier', 'Preferred supplier (optional)', '<option value="">-- Any supplier --</option>' + suppliers.map(s => `<option value="${s.SupplierId}" ${+h.SupplierId === s.SupplierId ? 'selected' : ''}>${esc(s.SupplierName)}${s.IsApproved ? '' : ' (not approved)'}</option>`).join(''), false, 4);
+            case 'pin': return sel('hPin', 'Against purchase indent', '<option value="">Direct order (no indent)</option>', false);
             case 'po': return sel('hPo', 'Against purchase order', '<option value="">Direct receipt (no PO)</option>', false);
             case 'grn': return sel('hGrn', 'Against receipt', '<option value="">-- optional --</option>', false);
             case 'indent': return sel('hIndent', 'Against indent', '<option value="">Direct issue (no indent)</option>', false);
@@ -139,7 +148,7 @@
             case 'retReason': return sel('hReason', 'Reason', '<option value="">-- Reason --</option>' + RET_REASONS.map(r => `<option value="${r.Id}" ${h.ReasonCode === r.Id ? 'selected' : ''}>${esc(r.Name)}</option>`).join(''), false);
             case 'priority': return sel('hPriority', 'Priority', ['Normal', 'Urgent'].map(p => `<option ${h.Priority === p ? 'selected' : ''}>${p}</option>`).join(''), false, 2);
             case 'date': return inp('hDate', 'Date', 'date', d10(h.DocDate) || today(), 2, `max="${today()}"`);
-            case 'expected': return inp('hExpected', T === 'IND' ? 'Needed by' : 'Expected delivery', 'date', d10(h.ExpectedDate), 2);
+            case 'expected': return inp('hExpected', T === 'IND' || T === 'PIN' ? 'Needed by' : 'Expected delivery', 'date', d10(h.ExpectedDate), 2);
             case 'invNo': return inp('hInvNo', 'Supplier bill no <span class="text-danger">*</span>', 'text', h.SupplierInvNo, 2, 'maxlength="50"');
             case 'invDate': return inp('hInvDate', 'Bill date', 'date', d10(h.SupplierInvDate), 2, `max="${today()}"`);
             case 'other': return inp('hOther', 'Freight / other (₹)', 'number', h.OtherCharges || '', 2, 'step="0.01" min="0"');
@@ -157,6 +166,7 @@
         if (v('hToStore') !== undefined) h.ToStoreId = v('hToStore') ? +v('hToStore') : null;
         if (v('hSupplier') !== undefined) h.SupplierId = v('hSupplier') ? +v('hSupplier') : null;
         if (v('hPo') !== undefined) h.RefDocId = v('hPo') ? +v('hPo') : null;
+        if (v('hPin') !== undefined) h.RefDocId = v('hPin') ? +v('hPin') : null;
         if (v('hGrn') !== undefined) h.RefDocId = v('hGrn') ? +v('hGrn') : null;
         if (v('hIndent') !== undefined) h.RefDocId = v('hIndent') ? +v('hIndent') : null;
         if (v('hReason') !== undefined) h.ReasonCode = v('hReason') || null;
@@ -178,11 +188,13 @@
             if (D.head.includes('toStore')) { renderHead(); } });
         on('hSupplier', 'change', () => { readHead(); if (T === 'GRN') fillOrders(); if (T === 'PRET') fillGrns(); });
         on('hPo', 'change', () => { readHead(); if (ed.head.RefDocId) loadOrder(ed.head.RefDocId); });
+        on('hPin', 'change', () => { readHead(); if (ed.head.RefDocId) loadPin(ed.head.RefDocId); else { ed.lines.forEach(l => { l.RefLineId = null; l.pinPending = null; }); renderLines(); } });
         on('hIndent', 'change', () => { readHead(); if (ed.head.RefDocId) loadIndent(ed.head.RefDocId); });
         on('hReason', 'change', () => { readHead(); if (T === 'ADJ') { ed.lines.forEach(l => { l.lots = null; }); renderLines(); refreshLots(); } });
         on('hOther', 'input', () => { readHead(); totals(); });
         on('hIgst', 'change', () => { readHead(); totals(); });
         if (T === 'GRN') fillOrders();
+        if (T === 'PO') fillPins();
         if (T === 'PRET') fillGrns();
         if (T === 'ISS') fillIndents();
     }
@@ -205,6 +217,33 @@
         renderHead(); renderLines();
         document.getElementById('hPo').value = id;
         if (!ed.lines.length) QC.fail('Everything on this order is already received.');
+    }
+    // ── purchase order against a purchase indent (SQLScripts/2607) ──
+    async function fillPins() {
+        const s = document.getElementById('hPin'); if (!s) return;
+        const r = await QC.get(url('OpenIndents'));
+        const list = (r.data || []).filter(p => ['APPROVED', 'PARTIAL'].includes(p.Status));
+        let opts = list.map(p => `<option value="${p.DocId}" ${ed.head.RefDocId === p.DocId ? 'selected' : ''}>${esc(p.DocNo)} · ${QC.date(p.DocDate)} · ${esc(p.StoreName)}${p.Priority === 'Urgent' ? ' · URGENT' : ''}</option>`).join('');
+        // a draft order keeps its indent even when that indent is now fully ordered
+        if (ed.head.RefDocId && !list.some(p => p.DocId === ed.head.RefDocId))
+            opts += `<option value="${ed.head.RefDocId}" selected>${esc(ed.head.RefDocNo || ('Indent #' + ed.head.RefDocId))}</option>`;
+        s.innerHTML = '<option value="">Direct order (no indent)</option>' + opts;
+    }
+    async function loadPin(id) {
+        const r = await QC.get(url('Indent'), { id });
+        if (!r.success) return QC.fail(r.message);
+        const h = (r.data[0] || [])[0], lines = r.data[1] || [];
+        if (!h) return QC.fail('The purchase indent was not found.');
+        ed.head.RefDocId = id; ed.head.RefDocNo = h.DocNo; ed.head.StoreId = h.StoreId;
+        if (!ed.head.SupplierId && h.SupplierId) ed.head.SupplierId = h.SupplierId;
+        if (!ed.head.ExpectedDate && h.ExpectedDate) ed.head.ExpectedDate = d10(h.ExpectedDate);
+        ed.lines = lines.filter(l => n(l.PendingBaseQty) > 0).map(l => {
+            const it = item(l.ItemId) || { ItemId: l.ItemId }, due = +(n(l.PendingBaseQty) / n(l.Factor)).toFixed(3);
+            return newLine(it, { Qty: due, Rate: n(l.Rate) || n(it.PurchaseRate), GstPct: n(it.GstPercent), RefLineId: l.LineId, pinPending: due });
+        });
+        renderHead(); renderLines();
+        if (!ed.lines.length) QC.fail('Everything on this indent is already ordered.');
+        else QC.ok(`${ed.lines.length} item(s) from ${h.DocNo}. Remove the lines another supplier will get - they stay open on the indent.`);
     }
     async function fillGrns() {
         const s = document.getElementById('hGrn'); if (!s) return;
@@ -279,7 +318,7 @@
         tb.innerHTML = ed.lines.map((l, i) => {
             const it = item(l.ItemId) || {};
             const num = (k, step, w) => `<td class="text-end"><input type="number" class="form-control qs-num qs-in-r" data-i="${i}" data-k="${k}" value="${l[k] ?? ''}" step="${step || 'any'}" min="0" style="max-width:${w || 110}px"/></td>`;
-            let h = `<td class="text-muted small">${i + 1}</td><td><div class="fw-semibold small">${esc(it.ItemName || '?')}</div><div class="text-muted small">${esc(it.ItemCode || '')} · 1 ${esc(it.PurchaseUnit || '')} = ${qty(it.PackSize)} ${esc(it.ConsumptionUnit || '')}${l.poPending ? ' · PO due ' + qty(l.poPending) : ''}</div></td>`;
+            let h = `<td class="text-muted small">${i + 1}</td><td><div class="fw-semibold small">${esc(it.ItemName || '?')}</div><div class="text-muted small">${esc(it.ItemCode || '')} · 1 ${esc(it.PurchaseUnit || '')} = ${qty(it.PackSize)} ${esc(it.ConsumptionUnit || '')}${l.poPending ? ' · PO due ' + qty(l.poPending) : ''}${l.pinPending ? ' · indent due ' + qty(l.pinPending) : ''}</div></td>`;
             if (D.lotEntry) h += `<td><input class="form-control qs-w-lot text-uppercase" data-i="${i}" data-k="LotNo" value="${esc(l.LotNo || '')}" maxlength="50" ${it.IsLotTracked || D.batchRequired ? 'placeholder="Batch no"' : 'disabled placeholder="not lot tracked"'}/></td>
                 <td><input type="date" class="form-control qs-w-date" data-i="${i}" data-k="ExpiryDate" value="${d10(l.ExpiryDate)}" ${it.IsExpiryTracked || it.IsLotTracked || D.batchRequired ? '' : 'disabled'}/></td>
                 <td><input type="date" class="form-control qs-w-date" data-i="${i}" data-k="MfgDate" value="${d10(l.MfgDate)}" max="${today()}"/></td>`;
@@ -305,7 +344,8 @@
     function totals() {
         const box = document.getElementById('edTotals'), hint = document.getElementById('edHint');
         const base = ed.lines.reduce((s, l) => s + n(l.Qty) * factor(l), 0);
-        hint.textContent = ed.lines.length ? `${ed.lines.length} line(s)` + (D.amounts ? '' : ` · ${qty(base)} units in total`) : '';
+        hint.textContent = ed.lines.length ? `${ed.lines.length} line(s)` + (T === 'PIN' ? ` · estimated value ₹${QC.num(ed.lines.reduce((s, l) => s + n(l.Qty) * n(l.Rate), 0))}`
+            : D.amounts ? '' : ` · ${qty(base)} units in total`) : '';
         if (!D.amounts) { box.classList.add('d-none'); return; }
         let t = { gross: 0, disc: 0, taxable: 0, gst: 0 };
         ed.lines.forEach((l, i) => { const c = lineCalc(l); ['gross', 'disc', 'taxable', 'gst'].forEach(k => t[k] += c[k]); const el = document.getElementById('lam' + i); if (el) el.textContent = QC.num(c.amount); });
@@ -375,7 +415,7 @@
             ${fefo ? `<div class="col-md-2"><label class="form-label small fw-semibold mb-1" for="edQty">Quantity</label><input type="number" id="edQty" class="form-control" min="0" step="any"/></div>
                       <div class="col-md-2"><label class="form-label small fw-semibold mb-1" for="edUnit">Unit</label><select id="edUnit" class="form-select"><option value="C">Unit</option><option value="P">Pack</option></select></div>
                       <div class="col-md-2"><button type="button" class="btn btn-outline-primary w-100" id="edFefo"><i class="bi bi-sort-down me-1"></i>Add (FEFO)</button></div>` : ''}
-            ${T === 'PO' ? '<div class="col-md-4 text-md-end"><button type="button" class="btn btn-outline-secondary" id="edReorder"><i class="bi bi-arrow-repeat me-1"></i>Add items below reorder level</button></div>' : ''}
+            ${T === 'PO' || T === 'PIN' ? '<div class="col-md-4 text-md-end"><button type="button" class="btn btn-outline-secondary" id="edReorder"><i class="bi bi-arrow-repeat me-1"></i>Add items below reorder level</button></div>' : ''}
             </div>${fefo ? '<div class="form-text">Lots are taken in order: opened first, then the earliest expiry. Change a line\'s lot if needed.</div>' : ''}`;
         const sel = document.getElementById('edItem');
         let picked = null;
@@ -408,7 +448,8 @@
             const r = await QC.get(url('Reorder'));
             if (!r.success) return QC.fail(r.message);
             readHead();
-            const list = (r.data || []).filter(x => n(x.SuggestPacks) > 0 && !ed.lines.some(l => l.ItemId === x.ItemId) && (!ed.head.SupplierId || !x.LastSupplierId || x.LastSupplierId === ed.head.SupplierId));
+            const list = (r.data || []).filter(x => n(x.SuggestPacks) > 0 && !ed.lines.some(l => l.ItemId === x.ItemId)
+                && (T !== 'PO' || !ed.head.SupplierId || !x.LastSupplierId || x.LastSupplierId === ed.head.SupplierId));
             if (!list.length) return QC.ok('Nothing below reorder level' + (ed.head.SupplierId ? ' for this supplier' : ''));
             list.forEach(x => { const it = item(x.ItemId); if (it) ed.lines.push(newLine(it, { Qty: n(x.SuggestPacks), Rate: n(x.PurchaseRate), GstPct: n(x.GstPercent) })); });
             renderLines(); QC.ok(`${list.length} item(s) added`);
@@ -492,7 +533,7 @@
         if (!r.success) return QC.fail(r.message);
         const s = r.data || [], head = (s[0] || [])[0];
         if (!head) return QC.fail('The document was not found in this branch.');
-        cur = { head, lines: s[1] || [], related: s[2] || [], moves: s[3] || [] };
+        cur = { head, lines: s[1] || [], related: s[2] || [], moves: s[3] || [], links: s[4] || {} };
         renderView();
         vwModal.show();
     }
@@ -504,11 +545,11 @@
         const isCountEdit = T === 'CNT' && h.Status === 'DRAFT' && h.IsMine && P.ADD;
         const isReceive = T === 'ISS' && h.Status === 'INTRANSIT' && h.IsToMine && P.RECEIVE;
         let facts = fact('Date', QC.date(h.DocDate)) +
-            fact({ IND: 'Requesting store', ISS: 'From store' }[T] || 'Store', esc(h.StoreName) + (h.StoreBranch ? ` <span class="text-muted fw-normal">· ${esc(h.StoreBranch)}</span>` : '')) +
+            fact({ IND: 'Requesting store', ISS: 'From store', PIN: 'For store' }[T] || 'Store', esc(h.StoreName) + (h.StoreBranch ? ` <span class="text-muted fw-normal">· ${esc(h.StoreBranch)}</span>` : '')) +
             fact(T === 'IND' ? 'Asked from' : 'To store', h.ToStoreName ? esc(h.ToStoreName) + ` <span class="text-muted fw-normal">· ${esc(h.ToBranchName || '')}</span>` : '') +
-            fact('Supplier', h.SupplierName ? esc(h.SupplierName) + (h.SupplierGstin ? ` <span class="text-muted fw-normal">· ${esc(h.SupplierGstin)}</span>` : '') + (h.SupplierApproved === false ? ' <span class="badge bg-warning text-dark">not approved</span>' : '') : '') +
+            fact(T === 'PIN' ? 'Preferred supplier' : 'Supplier', h.SupplierName ? esc(h.SupplierName) + (h.SupplierGstin ? ` <span class="text-muted fw-normal">· ${esc(h.SupplierGstin)}</span>` : '') + (h.SupplierApproved === false ? ' <span class="badge bg-warning text-dark">not approved</span>' : '') : '') +
             fact('Against', h.RefDocNo ? esc(h.RefDocNo) : '') + fact('Supplier bill', h.SupplierInvNo ? esc(h.SupplierInvNo) + (h.SupplierInvDate ? ' · ' + QC.date(h.SupplierInvDate) : '') : '') +
-            fact(T === 'IND' ? 'Needed by' : 'Expected', QC.date(h.ExpectedDate)) + fact('Priority', T === 'IND' ? esc(h.Priority || '') : '') +
+            fact(T === 'IND' || T === 'PIN' ? 'Needed by' : 'Expected', QC.date(h.ExpectedDate)) + fact('Priority', T === 'IND' || T === 'PIN' ? esc(h.Priority || '') : '') +
             fact('Reason', h.ReasonCode ? esc(reasonName(h.ReasonCode)) : '') + fact('Category', h.CategoryName ? esc(h.CategoryName) : '') +
             fact('Voucher', h.VoucherNo ? esc(h.VoucherNo) : '') + fact('Terms', h.Terms ? esc(h.Terms) : '') + fact('Remarks', h.Remarks ? esc(h.Remarks) : '');
         const trail = [['Raised', h.CreatedByName, h.CreatedOn], ['Submitted', h.SubmittedByName, h.SubmittedOn], ['Approved', h.ApprovedByName, h.ApprovedOn],
@@ -533,9 +574,9 @@
             if (lot) head += '<th>Lot</th><th>Expiry</th>';
             head += '<th class="text-end">Qty</th>';
             if (T === 'GRN') head += '<th class="text-end">Free</th>';
-            if (T === 'PO' || T === 'IND') head += `<th class="text-end">${T === 'PO' ? 'Received' : 'Issued'}</th><th class="text-end">Pending</th>`;
+            if (T === 'PO' || T === 'IND' || T === 'PIN') head += `<th class="text-end">${T === 'PO' ? 'Received' : T === 'PIN' ? 'Ordered' : 'Issued'}</th><th class="text-end">${T === 'PIN' ? 'To order' : 'Pending'}</th>`;
             if (T === 'ISS') head += '<th class="text-end">Received</th>';
-            if (amt || T === 'OPN') head += '<th class="text-end">Rate</th>';
+            if (amt || T === 'OPN' || T === 'PIN') head += `<th class="text-end">${T === 'PIN' ? 'Est. rate' : 'Rate'}</th>`;
             if (amt) head += '<th class="text-end">Disc %</th><th class="text-end">GST %</th><th class="text-end">Amount</th>';
             if (['ISS', 'ADJ'].includes(T) && h.Status !== 'DRAFT') head += '<th class="text-end">Unit cost</th>';
             if (T === 'GRN' && h.Status === 'POSTED') head += '<th>Lot status</th>';
@@ -546,9 +587,9 @@
                 if (lot) r += `<td class="small">${esc(!l.LotLabel || l.LotLabel === 'NA' ? '—' : l.LotLabel)}</td><td class="small">${QC.date(l.LotExpiry)}</td>`;
                 r += `<td class="qs-num">${qty(T === 'ADJ' ? l.Sign * l.Qty : l.Qty)} <span class="small text-muted">${esc(u)}</span></td>`;
                 if (T === 'GRN') r += `<td class="qs-num">${l.FreeQty ? qty(l.FreeQty) : '—'}</td>`;
-                if (T === 'PO' || T === 'IND') r += `<td class="qs-num">${qty(n(l.DoneBaseQty) / n(l.Factor))}</td><td class="qs-num ${n(l.PendingBaseQty) > 0 ? 'fw-semibold' : 'text-muted'}">${qty(n(l.PendingBaseQty) / n(l.Factor))}</td>`;
+                if (T === 'PO' || T === 'IND' || T === 'PIN') r += `<td class="qs-num">${qty(n(l.DoneBaseQty) / n(l.Factor))}</td><td class="qs-num ${n(l.PendingBaseQty) > 0 ? 'fw-semibold' : 'text-muted'}">${qty(n(l.PendingBaseQty) / n(l.Factor))}</td>`;
                 if (T === 'ISS') r += `<td class="qs-num">${isReceive ? `<input type="number" class="form-control form-control-sm qs-num rcv-q" data-line="${l.LineId}" value="${n(l.BaseQty)}" min="0" max="${n(l.BaseQty)}" step="any" style="max-width:110px;margin-left:auto" title="${esc(l.ConsumptionUnit)}"/>` : (h.Status === 'RECEIVED' ? qty(l.DoneBaseQty) + ' ' + esc(l.ConsumptionUnit) : '—')}</td>`;
-                if (amt || T === 'OPN') r += `<td class="qs-num">${QC.num(l.Rate)}</td>`;
+                if (amt || T === 'OPN' || T === 'PIN') r += `<td class="qs-num">${T === 'PIN' && !n(l.Rate) ? '—' : QC.num(l.Rate)}</td>`;
                 if (amt) r += `<td class="qs-num">${l.DiscPct ? QC.num(l.DiscPct) : '—'}</td><td class="qs-num">${QC.num(l.GstPct, 0)}</td><td class="qs-num fw-semibold">${QC.num(l.LineAmount)}</td>`;
                 if (['ISS', 'ADJ'].includes(T) && h.Status !== 'DRAFT') r += `<td class="qs-num">${l.UnitCost != null ? QC.num(l.UnitCost, 4) : '—'}</td>`;
                 if (T === 'GRN' && h.Status === 'POSTED') r += `<td>${l.LotStatus ? badge(l.LotStatus) : ''}</td>`;
@@ -560,6 +601,7 @@
             <tr><td>Taxable</td><td class="qs-num">${QC.num(h.TaxableAmount)}</td></tr><tr><td>GST${h.IsInterState ? ' (IGST)' : ' (CGST + SGST)'}</td><td class="qs-num">${QC.num(h.GstAmount)}</td></tr>
             ${n(h.OtherCharges) ? `<tr><td>Freight / other</td><td class="qs-num">${QC.num(h.OtherCharges)}</td></tr>` : ''}<tr><td>Round off</td><td class="qs-num">${QC.num(h.RoundOff)}</td></tr>
             <tr class="fw-bold border-top"><td>Net amount</td><td class="qs-num">₹${QC.num(h.NetAmount)}</td></tr></table></div>` :
+            T === 'PIN' ? `<div class="text-end small"><span class="text-muted">Estimated value</span> <b>${money(h.NetAmount)}</b></div>` :
             (h.StockValue != null ? `<div class="text-end small"><span class="text-muted">Stock value moved</span> <b>${money(Math.abs(h.StockValue))}</b></div>` : '');
         const related = cur.related.length ? `<div class="small mt-2"><span class="text-muted">Linked:</span> ${cur.related.map(x => `${esc(x.DocTypeName)} <span class="font-monospace">${esc(x.DocNo)}</span> ${badge(x.Status)}`).join(' · ')}</div>` : '';
         const moves = cur.moves.length ? `<details class="mt-3"><summary class="small fw-semibold">Stock movements (${cur.moves.length})</summary><div class="table-responsive"><table class="table table-sm small mb-0">
@@ -607,32 +649,37 @@
     function btn(id, cls, icon, label) { return `<button type="button" class="btn ${cls}" data-act="${id}"><i class="bi ${icon} me-1"></i>${label}</button>`; }
     function renderActions(isCountEdit, isReceive) {
         const h = cur.head, s = h.Status, a = [], left = [];
-        left.push(`<a class="btn btn-outline-secondary" href="${url('Print')}?id=${h.DocId}" target="_blank" rel="noopener"><i class="bi bi-printer me-1"></i>Print</a>`);
+        const lk = cur.links || {};
+        if (lk.printUrl) left.push(`<a class="btn btn-outline-secondary" href="${esc(lk.printUrl)}" target="_blank" rel="noopener"><i class="bi bi-printer me-1"></i>Print</a>`);
         const mineDoc = h.IsMine;
         if (mineDoc && ['DRAFT', 'REJECTED'].includes(s) && P.ADD && T !== 'CNT') a.push(btn('edit', 'btn-outline-primary', 'bi-pencil', 'Edit'));
         if (isCountEdit) a.push(btn('counts', 'btn-outline-primary', 'bi-save', 'Save counts'));
         if (mineDoc && s === 'DRAFT') {
             if (['OPN', 'GRN', 'PRET'].includes(T) && P.POST) a.push(btn('Post', 'btn-success', 'bi-check2-circle', 'Post'));
-            if (['PO', 'IND', 'ADJ', 'CNT'].includes(T) && P.SUBMIT) a.push(btn('Submit', 'btn-primary', 'bi-send', T === 'IND' ? 'Submit indent' : 'Submit'));
+            if (['PO', 'IND', 'ADJ', 'CNT', 'PIN'].includes(T) && P.SUBMIT) a.push(btn('Submit', 'btn-primary', 'bi-send', T === 'IND' || T === 'PIN' ? 'Submit indent' : 'Submit'));
             if (T === 'ISS' && P.DISPATCH) { a.push(btn('Dispatch', 'btn-primary', 'bi-send', 'Dispatch'));
                 if (h.IsToMine && P.RECEIVE) a.push(btn('DispatchReceive', 'btn-success', 'bi-box-arrow-in-down', 'Dispatch & receive now')); }
         }
-        if (mineDoc && s === 'REJECTED' && ['PO', 'ADJ', 'CNT', 'IND'].includes(T) && P.SUBMIT) a.push(btn('Submit', 'btn-primary', 'bi-send', 'Submit again'));
-        if (mineDoc && s === 'SUBMITTED' && ['PO', 'ADJ', 'CNT'].includes(T) && P.APPROVE) {
+        if (mineDoc && s === 'REJECTED' && ['PO', 'ADJ', 'CNT', 'IND', 'PIN'].includes(T) && P.SUBMIT) a.push(btn('Submit', 'btn-primary', 'bi-send', 'Submit again'));
+        if (mineDoc && s === 'SUBMITTED' && ['PO', 'ADJ', 'CNT', 'PIN'].includes(T) && P.APPROVE) {
             a.push(btn('Reject', 'btn-outline-danger', 'bi-x-circle', 'Reject'));
             a.push(btn('Approve', 'btn-success', 'bi-check2-circle', ['ADJ', 'CNT'].includes(T) ? 'Approve & post' : 'Approve'));
         }
         if (T === 'PO' && mineDoc && ['APPROVED', 'PARTIAL'].includes(s)) {
-            a.push(`<a class="btn btn-primary" href="/QcGoodsReceipts/Index?fromPo=${h.DocId}"><i class="bi bi-truck me-1"></i>Receive goods</a>`);
+            if (lk.receiveUrl) a.push(`<a class="btn btn-primary" href="${esc(lk.receiveUrl)}"><i class="bi bi-truck me-1"></i>Receive goods</a>`);
             if (P.CLOSE) a.push(btn('Close', 'btn-outline-secondary', 'bi-lock', 'Short-close'));
         }
         if (T === 'IND' && h.IsToMine && ['SUBMITTED', 'PARTIAL'].includes(s)) {
-            a.push(`<a class="btn btn-primary" href="/QcStockIssues/Index?fromIndent=${h.DocId}"><i class="bi bi-arrow-left-right me-1"></i>Issue against it</a>`);
+            if (lk.issueUrl) a.push(`<a class="btn btn-primary" href="${esc(lk.issueUrl)}"><i class="bi bi-arrow-left-right me-1"></i>Issue against it</a>`);
             if (s === 'SUBMITTED' && P.REJECT) a.push(btn('Reject', 'btn-outline-danger', 'bi-x-circle', 'Reject'));
             if (P.CLOSE) a.push(btn('Close', 'btn-outline-secondary', 'bi-lock', 'Close'));
         }
+        if (T === 'PIN' && mineDoc && ['APPROVED', 'PARTIAL'].includes(s)) {
+            if (P.PO_ADD && lk.poUrl) a.push(`<a class="btn btn-primary" href="${esc(lk.poUrl)}"><i class="bi bi-file-earmark-text me-1"></i>Create purchase order</a>`);
+            if (P.CLOSE) a.push(btn('Close', 'btn-outline-secondary', 'bi-lock', 'Close (rest not needed)'));
+        }
         if (isReceive) a.push(btn('Receive', 'btn-success', 'bi-box-arrow-in-down', 'Receive'));
-        const cancellable = mineDoc && P.CANCEL && (['DRAFT', 'SUBMITTED', 'REJECTED'].includes(s) || (T === 'PO' && s === 'APPROVED'));
+        const cancellable = mineDoc && P.CANCEL && (['DRAFT', 'SUBMITTED', 'REJECTED'].includes(s) || ((T === 'PO' || T === 'PIN') && s === 'APPROVED'));
         if (cancellable) left.push(btn('Cancel', 'btn-outline-danger', 'bi-trash', s === 'DRAFT' ? 'Discard draft' : 'Cancel'));
         document.getElementById('vwActions').innerHTML = a.join('');
         document.getElementById('vwLeft').innerHTML = left.join('');
@@ -665,7 +712,8 @@
         }
         if (k === 'Close') { const why = await ask((T === 'PO' ? 'Short-close ' : 'Close ') + h.DocNo + '?', false, 'Why the rest is not needed (optional)'); if (why === null) return; return act('Close', { remarks: why }); }
         if (k === 'Approve') {
-            const t = ['ADJ', 'CNT'].includes(T) ? 'Approve and post? Stock and accounts are updated now.' : 'Approve this purchase order?';
+            const t = ['ADJ', 'CNT'].includes(T) ? 'Approve and post? Stock and accounts are updated now.'
+                : T === 'PIN' ? 'Approve this purchase indent? It can then be ordered on Purchase Orders.' : 'Approve this purchase order?';
             if (!(await QC.confirm('Approve ' + h.DocNo + '?', t, 'Approve'))) return; return act('Approve');
         }
         if (k === 'Post') { if (!(await QC.confirm('Post ' + h.DocNo + '?', D.primary.ask || 'Stock is updated now.', 'Post'))) return; return act('Post'); }
@@ -701,6 +749,7 @@
     load().then(() => {
         const q = (window.emrQuery || new URLSearchParams(location.search));
         if (C.open) view(+C.open);
+        else if (T === 'PO' && q.get('fromIndent') && P.ADD) { openEditor(null); loadPin(+q.get('fromIndent')); }
         else if (T === 'GRN' && q.get('fromPo') && P.ADD) { openEditor(null); ed.head.RefDocId = +q.get('fromPo'); loadOrder(+q.get('fromPo')); }
         else if (T === 'ISS' && q.get('fromIndent') && P.ADD) { openEditor(null); ed.head.RefDocId = +q.get('fromIndent'); loadIndent(+q.get('fromIndent')); }
     });

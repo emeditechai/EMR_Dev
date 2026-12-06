@@ -43,7 +43,7 @@
             <div class="muted">@h.S("BranchAddress")</div>
         </div>
         <div class="right">
-            <h2>@(type == "PO" ? "PURCHASE ORDER" : type == "GRN" ? "GOODS RECEIPT NOTE" : type == "PRET" ? "PURCHASE RETURN / DEBIT NOTE" : type == "ISS" ? "STOCK ISSUE / TRANSFER NOTE" : type == "IND" ? "INDENT" : type == "CNT" ? "PHYSICAL STOCK COUNT SHEET" : type == "ADJ" ? "STOCK ADJUSTMENT" : "OPENING STOCK")</h2>
+            <h2>@(type == "PO" ? "PURCHASE ORDER" : type == "GRN" ? "GOODS RECEIPT NOTE" : type == "PRET" ? "PURCHASE RETURN / DEBIT NOTE" : type == "ISS" ? "STOCK ISSUE / TRANSFER NOTE" : type == "IND" ? "INDENT" : type == "PIN" ? "PURCHASE INDENT" : type == "CNT" ? "PHYSICAL STOCK COUNT SHEET" : type == "ADJ" ? "STOCK ADJUSTMENT" : "OPENING STOCK")</h2>
             <div><b>@h.S("DocNo")</b></div>
             <div>Date: @h.Dt("DocDate", "dd-MMM-yyyy")</div>
             <div><span class="stamp">@h.S("Status")</span></div>
@@ -53,15 +53,15 @@
     <div class="grid">
         @if (h.S("SupplierName").Length > 0)
         {
-            <div><b>@(type == "PO" ? "To (supplier)" : "Supplier")</b>@h.S("SupplierName")<br /><span class="muted">@h.S("SupplierAddress")</span>
+            <div><b>@(type == "PO" ? "To (supplier)" : type == "PIN" ? "Preferred supplier" : "Supplier")</b>@h.S("SupplierName")<br /><span class="muted">@h.S("SupplierAddress")</span>
                 @if (h.S("SupplierGstin").Length > 0) { <br /><span>GSTIN @h.S("SupplierGstin")</span> }
                 @if (h.S("SupplierPhone").Length > 0) { <br /><span class="muted">@h.S("SupplierPhone")</span> }</div>
         }
-        <div><b>@(type == "ISS" ? "From store" : type == "IND" ? "Requesting store" : type == "PO" ? "Deliver to" : "Store")</b>@h.S("StoreName")</div>
+        <div><b>@(type == "ISS" ? "From store" : type == "IND" ? "Requesting store" : type == "PIN" ? "For store" : type == "PO" ? "Deliver to" : "Store")</b>@h.S("StoreName")</div>
         @if (h.S("ToStoreName").Length > 0) { <div><b>@(type == "IND" ? "Asked from" : "To store")</b>@h.S("ToStoreName") · @h.S("ToBranchName")</div> }
         @if (h.S("RefDocNo").Length > 0) { <div><b>Against</b>@h.S("RefDocNo")</div> }
         @if (h.S("SupplierInvNo").Length > 0) { <div><b>Supplier bill</b>@h.S("SupplierInvNo") @(h.D("SupplierInvDate") is { } bd ? "· " + bd.ToString("dd-MMM-yyyy") : "")</div> }
-        @if (h.D("ExpectedDate") is { } ed) { <div><b>@(type == "IND" ? "Needed by" : "Expected delivery")</b>@ed.ToString("dd-MMM-yyyy")</div> }
+        @if (h.D("ExpectedDate") is { } ed) { <div><b>@(type == "IND" || type == "PIN" ? "Needed by" : "Expected delivery")</b>@ed.ToString("dd-MMM-yyyy")</div> }
         @if (h.S("ReasonName").Length > 0 || h.S("ReasonCode").Length > 0) { <div><b>Reason</b>@(h.S("ReasonName").Length > 0 ? h.S("ReasonName") : h.S("ReasonCode"))</div> }
         @if (h.S("VoucherNo").Length > 0) { <div><b>Voucher</b>@h.S("VoucherNo")</div> }
     </div>
@@ -75,6 +75,7 @@
             @if (type == "GRN") { <th class="num">Free</th> }
             @if (money) { <th class="num">Rate</th><th class="num">Disc %</th><th class="num">Taxable</th><th class="num">GST %</th><th class="num">GST</th><th class="num">Amount</th> }
             @if (type == "ISS") { <th class="num">Received</th> }
+            @if (type == "PIN") { <th class="num">Est. rate</th><th class="num">Est. amount</th><th class="num">Ordered</th><th>Purpose / remarks</th> }
         </tr></thead>
         <tbody>
         @{ var i = 0; }
@@ -104,11 +105,20 @@
                     <td class="num">@l.M("GstPct").ToString("0.##")</td><td class="num">@N(l.M("GstAmount"))</td><td class="num">@N(l.M("LineAmount"))</td>
                 }
                 @if (type == "ISS") { <td class="num">@(h.S("Status") == "RECEIVED" ? Q(l.M("DoneBaseQty")) + " " + l.S("ConsumptionUnit") : "")</td> }
+                @if (type == "PIN")
+                {
+                    <td class="num">@(l.M("Rate") > 0 ? N(l.M("Rate")) : "")</td><td class="num">@(l.M("GrossAmount") > 0 ? N(l.M("GrossAmount")) : "")</td>
+                    <td class="num">@(l.M("DoneBaseQty") > 0 && l.M("Factor") > 0 ? Q(l.M("DoneBaseQty") / l.M("Factor")) : "")</td><td>@l.S("Remarks")</td>
+                }
             </tr>
         }
         </tbody>
     </table>
 
+    @if (type == "PIN" && h.M("NetAmount") > 0)
+    {
+        <table class="tot"><tr class="b"><td>Estimated value (₹)</td><td class="num">@N(h.M("NetAmount"))</td></tr></table>
+    }
     @if (money)
     {
         <table class="tot">

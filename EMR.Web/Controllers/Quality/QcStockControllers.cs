@@ -120,17 +120,37 @@ public abstract class QcStockDocControllerBase(QcStockApiClient api, IActionPerm
         ViewBag.Config = JsonSerializer.Serialize(new
         {
             docType = DocType, title = Title, page = PageCode, controller = ControllerContext.ActionDescriptor.ControllerName, open,
-            perms = await PermsAsync(PageCode, Controls), lookups = await LookupsAsync(), me = Me()
+            perms = (await PermsAsync(PageCode, Controls)).Concat(await MorePermsAsync()).ToDictionary(k => k.Key, k => k.Value),
+            lookups = await LookupsAsync(), me = Me()
         });
         return View("~/Views/Quality/Stock/Doc.cshtml");
     }
+
+    /// <summary>Rights on other pages the screen links to (e.g. Purchase Indents -> create a purchase order).</summary>
+    protected virtual Task<Dictionary<string, bool>> MorePermsAsync() => Task.FromResult(new Dictionary<string, bool>());
+
+    /// <summary>The screen's links of a document, encrypted (CLAUDE.md): print, and the next step on the linked page.</summary>
+    protected virtual object Links(int id) => new
+    {
+        printUrl = Url.ActionEncrypted("Print", new { id }),
+        receiveUrl = DocType == "PO" ? Url.ActionEncrypted("Index", "QcGoodsReceipts", new { fromPo = id }) : null,
+        issueUrl = DocType == "IND" ? Url.ActionEncrypted("Index", "QcStockIssues", new { fromIndent = id }) : null,
+        poUrl = DocType == "PIN" ? Url.ActionEncrypted("Index", "QcPurchaseOrders", new { fromIndent = id }) : null
+    };
 
     [HttpGet]
     public Task<IActionResult> List(string? status, DateTime? from, DateTime? to, string? search, string? scope, int? storeId) => Read(async () =>
         await Api.GetAsync("/docs" + Q(("docType", DocType), ("status", status), ("from", from), ("to", to), ("search", search), ("scope", scope), ("storeId", storeId))));
 
     [HttpGet]
-    public Task<IActionResult> Get(int id) => Read(async () => await Api.SetsAsync($"/doc/{id}" + Q(("docType", DocType))));
+    public Task<IActionResult> Get(int id) => Read(async () =>
+    {
+        // the document's result sets, then its links (index 4)
+        var sets = (await Api.SetsAsync($"/doc/{id}" + Q(("docType", DocType)))).Cast<object>().ToList();
+        while (sets.Count < 4) sets.Add(Array.Empty<object>());
+        sets.Add(Links(id));
+        return sets;
+    });
 
     [HttpGet]
     public async Task<IActionResult> Print(int id)
@@ -190,6 +210,35 @@ public class QcPurchaseOrdersController(QcStockApiClient api, IActionPermissionG
     protected override string[] Controls => ["ADD", "SUBMIT", "APPROVE", "CANCEL", "CLOSE"];
 
     /// <summary>Items at or below reorder level, with a suggested quantity (to fill a new order).</summary>
+    [HttpGet]
+    public Task<IActionResult> Reorder() => Read(async () => await Api.GetAsync("/reorder"));
+
+    /// <summary>Approved purchase indents of this branch still to be ordered (SQLScripts/2607).</summary>
+    [HttpGet]
+    public Task<IActionResult> OpenIndents() => Read(async () => await Api.GetAsync("/docs" + Q(("docType", "PIN"), ("status", "OPEN"))));
+
+    /// <summary>A purchase indent with its quantities still to be ordered (to order against it).</summary>
+    [HttpGet]
+    public Task<IActionResult> Indent(int id) => Read(async () => await Api.SetsAsync($"/doc/{id}" + Q(("docType", "PIN"))));
+}
+
+/// <summary>
+/// Purchase Indents (SQLScripts/2607): a store asks for items to be bought. Submitted, approved by another user (or at once when
+/// Stock settings do not require PO approval), then ordered on Purchase Orders - one or more orders, the indent tracks what is
+/// ordered and closes itself when all is ordered.
+/// </summary>
+public class QcPurchaseIndentsController(QcStockApiClient api, IActionPermissionGuard guard, IAuditLogService audit, ILogger<QcPurchaseIndentsController> logger)
+    : QcStockDocControllerBase(api, guard, audit, logger)
+{
+    protected override string DocType => "PIN";
+    protected override string PageCode => "QC.STOCK.PINDENT";
+    protected override string Title => "Purchase Indents";
+    protected override string[] Controls => ["ADD", "SUBMIT", "APPROVE", "CANCEL", "CLOSE"];
+
+    /// <summary>"Create purchase order" needs Add on Purchase Orders.</summary>
+    protected override async Task<Dictionary<string, bool>> MorePermsAsync() => new() { ["PO_ADD"] = await AllowsAsync("QC.STOCK.PO", "ADD") };
+
+    /// <summary>Items at or below reorder level, with a suggested quantity (to fill a new indent).</summary>
     [HttpGet]
     public Task<IActionResult> Reorder() => Read(async () => await Api.GetAsync("/reorder"));
 }

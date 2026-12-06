@@ -27,7 +27,7 @@ public record QcInvSettingsRequest(bool PoApprovalRequired, bool AdjApprovalRequ
 [Produces("application/json")]
 public class QcStockController(IQcStockProcService qc, ILogger<QcStockController> logger) : ControllerBase
 {
-    private static readonly HashSet<string> DocTypes = new(StringComparer.OrdinalIgnoreCase) { "OPN", "PO", "GRN", "PRET", "IND", "ISS", "ADJ", "CNT" };
+    private static readonly HashSet<string> DocTypes = new(StringComparer.OrdinalIgnoreCase) { "OPN", "PO", "GRN", "PRET", "IND", "ISS", "ADJ", "CNT", "PIN" };   // PIN: purchase indent (SQLScripts/2607)
     private static readonly HashSet<string> Reports = new(StringComparer.OrdinalIgnoreCase)
         { "STOCK", "LOTS", "VALUATION", "MOVEMENT", "SUMMARY", "EXPIRY", "PURCHASE", "SUPPLIER", "PO", "ISSUE", "ADJUST", "CONSUMPTION", "TRACE", "FSN" };
 
