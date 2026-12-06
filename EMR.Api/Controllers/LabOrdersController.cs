@@ -84,11 +84,12 @@ namespace EMR.Api.Controllers
             [FromQuery] string? paymentFilter = null,
             [FromQuery] string? agentType = null,
             [FromQuery] int? agentId = null,
-            [FromQuery] int? createdBy = null)
+            [FromQuery] int? createdBy = null,
+            [FromQuery] bool bookingOnly = false)   // SQLScripts/2609: only bills with Booking enabled
         {
             if (branchId <= 0) return BadRequest("BranchId is required.");
 
-            var data = await labOrderService.GetPagedOrdersAsync(branchId, fromDate, toDate, search, pageNumber, pageSize, isB2B, dateType, paymentFilter, agentType, agentId, createdBy);
+            var data = await labOrderService.GetPagedOrdersAsync(branchId, fromDate, toDate, search, pageNumber, pageSize, isB2B, dateType, paymentFilter, agentType, agentId, createdBy, bookingOnly);
             return Ok(data);
         }
 

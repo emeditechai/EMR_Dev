@@ -2788,7 +2788,7 @@ namespace EMR.Web.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> B2COrderList(string? dateType, string? fromDate, string? toDate, string? search, string? paymentStatus, int page = 1, int pageSize = 10)
+        public async Task<IActionResult> B2COrderList(string? dateType, string? fromDate, string? toDate, string? search, string? paymentStatus, int page = 1, int pageSize = 10, bool bookingOnly = false)
         {
             // always the signed-in branch (no branch picker: a branch in the address cannot list another branch's orders)
             int? currentBranchId = User.GetCurrentBranchId()
@@ -2810,7 +2810,8 @@ namespace EMR.Web.Controllers
                 ? paymentStatus.Trim().ToUpperInvariant() : null;
             ViewBag.PaymentStatus = effectivePaymentStatus ?? string.Empty;
 
-            var result = await labOrderApiClient.GetPagedOrdersAsync(resolvedBranchId, effectiveFromDate, effectiveToDate, search, page, pageSize, isB2B: false, dateType: effectiveDateType, paymentFilter: effectivePaymentStatus);
+            ViewBag.BookingOnly = bookingOnly;   // SQLScripts/2609: "Only Booking" toggle
+            var result = await labOrderApiClient.GetPagedOrdersAsync(resolvedBranchId, effectiveFromDate, effectiveToDate, search, page, pageSize, isB2B: false, dateType: effectiveDateType, paymentFilter: effectivePaymentStatus, bookingOnly: bookingOnly);
 
             var currentBranch = await dbContext.BranchMasters
                 .Where(b => b.BranchId == resolvedBranchId)
