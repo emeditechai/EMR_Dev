@@ -1,0 +1,71 @@
+@{
+    ViewData["Title"] = "Modify Lab Bill";
+    var cfg = new
+    {
+        urls = new { bills = Url.Action("Bills", "LabModifyBill"), save = Url.Action("SaveRefDoctor", "LabModifyBill") },
+        canChange = ViewBag.CanChangeDoctor == true,
+        doctors = ViewBag.Doctors,
+        doctorsError = ViewBag.DoctorsError as string
+    };
+}
+@section HeadStyles {
+    <link rel="stylesheet" href="~/lib/select2/dist/css/select2.min.css" />
+    <link rel="stylesheet" href="~/lib/select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.min.css" />
+    <link rel="stylesheet" href="~/css/views/LabModifyBill/index.css" asp-append-version="true" />
+}
+@Html.AntiForgeryToken()
+<div class="lmb-wrap container-fluid py-3">
+    <div class="mb-3">
+        <h2 class="fs-4 mb-0"><i class="bi bi-pencil-square me-2 text-primary"></i>Modify Lab Bill</h2>
+        <div class="text-muted small">Change the referral doctor of a LAB bill. Allowed only until the doctor commission of the bill is calculated (Doctor IP Commission).</div>
+    </div>
+    <div class="alert alert-warning py-2 d-none" id="docErr"></div>
+
+    <div class="lmb-card p-3 mb-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-2"><label class="form-label small fw-semibold" for="fFrom">From</label><input type="date" id="fFrom" class="form-control form-control-sm" /></div>
+            <div class="col-6 col-md-2"><label class="form-label small fw-semibold" for="fTo">To</label><input type="date" id="fTo" class="form-control form-control-sm" /></div>
+            <div class="col-12 col-md-3"><label class="form-label small fw-semibold" for="fSearch">Bill no. / patient / doctor</label>
+                <input id="fSearch" class="form-control form-control-sm" maxlength="100" placeholder="Bill no., patient, UHID, mobile or doctor" /></div>
+            <div class="col-6 col-md-2"><label class="form-label small fw-semibold" for="fDoctor">Referral doctor</label><select id="fDoctor" class="form-select form-select-sm"></select></div>
+            <div class="col-6 col-md-2"><label class="form-label small fw-semibold" for="fState">Commission</label>
+                <select id="fState" class="form-select form-select-sm">
+                    <option value="ALL">All bills</option><option value="OPEN">Not calculated (can change)</option><option value="LOCKED">Calculated (locked)</option>
+                </select></div>
+            <div class="col-12 col-md-1"><button type="button" id="fLoad" class="btn btn-sm btn-primary w-100"><i class="bi bi-search me-1"></i>Show</button></div>
+        </div>
+        <div class="mt-2 d-flex flex-wrap gap-1">
+            <button type="button" class="btn btn-sm btn-outline-secondary lmb-quick" data-days="0">Today</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary lmb-quick" data-days="1">Yesterday</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary lmb-quick" data-days="7">Last 7 days</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary lmb-quick" data-days="30">Last 30 days</button>
+        </div>
+    </div>
+
+    <div class="lmb-card">
+        <div class="d-flex justify-content-between align-items-center px-3 pt-3 pb-2"><div class="lmb-title">LAB bills</div><div class="small text-muted" id="billCount"></div></div>
+        <div class="table-responsive lmb-scroll">
+            <table class="table table-hover lmb-table mb-0">
+                <thead><tr><th>Bill / date</th><th>Patient</th><th>Referral doctor</th><th class="text-end">Amount</th><th>Commission</th><th class="text-center">Changes</th><th></th></tr></thead>
+                <tbody id="rows"><tr><td colspan="7" class="text-muted small p-3">Choose the period and press Show.</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdl" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header py-2"><h6 class="modal-title fw-bold" id="mTitle">LAB bill</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body" id="mBody"></div>
+        <div class="modal-footer py-2">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-primary d-none" id="mSave"><i class="bi bi-check2-circle me-1"></i>Change referral doctor</button>
+        </div>
+    </div></div>
+</div>
+
+@section Scripts {
+    <script>window.LabModifyBill = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(cfg));</script>
+    <script src="~/lib/select2/dist/js/select2.min.js"></script>
+    <script src="~/js/views/LabModifyBill/index.js" asp-append-version="true"></script>
+}

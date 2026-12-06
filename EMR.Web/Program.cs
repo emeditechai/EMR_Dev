@@ -289,6 +289,7 @@ builder.Services.AddScoped<EMR.Web.Services.IPatientProfileService, EMR.Web.Serv
 builder.Services.AddScoped<IIpdMasterApiClient,         IpdMasterApiClient>();
 builder.Services.AddScoped<IpdApiClient>();
 builder.Services.AddScoped<OpdManualRxApiClient>();   // OPD > OPD Manual Prescription Upload api/opd-manual-rx (SQLScripts/2606)
+builder.Services.AddScoped<LabModifyBillApiClient>();   // LAB > Modify Lab Bill api/lab-modify-bill (SQLScripts/2608)
 builder.Services.AddScoped<DoctorSignatureApiClient>();   // Doctor Master signature (SQLScripts/2559)
 builder.Services.AddScoped<NotifyTemplateApiClient>();   // notification texts per language (SQLScripts/2543)
 builder.Services.AddScoped<QcStockApiClient>();   // Quality & Compliance > Stock Management api/qc/stock (SQLScripts/2498-2500)

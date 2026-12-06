@@ -1,0 +1,16 @@
+/* LAB > Modify Lab Bill (Views/LabModifyBill/Index.cshtml) */
+.lmb-wrap { --lmb-line: #e2e8f0; --lmb-muted: #64748b; --lmb-accent: #0f766e; }
+.lmb-card { background: #fff; border: 1px solid var(--lmb-line); border-radius: .75rem; }
+.lmb-title { font-size: .74rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--lmb-muted); }
+.lmb-scroll { max-height: 66vh; overflow: auto; }
+.lmb-table thead th { position: sticky; top: 0; z-index: 1; background: #f8fafc; color: var(--lmb-muted); font-size: .66rem; font-weight: 700;
+                      letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; border-bottom: 1px solid var(--lmb-line); }
+.lmb-table tbody td { font-size: .8rem; vertical-align: middle; }
+.lmb-billno { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; color: var(--lmb-accent); font-size: .76rem; }
+.lmb-badge { display: inline-flex; align-items: center; gap: .25rem; border-radius: 999px; padding: .1rem .55rem; font-size: .7rem; font-weight: 600; }
+.lmb-badge.open { background: #dcfce7; color: #166534; }
+.lmb-badge.locked { background: #fee2e2; color: #991b1b; }
+.lmb-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .5rem 1rem; }
+.lmb-facts .k { font-size: .66rem; text-transform: uppercase; letter-spacing: .4px; color: var(--lmb-muted); font-weight: 700; }
+.lmb-facts .v { font-size: .85rem; font-weight: 600; }
+.lmb-sub { font-size: .72rem; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--lmb-muted); margin: 1rem 0 .4rem; }
