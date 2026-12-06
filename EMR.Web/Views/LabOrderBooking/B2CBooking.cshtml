@@ -3139,9 +3139,32 @@
                 showToast(`Patient ${p.firstName ?? ''} ${p.lastName ?? ''} (${p.patientCode}) loaded successfully.`, 'success');
             }
 
-            // the patient is filled in: go straight to adding tests - scroll to Search & Add Investigation and open its search
-            setTimeout(() => window.focusInvestigationSearch(), 300);
+            // the patient is filled in: Referral Doctor, then Address, Pincode and Search & Add Investigation
+            setTimeout(() => window.focusReferralDoctor(), 300);
         }
+
+        // focus on Referral Doctor (closed): Enter opens its list; a doctor picked, or Tab, goes on to Address -> Pincode -> Search & Add Investigation
+        window.focusReferralDoctor = function () {
+            const dd = document.getElementById('ddlReferralDoctor');
+            if (!dd || !(window.jQuery && $(dd).data('select2'))) { window.focusInvestigationSearch(); return; }
+            const $sel = $(dd).next('.select2-container').find('.select2-selection');
+            const toAddress = () => {
+                const a = document.getElementById('Address');
+                if (!a) { window.focusInvestigationSearch(); return; }
+                a.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                a.focus();
+                a.setSelectionRange?.(a.value.length, a.value.length);   // cursor at the end of the loaded address
+            };
+            const done = () => { $sel.off('.rxflow'); $(dd).off('.rxflow'); };
+            done();
+            $sel.on('keydown.rxflow', (e) => {
+                if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); done(); toAddress(); }
+                else if (e.key === 'Tab') done();
+            });
+            $(dd).on('select2:select.rxflow', () => { done(); setTimeout(toAddress, 50); });
+            dd.closest('.col-lg-3, .mb-3')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            $sel.trigger('focus');
+        };
 
         window.focusInvestigationSearch = function () {
             (() => {
