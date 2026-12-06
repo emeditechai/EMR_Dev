@@ -17,7 +17,7 @@ namespace EMR.Web.Controllers;
 /// </summary>
 [Authorize]
 public class AuditNotificationSetupController(IDbConnectionFactory db, IAuditNotificationService notify, IDoctorRosterNotificationService roster,
-    IDueAlertNotificationService dueAlert, IAuditLogService audit) : Controller
+    IDueAlertNotificationService dueAlert, IOpdManualRxNotificationService opdRx, IAuditLogService audit) : Controller
 {
     // per branch: the signed-in user's current branch
     private int BranchId => User.GetCurrentBranchId() ?? HttpContext.Session.GetInt32("SelectedBranchId") ?? 1;
@@ -85,6 +85,8 @@ public class AuditNotificationSetupController(IDbConnectionFactory db, IAuditNot
             ? await roster.SendTestAsync(BranchId, eventCode, actor, User.GetUserId())
             : DueNotifyEvents.Is(eventCode)
             ? await dueAlert.SendTestAsync(BranchId, eventCode, User.GetUserId())
+            : OpdManualRxNotifyEvents.Is(eventCode)
+            ? await opdRx.SendTestAsync(BranchId, User.GetUserId())
             : await notify.SendTestAsync(User.GetCompanyId(), BranchId, eventCode, actor, User.GetUserId());
         return Json(new { success = sent > 0, message });
     }

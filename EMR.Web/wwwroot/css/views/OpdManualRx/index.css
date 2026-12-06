@@ -1,0 +1,36 @@
+/* OPD > OPD Manual Prescription Upload (Views/OpdManualRx/Index.cshtml) */
+.mrx-wrap { --mrx-line: #e2e8f0; --mrx-muted: #64748b; --mrx-ink: #0f172a; --mrx-accent: #0f766e; }
+.mrx-card { background: #fff; border: 1px solid var(--mrx-line); border-radius: .75rem; }
+.mrx-title { font-size: .74rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--mrx-muted); }
+.mrx-scroll { max-height: 68vh; overflow: auto; }
+.mrx-table thead th { position: sticky; top: 0; z-index: 1; background: #f8fafc; color: var(--mrx-muted); font-size: .66rem; font-weight: 700;
+                      letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; border-bottom: 1px solid var(--mrx-line); }
+.mrx-table tbody td { font-size: .8rem; vertical-align: middle; cursor: pointer; }
+.mrx-table tbody tr.active td { background: #f0fdfa; box-shadow: inset 3px 0 0 var(--mrx-accent); }
+.mrx-billno { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; color: var(--mrx-accent); font-size: .76rem; }
+.mrx-bill { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800; color: var(--mrx-accent); }
+.mrx-pill { display: inline-flex; align-items: center; gap: .2rem; border-radius: 999px; padding: .05rem .45rem; font-size: .68rem; margin: 1px;
+            background: #f1f5f9; color: #475569; }
+.mrx-pill.on { background: #ccfbf1; color: #115e59; font-weight: 600; }
+.mrx-drop { border: 2px dashed #cbd5e1; border-radius: .75rem; padding: 1rem; text-align: center; color: var(--mrx-muted); transition: .15s; }
+.mrx-drop.over { border-color: var(--mrx-accent); background: #f0fdfa; color: var(--mrx-accent); }
+.mrx-drop.disabled { opacity: .55; pointer-events: none; }
+.mrx-file { border: 1px solid var(--mrx-line); border-radius: .6rem; padding: .5rem; height: 100%; display: flex; gap: .5rem; align-items: center; }
+.mrx-file .thumb { width: 52px; height: 52px; border-radius: .4rem; background: #f8fafc; display: flex; align-items: center; justify-content: center;
+                   overflow: hidden; flex-shrink: 0; font-size: 1.6rem; color: #dc2626; }
+.mrx-file .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.mrx-file .name { font-size: .78rem; font-weight: 600; word-break: break-all; }
+.mrx-lines th { font-size: .66rem; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: var(--mrx-muted); white-space: nowrap; }
+.mrx-lines td { vertical-align: top; }
+.mrx-lines .form-control, .mrx-lines .form-select { font-size: .78rem; padding: .2rem .4rem; min-width: 70px; }
+.mrx-lines .is-invalid { border-color: #dc3545; }
+.mrx-ac { position: relative; }
+.mrx-ac .badge-master { position: absolute; right: 6px; top: 6px; font-size: .58rem; }
+.mrx-ac-menu { position: absolute; left: 0; right: 0; top: 100%; z-index: 1050; background: #fff; border: 1px solid var(--mrx-line); border-radius: .4rem;
+               box-shadow: 0 6px 18px rgba(15, 23, 42, .12); max-height: 240px; overflow: auto; min-width: 260px; }
+.mrx-ac-menu .it { padding: .35rem .6rem; font-size: .78rem; cursor: pointer; }
+.mrx-ac-menu .it:hover, .mrx-ac-menu .it.hl { background: #f0fdfa; }
+.mrx-ac-menu .it small { color: var(--mrx-muted); }
+.mrx-savebar { position: sticky; bottom: 0; background: rgba(255, 255, 255, .96); border: 1px solid var(--mrx-line); border-radius: .75rem; padding: .6rem .9rem;
+               z-index: 5; }
+.mrx-readonly .mrx-edit { display: none !important; }

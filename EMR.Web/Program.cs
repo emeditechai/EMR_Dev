@@ -40,6 +40,7 @@ builder.Services.AddScoped<ILabFtpService, LabFtpService>();
 builder.Services.AddScoped<IAppApkService, AppApkService>();
 builder.Services.AddScoped<IAuditNotificationService, AuditNotificationService>();   // Settings > Audit Notification Setup (SQLScripts/2397)   // Hospital Settings > App (APK) upload (SQLScripts/2393)
 builder.Services.AddScoped<IDoctorRosterNotificationService, DoctorRosterNotificationService>();   // OPD Doctor Roster Notification (SQLScripts/2528)
+builder.Services.AddScoped<IOpdManualRxNotificationService, OpdManualRxNotificationService>();   // Send OPD Manual Prescription (SQLScripts/2606)
 builder.Services.AddScoped<IDueAlertNotificationService, DueAlertNotificationService>();          // Due Alert - OPD / LAB B2C dues (SQLScripts/2531)
 builder.Services.AddHostedService<NotificationScheduleWorker>();                                      // Notification Setup: every daily alert at its send time, all areas (SQLScripts/2531)
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
@@ -287,6 +288,7 @@ builder.Services.AddScoped<EMR.Web.Services.IPatientPortalLoginService, EMR.Web.
 builder.Services.AddScoped<EMR.Web.Services.IPatientProfileService, EMR.Web.Services.PatientProfileService>();   // Patient Master view + Patient Portal dashboard
 builder.Services.AddScoped<IIpdMasterApiClient,         IpdMasterApiClient>();
 builder.Services.AddScoped<IpdApiClient>();
+builder.Services.AddScoped<OpdManualRxApiClient>();   // OPD > OPD Manual Prescription Upload api/opd-manual-rx (SQLScripts/2606)
 builder.Services.AddScoped<DoctorSignatureApiClient>();   // Doctor Master signature (SQLScripts/2559)
 builder.Services.AddScoped<NotifyTemplateApiClient>();   // notification texts per language (SQLScripts/2543)
 builder.Services.AddScoped<QcStockApiClient>();   // Quality & Compliance > Stock Management api/qc/stock (SQLScripts/2498-2500)

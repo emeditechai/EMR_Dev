@@ -1,0 +1,19 @@
+/* OPD Manual Prescription print (Views/OpdManualRx/Print.cshtml), on top of css/views/OPD/prescription-pad.css.
+   The list can be long, so the page grows (and prints over more A4 sheets) instead of the pad's fixed height. */
+.rx-page.mrx-print { height: auto; min-height: 297mm; overflow: visible; }
+.mrx-body { flex: 1 1 auto; border: 1.2px solid #111; padding: 3mm 5mm 6mm; display: flex; flex-direction: column; }
+.mrx-allergy { border: 1px solid #b91c1c; color: #b91c1c; padding: 1mm 3mm; margin-bottom: 2mm; font-size: 11px; }
+.mrx-h { font-weight: 700; text-transform: uppercase; letter-spacing: .4px; font-size: 11px; margin: 3mm 0 1.5mm; border-bottom: .8px solid #9ca3af; padding-bottom: .8mm; }
+.mrx-none { font-size: 11px; color: #6b7280; font-style: italic; }
+.mrx-t { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.mrx-t th { text-align: left; font-size: 10px; text-transform: uppercase; color: #374151; border-bottom: .8px solid #111; padding: 1mm 1.5mm; }
+.mrx-t td { padding: 1.2mm 1.5mm; border-bottom: .5px dotted #d1d5db; vertical-align: top; }
+.mrx-t .n { width: 7mm; text-align: center; }
+.mrx-t .r { text-align: right; }
+.mrx-t .b { font-weight: 700; }
+.mrx-t tr.ins td { font-size: 10.5px; font-style: italic; color: #374151; padding-top: 0; }
+.mrx-t tr { page-break-inside: avoid; }
+.mrx-urgent { font-weight: 700; color: #b91c1c; }
+.mrx-notes { font-size: 11.5px; white-space: pre-wrap; }
+.mrx-sign { margin-top: auto; align-self: flex-end; min-width: 55mm; padding-top: 14mm; page-break-inside: avoid; }
+@media print { .rx-page.mrx-print { min-height: 0; } }

@@ -1,0 +1,176 @@
+@model EMR.Web.Controllers.OpdManualRxPrintView
+@using EMR.Common
+@using System.Text.Json
+@{
+    Layout = null;
+    // OPD > OPD Manual Prescription Upload > Print (SQLScripts/2606): the medicines, lab tests and advice recorded from the
+    // doctor's handwritten prescription, printed like OPD > Print Dr. Prescription (same Dr. Prescription print template).
+    var p = Model.Pad; var h = Model.Header;
+    var settings   = ViewBag.Settings as EMR.Web.Models.Entities.HospitalSettings;
+    var showHeader = ViewBag.ShowHeaderFooter as bool? ?? true;
+    var printTemplate = ViewData["PrintTemplate"] as PrintLayout;
+    var printValues   = ViewData["PrintValues"] as Dictionary<string, string?>;
+    var printLogoUrl  = ViewData["PrintLogoUrl"] as string;
+    var rxTemplate    = printTemplate is not null && ViewData["PrintTemplateIsRx"] is true;
+    var hospName = settings?.HospitalName ?? ViewBag.BranchName as string ?? "Hospital";
+    var phones   = string.Join(" / ", new[] { settings?.ContactNumber1, settings?.ContactNumber2 }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    var visitDate = p.VisitDate.ToString("dd-MMM-yyyy") + (p.AppointmentTime.HasValue ? " " + DateTime.Today.Add(p.AppointmentTime.Value).ToString("hh:mm tt") : "");
+    var regNo = string.Join(" ", new[] { p.RegistrationNo, p.RegistrationCouncil }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    var notes = h.S("Notes");
+    var allergies = h.S("KnownAllergies");
+    string Dur(JsonElement m) => m.NI("DurationValue") is int d ? $"{d} {(m.S("DurationUnit") switch { "WEEKS" => d == 1 ? "week" : "weeks", "MONTHS" => d == 1 ? "month" : "months", _ => d == 1 ? "day" : "days" })}" : "";
+    string Qty(JsonElement m) => m.Prop("Quantity") is null ? "" : m.M("Quantity").ToString("0.##");
+    string V(string? s) => string.IsNullOrWhiteSpace(s) ? "" : s;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prescription — @p.PatientName — @p.OPDBillNo</title>
+    <link rel="stylesheet" href="~/css/fonts.css" />
+    <link rel="stylesheet" href="~/css/views/OPD/prescription-pad.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/views/OpdManualRx/print.css" asp-append-version="true" />
+</head>
+<body onload="window.print()">
+<div class="rx-actions">
+    <button type="button" class="rx-btn-print" onclick="window.print()">🖨 Print</button>
+    <button type="button" class="rx-btn-close" onclick="window.close()">✕ Close</button>
+</div>
+<div class="rx-page mrx-print @(showHeader && printTemplate is not null ? "rx-edge" : "")">
+    @if (!showHeader)
+    {
+        <div class="rx-letterhead-space"></div>
+    }
+    else if (printTemplate is not null)
+    {
+        <partial name="_PrintBand" model="new PrintBandView { Band = printTemplate.Header, Values = printValues!, LogoUrl = printLogoUrl }" />
+    }
+    else
+    {
+        <div class="rx-header">
+            @if (!string.IsNullOrWhiteSpace(settings?.LogoPath)) { <img src="@settings!.LogoPath" class="rx-logo" alt="" /> }
+            <div class="rx-hosp">
+                <div class="rx-hosp-name">@hospName</div>
+                @if (!string.IsNullOrWhiteSpace(settings?.Address)) { <div class="rx-hosp-line">@settings!.Address</div> }
+                @if (!string.IsNullOrWhiteSpace(phones)) { <div class="rx-hosp-line">Phone: @phones</div> }
+            </div>
+        </div>
+    }
+
+    @if (rxTemplate && printTemplate!.PatientInfo is { Doc: "RX" } rxInfo)
+    {
+        var rxValues = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["rxRegId"] = p.PatientCode, ["rxVisitId"] = p.OPDBillNo, ["rxVisitDate"] = visitDate, ["rxName"] = p.PatientName, ["rxAge"] = p.AgeText,
+            ["rxSex"] = p.Gender, ["rxAddress"] = p.Address, ["rxToken"] = p.TokenNo, ["rxPhone"] = p.PhoneNumber, ["rxConsultant"] = p.DoctorName,
+            ["rxConsultantNo"] = regNo, ["rxDepartment"] = p.Department, ["rxBarcode"] = p.OPDBillNo, ["rxBillNo"] = p.OPDBillNo
+        };
+        <div class="rx-info rx-info-designed">
+            <partial name="_PrintPatientInfo" model="new PrintPatientInfoView { Info = rxInfo, Values = rxValues, AutoPairs = 3 }" />
+        </div>
+    }
+    else
+    {
+        <div class="rx-info">
+            <div class="rx-info-grid">
+                <div class="rx-f rx-col1"><span class="rx-l">Registration ID</span><span class="rx-c">:</span><span class="rx-v">@V(p.PatientCode)</span></div>
+                <div class="rx-f"><span class="rx-l">Visit ID</span><span class="rx-c">:</span><span class="rx-v">@V(p.OPDBillNo)</span></div>
+                <div class="rx-f"><span class="rx-l">Visit Date</span><span class="rx-c">:</span><span class="rx-v">@visitDate</span></div>
+                <div class="rx-f rx-col1"><span class="rx-l">Patient Name</span><span class="rx-c">:</span><span class="rx-v rx-strong">@V(p.PatientName)</span></div>
+                <div class="rx-f"><span class="rx-l">Age</span><span class="rx-c">:</span><span class="rx-v">@V(p.AgeText)</span></div>
+                <div class="rx-f"><span class="rx-l">Sex</span><span class="rx-c">:</span><span class="rx-v">@V(p.Gender)</span></div>
+                <div class="rx-f rx-span2 rx-col1"><span class="rx-l">Address</span><span class="rx-c">:</span><span class="rx-v">@V(p.Address)</span></div>
+                <div class="rx-f"><span class="rx-l">Phone No.</span><span class="rx-c">:</span><span class="rx-v">@V(p.PhoneNumber)</span></div>
+                <div class="rx-f rx-span2 rx-col1"><span class="rx-l">Consultant</span><span class="rx-c">:</span><span class="rx-v rx-strong">@V(p.DoctorName)</span></div>
+                <div class="rx-f"><span class="rx-l">Department</span><span class="rx-c">:</span><span class="rx-v">@V(p.Department)</span></div>
+            </div>
+        </div>
+    }
+
+    <div class="rx-title">PRESCRIPTION</div>
+    @if (!string.IsNullOrWhiteSpace(allergies))
+    {
+        <div class="mrx-allergy"><b>Allergies:</b> @allergies</div>
+    }
+
+    <div class="mrx-body">
+        <div class="rx-symbol" aria-hidden="true">℞</div>
+
+        <div class="mrx-h">Medicines</div>
+        @if (Model.Medicines.Count == 0)
+        {
+            <div class="mrx-none">No medicines prescribed.</div>
+        }
+        else
+        {
+            <table class="mrx-t">
+                <thead><tr><th class="n">#</th><th>Medicine</th><th>Dose</th><th>Frequency</th><th>When</th><th>Route</th><th>Duration</th><th class="r">Qty</th></tr></thead>
+                <tbody>
+                @for (var i = 0; i < Model.Medicines.Count; i++)
+                {
+                    var m = Model.Medicines[i];
+                    <tr>
+                        <td class="n">@(i + 1)</td><td class="b">@m.S("MedicineName")</td><td>@m.S("Dose")</td><td>@m.S("Frequency")</td>
+                        <td>@m.S("Timing")</td><td>@m.S("Route")</td><td>@Dur(m)</td><td class="r">@Qty(m)</td>
+                    </tr>
+                    @if (!string.IsNullOrWhiteSpace(m.S("Instructions")))
+                    {
+                        <tr class="ins"><td></td><td colspan="7">↳ @m.S("Instructions")</td></tr>
+                    }
+                }
+                </tbody>
+            </table>
+        }
+
+        <div class="mrx-h">Investigations advised</div>
+        @if (Model.Tests.Count == 0)
+        {
+            <div class="mrx-none">No lab tests advised.</div>
+        }
+        else
+        {
+            <table class="mrx-t">
+                <thead><tr><th class="n">#</th><th>Test</th><th>Urgency</th><th>Instructions</th></tr></thead>
+                <tbody>
+                @for (var i = 0; i < Model.Tests.Count; i++)
+                {
+                    var t = Model.Tests[i];
+                    <tr>
+                        <td class="n">@(i + 1)</td><td class="b">@t.S("TestName")</td>
+                        <td>@(t.S("Urgency") == "URGENT" ? Html.Raw("<span class=\"mrx-urgent\">URGENT</span>") : Html.Raw("Routine"))</td>
+                        <td>@t.S("Instructions")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(notes))
+        {
+            <div class="mrx-h">Advice / notes</div>
+            <div class="mrx-notes">@notes</div>
+        }
+
+        <div class="mrx-sign">
+            <div class="rx-sign-line"></div>
+            <div class="rx-sign-name">@V(p.DoctorName)</div>
+            @if (!string.IsNullOrWhiteSpace(p.Qualification)) { <div class="rx-sign-qual">@p.Qualification</div> }
+            @if (!string.IsNullOrWhiteSpace(regNo)) { <div class="rx-sign-reg">Reg. No. @regNo</div> }
+        </div>
+    </div>
+
+    <div class="rx-foot">
+        <span>Transcribed from the doctor's handwritten prescription@(Model.Files > 0 ? $" ({Model.Files} scanned page(s) on record)" : "")@(h.S("RxModifiedBy") is { Length: > 0 } mb ? $" · by {mb}" : h.S("RxCreatedBy") is { Length: > 0 } cb ? $" · by {cb}" : "")</span>
+        @if (!rxTemplate) { <span>Printed @DateTime.Now.ToString("dd-MMM-yyyy hh:mm tt")</span> }
+    </div>
+
+    @if (showHeader && rxTemplate)
+    {
+        <div class="rx-template-footer">
+            <partial name="_PrintBand" model="new PrintBandView { Band = printTemplate!.Footer, IsFooter = true, Values = printValues!, LogoUrl = printLogoUrl }" />
+        </div>
+    }
+</div>
+</body>
+</html>

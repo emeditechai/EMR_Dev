@@ -1,0 +1,163 @@
+@{
+    ViewData["Title"] = "OPD Manual Prescription Upload";
+    var cfg = new
+    {
+        urls = new
+        {
+            bills = Url.Action("Bills", "OpdManualRx"),
+            save = Url.Action("Save", "OpdManualRx"),
+            remove = Url.Action("RemoveFile", "OpdManualRx"),
+            medicines = Url.Action("SearchMedicines", "OpdManualRx"),
+            tests = Url.Action("SearchTests", "OpdManualRx"),
+            medicineMaster = Url.Action("Index", "EmrMedications"),
+            testMaster = Url.Action("Index", "LabInvestigations")
+        },
+        canSave = ViewBag.CanSave == true,
+        canUpload = ViewBag.CanUpload == true,
+        canRemove = ViewBag.CanRemove == true,
+        canPrint = ViewBag.CanPrint == true,
+        today = DateTime.Today.ToString("yyyy-MM-dd")
+    };
+}
+@section HeadStyles { <link rel="stylesheet" href="~/css/views/OpdManualRx/index.css" asp-append-version="true" /> }
+@Html.AntiForgeryToken()
+<div class="mrx-wrap container-fluid py-3">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div>
+            <h2 class="fs-4 mb-0"><i class="bi bi-file-earmark-medical me-2 text-primary"></i>OPD Manual Prescription Upload</h2>
+            <div class="text-muted small">Upload the doctor's handwritten prescription for a Completed OPD bill and record the medicines and lab tests on it.</div>
+        </div>
+    </div>
+
+    <div class="mrx-card p-3 mb-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-2"><label class="form-label small fw-semibold" for="fFrom">From</label><input type="date" id="fFrom" class="form-control form-control-sm" /></div>
+            <div class="col-6 col-md-2"><label class="form-label small fw-semibold" for="fTo">To</label><input type="date" id="fTo" class="form-control form-control-sm" /></div>
+            <div class="col-12 col-md-3"><label class="form-label small fw-semibold" for="fSearch">Bill no. / patient</label>
+                <input id="fSearch" class="form-control form-control-sm" maxlength="100" placeholder="Bill no., token, patient name, UHID or mobile" /></div>
+            <div class="col-6 col-md-2"><label class="form-label small fw-semibold" for="fDoctor">Consulting doctor</label>
+                <select id="fDoctor" class="form-select form-select-sm"><option value="">All doctors</option></select></div>
+            <div class="col-6 col-md-2"><label class="form-label small fw-semibold" for="fState">Prescription</label>
+                <select id="fState" class="form-select form-select-sm">
+                    <option value="ALL">All</option><option value="PENDING">Not recorded yet</option><option value="DONE">Recorded</option>
+                </select></div>
+            <div class="col-12 col-md-1"><button type="button" id="fLoad" class="btn btn-sm btn-primary w-100"><i class="bi bi-search me-1"></i>Show</button></div>
+        </div>
+        <div class="mt-2 d-flex flex-wrap gap-1">
+            <button type="button" class="btn btn-sm btn-outline-secondary mrx-quick" data-days="0">Today</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary mrx-quick" data-days="1">Yesterday</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary mrx-quick" data-days="7">Last 7 days</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary mrx-quick" data-days="30">Last 30 days</button>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-xl-5">
+            <div class="mrx-card">
+                <div class="d-flex justify-content-between align-items-center px-3 pt-3 pb-2">
+                    <div class="mrx-title">Completed OPD bills</div>
+                    <div class="small text-muted" id="billCount"></div>
+                </div>
+                <div class="mrx-scroll">
+                    <table class="table table-hover mrx-table mb-0">
+                        <thead><tr><th>Bill / date</th><th>Patient</th><th>Doctor</th><th class="text-center">Recorded</th></tr></thead>
+                        <tbody id="billRows"><tr><td colspan="4" class="text-muted small p-3">Choose the period and press Show.</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-7">
+            <div class="mrx-card p-4 text-center text-muted" id="detailEmpty">
+                <i class="bi bi-arrow-left-circle fs-2 d-block mb-2"></i>Pick a bill on the left to upload its prescription.
+            </div>
+            <div id="detail" class="d-none">
+                <div class="mrx-card p-3 mb-3">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <div>
+                            <div class="fs-5 fw-bold" id="dPatient"></div>
+                            <div class="small text-muted" id="dPatientSub"></div>
+                        </div>
+                        <div class="text-end">
+                            <div class="mrx-bill" id="dBill"></div>
+                            <div class="small text-muted" id="dBillSub"></div>
+                            <button type="button" class="btn btn-sm btn-outline-dark mt-1 d-none" id="printBtn"><i class="bi bi-printer me-1"></i>Print prescription</button>
+                        </div>
+                    </div>
+                    <div class="small mt-2" id="dAllergy"></div>
+                    <div class="small text-muted mt-1" id="dAudit"></div>
+                </div>
+
+                <div class="mrx-card p-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="mrx-title"><i class="bi bi-paperclip me-1"></i>Prescription files <span class="text-muted fw-normal" id="fileCount"></span></div>
+                    </div>
+                    <div id="dropZone" class="mrx-drop mb-2">
+                        <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden />
+                        <i class="bi bi-cloud-arrow-up fs-3 d-block"></i>
+                        <div>Drop the scanned prescription here or <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="pickFiles">choose files</button></div>
+                        <div class="small text-muted">PDF, JPG or PNG · up to 10 MB each · at most 10 files per bill</div>
+                        <div class="small text-muted">Choose the files, add medicines / lab tests if you want (optional), then press Save Medicine &amp; Test - everything is saved together.</div>
+                    </div>
+                    <div id="pending" class="d-none mb-2">
+                        <ul class="list-group list-group-flush small mb-2" id="pendingList"></ul>
+                        <div class="d-flex align-items-center gap-2 small">
+                            <span class="text-warning-emphasis"><i class="bi bi-info-circle me-1"></i>These files are uploaded when you press <b>Save Medicine &amp; Test</b>.</span>
+                            <button type="button" class="btn btn-sm btn-link p-0" id="clearPending">Clear</button>
+                        </div>
+                    </div>
+                    <div id="files" class="row g-2"></div>
+                </div>
+
+                <div class="mrx-card p-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="mrx-title"><i class="bi bi-capsule me-1"></i>Prescribed medicines <span class="text-muted fw-normal text-lowercase">(optional)</span> <span class="text-muted fw-normal" id="medCount"></span></div>
+                        <button type="button" class="btn btn-sm btn-outline-primary mrx-edit" id="addMed"><i class="bi bi-plus-lg me-1"></i>Add medicine</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm mrx-lines mb-0">
+                            <thead><tr><th style="width:26%">Medicine</th><th>Dose</th><th>Frequency</th><th>When</th><th>Route</th><th style="width:15%">Duration</th><th style="width:8%">Qty</th><th>Instructions</th><th></th></tr></thead>
+                            <tbody id="medRows"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mrx-card p-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="mrx-title"><i class="bi bi-droplet-half me-1"></i>Prescribed lab tests <span class="text-muted fw-normal text-lowercase">(optional)</span> <span class="text-muted fw-normal" id="testCount"></span></div>
+                        <button type="button" class="btn btn-sm btn-outline-primary mrx-edit" id="addTest"><i class="bi bi-plus-lg me-1"></i>Add lab test</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm mrx-lines mb-0">
+                            <thead><tr><th style="width:40%">Test</th><th style="width:16%">Urgency</th><th>Instructions</th><th></th></tr></thead>
+                            <tbody id="testRows"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mrx-card p-3 mb-3">
+                    <label class="mrx-title mb-2 d-block" for="dNotes"><i class="bi bi-journal-text me-1"></i>Notes / advice <span class="text-muted fw-normal text-lowercase">(optional)</span></label>
+                    <textarea id="dNotes" class="form-control form-control-sm mrx-edit-field" rows="2" maxlength="1000" placeholder="Advice, follow-up or anything else on the prescription"></textarea>
+                    <div class="text-end small text-muted"><span id="notesLen">0</span>/1000</div>
+                </div>
+
+                <div class="mrx-savebar d-flex justify-content-between align-items-center gap-2">
+                    <div class="small" id="dirtyNote"></div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary" id="reloadBtn"><i class="bi bi-arrow-counterclockwise me-1"></i>Discard changes</button>
+                        <button type="button" class="btn btn-primary" id="saveBtn"><i class="bi bi-check2-circle me-1"></i>Save Medicine &amp; Test</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<datalist id="dlFrequency"><option value="1-0-0"></option><option value="0-1-0"></option><option value="0-0-1"></option><option value="1-0-1"></option><option value="1-1-1"></option><option value="1-1-1-1"></option><option value="SOS"></option><option value="Once a week"></option></datalist>
+<datalist id="dlTiming"><option value="Before food"></option><option value="After food"></option><option value="With food"></option><option value="Empty stomach"></option><option value="At bedtime"></option></datalist>
+<datalist id="dlRoute"><option value="Oral"></option><option value="Topical"></option><option value="IV"></option><option value="IM"></option><option value="SC"></option><option value="Inhalation"></option><option value="Eye drops"></option><option value="Ear drops"></option><option value="Nasal"></option></datalist>
+
+@section Scripts {
+    <script>window.OpdManualRx = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(cfg));</script>
+    <script src="~/js/views/OpdManualRx/index.js" asp-append-version="true"></script>
+}
