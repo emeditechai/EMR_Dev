@@ -425,7 +425,7 @@
         const AI_LOW = 0.75;
         const FIELD = { BatchNo: 'batchNo', ExpiryDate: 'expiryDate', Mrp: 'mrp', Qty: 'qty', FreeQty: 'freeQty', Rate: 'rate', DiscPercent: 'discPercent', GstPercent: 'gstPercent' };
         const aiPanel = $('aiPanel');
-        let aiRead = null, aiUnmatched = [];
+        let aiRead = null, aiUnmatched = [], aiFileUrl = null, aiOpenStep = null;
         const fv = f => f && f.value !== null && f.value !== undefined ? f.value : null;
         const token = () => (document.querySelector('input[name="__RequestVerificationToken"]') || {}).value || '';
 
@@ -437,7 +437,7 @@
                 const first = tr.children[0];
                 if (first && !first.querySelector('.ai-tag')) {
                     const weak = l._ai.match < AI_LOW;
-                    first.insertAdjacentHTML('beforeend', `<span class="ai-tag ${weak ? 'weak' : ''}" title="Bill: ${esc(l._ai.text)}\nMatched ${Math.round(l._ai.match * 100)}% (${esc(l._ai.by)})${l._ai.alts ? '\nOr: ' + esc(l._ai.alts) : ''}"><i class="bi bi-magic"></i>${weak ? ' check item' : ''}</span>`);
+                    first.insertAdjacentHTML('beforeend', `<span class="ai-tag ${weak ? 'weak' : ''}" title="Bill: ${esc(l._ai.text)}\nMatched ${Math.round(l._ai.match * 100)}% (${esc(l._ai.by)})${l._ai.alts ? '\nOr: ' + esc(l._ai.alts) : ''}${l._ai.notes ? '\n' + esc(l._ai.notes) : ''}"><i class="bi bi-magic"></i>${weak ? ' check item' : ''}</span>`);
                 }
             });
         }
@@ -467,7 +467,14 @@
                 ConversionQty: p.ConversionQty, Stock: p.Stock, ReorderLevel: p.ReorderLevel, LastMrp: p.LastMrp || 0,
                 Qty: num(fv(bl.qty)), FreeQty: num(fv(bl.freeQty)), Rate: num(fv(bl.rate)) || num(p.LastRate), DiscPercent: num(fv(bl.discPercent)),
                 GstPercent: fv(bl.gstPercent) !== null ? num(fv(bl.gstPercent)) : num(p.GstPercent),
-                _ai: { text: bl.billText, match: bl.matchScore, by: bl.matchedBy, alts: (bl.alternatives || []).map(a => a.itemName).join(', '), conf } };
+                _ai: { text: bl.billText, match: bl.matchScore, by: bl.matchedBy, alts: (bl.alternatives || []).map(a => a.itemName).join(', '), conf, notes: (bl.notes || []).join('\n') } };
+            // the bill counted pieces and this line was not converted on the server (an item picked by hand): pieces -> packs
+            const conv = num(p.ConversionQty);
+            if (aiRead && aiRead.qtyInPieces && bl.billQty == null && conv > 1 && l.Qty > 0) {
+                l._ai.notes = (l._ai.notes ? l._ai.notes + '\n' : '') + `Bill: ${l.Qty} pieces x ${l.Rate} = ${+(l.Qty / conv).toFixed(3)} pack(s) of ${conv}`;
+                l.Qty = +(l.Qty / conv).toFixed(3); l.Rate = +(l.Rate * conv).toFixed(2); l.FreeQty = +(l.FreeQty / conv).toFixed(3);
+                if (l.Qty !== Math.round(l.Qty)) conf.Qty = 0;
+            }
             if (grnLike) {
                 l.BatchNo = fv(bl.batchNo) || ''; l.ExpiryDate = fv(bl.expiryDate) ? String(fv(bl.expiryDate)).substring(0, 7) + '-01' : null;
                 l.Mrp = num(fv(bl.mrp)) || num(p.LastMrp);
@@ -478,51 +485,165 @@
 
         function aiRenderPanel() {
             if (!aiPanel || !aiRead) return;
-            const r = aiRead, read = r.lines.length, matched = read - aiUnmatched.length;
+            const r = aiRead, read = r.lines.length, matched = lines.filter(l => l._ai).length;
             const notes = (r.notes || []).filter(n => !/^Supplier GSTIN/.test(n));
             aiPanel.classList.remove('d-none');
+            const steps = r.steps || [];
+            const icon = { OK: 'bi-check-circle-fill', WARN: 'bi-exclamation-circle-fill', FAIL: 'bi-x-circle-fill', INFO: 'bi-info-circle-fill' };
             aiPanel.innerHTML = `<div class="d-flex flex-wrap align-items-center gap-2">
                     <span class="fw-semibold"><i class="bi bi-magic me-1"></i>Read from the bill</span>
                     <span class="ai-chip">${r.source === 'PDF_TEXT' ? 'PDF text' : 'OCR'} · ${r.pages} page${r.pages === 1 ? '' : 's'}</span>
-                    <span class="ai-chip ok">${matched} of ${read} line${read === 1 ? '' : 's'} matched</span>
-                    ${aiUnmatched.length ? `<span class="ai-chip bad">${aiUnmatched.length} need an item</span>` : ''}
-                    ${r.supplierGstin ? `<span class="ai-chip">GSTIN ${esc(r.supplierGstin)}</span>` : ''}
+                    <span class="ai-chip ok">${matched} of ${read} line${read === 1 ? '' : 's'} in the form</span>
+                    ${aiUnmatched.length ? `<span class="ai-chip bad">${aiUnmatched.length} left out</span>` : ''}
+                    ${r.supplierGstin ? `<span class="ai-chip ${r.gstinConfirmed ? 'ok' : ''}">GSTIN ${esc(r.supplierGstin)}</span>` : ''}
+                    ${aiFileUrl ? `<a class="btn btn-sm btn-outline-secondary py-0" href="${aiFileUrl}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-image me-1"></i>View bill</a>` : ''}
                     <span class="small text-muted ms-auto"><span class="ai-low-sample"></span> = please check · values you change are taken as checked</span>
                     <button type="button" class="btn-close btn-sm" id="aiClose" title="Hide"></button></div>
-                ${notes.length ? `<div class="small text-muted mt-1">${notes.map(esc).join(' · ')}</div>` : ''}
-                ${aiUnmatched.map((u, k) => `<div class="ai-miss" data-k="${k}"><div class="flex-grow-1"><b>${esc(u.billText || '(no name read)')}</b>
-                        <span class="text-muted small"> · qty ${num(fv(u.qty))}${fv(u.batchNo) ? ' · batch ' + esc(fv(u.batchNo)) : ''} · rate ${money(num(fv(u.rate)))}</span></div>
-                        <div class="position-relative" style="width:300px"><input class="form-control form-control-sm ai-find" data-k="${k}" placeholder="Find the item in the Item Master" value="${esc(u.billText.split(' ').slice(0, 2).join(' '))}">
-                        <div class="list-group position-absolute w-100 shadow d-none ai-list" style="z-index:40"></div></div>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-skip="${k}" title="Not needed">Skip</button></div>`).join('')}`;
+                ${steps.length ? `<div class="ai-steps">${steps.map((st, k) => `<button type="button" class="ai-step ${st.status.toLowerCase()} ${aiOpenStep === k ? 'open' : ''}" data-step="${k}" title="${esc(st.summary)}">
+                        <span class="n">${k + 1}</span><i class="bi ${icon[st.status] || icon.INFO}"></i>${esc(st.title)}</button>`).join('<i class="bi bi-chevron-right ai-step-sep"></i>')}</div>
+                    ${aiOpenStep !== null && steps[aiOpenStep] ? `<div class="ai-step-detail ${steps[aiOpenStep].status.toLowerCase()}"><div class="fw-semibold">${esc(steps[aiOpenStep].title)}: ${esc(steps[aiOpenStep].summary)}</div>
+                        ${(steps[aiOpenStep].details || []).length ? `<ul class="mb-0 ps-3">${steps[aiOpenStep].details.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}</div>`
+                      : '<div class="small text-muted mt-1">Click a step to see what was found and corrected.</div>'}` : (notes.length ? `<div class="small text-muted mt-1">${notes.map(esc).join(' · ')}</div>` : '')}
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary py-0" id="aiReviewMap"><i class="bi bi-arrow-left-right me-1"></i>Review item mapping</button>
+                    ${aiUnmatched.length ? `<span class="small text-danger">Left out (no Item Master item): ${aiUnmatched.map(u => esc(u.billText || '?')).join(', ')} - add them to the Item Master, then map them.</span>` : ''}
+                </div>`;
             $('aiClose').onclick = () => aiPanel.classList.add('d-none');
         }
 
-        aiPanel && aiPanel.addEventListener('click', e => { const s = e.target.closest('[data-skip]'); if (s) { aiUnmatched.splice(+s.dataset.skip, 1); aiRenderPanel(); } });
-        let aiTimer;
-        aiPanel && aiPanel.addEventListener('input', e => {
-            const inp = e.target.closest('.ai-find'); if (!inp) return;
-            clearTimeout(aiTimer);
-            aiTimer = setTimeout(async () => {
-                const list = inp.parentElement.querySelector('.ai-list');
-                if (inp.value.trim().length < 2) { list.classList.add('d-none'); return; }
-                const found = await fetch(cfg.urls.itemSearch + '?q=' + encodeURIComponent(inp.value.trim())).then(x => x.json()).catch(() => []);
-                list.innerHTML = found.slice(0, 8).map((f, j) => `<a href="#" class="list-group-item list-group-item-action py-1 small" data-j="${j}">${esc(f.itemName)} <span class="text-muted">${esc(f.itemCode)}</span></a>`).join('') || '<div class="list-group-item small text-muted">Nothing found.</div>';
-                list._found = found; list.classList.remove('d-none');
-            }, 250);
+        aiPanel && aiPanel.addEventListener('click', e => {
+            const st = e.target.closest('[data-step]'); if (st) { const k = +st.dataset.step; aiOpenStep = aiOpenStep === k ? null : k; aiRenderPanel(); return; }
+            if (e.target.closest('#aiReviewMap') && aiRead) openMap(aiRead, aiItems, false);
         });
-        aiPanel && aiPanel.addEventListener('mousedown', e => {
-            const a = e.target.closest('[data-j]'); if (!a) return; e.preventDefault();
-            const box = a.closest('.ai-miss'), k = +box.dataset.k, it = a.closest('.ai-list')._found[+a.dataset.j];
-            const l = lineFrom(aiUnmatched[k], it); l._ai.match = 1; l._ai.by = 'USER';
-            lines.push(l); aiUnmatched.splice(k, 1); render(); aiRenderPanel();
-        });
-        aiPanel && aiPanel.addEventListener('focusin', e => { const inp = e.target.closest('.ai-find'); if (inp && inp.value) inp.dispatchEvent(new Event('input', { bubbles: true })); });
+
+        // ── item mapping popup: every bill line against the Item Master; the user confirms, changes or leaves it out; the
+        //    mapping is saved (PhBillItemAlias, per supplier) and the next bill is matched from it first ──
+        let aiItems = {}, mapRows = [], mapModal = null;
+        function mapEnsure() {
+            if (mapModal) return;
+            document.body.insertAdjacentHTML('beforeend', `<div class="modal fade" id="aiMapModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+                <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+                <div class="modal-header py-2"><h6 class="modal-title fw-bold"><i class="bi bi-arrow-left-right me-2 text-primary"></i>Match bill items with the Item Master</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                <div class="modal-body p-0">
+                    <div class="px-3 py-2 small text-muted border-bottom">Check each item of the bill against the Item Master item. Change it if it is wrong, pick one where none was found,
+                        or tick <b>Not needed</b>. The mapping is saved for this supplier: the next bill is matched from it first.</div>
+                    <div class="table-responsive"><table class="table table-sm align-middle mb-0 ai-map">
+                        <thead><tr><th>#</th><th>On the bill</th><th></th><th style="width:38%">Item Master item</th><th>Found by</th><th class="text-center">Not needed</th></tr></thead>
+                        <tbody id="aiMapRows"></tbody></table></div>
+                </div>
+                <div class="modal-footer py-2 justify-content-between">
+                    <div class="small" id="aiMapCount"></div>
+                    <div class="d-flex gap-2"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="aiMapSave"><i class="bi bi-check2-circle me-1"></i>Save mapping &amp; fill the lines</button></div>
+                </div></div></div></div>`);
+            mapModal = new bootstrap.Modal($('aiMapModal'));
+            const body = $('aiMapRows');
+            let timer;
+            body.addEventListener('input', e => {
+                const inp = e.target.closest('.map-find'); if (!inp) return;
+                clearTimeout(timer);
+                timer = setTimeout(async () => {
+                    const list = inp.parentElement.querySelector('.map-list');
+                    if (inp.value.trim().length < 2) { list.classList.add('d-none'); return; }
+                    const found = await fetch(cfg.urls.itemSearch + '?q=' + encodeURIComponent(inp.value.trim())).then(x => x.json()).catch(() => []);
+                    list.innerHTML = found.slice(0, 8).map((f, j) => `<a href="#" class="list-group-item list-group-item-action py-1 small" data-j="${j}">${esc(f.itemName)} <span class="text-muted">${esc(f.itemCode)}</span></a>`).join('')
+                        || '<div class="list-group-item small text-muted">Nothing found in the Item Master.</div>';
+                    list._found = found; list.classList.remove('d-none');
+                }, 250);
+            });
+            body.addEventListener('mousedown', async e => {
+                const a = e.target.closest('[data-j]');
+                if (a) { e.preventDefault(); const k = +a.closest('tr').dataset.k; mapPick(k, a.closest('.map-list')._found[+a.dataset.j]); return; }
+                const sug = e.target.closest('[data-alt]');
+                if (sug) {
+                    e.preventDefault();
+                    const k = +sug.closest('tr').dataset.k, id = +sug.dataset.alt;
+                    const found = await fetch(cfg.urls.itemSearch + '?q=' + encodeURIComponent(sug.dataset.name)).then(x => x.json()).catch(() => []);
+                    const it = found.find(f => +pascal(f).ItemId === id) || found[0];
+                    if (it) mapPick(k, it);
+                }
+            });
+            body.addEventListener('focusout', e => { const inp = e.target.closest('.map-find'); if (inp) setTimeout(() => inp.parentElement.querySelector('.map-list')?.classList.add('d-none'), 200); });
+            body.addEventListener('change', e => { const c = e.target.closest('.map-skip'); if (c) { mapRows[+c.closest('tr').dataset.k].skip = c.checked; mapRender(); } });
+            body.addEventListener('click', e => { const c = e.target.closest('.map-clear'); if (c) { const r = mapRows[+c.closest('tr').dataset.k]; r.item = null; r.how = 'NONE'; mapRender(); } });
+            $('aiMapSave').addEventListener('click', mapSave);
+        }
+        function mapPick(k, it) { const r = mapRows[k]; r.item = it; r.how = 'USER'; r.skip = false; mapRender(); }
+        function mapRender() {
+            const how = r => r.skip ? '<span class="badge text-bg-secondary">Not needed</span>'
+                : !r.item ? '<span class="badge text-bg-danger">Not in Item Master</span>'
+                : r.how === 'USER' ? '<span class="badge text-bg-primary">Chosen by you</span>'
+                : r.how === 'LEARNT' ? '<span class="badge text-bg-success">Mapped before</span>'
+                : r.how === 'CODE' ? '<span class="badge text-bg-success">By code</span>'
+                : r.score >= AI_LOW ? `<span class="badge text-bg-success">Auto ${Math.round(r.score * 100)}%</span>` : `<span class="badge text-bg-warning">Check · ${Math.round(r.score * 100)}%</span>`;
+            $('aiMapRows').innerHTML = mapRows.map((r, k) => {
+                const bl = r.bl, p = r.item ? pascal(r.item) : null;
+                const alts = (bl.alternatives || []).filter(a => !p || a.itemId !== +p.ItemId).slice(0, 3);
+                return `<tr data-k="${k}" class="${r.skip ? 'text-muted' : ''}">
+                    <td class="small text-muted">${k + 1}</td>
+                    <td><div class="fw-semibold">${esc(bl.billText || '(no name read)')}</div>
+                        <div class="small text-muted">qty ${num(fv(bl.billQty) ?? fv(bl.qty))}${fv(bl.batchNo) ? ' · batch ' + esc(fv(bl.batchNo)) : ''} · rate ${money(num(fv(bl.billRate) ?? fv(bl.rate)))}</div></td>
+                    <td class="text-muted"><i class="bi bi-arrow-right"></i></td>
+                    <td>${r.skip ? '<span class="small">Left out of the order</span>' : `
+                        ${p ? `<div class="d-flex align-items-center gap-2 mb-1"><span class="fw-semibold">${esc(p.ItemName)}</span><span class="small text-muted">${esc(p.ItemCode || '')}</span>
+                            <button type="button" class="btn btn-sm btn-link p-0 map-clear" title="Choose another">change</button></div>` : ''}
+                        <div class="position-relative ${p ? 'd-none' : ''}"><input class="form-control form-control-sm map-find" placeholder="Search the Item Master" value="${p ? '' : esc((bl.billText || '').split(' ').slice(0, 2).join(' '))}">
+                            <div class="list-group position-absolute w-100 shadow d-none map-list" style="z-index:1080"></div></div>
+                        ${!p && alts.length ? `<div class="mt-1 small">Maybe: ${alts.map(a => `<a href="#" class="badge rounded-pill text-bg-light border text-decoration-none" data-alt="${a.itemId}" data-name="${esc(a.itemName)}">${esc(a.itemName)}</a>`).join(' ')}</div>` : ''}`}</td>
+                    <td>${how(r)}</td>
+                    <td class="text-center"><input type="checkbox" class="form-check-input map-skip" ${r.skip ? 'checked' : ''} title="Not needed in this order"></td></tr>`;
+            }).join('');
+            const ok = mapRows.filter(r => r.item && !r.skip).length, open = mapRows.filter(r => !r.item && !r.skip).length;
+            $('aiMapCount').innerHTML = `<b>${ok}</b> of ${mapRows.length} mapped` + (open ? ` · <span class="text-danger"><b>${open}</b> without an item (will be left out)</span>` : '');
+        }
+        function openMap(r, items, fresh) {
+            mapEnsure();
+            if (fresh || !mapRows.length) mapRows = r.lines.map(bl => ({ bl, item: bl.itemId && items[bl.itemId] ? items[bl.itemId] : null, how: bl.matchedBy, score: bl.matchScore || 0, skip: false }));
+            mapRender();
+            mapModal.show();
+        }
+        async function mapSave() {
+            const open = mapRows.filter(r => !r.item && !r.skip);
+            if (open.length) {
+                const q = await Swal.fire({ icon: 'warning', title: `${open.length} item(s) without an Item Master item`, html: open.map(r => esc(r.bl.billText)).join('<br>') + '<br><br>They will be left out of the order. Add them to the Item Master first to map them.',
+                    showCancelButton: true, confirmButtonText: 'Leave them out', cancelButtonText: 'Go back' });
+                if (!q.isConfirmed) return;
+            }
+            const pairs = mapRows.filter(r => r.item && !r.skip && r.bl.billText).map(r => ({ BillText: r.bl.billText, ItemId: +pascal(r.item).ItemId }));
+            const btn = $('aiMapSave'); btn.disabled = true;
+            let saved = 0;
+            try {
+                if (pairs.length && cfg.urls.learnBill) {
+                    const sid = $('SupplierId') && $('SupplierId').value ? +$('SupplierId').value : null;
+                    const res = await fetch(cfg.urls.learnBill, { method: 'POST', headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token() }, body: JSON.stringify({ SupplierId: sid, Pairs: pairs }) }).then(x => x.json()).catch(() => null);
+                    saved = res && res.ok ? res.learnt : 0;
+                    if (!res || !res.ok) flash('The item mapping could not be saved; the lines are filled anyway.');
+                }
+            } finally { btn.disabled = false; }
+            // the bill's lines (from an earlier mapping too) are replaced by the confirmed ones
+            for (let i = lines.length - 1; i >= 0; i--) if (lines[i]._ai) lines.splice(i, 1);
+            mapRows.filter(r => r.item && !r.skip).forEach(r => {
+                const l = lineFrom(r.bl, r.item);
+                if (r.how === 'USER') { l._ai.match = 1; l._ai.by = 'USER'; }
+                lines.push(l);
+            });
+            aiUnmatched = mapRows.filter(r => !r.item && !r.skip).map(r => r.bl);
+            mapModal.hide();
+            render(); aiRenderPanel();
+            const low = lines.reduce((n, l) => n + Object.values(l._ai ? l._ai.conf : {}).filter(c => c < AI_LOW).length, 0);
+            Swal.fire({ icon: low || aiUnmatched.length ? 'warning' : 'success', title: `${mapRows.filter(r => r.item && !r.skip).length} line(s) filled from the bill`,
+                html: (saved ? `Item mapping saved for ${saved} item(s): the next bill of this supplier is matched from it.<br>` : '')
+                    + (aiUnmatched.length ? `<b>${aiUnmatched.length}</b> line(s) left out (not in the Item Master).<br>` : '')
+                    + (low ? `<b>${low}</b> value(s) are highlighted for you to check.<br>` : '') + 'Check the form against the bill, then save.' });
+        }
 
         const rb = $('readBillFile');
         rb && rb.addEventListener('change', async () => {
             const file = rb.files[0]; if (!file) return;
             rb.value = '';
+            if (aiFileUrl) URL.revokeObjectURL(aiFileUrl);
+            aiFileUrl = URL.createObjectURL(file); aiOpenStep = null;
             let replace = true;
             if (lines.length) {
                 const q = await Swal.fire({ icon: 'question', title: 'The form already has lines', text: 'Replace them with the lines read from the bill, or add the bill\'s lines to them?',
@@ -539,25 +660,20 @@
             (r.items || []).forEach(it => { const p = pascal(it); items[p.ItemId] = it; });
             if (replace) lines.length = 0;
             aiUnmatched = [];
-            r.lines.forEach(bl => { if (bl.itemId && items[bl.itemId]) lines.push(lineFrom(bl, items[bl.itemId])); else aiUnmatched.push(bl); });
-            aiRead = r;
+            aiRead = r; aiItems = items;
+            // open the first step that needs a look
+            const firstBad = (r.steps || []).findIndex(st => st.status === 'FAIL' || st.status === 'WARN');
+            aiOpenStep = firstBad >= 0 ? firstBad : null;
             fillHeader(r);
             render(); aiRenderPanel();
-            const low = lines.reduce((n, l) => n + Object.values(l._ai ? l._ai.conf : {}).filter(c => c < AI_LOW).length, 0);
-            Swal.fire({ icon: aiUnmatched.length || low ? 'warning' : 'success', title: `${r.lines.length - aiUnmatched.length} line(s) filled from the bill`,
-                html: (aiUnmatched.length ? `<b>${aiUnmatched.length}</b> line(s) need an item - pick them above the list.<br>` : '')
-                    + (low ? `<b>${low}</b> value(s) are highlighted for you to check.<br>` : '') + 'Check the form against the bill, then save.', timer: aiUnmatched.length || low ? undefined : 3500 });
+            Swal.close();
+            if (!r.lines.length) { Swal.fire({ icon: 'warning', title: 'No item lines read', text: 'Open the steps above to see why, or try a clearer photo / the supplier\'s PDF.' }); return; }
+            openMap(r, items, true);         // the user confirms the items before the lines are filled
         });
 
         // ── save ──
         const form = $('phDocForm');
-        // what each printed name turned out to be is remembered for this supplier's next bill
-        form && cfg.urls.learnBill && form.addEventListener('submit', () => {
-            const pairs = lines.filter(l => l._ai && l._ai.text && l.ItemId).map(l => ({ BillText: l._ai.text, ItemId: l.ItemId }));
-            if (!pairs.length) return;
-            const sid = $('SupplierId') && $('SupplierId').value ? +$('SupplierId').value : null;
-            try { fetch(cfg.urls.learnBill, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token() }, body: JSON.stringify({ SupplierId: sid, Pairs: pairs }) }); } catch { }
-        });
+        // the item mapping is saved when the user confirms it in the mapping popup (not silently on save)
         form && form.addEventListener('submit', e => {
             const val = id => $(id) ? $(id).value || null : undefined;
             const d = {

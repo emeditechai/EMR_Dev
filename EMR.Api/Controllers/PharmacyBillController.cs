@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EMR.Api.Controllers;
 
-public record PhBillLearnRequest(int CompanyId, int? SupplierId, string Pairs);
+public record PhBillLearnRequest(int CompanyId, int? SupplierId, string Pairs, int? UserId = null);
 
 /// <summary>Pharmacy > Purchase Order / GRN "Read bill" (SQLScripts/2367): a supplier's bill (PDF / JPG / PNG) read on the server.</summary>
 [ApiController]
@@ -36,5 +36,5 @@ public class PharmacyBillController(IBillReaderService reader, ILogger<PharmacyB
 
     [HttpPost("learn")]
     public async Task<IActionResult> Learn([FromBody] PhBillLearnRequest r) =>
-        Ok(ApiResponse<int>.Ok(await reader.LearnAsync(r.CompanyId, r.SupplierId, r.Pairs ?? "[]")));
+        Ok(ApiResponse<int>.Ok(await reader.LearnAsync(r.CompanyId, r.SupplierId, r.Pairs ?? "[]", r.UserId)));
 }

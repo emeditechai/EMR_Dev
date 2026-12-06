@@ -486,7 +486,7 @@ public interface IPharmacyPurchaseService
     /// <summary>Read a supplier's bill (PDF / photo) on the server (SQLScripts/2367): the reader's result as JSON for the form.</summary>
     Task<System.Text.Json.JsonElement> ReadBillAsync(int companyId, int branchId, IFormFile file);
     /// <summary>Remember the bill names the user confirmed (BillText -> ItemId).</summary>
-    Task LearnBillAsync(int companyId, int? supplierId, string pairsJson);
+    Task LearnBillAsync(int companyId, int? supplierId, string pairsJson, int? userId = null);
     Task<PhSupplierInfo?> SupplierInfoAsync(int companyId, int branchId, int supplierId);
     Task<List<PhOption>> ReasonsAsync(int companyId, string type);
     Task<int> MinShelfLifeGrnDaysAsync(int branchId);
@@ -619,8 +619,8 @@ public class PharmacyPurchaseService(PharmacyApiClient api) : IPharmacyPurchaseS
     public Task<System.Text.Json.JsonElement> ReadBillAsync(int companyId, int branchId, IFormFile file) =>
         api.PostFileAsync<System.Text.Json.JsonElement>("api/pharmacy/bill/read", file, ("companyId", companyId.ToString()), ("branchId", branchId.ToString()));
 
-    public Task LearnBillAsync(int companyId, int? supplierId, string pairsJson) =>
-        api.PostAsync("api/pharmacy/bill/learn", new { companyId, supplierId, pairs = pairsJson });
+    public Task LearnBillAsync(int companyId, int? supplierId, string pairsJson, int? userId = null) =>
+        api.PostAsync("api/pharmacy/bill/learn", new { companyId, supplierId, pairs = pairsJson, userId });
 
     public Task<List<PhStoreOption>> StoresAsync(int companyId, int branchId, string purpose) =>
         api.GetAsync<List<PhStoreOption>>("api/pharmacy/inventory/stores" + Q(("companyId", companyId), ("branchId", branchId), ("purpose", purpose)));

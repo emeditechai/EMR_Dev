@@ -65,15 +65,32 @@ public sealed class BillTextSource(IConfiguration config, ILogger<BillTextSource
 
     private async Task OcrAsync(SKBitmap source, int page, BillText into, CancellationToken ct)
     {
-        using var prepared = Prepare(source);
+        // two cleaned images of the page: grey (contrast stretched) and black-and-white with the table's ruled lines removed;
+        // the page is read from both and the better reading (more confident words) is kept. Both stay for re-reading cells.
+        var grey = Prepare(source);
+        var clean = Binarize(grey, removeRules: true);
+        var scale = (double)source.Width / grey.Width;   // back to the size of the page
+        var offset = into.Words.Count == 0 ? 0 : into.Words.Max(w => w.Y1) + 40;
+        var mode = config["BillReader:Prep"] ?? "auto";
+        var a = mode is "bin" ? [] : await WordsAsync(grey, page, scale, offset, ct);
+        var b = mode is "grey" ? [] : await WordsAsync(clean, page, scale, offset, ct);
+        static double Quality(List<BillWord> ws) => ws.Where(w => w.Text.Any(char.IsLetterOrDigit)).Sum(w => w.Confidence * Math.Min(w.Text.Length, 8));
+        var useClean = Quality(b) > Quality(a);
+        var firstWord = into.Words.Count;
+        into.Words.AddRange(useClean ? b : a);
+        into.Notes.Add(useClean ? "The page was cleaned (black-and-white, table lines removed) before reading." : "The page was read in grey (contrast stretched).");
+        into.Images.Add(new BillPageImage(page, grey, clean, scale, offset));
+        Deskew(into.Words, firstWord, into);
+    }
+
+    private async Task<List<BillWord>> WordsAsync(SKBitmap image, int page, double scale, double offset, CancellationToken ct, string psm = "6", string? whitelist = null)
+    {
         var tmp = Path.Combine(Path.GetTempPath(), "emr-bill-" + Guid.NewGuid().ToString("N") + ".png");
+        var res = new List<BillWord>();
         try
         {
-            using (var fs = File.Create(tmp)) prepared.Encode(fs, SKEncodedImageFormat.Png, 100);
-            var offset = into.Words.Count == 0 ? 0 : into.Words.Max(w => w.Y1) + 40;
-            var tsv = await RunTesseractAsync(tmp, ct);
-            var scale = (double)source.Width / prepared.Width;   // back to the size of the page
-            var firstWord = into.Words.Count;
+            using (var fs = File.Create(tmp)) image.Encode(fs, SKEncodedImageFormat.Png, 100);
+            var tsv = await RunTesseractAsync(tmp, ct, psm, whitelist);
             foreach (var line in tsv.Split('\n').Skip(1))
             {
                 var c = line.Split('\t');
@@ -83,11 +100,70 @@ public sealed class BillTextSource(IConfiguration config, ILogger<BillTextSource
                 var conf = double.TryParse(c[10], NumberStyles.Float, CultureInfo.InvariantCulture, out var cf) ? cf / 100 : 0;
                 if (conf < 0.15 && !text.Any(char.IsLetterOrDigit)) continue;
                 double L = int.Parse(c[6]), T = int.Parse(c[7]), W = int.Parse(c[8]), H = int.Parse(c[9]);
-                into.Words.Add(new BillWord(text, L * scale, offset + T * scale, (L + W) * scale, offset + (T + H) * scale, page, Math.Max(0, conf)));
+                res.Add(new BillWord(text, L * scale, offset + T * scale, (L + W) * scale, offset + (T + H) * scale, page, Math.Max(0, conf)));
             }
-            Deskew(into.Words, firstWord, into);
         }
         finally { try { File.Delete(tmp); } catch { /* temp file */ } }
+        return res;
+    }
+
+    /// <summary>
+    /// Black-and-white by a local threshold (each pixel against the mean of the square around it, so shadows and uneven
+    /// light in a photo do not swallow the print); with removeRules, the long straight runs of ink - a table's ruled lines,
+    /// which make OCR read the text beside them wrongly - are wiped.
+    /// </summary>
+    public static SKBitmap Binarize(SKBitmap grey, bool removeRules)
+    {
+        int w = grey.Width, h = grey.Height;
+        var src = grey.GetPixelSpan();      // Gray8: one byte per pixel
+        var integral = new long[(w + 1) * (h + 1)];
+        for (var y = 0; y < h; y++)
+        {
+            long row = 0;
+            for (var x = 0; x < w; x++)
+            {
+                row += src[y * w + x];
+                integral[(y + 1) * (w + 1) + x + 1] = integral[y * (w + 1) + x + 1] + row;
+            }
+        }
+        var r = Math.Max(10, w / 120);      // half window ~ 2 letters
+        var ink = new bool[w * h];
+        for (var y = 0; y < h; y++)
+        {
+            int y0 = Math.Max(0, y - r), y1 = Math.Min(h, y + r + 1);
+            for (var x = 0; x < w; x++)
+            {
+                int x0 = Math.Max(0, x - r), x1 = Math.Min(w, x + r + 1);
+                var sum = integral[y1 * (w + 1) + x1] - integral[y0 * (w + 1) + x1] - integral[y1 * (w + 1) + x0] + integral[y0 * (w + 1) + x0];
+                var mean = sum / (double)((x1 - x0) * (y1 - y0));
+                ink[y * w + x] = src[y * w + x] < mean - 12 && src[y * w + x] < 200;
+            }
+        }
+        if (removeRules)
+        {
+            var minH = Math.Max(60, w / 18); var minV = Math.Max(60, h / 25);
+            var wipe = new bool[w * h];
+            for (var y = 0; y < h; y++)
+                for (var x = 0; x < w;)
+                {
+                    if (!ink[y * w + x]) { x++; continue; }
+                    var s = x; while (x < w && ink[y * w + x]) x++;
+                    if (x - s >= minH) for (var k = s; k < x; k++) wipe[y * w + k] = true;
+                }
+            for (var x = 0; x < w; x++)
+                for (var y = 0; y < h;)
+                {
+                    if (!ink[y * w + x]) { y++; continue; }
+                    var s = y; while (y < h && ink[y * w + x]) y++;
+                    if (y - s >= minV) for (var k = s; k < y; k++) wipe[k * w + x] = true;
+                }
+            for (var i = 0; i < ink.Length; i++) if (wipe[i]) ink[i] = false;
+        }
+        var dst = new SKBitmap(w, h, SKColorType.Gray8, SKAlphaType.Opaque);
+        var bytes = new byte[ink.Length];
+        for (var i = 0; i < ink.Length; i++) bytes[i] = ink[i] ? (byte)0 : (byte)255;
+        System.Runtime.InteropServices.Marshal.Copy(bytes, 0, dst.GetPixels(), bytes.Length);
+        return dst;
     }
 
     /// <summary>
@@ -141,11 +217,14 @@ public sealed class BillTextSource(IConfiguration config, ILogger<BillTextSource
         return dst;
     }
 
-    private async Task<string> RunTesseractAsync(string image, CancellationToken ct)
+    private async Task<string> RunTesseractAsync(string image, CancellationToken ct, string psm = "6", string? whitelist = null)
     {
         // --psm 6: one uniform block of text, which keeps the columns of a bill on the same line
         var psi = new ProcessStartInfo(Tesseract) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
-        foreach (var a in new[] { image, "stdout", "--psm", "6", "-l", "eng", "-c", "preserve_interword_spaces=1", "tsv" }) psi.ArgumentList.Add(a);
+        var args = new List<string> { image, "stdout", "--psm", psm, "-l", "eng", "-c", "preserve_interword_spaces=1" };
+        if (whitelist != null) { args.Add("-c"); args.Add("tessedit_char_whitelist=" + whitelist); }
+        args.Add("tsv");
+        foreach (var a in args) psi.ArgumentList.Add(a);
         if (Tessdata != null) psi.Environment["TESSDATA_PREFIX"] = Tessdata;
         Process p;
         try { p = Process.Start(psi) ?? throw new InvalidOperationException("Tesseract did not start."); }

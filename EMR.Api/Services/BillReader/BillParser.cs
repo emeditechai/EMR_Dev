@@ -81,14 +81,19 @@ public static class BillParser
     private static void Header(List<Line> lines, BillReadResult res)
     {
         var top = lines.Take(Math.Max(12, lines.Count / 2)).ToList();
-        // GSTINs: OCR reads O for 0 and I for 1 in the digit places; the first one printed is the seller's
-        foreach (var l in top)
+        // GSTINs: the first one printed is the seller's. OCR slips (O for 0, 2% for Z ...) are repaired by position and
+        // confirmed by the GSTIN's check character
+        // a GSTIN on a line labelled GST / GSTIN first (even when its check character is off); elsewhere only a confirmed one
+        foreach (var labelled in new[] { true, false })
         {
-            var t = Regex.Replace(l.Text.ToUpperInvariant(), @"\s+", "");
-            foreach (Match g in Regex.Matches(t, @"[0-9OIl]{2}[A-Z]{5}[0-9OIl]{4}[A-Z][0-9A-Z]Z[0-9A-Z]"))
+            foreach (var l in top)
             {
-                var v = FixGstinDigits(g.Value);
-                if (Gstin.IsMatch(v)) { res.SupplierGstin ??= v; break; }
+                var isLabel = Regex.IsMatch(l.Text, @"G\s*S\s*T|GSTIN|TIN\b", RegexOptions.IgnoreCase);
+                if (isLabel != labelled) continue;
+                var (g, confirmed, repaired) = BillGstin.Find(l.Text);
+                if (g == null || (!labelled && !confirmed)) continue;
+                res.SupplierGstin = g; res.GstinConfirmed = confirmed; res.GstinRepaired = repaired;
+                break;
             }
             if (res.SupplierGstin != null) break;
         }
@@ -100,7 +105,8 @@ public static class BillParser
                 var t = lines[i].Text;
                 var m = label.Match(t);
                 if (!m.Success) continue;
-                var after = t[(m.Index + m.Length)..];
+                // a ':' read as '1' / '|' / ''' before the value
+                var after = Regex.Replace(t[(m.Index + m.Length)..], @"^\s*[:;|!'1Il]\s+(?=\S{4,})", " ");
                 var v = value.Match(after);
                 if (v.Success) return v.Value;
                 if (i + 1 < lines.Count)                        // the value printed under the label
@@ -115,21 +121,26 @@ public static class BillParser
         var no = Labelled(new Regex(@"(INVOICE|INV|BILL|TAX\s*INVOICE)\s*(NO|NUMBER|#)\.?\s*[:\-]?\s*", RegexOptions.IgnoreCase), new Regex(@"[A-Z0-9][A-Z0-9/\-]{1,24}", RegexOptions.IgnoreCase));
         if (no != null && no.Any(char.IsDigit)) res.InvoiceNo = BillField<string>.Of(no.ToUpperInvariant().Trim('-', '/'), 0.85);
 
-        var ds = Labelled(new Regex(@"(INVOICE|INV|BILL)?\s*(DATE|DT|DATED)\.?\s*[:\-]?\s*", RegexOptions.IgnoreCase), new Regex(@"\d{1,2}[\-/\. ]([A-Za-z]{3,9}|\d{1,2})[\-/\. ,]*\d{2,4}"));
-        if (ParseDate(ds) is DateTime d && d <= DateTime.Today.AddDays(1) && d > DateTime.Today.AddYears(-2)) res.InvoiceDate = BillField<DateTime?>.Of(d, 0.85);
+        var ds = Labelled(new Regex(@"(INVOICE|INV|BILL)\s*(DATE|DT|DATED)\.?\s*[:\-]?\s*", RegexOptions.IgnoreCase), new Regex(@"\d{1,2}[\-/\., ]([A-Za-z]{3,9}|\d{1,2})[\-/\. ,]*\d{2,4}"))
+                 ?? Labelled(new Regex(@"\b(DATE|DT|DATED)\.?\s*[:\-]?\s*", RegexOptions.IgnoreCase), new Regex(@"\d{1,2}[\-/\., ]([A-Za-z]{3,9}|\d{1,2})[\-/\. ,]*\d{2,4}"));
+        if (ParseDate(ds) is DateTime d && d <= DateTime.Today.AddDays(1) && d > DateTime.Today.AddYears(-5))
+            res.InvoiceDate = BillField<DateTime?>.Of(d, d > DateTime.Today.AddYears(-1) ? 0.85 : 0.6);
         else
         {
             // no label: the first date near the top
             foreach (var l in top)
-                if (ParseDate(Regex.Match(l.Text, @"\b\d{1,2}[\-/\.]([A-Za-z]{3}|\d{1,2})[\-/\.]\d{2,4}\b").Value) is DateTime d2 && d2 <= DateTime.Today.AddDays(1) && d2 > DateTime.Today.AddYears(-2))
-                { res.InvoiceDate = BillField<DateTime?>.Of(d2, 0.55); break; }
+                if (ParseDate(Regex.Match(l.Text, @"\b\d{1,2}[\-/\.]([A-Za-z]{3}|\d{1,2})[\-/\.]\d{2,4}\b").Value) is DateTime d2 && d2 <= DateTime.Today.AddDays(1) && d2 > DateTime.Today.AddYears(-5))
+                { res.InvoiceDate = BillField<DateTime?>.Of(d2, 0.5); break; }
         }
         res.Notes.Add(res.SupplierGstin == null ? "The supplier's GSTIN was not found on the bill." : "Supplier GSTIN " + res.SupplierGstin);
+        res.InvoiceNoRaw = no;
         // the supplier's name: the largest text in the top lines (used when the GSTIN is not in the Supplier Master)
-        var nameLine = lines.Take(8).Where(l => l.Text.Count(char.IsLetter) >= 4 && !Regex.IsMatch(l.Text, "INVOICE|GSTIN|PHONE|DL NO|TAX", RegexOptions.IgnoreCase)
+        var nameLine = lines.Take(8).Where(l => l.Text.Count(char.IsLetter) >= 4 && !Regex.IsMatch(l.Text, "INVOICE|GSTIN|PHONE|DL NO|TAX|EMAIL|WEBSITE|^\\(?A UNIT", RegexOptions.IgnoreCase)
                                                 && l.Text.Count(char.IsLetter) > l.Text.Count(char.IsDigit) * 2
-                                                && Phrases(l).Count(p => BillHeaderModel.Classify(p.Text) is { Label: not "NONE", P: >= 0.5 }) < 3)
-                            .OrderByDescending(l => l.Words.Average(w => w.H)).FirstOrDefault();
+                                                && Phrases(l).Count(p => BillHeaderModel.Classify(p.Text) is { Label: not "NONE", P: >= 0.5 }) < 3
+                                                && l.Words.Count(w => w.Text.Count(char.IsLetter) >= 3) >= 2 && l.Words.Average(w => w.Confidence) >= 0.55)
+                            .Select((l, i) => (l, score: l.Words.Average(w => w.H) * l.Words.Average(w => w.Confidence) * (1 - i * 0.05)))
+                            .OrderByDescending(x => x.score).Select(x => x.l).FirstOrDefault();
         res.SupplierName = nameLine?.Text.Trim();
     }
 
@@ -171,6 +182,9 @@ public static class BillParser
         }
         cols = cols.OrderBy(c => c.Xc).ToList();
         res.Columns = cols.Select(c => $"{c.Field}: {c.Heading}").ToList();
+        // a quantity counted in pieces (retail bills: "QTY (pcs)", "Qty Tabs", "Nos") - also when OCR garbles the heading ("QT¥(poa)")
+        res.QtyInPieces = cols.Any(c => c.Field == "QTY" && Regex.IsMatch(c.Heading, @"PCS|PC\b|POS|POA|PCE|TAB|CAP|NOS|UNIT", RegexOptions.IgnoreCase))
+                          || Regex.IsMatch(lines[headIdx].Text.ToUpperInvariant(), @"\bQ\W?[TI]\W?Y?\W*\(?\s*(PCS|POS|POA|PCE|PC\b|NOS|TABS?\b|CAPS?\b)");
 
         // column boundaries halfway between neighbouring headings; numbers are right-aligned so they are placed by their right edge
         var bounds = new List<(Column C, double L, double R)>();
@@ -201,13 +215,17 @@ public static class BillParser
         for (var i = headIdx + 1; i < lines.Count; i++)
         {
             var t = lines[i].Text.ToUpperInvariant();
-            if (TableEnd.Any(e => Regex.IsMatch(t, @"(^|\s)" + Regex.Escape(e) + @"(\s|:|$)")) && !Regex.IsMatch(t, @"\b\d{2}/\d{2}\b.*\b\d+\.\d{2}\b.*\b\d+\.\d{2}\b")) break;
+            if ((TableEnd.Any(e => Regex.IsMatch(t, @"(^|\s)" + Regex.Escape(e) + @"(\s|:|$)")) || EndWordLike(t)) && !Regex.IsMatch(t, @"\b\d{2}/\d{2}\b.*\b\d+\.\d{2}\b.*\b\d+\.\d{2}\b"))
+            { res.TableEndRow = i; break; }
             var cells = new Dictionary<string, List<string>>();
+            var tokens = new List<BillToken>();
             foreach (var p in Phrases(lines[i], 0.6))
             {
                 var c = Place(p);
                 if (!cells.TryGetValue(c.Field, out var lst)) cells[c.Field] = lst = [];
                 lst.Add(p.Text);
+                foreach (var w in lines[i].Words.Where(w => w.X0 >= p.X0 - 0.5 && w.X1 <= p.X1 + 0.5))
+                    tokens.Add(new BillToken(w.Text, c.Field, new BillBox(w.Page, w.X0, w.Y0, w.X1, w.Y1), w.Confidence));
             }
             string Cell(string f) => cells.TryGetValue(f, out var v) ? string.Join(' ', v).Trim() : "";
             var itemText = Cell("ITEM");
@@ -219,7 +237,10 @@ public static class BillParser
                 continue;
             }
             if (!itemText.Any(char.IsLetter) && Cell("BATCH").Length == 0) continue;   // totals / page carry lines
-            current = new BillLine { Row = ++row, BillText = Regex.Replace(itemText, @"^\d{1,3}[\.\)]?\s+", "").Trim() };
+            current = new BillLine { Row = ++row, BillText = ItemName(itemText) };
+            current.Tokens.AddRange(tokens);
+            var hsn = Regex.Match(Cell("HSN"), @"\b\d{4,8}\b").Value;
+            if (hsn.Length > 0) current.Hsn = hsn;
             ReadCells(current, Cell, gstFromCols);
             res.Lines.Add(current);
         }
@@ -286,6 +307,9 @@ public static class BillParser
     {
         // batch: letters and digits, no spaces; OCR of "O" in numbers kept as is (batch numbers mix both)
         var batch = Regex.Match(cell("BATCH").ToUpperInvariant(), @"[A-Z0-9][A-Z0-9\-/]{2,19}").Value;
+        // a letter O in the batch's run of digits is a zero ("TLOO98" -> "TL0098")
+        if (Regex.Match(batch, @"^([A-Z]{1,5}?)([0-9O]{3,})$") is { Success: true } bm && bm.Groups[2].Value.Any(char.IsDigit))
+            batch = bm.Groups[1].Value + bm.Groups[2].Value.Replace('O', '0');
         if (batch.Length > 0) l.BatchNo = BillField<string>.Of(batch, 0.85);
         var exp = ParseExpiry(cell("EXPIRY"));
         if (exp == null && cell("BATCH").Split(' ').Length > 1) exp = ParseExpiry(cell("BATCH").Split(' ').Last());   // "B123 06/27" in one column
@@ -357,30 +381,91 @@ public static class BillParser
             }
             return null;
         }
+        // the printed totals, raw (the checks read them with OCR slips in mind)
+        string? Raw(Regex label)
+        {
+            foreach (var l in Enumerable.Reverse(lines.Skip(res.TableEndRow ?? 0).ToList()))
+            {
+                var m = label.Match(l.Text);
+                if (!m.Success) continue;
+                var tail = Regex.Replace(l.Text[(m.Index + m.Length)..], @"(?<=\d),\s+(?=\d)", ",");   // "5, 664,36"
+                var nums = Regex.Matches(tail, @"[\d][\d,\.\]\}OQSB]*[\d\]\}]").Select(x => x.Value).ToList();
+                if (nums.Count > 0) return nums.Last();
+            }
+            return null;
+        }
+        res.RawTotals["GROSS"] = Raw(new Regex(@"GR[O0]S[SE]\s*(AMOUNT|AMT|VALUE)?|SUB\s*TOTAL|TOTAL\s*VALUE", RegexOptions.IgnoreCase));
+        res.RawTotals["TAX"] = Raw(new Regex(@"(TOTAL|TOT|[FT]OTAL)\s*(TAX|TAK|TAX|GST)|GST\s*AMOUNT|TAX\s*AMOUNT", RegexOptions.IgnoreCase));
+        res.RawTotals["ROUND"] = Raw(new Regex(@"ROUND(ED)?\s*OFF|R\.?\s*OFF", RegexOptions.IgnoreCase));
+        res.RawTotals["DISC"] = Raw(new Regex(@"(D|P)IS[CO]\.?\s*(AMOUNT|AMT)|DISCOUNT", RegexOptions.IgnoreCase));
+        res.RawTotals["NET"] = Raw(new Regex(@"NET\s*(AMOUNT|AMT|PAYABLE|BILL)?|GRAND\s*TOTAL|BILL\s*AMOUNT|INVOICE\s*(TOTAL|VALUE|AMOUNT)|AMOUNT\s*PAYABLE", RegexOptions.IgnoreCase));
+        HsnSummary(lines, res);
+
         var total = Last(new Regex(@"GRAND\s*TOTAL|NET\s*(AMOUNT|AMT|PAYABLE|BILL)|BILL\s*AMOUNT|INVOICE\s*(TOTAL|VALUE|AMOUNT)|TOTAL\s*AMOUNT|AMOUNT\s*PAYABLE", RegexOptions.IgnoreCase), out var tc);
         if (total != null) res.InvoiceAmount = BillField<decimal?>.Of(total, tc);
         var freight = Last(new Regex(@"FREIGHT|CARTAGE|TRANSPORT|OTHER\s*CHARGES|PACKING\s*CHARGES", RegexOptions.IgnoreCase), out var fc);
         res.OtherCharges = BillField<decimal?>.Of(freight ?? 0, freight == null ? 0.6 : fc);
     }
 
-    // ── value parsing ─────────────────────────────────────────────────────────────────────────────────────
-    public static decimal? Num(string? s)
+    /// <summary>The printed item name without the serial number and OCR specks in front ("* } Conoor 5 mg." -> "Conoor 5 mg.").</summary>
+    private static string ItemName(string text)
     {
-        if (string.IsNullOrWhiteSpace(s)) return null;
-        s = s.Trim().Replace("₹", "").Replace("Rs.", "").Replace("Rs", "").Replace(",", "").TrimEnd('%', '/', '-').Replace('O', '0').Replace('o', '0');
-        return decimal.TryParse(s, NumberStyles.Number, In, out var v) ? v : null;
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+        while (words.Count > 1 && words[0].Count(char.IsLetter) < 3) words.RemoveAt(0);
+        return string.Join(' ', words).Trim(' ', '-', '|');
     }
+
+    /// <summary>A totals word read with a slip ("Grose Amount", "Fotal TAx") still ends the item table.</summary>
+    private static bool EndWordLike(string upper)
+    {
+        var first = Regex.Match(upper, @"[A-Z]{4,}").Value;
+        if (first.Length == 0) return false;
+        return new[] { "GROSS", "SUBTOTAL", "GRAND", "TOTAL", "ROUNDED" }.Any(w => Dice(first, w) >= 0.7) && Regex.IsMatch(upper, @"AMOUNT|AMT|TAX|TAK|OFF|TOTAL|VALUE");
+    }
+
+    private static double Dice(string a, string b)
+    {
+        static HashSet<string> G(string s) { var g = new HashSet<string>(); for (var i = 0; i < s.Length - 1; i++) g.Add(s.Substring(i, 2)); return g; }
+        var x = G(a); var y = G(b);
+        return x.Count + y.Count == 0 ? 0 : 2.0 * x.Intersect(y).Count() / (x.Count + y.Count);
+    }
+
+    /// <summary>
+    /// The bill's HSN / GST summary (after the item table): rows of HSN code, taxable value, CGST % + SGST % (or IGST %) and
+    /// the tax. Read loosely - a row counts only when its taxable value is one of the line amounts or a total (checked later).
+    /// </summary>
+    private static void HsnSummary(List<Line> lines, BillReadResult res)
+    {
+        var from = res.TableEndRow ?? lines.Count;
+        for (var i = from; i < lines.Count; i++)
+        {
+            var toks = lines[i].Words.OrderBy(w => w.X0).Select(w => w.Text).ToList();
+            var hsnAt = toks.FindIndex(t => BillNumbers.Clean(t) is { } c && Regex.IsMatch(c, @"^\d{4,8}$") && !t.Contains('.') && !t.Contains(','));
+            if (hsnAt < 0) continue;
+            var nums = toks.Skip(hsnAt + 1).Select(t => (t, v: BillNumbers.Value(t))).Where(x => x.v != null).ToList();
+            if (nums.Count < 2) continue;
+            var taxable = nums[0].v!.Value;
+            // the rates: values up to 28 written with 2 decimals (6.00%, 9.00), the tax amounts the others
+            var rates = nums.Skip(1).Where(x => x.v <= 28 && (x.t.Contains('%') || Regex.IsMatch(x.t, @"^\d{1,2}[\.,]\d{1,2}%?$"))).Select(x => x.v!.Value).ToList();
+            var g = rates.Count >= 2 ? rates[0] + rates[1] : rates.Count == 1 ? rates[0] : (decimal?)null;
+            if (g == null) continue;
+            res.HsnSummary.Add(new BillHsnRow(BillNumbers.Clean(toks[hsnAt]), taxable, g.Value, 0));
+        }
+    }
+
+    // ── value parsing ─────────────────────────────────────────────────────────────────────────────────────
+    public static decimal? Num(string? s) => BillNumbers.Value(s);
 
     private static BillField<decimal?> Money(string s)
     {
-        var m = Regex.Matches(s, @"\d[\d,]*(\.\d{1,4})?").Select(x => Num(x.Value)).Where(v => v != null).ToList();
-        return m.Count == 0 ? new() : BillField<decimal?>.Of(m.Last(), Regex.IsMatch(s, @"\.\d{2}\b") ? 0.85 : 0.7);
+        var m = s.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Num).Where(v => v != null).ToList();
+        return m.Count == 0 ? new() : BillField<decimal?>.Of(m.Last(), Regex.IsMatch(s, @"[\.,]\d{2}\b") ? 0.85 : 0.7);
     }
 
     private static BillField<decimal?> Quantity(string s)
     {
-        var m = Regex.Match(s, @"\d+(\.\d+)?");
-        return m.Success ? BillField<decimal?>.Of(decimal.Parse(m.Value, In), 0.8) : new();
+        var v = s.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Num).FirstOrDefault(x => x != null);
+        return v != null ? BillField<decimal?>.Of(v, 0.8) : new();
     }
 
     private static BillField<decimal?> Percent(string s, decimal max)
@@ -395,9 +480,9 @@ public static class BillParser
     public static DateTime? ParseExpiry(string? s)
     {
         if (string.IsNullOrWhiteSpace(s)) return null;
-        s = s.Trim().ToUpperInvariant().Replace('O', '0');
+        s = s.Trim().ToUpperInvariant().Replace('O', '0').Replace(']', '1').Replace('}', '1').Replace('|', '1');
         Match m;
-        if ((m = Regex.Match(s, @"\b(\d{1,2})[/\-\.](\d{1,2})[/\-\.](\d{2,4})\b")).Success) return Ym(m.Groups[3].Value, m.Groups[2].Value);
+        if ((m = Regex.Match(s, @"\b(\d{1,2})[/\-\.,](\d{1,2})[/\-\.,](\d{2,4})\b")).Success) return Ym(m.Groups[3].Value, m.Groups[2].Value);
         if ((m = Regex.Match(s, @"\b(\d{1,2})[/\-\.](\d{2}|\d{4})\b")).Success) return Ym(m.Groups[2].Value, m.Groups[1].Value);
         if ((m = Regex.Match(s.Replace('0', 'O'), @"\b([A-Z]{3})[A-Z]*[\s\-/\.']*(\d{2}|\d{4})\b")).Success && Array.IndexOf(Months, m.Groups[1].Value) is var mi and >= 0)
             return Ym(m.Groups[2].Value, (mi + 1).ToString());
@@ -409,13 +494,19 @@ public static class BillParser
     {
         if (!int.TryParse(y, out var yy) || !int.TryParse(mo, out var mm) || mm is < 1 or > 12) return null;
         if (yy < 100) yy += 2000;
-        return yy is < 2000 or > 2099 ? null : new DateTime(yy, mm, 1);
+        // an expiry is within a few years back and ten years ahead; a slipped digit (2047, 2036 for 2027, 2026) is put back
+        if (BillNumbers.FixYear(yy, DateTime.Today.Year - 6, DateTime.Today.Year + 10) is int fy) yy = fy; else return null;
+        return new DateTime(yy, mm, 1);
     }
 
     public static DateTime? ParseDate(string? s)
     {
         if (string.IsNullOrWhiteSpace(s)) return null;
         s = Regex.Replace(s.Trim(), @"[\.\s,]+", "-").Replace('/', '-');
+        // a bill date's year slipped by OCR (3023 for 2023)
+        var y = Regex.Match(s, @"(\d{4})$");
+        if (y.Success && int.Parse(y.Value, In) is var yr && BillNumbers.FixYear(yr, DateTime.Today.Year - 6, DateTime.Today.Year + 1) is int fy && fy != yr)
+            s = s[..^4] + fy.ToString(In);
         foreach (var f in new[] { "d-M-yyyy", "d-M-yy", "d-MMM-yyyy", "d-MMM-yy", "d-MMMM-yyyy", "dd-MM-yyyy", "dd-MM-yy" })
             if (DateTime.TryParseExact(s, f, In, DateTimeStyles.None, out var d)) return d;
         return null;

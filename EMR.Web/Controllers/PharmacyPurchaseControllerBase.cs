@@ -70,13 +70,17 @@ public abstract class PharmacyPurchaseControllerBase(IPharmacyPurchaseService pu
     public sealed class LearnBillRequest { public int? SupplierId { get; set; } public List<LearnPair> Pairs { get; set; } = []; }
     public sealed class LearnPair { public string BillText { get; set; } = ""; public int ItemId { get; set; } }
 
-    /// <summary>The user saved a form filled from a bill: remember what each printed name turned out to be.</summary>
+    /// <summary>
+    /// The user confirmed the item mapping of a bill (Read bill popup): each printed name -> Item Master item is kept in the
+    /// mapping table (PhBillItemAlias, per supplier) and the next bill is matched from it first.
+    /// </summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> LearnBill([FromBody] LearnBillRequest r)
     {
         if (Kind is not ("po" or "grn") || r.Pairs.Count == 0) return Json(new { ok = false });
         var pairs = r.Pairs.Where(p => p.ItemId > 0 && !string.IsNullOrWhiteSpace(p.BillText)).Take(200).ToList();
-        try { await purchase.LearnBillAsync(CompanyId, r.SupplierId, JsonSerializer.Serialize(pairs)); } catch { return Json(new { ok = false }); }
+        try { await purchase.LearnBillAsync(CompanyId, r.SupplierId, JsonSerializer.Serialize(pairs), UserId); } catch { return Json(new { ok = false }); }
+        await audit.LogAsync("PharmacyPurchase", "LearnBill", $"Read bill item mapping saved for {Title}: {pairs.Count} item(s)", UserId, BranchId);
         return Json(new { ok = true, learnt = pairs.Count });
     }
 

@@ -92,6 +92,7 @@ public sealed class BillItemMatcher
     private readonly Dictionary<string, int> _codes = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<(int Supplier, string Text), int> _aliases = [];
     private readonly Dictionary<int, string> _names = [];
+    private readonly List<(int Supplier, string Clean, int ItemId)> _aliasClean = [];
     private readonly Lock _gate = new();
     public DateTime Built { get; } = DateTime.UtcNow;
 
@@ -122,6 +123,7 @@ public sealed class BillItemMatcher
         {
             if (!_names.ContainsKey(a.ItemId)) continue;
             _aliases[(a.SupplierId, Key(a.BillText))] = a.ItemId;
+            _aliasClean.Add((a.SupplierId, Clean(a.BillText), a.ItemId));
             _docs.Add((a.ItemId, _names[a.ItemId], Embed(Clean(a.BillText)), true));
         }
     }
@@ -135,6 +137,7 @@ public sealed class BillItemMatcher
     {
         s = s.ToUpperInvariant();
         s = Regex.Replace(s, @"(?<=[A-Z])0(?=[A-Z])", "O");
+        s = Regex.Replace(s, @"(?<=\b[A-Z]{2,})(?=\d)", " ");            // "PAN40" -> "PAN 40"
         s = Regex.Replace(s, @"\b(\d+\s*['`]?\s*S|\d+\s*X\s*\d+|TABS?|TABLETS?|CAPS?|CAPSULES?|STRIPS?|STRP|BOTTLE|BTL|VIAL|INJ|SYP|SYRUP|PCS|NOS|MG|ML|GM)\b", " ");
         s = Regex.Replace(s, @"(?<=\d)(MG|ML|GM)\b", " ");
         return Regex.Replace(s, @"[^A-Z0-9 ]+", " ").Trim();
@@ -145,6 +148,15 @@ public sealed class BillItemMatcher
     {
         var key = Key(billText);
         if (_aliases.TryGetValue((supplierId, key), out var a1) || _aliases.TryGetValue((0, key), out a1)) return (a1, _names[a1], 0.99, "LEARNT", []);
+        // a learnt name read slightly differently this time (OCR: "Conoor 5 mg." for "Concor 5 mg"): the same supplier's names first
+        var cleanKey = Clean(billText);
+        if (cleanKey.Length >= 4)
+        {
+            var near = _aliasClean.Where(a => a.Supplier == supplierId || a.Supplier == 0)
+                                  .Select(a => (a.ItemId, a.Supplier, Sim: Dice(cleanKey, a.Clean)))
+                                  .Where(a => a.Sim >= 0.86).OrderByDescending(a => a.Sim).ThenByDescending(a => a.Supplier == supplierId).FirstOrDefault();
+            if (near.ItemId > 0 && _names.ContainsKey(near.ItemId)) return (near.ItemId, _names[near.ItemId], Math.Min(0.97, 0.85 + (near.Sim - 0.86)), "LEARNT", []);
+        }
         foreach (var tok in Regex.Split(billText, @"\s+"))
             if (tok.Length >= 5 && _codes.TryGetValue(tok, out var c)) return (c, _names[c], 0.98, "CODE", []);
         var clean = Clean(billText);
@@ -152,16 +164,55 @@ public sealed class BillItemMatcher
         var v = Embed(clean);
         var ranked = _docs.Select(d => (d.ItemId, d.Name, Score: Cos(v, d.V) + (d.Learnt ? 0.03 : 0)))
                           .GroupBy(x => x.ItemId).Select(g => g.OrderByDescending(x => x.Score).First())
-                          .OrderByDescending(x => x.Score).Take(4).ToList();
+                          .OrderByDescending(x => x.Score).Take(10).ToList();
         if (ranked.Count == 0) return (null, null, 0, "NONE", []);
-        var best = ranked[0];
-        // the leading number usually is the strength: a different one is a different product (Pan 40 vs Pan 20)
+        // re-rank: the brand (first word) must be the same product name allowing OCR slips; the words of the name should be
+        // there ("Ecosprin AV 75" is not "Ecosprin 75"); a different strength is a different product
+        var billTokens = Tokens(clean);
+        var brand = billTokens.FirstOrDefault(t => t.Any(char.IsLetter)) ?? "";
         var num = Regex.Match(clean, @"\b\d{2,4}\b").Value;
-        if (num.Length > 0 && !Clean(best.Name).Contains(num) && ranked.Skip(1).FirstOrDefault(r => Clean(r.Name).Contains(num)) is { ItemId: > 0 } sameStrength && sameStrength.Score > best.Score - 0.12)
-            best = sameStrength;
-        var score = Math.Min(0.97, best.Score);
-        var alts = ranked.Where(r => r.ItemId != best.ItemId).Select(r => (r.ItemId, r.Name, Math.Round(r.Score, 2))).ToList();
-        return score >= 0.45 ? (best.ItemId, best.Name, score, "ML", alts) : (null, null, score, "NONE", ranked.Select(r => (r.ItemId, r.Name, Math.Round(r.Score, 2))).ToList());
+        var scored = ranked.Select(r =>
+        {
+            var nameTokens = Tokens(Clean(r.Name));
+            var nameCos = Cos(v, Embed(Clean(r.Name)));        // the name alone (the generic / strength text dilutes the first score)
+            var nameBrand = nameTokens.FirstOrDefault(t => t.Any(char.IsLetter)) ?? "";
+            var brandSim = Math.Max(Dice(brand, nameBrand), Prefix(brand, nameBrand));
+            var overlap = TokenOverlap(billTokens, nameTokens);
+            var strength = num.Length > 0 && Regex.Matches(Clean(r.Name), @"\b\d{2,4}\b").Count > 0 && !Clean(r.Name).Contains(num) ? -0.15 : 0;
+            var final = Math.Max(r.Score, nameCos) * 0.4 + overlap * 0.4 + brandSim * 0.2 + strength;
+            return (r.ItemId, r.Name, Final: final, BrandSim: brandSim);
+        }).OrderByDescending(x => x.Final).ToList();
+        var best = scored[0];
+        var alts = scored.Where(r => r.ItemId != best.ItemId).Take(3).Select(r => (r.ItemId, r.Name, Math.Round(Math.Max(0, r.Final), 2))).ToList();
+        var score = Math.Min(0.97, Math.Max(0, best.Final));
+        // the same brand (allowing a slip) and a fair score: matched; a different brand is never matched, only suggested
+        return best.BrandSim >= 0.6 && score >= 0.55
+            ? (best.ItemId, best.Name, score, "ML", alts)
+            : (null, null, score, "NONE", scored.Take(4).Select(r => (r.ItemId, r.Name, Math.Round(Math.Max(0, r.Final), 2))).ToList());
+    }
+
+    private static List<string> Tokens(string s) => s.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(t => t.Length >= 2 || char.IsDigit(t[0])).ToList();
+
+    /// <summary>Dice similarity of character bigrams (OCR-tolerant word likeness).</summary>
+    public static double Dice(string a, string b)
+    {
+        if (a.Length == 0 || b.Length == 0) return 0;
+        if (a == b) return 1;
+        static HashSet<string> G(string s) { var g = new HashSet<string>(); for (var i = 0; i < s.Length - 1; i++) g.Add(s.Substring(i, 2)); return g; }
+        var x = G(a); var y = G(b);
+        return x.Count + y.Count == 0 ? 0 : 2.0 * x.Intersect(y).Count() / (x.Count + y.Count);
+    }
+
+    /// <summary>A short printed brand that starts the master's name ("AMOX" / "AMOXYCLAV") counts as like.</summary>
+    private static double Prefix(string a, string b) => a.Length >= 4 && b.StartsWith(a, StringComparison.Ordinal) ? 0.85 : 0;
+
+    /// <summary>Share of the name's words found on the bill (a word counts when it is alike, allowing a slip).</summary>
+    private static double TokenOverlap(List<string> bill, List<string> name)
+    {
+        if (name.Count == 0) return 0;
+        var hit = name.Count(n => bill.Any(b => b == n || (n.Length >= 3 && b.Length >= 3 && Dice(b, n) >= 0.7)));
+        var extra = bill.Count(b => b.Any(char.IsLetter) && !name.Any(n => b == n || (n.Length >= 3 && b.Length >= 3 && Dice(b, n) >= 0.7)));
+        return (double)hit / name.Count - Math.Min(0.45, extra * 0.15);
     }
 
     private static double Cos(float[] a, float[] b)
