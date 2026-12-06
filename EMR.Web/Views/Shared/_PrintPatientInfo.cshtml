@@ -6,82 +6,15 @@
     // js/views/PrintTemplates/designer-patient.js).
     var info = Model.Info;
     var design = Model.DesignMode;
-    var pairs = info.PairsPerRow > 0 ? info.PairsPerRow : Model.AutoPairs;
+    var pairs = Model.Pairs;
     static string Css(decimal d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
-    var items = info.Items.Where(i => i.Key is not null).GroupBy(i => i.Key!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-
-    // one place as printed: null Label = a gap
-    (string? Label, string Value, bool Bold, bool Red, string? Key) Place(string? key)
-    {
-        var f = EMR.Common.PrintPatientFields.Find(key);
-        if (f is null) return (null, "", false, false, null);
-        items.TryGetValue(f.Key, out var it);
-        if (!Model.Values.TryGetValue(f.Key, out var v)) return design ? (it?.Label ?? f.Label, "—", false, false, f.Key) : (null, "", false, false, "missing");
-        if (string.IsNullOrWhiteSpace(v) && (it?.HideWhenEmpty ?? false) && !design) return (null, "", false, false, "missing");
-        return (it?.Label ?? f.Label, string.IsNullOrWhiteSpace(v) ? "—" : v!, it?.Bold ?? false, f.Red, f.Key);
-    }
-
-    var rows = new List<List<(string? Label, string Value, bool Bold, bool Red, string? Key, int Span, int Col)>>();
-    var grid = EMR.Common.PrintPatientInfoView.GridOf(info, pairs);
-    if (design || !info.CloseGaps)
-    {
-        // the grid exactly as designed (on a bill a detail it does not have is an empty place; an empty row is left out)
-        foreach (var r in grid)
-        {
-            var row = new List<(string? Label, string Value, bool Bold, bool Red, string? Key, int Span, int Col)>();
-            for (var c = 0; c < r.Cells.Count; c++)
-            {
-                var p = Place(r.Cells[c].Key);
-                row.Add((p.Label, p.Value, p.Bold, p.Red, p.Key == "missing" ? null : p.Key, Math.Max(1, r.Cells[c].Span), c));
-            }
-            if (!design && row.All(x => x.Label is null)) continue;
-            rows.Add(row);
-        }
-    }
-    else
-    {
-        // a bill: the details flow in reading order and those after a detail the bill does not have move up to fill its
-        // place (onto the row before, too). Kept as designed: a row ended early with empty places (a row break), an empty
-        // place between details, a detail's width (one that no longer fits goes on to the next row). Nothing missing =
-        // exactly the designed grid.
-        var flow = new List<(string? Label, string Value, bool Bold, bool Red, string? Key, int Span, bool Break)>();
-        foreach (var r in grid)
-        {
-            var last = r.Cells.FindLastIndex(x => EMR.Common.PrintPatientFields.Find(x.Key) is not null);
-            for (var c = 0; c <= last; c++)
-            {
-                var p = Place(r.Cells[c].Key);
-                if (p.Key == "missing") continue;                         // the bill does not have it: its place is taken
-                flow.Add((p.Label, p.Value, p.Bold, p.Red, p.Key, Math.Clamp(r.Cells[c].Span, 1, pairs), false));
-            }
-            if (last < r.Cells.Count - 1) flow.Add((null, "", false, false, null, 0, true));   // the row ends here
-        }
-        var cur = new List<(string? Label, string Value, bool Bold, bool Red, string? Key, int Span, int Col)>();
-        var used = 0;
-        void EndRow()
-        {
-            if (used == 0) return;
-            if (used < pairs) cur.Add((null, "", false, false, null, pairs - used, -1));
-            if (cur.Any(x => x.Label is not null)) rows.Add(cur);
-            cur = new(); used = 0;
-        }
-        foreach (var x in flow)
-        {
-            if (x.Break) { EndRow(); continue; }
-            if (x.Label is null && used == 0) continue;                   // no empty place at the start of a row
-            if (used + x.Span > pairs) EndRow();
-            if (x.Label is null && used == 0) continue;
-            cur.Add((x.Label, x.Value, x.Bold, x.Red, x.Key, x.Span, -1));
-            used += x.Span;
-            if (used == pairs) EndRow();
-        }
-        EndRow();
-    }
+    // the places row by row - the same layout the lab report PDF draws (EMR.Common PrintPatientInfoView.Layout)
+    var rows = Model.Layout();
     var lblPct = pairs switch { 1 => 25m, 2 => 18m, 3 => 11.5m, _ => 9m };
     var valPct = Math.Round((100m - lblPct * pairs) / pairs, 3);
     var fs = info.Size > 0 ? $"font-size:{Css(info.Size)}pt;" : "";
 }
-<table class="info-grid ptpl-pinfo @(info.Doc == "RX" ? "ptpl-pinfo-rx" : "") @(design ? "ptpl-design-pinfo" : "") @(Model.SelectedPath == "p" ? "ptpl-sel" : "")" style="margin-top:0;table-layout:fixed;"
+<table class="info-grid ptpl-pinfo @(info.Doc == "RX" ? "ptpl-pinfo-rx" : "") @(info.Doc == "REPORT" ? "ptpl-pinfo-report" : "") @(design ? "ptpl-design-pinfo" : "") @(Model.SelectedPath == "p" ? "ptpl-sel" : "")" style="margin-top:0;table-layout:fixed;"
        @(design ? Html.Raw($"data-path=\"p\" data-auto-pairs=\"{Model.AutoPairs}\" data-pairs=\"{pairs}\"") : Html.Raw(""))>
     <colgroup>
         @for (var i = 0; i < pairs; i++) { <col style="width:@(Css(lblPct))%"><col style="width:@(Css(valPct))%"> }
@@ -89,7 +22,7 @@
     @if (!string.IsNullOrWhiteSpace(info.Title) || Model.NotCustomised)
     {
         <thead>
-            <tr><th class="col-header" colspan="@(pairs * 2)" style="@fs">@(info.Title)@if (Model.NotCustomised) {<span class="ptpl-pinfo-note"> &nbsp;·&nbsp; the bills print their own grid - click to design it</span>}</th></tr>
+            <tr><th class="col-header" colspan="@(pairs * 2)" style="@fs">@(info.Title)@if (Model.NotCustomised) {<span class="ptpl-pinfo-note"> &nbsp;·&nbsp; @(info.Doc == "REPORT" ? "the report prints its own Patient / Specimen / Centre boxes" : "the bills print their own grid") - click to design it</span>}</th></tr>
         </thead>
     }
     <tbody>
@@ -104,7 +37,7 @@
                     if (x.Label is not null)
                     {
                         <td class="lbl @sel" style="width:auto;white-space:normal;@fs" @dnd>@x.Label@if (design && !Model.NotCustomised) {<span class="pi-x" data-pi-remove="@x.Key" title="Remove @x.Label from the print">✕</span>}</td>
-                        <td class="@sel" colspan="@(x.Span * 2 - 1)" style="@fs@(x.Red ? "font-weight:600;color:#c00;" : "")" @dnd>@if (string.Equals(x.Key, "rxBarcode", StringComparison.OrdinalIgnoreCase) && x.Value != "—")
+                        <td class="@sel" colspan="@(x.Span * 2 - 1)" style="@fs@(x.Red ? "font-weight:600;color:#c00;" : "")@(x.Color != null ? $"font-weight:600;color:{x.Color};" : "")" @dnd>@if (string.Equals(x.Key, "rxBarcode", StringComparison.OrdinalIgnoreCase) && x.Value != "—")
                         {
                             @* Dr. Prescription: the visit no as a barcode *@
                             <div class="ptpl-barcode" style="max-width:60mm;height:9mm;">@Html.Raw(EMR.Common.Code128.Svg(x.Value))</div>

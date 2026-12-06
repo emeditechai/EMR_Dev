@@ -10,7 +10,7 @@ namespace EMR.Common;
 public class PrintPatientInfo
 {
     /// <summary>The template kind the section belongs to: null / BILL = the bills' details, RX = the Dr. Prescription
-    /// pad's (<see cref="PrintPatientFields.Rx"/>).</summary>
+    /// pad's (<see cref="PrintPatientFields.Rx"/>), REPORT = the lab report's (<see cref="PrintPatientFields.Report"/>).</summary>
     public string? Doc { get; set; }
     /// <summary>Every detail with its own settings (label, bold, leave out when empty) and whether it is printed. Without
     /// <see cref="Rows"/> the printed ones go row by row in this order.</summary>
@@ -32,7 +32,9 @@ public class PrintPatientInfo
     /// <summary>Every known detail, the bills' current ones shown - the starting point of a template's section.</summary>
     public static PrintPatientInfo Default(string? doc = null) => new()
     {
-        Doc = doc == "RX" ? "RX" : null,
+        Doc = doc is "RX" or "REPORT" ? doc : null,
+        PairsPerRow = doc == "REPORT" ? 3 : 0,
+        Title = null,
         Items = PrintPatientFields.For(doc).Select(f => new PrintInfoItem { Key = f.Key, Show = f.ShownByDefault, Bold = f.Bold, HideWhenEmpty = f.HideWhenEmpty }).ToList()
     };
 
@@ -41,7 +43,9 @@ public class PrintPatientInfo
     {
         if (p is null) return null;
         // the kind: given, else from the details it holds (an RX section holds the rx* details)
-        p.Doc = p.Doc == "RX" || (p.Doc is null && (p.Items ?? []).Any(i => i?.Key?.StartsWith("rx", StringComparison.OrdinalIgnoreCase) == true)) ? "RX" : null;
+        p.Doc = p.Doc is "RX" or "REPORT" ? p.Doc
+              : (p.Items ?? []).Any(i => i?.Key?.StartsWith("rx", StringComparison.OrdinalIgnoreCase) == true) ? "RX"
+              : (p.Items ?? []).Any(i => i?.Key?.StartsWith("rp", StringComparison.OrdinalIgnoreCase) == true) ? "REPORT" : null;
         var catalogue = PrintPatientFields.For(p.Doc);
         bool Known(string? k) => catalogue.Any(f => string.Equals(f.Key, k, StringComparison.OrdinalIgnoreCase));
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -160,12 +164,40 @@ public static class PrintPatientFields
         new("rxBillNo",       "Bill No",         "RX", false, false, true,  false, "OPD/HO2627000134"),
     ];
 
-    /// <summary>The details of a template kind: RX = the prescription pad's, anything else = the bills'.</summary>
-    public static IReadOnlyList<PrintPatientField> For(string? doc) => doc == "RX" ? Rx : All;
+    /// <summary>
+    /// Lab Report (template kind REPORT): what the report's Patient / Specimen / Centre boxes print, as one designed grid.
+    /// The default order puts the three boxes side by side, three a row (patient | specimen | centre). Keys start with "rp".
+    /// The centre labels follow the bill ("Branch Code", "Partner Code" ...) unless the template gives its own.
+    /// </summary>
+    public static readonly IReadOnlyList<PrintPatientField> Report =
+    [
+        new("rpName",          "Name",            "REPORT", true,  true,  false, false, "Mr. Sample Patient"),
+        new("rpBillNo",        "Bill No",         "REPORT", true,  true,  false, false, "LAB/HO2627000296"),
+        new("rpCentreCode",    "Centre Code",     "REPORT", true,  false, false, false, "HO"),
+        new("rpAgeGender",     "Age/Gender",      "REPORT", true,  false, false, false, "35 Y / Male"),
+        new("rpCollected",     "Collected",       "REPORT", true,  false, false, false, "01/Dec/2026 10:15"),
+        new("rpCentreName",    "Centre Name",     "REPORT", true,  false, false, false, "Head Office"),
+        new("rpMobile",        "Mobile No",       "REPORT", true,  false, false, false, "9800000000"),
+        new("rpReceived",      "Received",        "REPORT", true,  false, false, false, "01/Dec/2026 11:02"),
+        new("rpCentreAddress", "Centre Add.",     "REPORT", true,  false, false, false, "12, College Street, Kolkata"),
+        new("rpPatientId",     "Patient ID",      "REPORT", true,  false, false, false, "PHO2627000003"),
+        new("rpReported",      "Reported",        "REPORT", true,  false, false, false, "01/Dec/2026 16:40"),
+        new("rpCentrePhone",   "Centre No.",      "REPORT", true,  false, false, false, "9830000000"),
+        new("rpAddress",       "Address",         "REPORT", true,  false, false, false, "12, Sample Road, Kolkata"),
+        new("rpStatus",        "Report Status",   "REPORT", true,  true,  false, false, "Final Report"),
+        new("rpRefDoctor",     "Ref Doctor",      "REPORT", true,  true,  false, false, "Dr. Sample Doctor"),
+        new("rpLabSerial",     "Lab Serial No",   "REPORT", false, false, true,  false, "LS/26/00045"),
+        new("rpToken",         "Token No",        "REPORT", false, false, true,  false, "LAB-HO-0001"),
+        new("rpBarcodes",      "Sample Barcode",  "REPORT", false, false, true,  false, "100045, 100046"),
+    ];
+
+    /// <summary>The details of a template kind: RX = the prescription pad's, REPORT = the lab report's, anything else = the bills'.</summary>
+    public static IReadOnlyList<PrintPatientField> For(string? doc) => doc == "RX" ? Rx : doc == "REPORT" ? Report : All;
 
     public static PrintPatientField? Find(string? key) =>
         All.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.OrdinalIgnoreCase))
-        ?? Rx.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.OrdinalIgnoreCase));
+        ?? Rx.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.OrdinalIgnoreCase))
+        ?? Report.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>Model of Views/Shared/_PrintPatientInfo.cshtml.</summary>
@@ -183,6 +215,90 @@ public class PrintPatientInfoView
     public bool NotCustomised { get; set; }
     /// <summary>Designer: the selected place ("p.r1.c2") or the section ("p").</summary>
     public string? SelectedPath { get; set; }
+    /// <summary>A label a document gives a detail when the template keeps the catalogue's (the lab report's "Branch Code" /
+    /// "Partner Code").</summary>
+    public Dictionary<string, string> Labels { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>A value's own colour (hex) - the lab report's status: green when final, amber while pending.</summary>
+    public Dictionary<string, string> Colors { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The pairs a row as printed.</summary>
+    public int Pairs => Info.PairsPerRow > 0 ? Info.PairsPerRow : AutoPairs;
+
+    /// <summary>
+    /// The places as printed, row by row (one layout for the bills, the prescription pad, the lab report PDF and the
+    /// designer). Label null = a gap. In design mode (or Auto adjust off) the grid exactly as designed; otherwise a detail
+    /// the document does not have (or leaves out when empty) gives its place to those after it, in reading order.
+    /// </summary>
+    public List<List<PrintInfoPlace>> Layout()
+    {
+        var info = Info; var design = DesignMode; var pairs = Pairs;
+        var items = info.Items.Where(i => i.Key is not null).GroupBy(i => i.Key!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        // one place as printed: null Label = a gap; Key "missing" = the document does not have it
+        PrintInfoPlace Place(string? key)
+        {
+            var f = PrintPatientFields.Find(key);
+            if (f is null) return new(null, "", false, false, null, 1, -1);
+            items.TryGetValue(f.Key, out var it);
+            var label = it?.Label ?? (Labels.TryGetValue(f.Key, out var dl) ? dl : f.Label);
+            if (!Values.TryGetValue(f.Key, out var v)) return design ? new(label, "—", false, false, f.Key, 1, -1) : new(null, "", false, false, "missing", 1, -1);
+            if (string.IsNullOrWhiteSpace(v) && (it?.HideWhenEmpty ?? false) && !design) return new(null, "", false, false, "missing", 1, -1);
+            return new(label, string.IsNullOrWhiteSpace(v) ? "—" : v!, it?.Bold ?? false, f.Red, f.Key, 1, -1) { Color = Colors.TryGetValue(f.Key, out var col) ? col : null };
+        }
+        var rows = new List<List<PrintInfoPlace>>();
+        var grid = GridOf(info, pairs);
+        if (design || !info.CloseGaps)
+        {
+            // the grid exactly as designed (a detail the document does not have is an empty place; an empty row is left out)
+            foreach (var r in grid)
+            {
+                var row = new List<PrintInfoPlace>();
+                for (var c = 0; c < r.Cells.Count; c++)
+                {
+                    var p = Place(r.Cells[c].Key);
+                    row.Add(p with { Key = p.Key == "missing" ? null : p.Key, Span = Math.Max(1, r.Cells[c].Span), Col = c });
+                }
+                if (!design && row.All(x => x.Label is null)) continue;
+                rows.Add(row);
+            }
+            return rows;
+        }
+        // the details flow in reading order; those after one the document does not have move up to fill its place (onto
+        // the row before, too). Kept as designed: a row ended early with empty places (a row break), an empty place between
+        // details, a detail's width (one that no longer fits goes on to the next row). Nothing missing = the designed grid.
+        var flow = new List<(PrintInfoPlace P, bool Break)>();
+        foreach (var r in grid)
+        {
+            var last = r.Cells.FindLastIndex(x => PrintPatientFields.Find(x.Key) is not null);
+            for (var c = 0; c <= last; c++)
+            {
+                var p = Place(r.Cells[c].Key);
+                if (p.Key == "missing") continue;
+                flow.Add((p with { Span = Math.Clamp(r.Cells[c].Span, 1, pairs) }, false));
+            }
+            if (last < r.Cells.Count - 1) flow.Add((new(null, "", false, false, null, 0, -1), true));
+        }
+        var cur = new List<PrintInfoPlace>();
+        var used = 0;
+        void EndRow()
+        {
+            if (used == 0) return;
+            if (used < pairs) cur.Add(new(null, "", false, false, null, pairs - used, -1));
+            if (cur.Any(x => x.Label is not null)) rows.Add(cur);
+            cur = []; used = 0;
+        }
+        foreach (var (x, brk) in flow)
+        {
+            if (brk) { EndRow(); continue; }
+            if (x.Label is null && used == 0) continue;                   // no empty place at the start of a row
+            if (used + x.Span > pairs) EndRow();
+            if (x.Label is null && used == 0) continue;
+            cur.Add(x);
+            used += x.Span;
+            if (used == pairs) EndRow();
+        }
+        EndRow();
+        return rows;
+    }
 
     /// <summary>The grid to print: the designed rows, or the printed items row by row (<paramref name="pairs"/> a row).</summary>
     public static List<PrintInfoRow> GridOf(PrintPatientInfo info, int pairs)
@@ -198,4 +314,10 @@ public class PrintPatientInfoView
         }
         return rows;
     }
+}
+
+/// <summary>A place of the printed grid: Label null = a gap; Span places wide; Col = its place in the designed row (-1 when moved).</summary>
+public record PrintInfoPlace(string? Label, string Value, bool Bold, bool Red, string? Key, int Span, int Col)
+{
+    public string? Color { get; init; }
 }

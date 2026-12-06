@@ -52,6 +52,32 @@ public class LabReportPrintViewModel
     /// <summary>"Branch" (B2C billing), "Franchise" or "Company" (B2B) - drives the Client box labels.</summary>
     public string ClientLabel { get; set; } = "Branch";
     public string ClientBoxTitle => $"{ClientLabel} / Doctor Information";
+
+    /// <summary>
+    /// Utility > Print Templates, Lab Report: the values of the designed Patient Information section
+    /// (<see cref="PrintPatientFields.Report"/>) - the same figures the Patient / Specimen / Centre boxes print.
+    /// </summary>
+    public Dictionary<string, string?> PatientInfoValues()
+    {
+        static string? D(DateTime? d) => d?.ToString("dd/MMM/yyyy HH:mm");
+        return new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["rpName"] = PatientName, ["rpAgeGender"] = AgeGender, ["rpMobile"] = PatientPhone, ["rpPatientId"] = PatientCode, ["rpAddress"] = PatientAddress,
+            ["rpBillNo"] = BillNo, ["rpCollected"] = D(Collected), ["rpReceived"] = D(Received), ["rpReported"] = D(Reported),
+            ["rpLabSerial"] = string.IsNullOrWhiteSpace(LabSerialNo) ? null : LabSerialNo.Trim(), ["rpStatus"] = ReportStatusText,
+            ["rpCentreCode"] = ClientCode, ["rpCentreName"] = ClientName, ["rpCentreAddress"] = ClientAddress, ["rpCentrePhone"] = ClientPhone,
+            ["rpRefDoctor"] = RefDoctor, ["rpToken"] = TokenNo, ["rpBarcodes"] = Barcodes
+        };
+    }
+
+    /// <summary>The centre labels as the report's own box names them ("Branch Code", "Partner Name" ...).</summary>
+    public Dictionary<string, string> PatientInfoLabels() => new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["rpCentreCode"] = $"{ClientLabel} Code", ["rpCentreName"] = $"{ClientLabel} Name", ["rpCentreAddress"] = $"{ClientLabel} Add.", ["rpCentrePhone"] = $"{ClientLabel} No."
+    };
+
+    /// <summary>The report status in green when final, amber while pending (as the status box prints it).</summary>
+    public Dictionary<string, string> PatientInfoColors() => new(StringComparer.OrdinalIgnoreCase) { ["rpStatus"] = IsFinal ? "#166534" : "#b45309" };
     public string? ClientCode { get; set; }
     public string? ClientName { get; set; }
     public string? ClientAddress { get; set; }

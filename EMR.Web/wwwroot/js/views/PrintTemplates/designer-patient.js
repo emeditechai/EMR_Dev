@@ -14,7 +14,7 @@
     function pi() { return ctx.get().patientInfo; }
     function field(key) { return ctx.fields.find(function (f) { return f.key === key; }); }
     function item(p, key) { return p.items.find(function (x) { return x.key === key; }); }
-    function docs(f) { return f.docs === 'LAB OPD' ? 'LAB · OPD' : f.docs === 'RX' ? 'prescription' : f.docs + ' only'; }
+    function docs(f) { return f.docs === 'LAB OPD' ? 'LAB · OPD' : f.docs === 'RX' ? 'prescription' : f.docs === 'REPORT' ? 'lab report' : f.docs + ' only'; }
     function autoPairs() { var t = document.querySelector('#pdCanvas .ptpl-pinfo'); return +(t && t.dataset.autoPairs) || 3; }
     function pairsOf(p) { return p.pairsPerRow || autoPairs(); }
     function empty() { return { key: null, span: 1 }; }
@@ -29,7 +29,7 @@
         return rows;
     }
     function defaults() {
-        return { doc: ctx.doc || null, items: ctx.fields.map(function (f) { return { key: f.key, show: f.shownByDefault, bold: f.bold, hideWhenEmpty: f.hideWhenEmpty }; }), pairsPerRow: 0, size: 0, closeGaps: true };
+        return { doc: ctx.doc || null, items: ctx.fields.map(function (f) { return { key: f.key, show: f.shownByDefault, bold: f.bold, hideWhenEmpty: f.hideWhenEmpty }; }), pairsPerRow: ctx.doc === 'REPORT' ? 3 : 0, size: 0, closeGaps: true };
     }
     // the grid as designed (made from the printed details in order the first time a place is changed)
     function grid(p) { return p.rows || chunk(p.items.filter(function (x) { return x.show && field(x.key); }).map(function (x) { return x.key; }), pairsOf(p)); }
@@ -118,6 +118,8 @@
             }).join('') + '</div>';
     }
 
+    // the wording of the panes for the template kind: bills, the prescription pad or the lab report
+    function rep() { return ctx.doc === 'REPORT'; }
     function sectionPane(p) {
         var esc = ctx.esc, rows = grid(p), n = pairsOf(p);
         var placed = [];
@@ -127,9 +129,10 @@
             '<div class="row g-2 mb-2"><div class="col-6"><label class="form-label">Places a row</label><select class="form-select form-select-sm" data-pi="pairsPerRow">' +
             (p.rows ? '' : opt(0, 'Auto (A4 2, A5 3)', p.pairsPerRow || 0)) + [1, 2, 3, 4].map(function (v) { return opt(v, String(v), p.rows ? n : p.pairsPerRow); }).join('') + '</select></div>' +
             '<div class="col-6"><label class="form-label">Text size</label><select class="form-select form-select-sm" data-pi="size">' +
-            opt(0, "The bill's own", p.size || 0) + [6.5, 7, 7.5, 8, 8.5, 9, 10].map(function (v) { return opt(v, v + ' pt', p.size); }).join('') + '</select></div></div>' +
+            opt(0, rep() ? "The report's own (7.5 pt)" : "The bill's own", p.size || 0) + [6.5, 7, 7.5, 8, 8.5, 9, 10].map(function (v) { return opt(v, v + ' pt', p.size); }).join('') + '</select></div></div>' +
             '<div class="form-check form-switch small mb-2"><input class="form-check-input" type="checkbox" id="piGaps" data-pi="closeGaps"' + (p.closeGaps !== false ? ' checked' : '') + '>' +
-            '<label class="form-check-label" for="piGaps">Auto adjust: a detail a bill does not have (LAB only / OPD only, or left out when empty) - the details after it move up to fill its place. Off = its place stays empty.</label></div>' +
+            '<label class="form-check-label" for="piGaps">' + (rep() ? 'Auto adjust: a detail left out when empty (Lab Serial No, Token, Sample Barcode) - the details after it move up to fill its place. Off = its place stays empty.'
+                : 'Auto adjust: a detail a bill does not have (LAB only / OPD only, or left out when empty) - the details after it move up to fill its place. Off = its place stays empty.') + '</label></div>' +
             '<div class="pi-sub">Printed <span class="text-muted fw-normal text-lowercase">- click one to select it on the page</span></div><div class="pi-list mb-2">' +
             (placed.length ? placed.map(function (x) {
                 var f = field(x.key), it = item(p, x.key);
@@ -139,7 +142,8 @@
             }).join('') : '<div class="small text-muted p-2">Nothing is printed - add details below.</div>') + '</div>' +
             notPrinted(p) +
             '<div class="d-flex flex-wrap gap-1">' + btn('addrow', '+ Row', 'Add an empty row at the end') + btn('all', 'Add all', 'Print every detail') +
-            btn('reset', 'Start again', "The bills' current details, in their order") + btn('classic', "Bills' own grid", 'The bills print their own grid again', 'btn-outline-danger') + '</div>' +
+            (rep() ? btn('reset', 'Start again', "The report's current details: patient | specimen | centre, three a row") + btn('classic', "Report's own boxes", 'The report prints its own Patient / Specimen / Centre boxes again', 'btn-outline-danger')
+                   : btn('reset', 'Start again', "The bills' current details, in their order") + btn('classic', "Bills' own grid", 'The bills print their own grid again', 'btn-outline-danger')) + '</div>' +
             '<div class="small text-muted mt-2">On the page: drag a detail onto another place (onto a detail they swap), click a place to select it - arrows move it, Delete removes it.</div>';
     }
 
@@ -154,7 +158,7 @@
                 '<label class="form-label">Label <span class="text-muted fw-normal">(blank = ' + esc(f.label) + ')</span></label>' +
                 '<input type="text" class="form-control form-control-sm mb-2" data-pi-item="label" data-key="' + esc(cell.key) + '" maxlength="60" value="' + esc(it.label || '') + '" placeholder="' + esc(f.label) + '">' +
                 '<div class="form-check form-switch small mb-1"><input class="form-check-input" type="checkbox" id="piBold" data-pi-item="bold" data-key="' + esc(cell.key) + '"' + (it.bold ? ' checked' : '') + '><label class="form-check-label" for="piBold">Value in bold</label></div>' +
-                '<div class="form-check form-switch small mb-2"><input class="form-check-input" type="checkbox" id="piEmpty" data-pi-item="hideWhenEmpty" data-key="' + esc(cell.key) + '"' + (it.hideWhenEmpty ? ' checked' : '') + '><label class="form-check-label" for="piEmpty">Leave it out when the bill has no value (else —)</label></div>' +
+                '<div class="form-check form-switch small mb-2"><input class="form-check-input" type="checkbox" id="piEmpty" data-pi-item="hideWhenEmpty" data-key="' + esc(cell.key) + '"' + (it.hideWhenEmpty ? ' checked' : '') + '><label class="form-check-label" for="piEmpty">Leave it out when the ' + (rep() ? 'report' : 'bill') + ' has no value (else —)</label></div>' +
                 '<label class="form-label">Width <span class="text-muted fw-normal">(places; it takes the gaps after it)</span></label><select class="form-select form-select-sm mb-2" data-pi-span="1">' +
                 Array.from({ length: ms }, function (_, i) { return opt(i + 1, (i + 1) + (i + 1 === rows[at.r].cells.reduce(function (a, c) { return a + (c.span || 1); }, 0) ? ' (whole row)' : ''), cell.span || 1); }).join('') + '</select>' +
                 '<label class="form-label">Move <span class="text-muted fw-normal">(or drag it on the page; arrow keys)</span></label><div class="d-flex flex-wrap gap-1 mb-2">' +
@@ -179,13 +183,15 @@
         var p = pi(), el = document.getElementById('pdProps');
         var h = '<div class="pd-pane-title">Patient information</div>';
         if (!p) {
-            h += '<div class="small text-muted mb-2">The details under the bill title of the LAB and OPD bills. The bills print their own grid now (as today).</div>' +
+            h += (rep() ? '<div class="small text-muted mb-2">The details above the tests of the lab report. The report prints its own Patient / Specimen / Centre boxes now (as today).</div>'
+                        : '<div class="small text-muted mb-2">The details under the bill title of the LAB and OPD bills. The bills print their own grid now (as today).</div>') +
                 (ctx.canManage ? '<button type="button" class="btn btn-sm btn-primary w-100" data-pi-act="start"><i class="bi bi-ui-checks-grid me-1"></i>Design the patient information</button>' +
-                    '<div class="small text-muted mt-1">Starts from the details the bills print today; then place each one where you want it.</div>' : '');
+                    '<div class="small text-muted mt-1">Starts from the details the ' + (rep() ? 'report prints today (patient | specimen | centre, three a row)' : 'bills print today') + '; then place each one where you want it.</div>' : '');
             el.innerHTML = h; return;
         }
         var at = parsePath(ctx.selected());
-        el.innerHTML = at ? placePane(p, at) : h + '<div class="small text-muted mb-2">A bill prints the details it has (LAB only / OPD only are left out of the other).</div>' + sectionPane(p);
+        el.innerHTML = at ? placePane(p, at) : h + (rep() ? '<div class="small text-muted mb-2">Every lab report, its PDF by e-mail / WhatsApp and the patient app print this section in place of the three boxes. The centre labels follow the bill (Branch / Partner Code ...) unless you give your own.</div>'
+            : '<div class="small text-muted mb-2">A bill prints the details it has (LAB only / OPD only are left out of the other).</div>') + sectionPane(p);
     }
 
     // ── events ──

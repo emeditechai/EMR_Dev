@@ -163,6 +163,10 @@ public class LabReportPdfDocument : IDocument
                 });
             });
 
+            // Utility > Print Templates, Lab Report: the template's designed Patient Information section replaces the boxes
+            if (vm.PrintTemplate?.PatientInfo is { Doc: "REPORT" } designed)
+                col.Item().PaddingTop(4).Element(c => PatientGrid(c, designed));
+            else
             // Patient / Specimen / Client boxes
             col.Item().PaddingTop(4).Border(1.1f).Row(row =>
             {
@@ -207,6 +211,40 @@ public class LabReportPdfDocument : IDocument
                         .PaddingVertical(4).AlignCenter().Text(h).Bold().FontSize(9);
                 }
             });
+        });
+    }
+
+    /// <summary>
+    /// The designed Patient Information section (EMR.Common PrintPatientInfo, kind REPORT): the same layout the designer
+    /// shows - places N a row (label and value), a detail several places wide, gaps; details the report does not have are
+    /// left out and the rest move up when Auto adjust is on.
+    /// </summary>
+    private void PatientGrid(IContainer container, PrintPatientInfo info)
+    {
+        var view = new PrintPatientInfoView
+        {
+            Info = info, Values = vm.PatientInfoValues(), AutoPairs = 3, Labels = vm.PatientInfoLabels(), Colors = vm.PatientInfoColors()
+        };
+        var pairs = view.Pairs;
+        var rows = view.Layout();
+        var size = info.Size > 0 ? (float)info.Size : 7.5f;
+        var lbl = pairs switch { 1 => 25f, 2 => 18f, 3 => 11.5f, _ => 9f };
+        var val = (100f - lbl * pairs) / pairs;
+        container.Border(1.1f).Padding(3).Table(table =>
+        {
+            table.ColumnsDefinition(c => { for (var i = 0; i < pairs; i++) { c.RelativeColumn(lbl); c.RelativeColumn(val); } });
+            if (!string.IsNullOrWhiteSpace(info.Title))
+                table.Cell().ColumnSpan((uint)(pairs * 2)).PaddingBottom(2).BorderBottom(0.8f).BorderColor("#999999").Text(info.Title).Bold().FontSize(size + 1);
+            foreach (var row in rows)
+                foreach (var p in row)
+                {
+                    if (p.Label is null) { table.Cell().ColumnSpan((uint)(p.Span * 2)); continue; }
+                    table.Cell().PaddingTop(1).PaddingRight(2).Text(p.Label).FontSize(size).FontColor("#333333");
+                    var t = table.Cell().ColumnSpan((uint)(p.Span * 2 - 1)).PaddingTop(1).PaddingRight(4).Text($": {p.Value}").FontSize(size);
+                    if (p.Bold) t.Bold(); else t.SemiBold();
+                    if (p.Color is not null) t.FontColor(p.Color).Bold();
+                    else if (p.Red) t.FontColor("#cc0000").Bold();
+                }
         });
     }
 

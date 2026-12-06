@@ -44,3 +44,10 @@
 .pi-grip { color: #a1a1aa; cursor: grab; font-size: 10px; }
 .pi-item[draggable="true"] { cursor: grab; }
 a.pi-name { text-decoration: none; color: #312e81; }
+
+/* Lab Report templates: the Patient Information section as the report prints it (bordered, 7.5 pt), then the tests' heading row */
+.pd-sheet .ptpl-pinfo-report { border: 1.1px solid #111; margin-top: 4px; font: 7.5pt Arial, sans-serif; }
+.pd-sheet .ptpl-pinfo-report td { padding: 1px 3px; border: 0; }
+.pd-sheet .ptpl-pinfo-report td.lbl { color: #333; font-weight: normal; }
+.pd-report-head { display: grid; grid-template-columns: 31fr 14fr 17fr 9fr 29fr; margin-top: 4px; }
+.pd-report-head span { background: #d9d9d9; border: .7px solid #111; text-align: center; font: bold 9pt Arial, sans-serif; padding: 3px 0; }

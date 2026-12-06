@@ -26,7 +26,23 @@
 <div class="pd-sheet @(paperName is not null || ViewBag.Kind as string == "RX" ? "pd-sheet-sized" : "")" style="@(sheetMm > 0 ? $"min-height:{sheetMm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm" : "")">
 <div class="pd-band-label">Header</div>
 <partial name="_PrintBand" model="header" />
-@{ var isRx = ViewBag.Kind as string == "RX"; }
+@{ var isRx = ViewBag.Kind as string == "RX"; var isReport = ViewBag.Kind as string == "REPORT"; }
+@if (isReport)
+{
+    @* Lab Report templates: the Patient Information section (PrintPatientFields.Report) - the report's Patient / Specimen /
+       Centre boxes as one designed grid; not designed = the report keeps its three boxes *@
+    var rpView = new EMR.Common.PrintPatientInfoView
+    {
+        Info = Model.PatientInfo ?? EMR.Common.PrintPatientInfo.Default("REPORT"),
+        Values = EMR.Common.PrintPatientFields.Report.ToDictionary(f => f.Key, f => (string?)f.Sample, StringComparer.OrdinalIgnoreCase),
+        AutoPairs = 3,
+        DesignMode = true,
+        SelectedPath = selected,
+        NotCustomised = Model.PatientInfo is null
+    };
+    <partial name="_PrintPatientInfo" model="rpView" />
+    <div class="pd-report-head"><span>Test Name</span><span>Result</span><span>Bio. Ref. Range</span><span>Unit</span><span>Method</span></div>
+}
 @if (pageSize is not null || isRx)
 {
     @* Bill and Dr. Prescription templates: the title, then the Patient Information section (EMR.Common/PrintPatientInfo) -
@@ -54,7 +70,7 @@
 <div class="pd-body">
     <div class="pd-body-inner">
         <div class="pd-body-title">Bill / report body</div>
-        <div>printed exactly as today - only the header@(pageSize is not null || isRx ? ", the patient information" : "") and footer come from this template</div>
+        <div>printed exactly as today - only the header@(pageSize is not null || isRx || isReport ? ", the patient information" : "") and footer come from this template</div>
     </div>
 </div>
 <div class="pd-band-label">Footer</div>

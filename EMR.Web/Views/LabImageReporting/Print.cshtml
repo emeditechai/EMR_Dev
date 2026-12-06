@@ -65,6 +65,12 @@
         }
 
         /* 3 Info Boxes */
+        /* the Lab Report template's designed Patient Information section (EMR.Common PrintPatientInfo, kind REPORT) */
+        .rp-pinfo .ptpl-pinfo { width: 100%; border: 1.1px solid #111; border-collapse: collapse; margin-bottom: 6px; font-size: 7.5pt; }
+        .rp-pinfo .ptpl-pinfo td { padding: 1px 4px; border: 0; vertical-align: top; }
+        .rp-pinfo .ptpl-pinfo td.lbl { color: #333; }
+        .rp-pinfo .ptpl-pinfo td:not(.lbl):not(.pi-gap)::before { content: ": "; }
+        .rp-pinfo .ptpl-pinfo .col-header { text-align: left; font-weight: 700; border-bottom: .8px solid #999; padding: 2px 4px; }
         .info-boxes-container {
             display: flex;
             border: 1.5px solid #111111;
@@ -343,6 +349,25 @@
                 tplFooters[pg] = await Html.PartialAsync("_PrintBand", new EMR.Common.PrintBandView
                     { Band = printTemplate.Footer, IsFooter = true, Values = printValues, LogoUrl = printLogoUrl, PageNo = pg, PageCount = Math.Max(totalPages, 1) });
         }
+        // Utility > Print Templates, Lab Report: the designed Patient Information section in place of the three boxes - drawn
+        // once for a final and once for a provisional page (the status differs per test)
+        Microsoft.AspNetCore.Html.IHtmlContent? pinfoFinal = null, pinfoProv = null;
+        if (printTemplate?.PatientInfo is { Doc: "REPORT" } rpInfo && ViewBag.InfoVm is EMR.Common.LabReportPrintViewModel rpVm)
+        {
+            async Task<Microsoft.AspNetCore.Html.IHtmlContent> Grid(bool final)
+            {
+                var values = rpVm.PatientInfoValues();
+                values["rpStatus"] = final ? "Final Report" : "Provisional Report";
+                if (ViewBag.LabSerialNo is string sn0 && !string.IsNullOrWhiteSpace(sn0)) values["rpLabSerial"] = sn0;
+                return await Html.PartialAsync("_PrintPatientInfo", new EMR.Common.PrintPatientInfoView
+                {
+                    Info = rpInfo, Values = values, AutoPairs = 3, Labels = rpVm.PatientInfoLabels(),
+                    Colors = new(StringComparer.OrdinalIgnoreCase) { ["rpStatus"] = final ? "#166534" : "#b45309" }
+                });
+            }
+            pinfoFinal = await Grid(true);
+            pinfoProv = await Grid(false);
+        }
         string ImageSrc(byte[] b) => (b.Length > 3 && b[0] == 0x89 && b[1] == 0x50 ? "data:image/png;base64," : "data:image/jpeg;base64,") + Convert.ToBase64String(b);
 
         void Letterhead()
@@ -391,6 +416,11 @@
 
         void InfoBoxes(bool itemFinal)
         {
+            @if (pinfoFinal is not null && pinfoProv is not null)
+            {
+                <div class="rp-pinfo">@(itemFinal ? pinfoFinal : pinfoProv)</div>
+                return;
+            }
             @if (ViewBag.InfoVm is EMR.Common.LabReportPrintViewModel iv)
             {
                 string Or(string? v) => string.IsNullOrWhiteSpace(v) ? "—" : v.Trim();
