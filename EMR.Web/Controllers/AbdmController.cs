@@ -151,7 +151,7 @@ public class AbdmController(IAbdmService abdm, IGovernmentIdFeatures governmentI
             var handle = Keep(new Pending
             {
                 UserId = User.GetUserId(), CompanyId = User.GetCompanyId(), TxnId = txnId, Method = "MOBILE_SEARCH",
-                Scope = ["abha-login", "search-abha", "mobile-verify"]
+                Scope = ["abha-login", "mobile-verify"]   // verify scope; search-abha goes only on the OTP request
             });
             return Json(new { success = true, handle, accounts = accounts.Select(a => new { a.Index, a.AbhaNumber, a.Name, a.Gender }) });
         }
