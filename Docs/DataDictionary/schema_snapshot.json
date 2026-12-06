@@ -24428,6 +24428,162 @@
    "type": "nvarchar"
   },
   {
+   "col": "LogId",
+   "def": null,
+   "descr": null,
+   "ident": true,
+   "len": 4,
+   "nullable": false,
+   "ord": 1,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabBillModifyLog",
+   "type": "int"
+  },
+  {
+   "col": "CompanyId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 2,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabBillModifyLog",
+   "type": "int"
+  },
+  {
+   "col": "BranchId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 3,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabBillModifyLog",
+   "type": "int"
+  },
+  {
+   "col": "LabOrderId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 4,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabBillModifyLog",
+   "type": "int"
+  },
+  {
+   "col": "FieldCode",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 20,
+   "nullable": false,
+   "ord": 5,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabBillModifyLog",
+   "type": "varchar"
+  },
+  {
+   "col": "OldValueId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 6,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabBillModifyLog",
+   "type": "int"
+  },
+  {
+   "col": "OldValueText",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 500,
+   "nullable": true,
+   "ord": 7,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabBillModifyLog",
+   "type": "nvarchar"
+  },
+  {
+   "col": "NewValueId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 8,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabBillModifyLog",
+   "type": "int"
+  },
+  {
+   "col": "NewValueText",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 500,
+   "nullable": true,
+   "ord": 9,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabBillModifyLog",
+   "type": "nvarchar"
+  },
+  {
+   "col": "Reason",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 600,
+   "nullable": false,
+   "ord": 10,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabBillModifyLog",
+   "type": "nvarchar"
+  },
+  {
+   "col": "CreatedBy",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 11,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabBillModifyLog",
+   "type": "int"
+  },
+  {
+   "col": "CreatedOn",
+   "def": "(getdate())",
+   "descr": null,
+   "ident": false,
+   "len": 8,
+   "nullable": false,
+   "ord": 12,
+   "prec": 23,
+   "scale": 3,
+   "tbl": "LabBillModifyLog",
+   "type": "datetime"
+  },
+  {
    "col": "BillRevisionId",
    "def": null,
    "descr": null,
@@ -62298,7 +62454,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-06T00:52:24",
+ "extracted_on": "2026-12-06T15:59:14",
  "fk": [
   {
    "col": "LedgerId",
@@ -64485,6 +64641,27 @@
    "tbl": "NursingStationMaster"
   },
   {
+   "col": "RxId",
+   "fk": "FK_OpdManualRxFile_Rx",
+   "rcol": "RxId",
+   "rtbl": "OpdManualRx",
+   "tbl": "OpdManualRxFile"
+  },
+  {
+   "col": "RxId",
+   "fk": "FK_OpdManualRxLabTest_Rx",
+   "rcol": "RxId",
+   "rtbl": "OpdManualRx",
+   "tbl": "OpdManualRxLabTest"
+  },
+  {
+   "col": "RxId",
+   "fk": "FK_OpdManualRxMedicine_Rx",
+   "rcol": "RxId",
+   "rtbl": "OpdManualRx",
+   "tbl": "OpdManualRxMedicine"
+  },
+  {
    "col": "BranchId",
    "fk": "FK_OtEquipmentMaster_Branch",
    "rcol": "BranchID",
@@ -66321,6 +66498,11 @@
    "tbl": "AbdmApiLog"
   },
   {
+   "col": "ShareId",
+   "k": 1,
+   "tbl": "AbdmPatientShare"
+  },
+  {
    "col": "CompanyId",
    "k": 1,
    "tbl": "AbdmSettings"
@@ -67816,6 +67998,11 @@
    "tbl": "LabBillChangeRequest"
   },
   {
+   "col": "LogId",
+   "k": 1,
+   "tbl": "LabBillModifyLog"
+  },
+  {
    "col": "BillRevisionId",
    "k": 1,
    "tbl": "LabBillRevision"
@@ -68239,6 +68426,26 @@
    "col": "ModuleCode",
    "k": 3,
    "tbl": "OPDBillSequence"
+  },
+  {
+   "col": "RxId",
+   "k": 1,
+   "tbl": "OpdManualRx"
+  },
+  {
+   "col": "FileId",
+   "k": 1,
+   "tbl": "OpdManualRxFile"
+  },
+  {
+   "col": "LineId",
+   "k": 1,
+   "tbl": "OpdManualRxLabTest"
+  },
+  {
+   "col": "LineId",
+   "k": 1,
+   "tbl": "OpdManualRxMedicine"
   },
   {
    "col": "BranchId",
@@ -69159,6 +69366,7 @@
  "tables": [
   "AbdmAbhaVerification",
   "AbdmApiLog",
+  "AbdmPatientShare",
   "AbdmSettings",
   "Acc_Attachment",
   "Acc_BranchLock",
@@ -69434,6 +69642,7 @@
   "LabBarcodeSequenceB2B",
   "LabBillChangeLine",
   "LabBillChangeRequest",
+  "LabBillModifyLog",
   "LabBillRevision",
   "LabBreakpointMaster",
   "LabCriticalCommunication",
@@ -69515,6 +69724,10 @@
   "OPDTokenSequence",
   "OPDTokenStatusLog",
   "OccupationMaster",
+  "OpdManualRx",
+  "OpdManualRxFile",
+  "OpdManualRxLabTest",
+  "OpdManualRxMedicine",
   "OtEquipmentMaster",
   "OtMaster",
   "OtTariffMaster",
@@ -69715,6 +69928,10 @@
    "tbl": "LabBillChangeRequest"
   },
   {
+   "d": "LAB > Modify Lab Bill: each change made to a LAB bill after billing (REF_DOCTOR = referral doctor), with the old and new value, reason, user and time.",
+   "tbl": "LabBillModifyLog"
+  },
+  {
    "d": "Snapshot of a lab bill for each applied change; the bill number stays the same.",
    "tbl": "LabBillRevision"
   },
@@ -69745,6 +69962,22 @@
   {
    "d": "Marketing executive app rules, one row per company: visit radius, tracking interval, point retention.",
    "tbl": "MarketingSettings"
+  },
+  {
+   "d": "OPD Manual Prescription Upload: one row per Completed OPD bill whose handwritten prescription was uploaded or transcribed.",
+   "tbl": "OpdManualRx"
+  },
+  {
+   "d": "Uploaded prescription files (PDF / JPG / PNG) of an OPD manual prescription; the file is kept by EMR.Web under App_Data/OpdManualRx.",
+   "tbl": "OpdManualRxFile"
+  },
+  {
+   "d": "Lab tests on an OPD manual prescription.",
+   "tbl": "OpdManualRxLabTest"
+  },
+  {
+   "d": "Medicines on an OPD manual prescription.",
+   "tbl": "OpdManualRxMedicine"
   },
   {
    "d": "Refresh tokens of the patient app (api/auth/patient-refresh), stored as SHA-256 hashes only; rotated on every use.",
@@ -70528,6 +70761,11 @@
    "cols": "CompanyId, StationCode",
    "idx": "UQ_NursingStationMaster_Code",
    "tbl": "NursingStationMaster"
+  },
+  {
+   "cols": "OPDServiceId",
+   "idx": "UQ_OpdManualRx_OPDServiceId",
+   "tbl": "OpdManualRx"
   },
   {
    "cols": "BranchId, EquipmentCode",

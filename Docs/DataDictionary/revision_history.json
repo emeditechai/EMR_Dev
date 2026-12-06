@@ -568,5 +568,13 @@
   ],
   "date": "06 Dec 2026",
   "version": "1.49"
+ },
+ {
+  "by": "abhikporel",
+  "changes": [
+   "New table LabBillModifyLog (12 columns, module not yet grouped)"
+  ],
+  "date": "06 Dec 2026",
+  "version": "1.50"
  }
 ]
