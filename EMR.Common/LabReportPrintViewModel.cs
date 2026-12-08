@@ -160,6 +160,9 @@ public class LabReportGroup
     public List<LabReportRow> Rows { get; set; } = new();
     /// <summary>Interpretation / lab remarks printed under the group.</summary>
     public List<string> Notes { get; set; } = new();
+    /// <summary>SQLScripts/2611: the test's / profile's Lab Remarks marked "Print on Report" - printed in their own block above
+    /// the interpretation.</summary>
+    public List<string> LabRemarks { get; set; } = new();
 }
 
 public class LabReportRow

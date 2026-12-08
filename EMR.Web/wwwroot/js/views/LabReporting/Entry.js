@@ -392,7 +392,8 @@
                 $('.txt-group-lab-remarks').each(function () {
                     const curRemarks = $(this).val()?.trim() || '';
                     const initRemarks = ($(this).attr('data-initial-val') ?? '').trim();
-                    if (curRemarks !== initRemarks) {
+                    const $p = remarkPrintBox($(this));
+                    if (curRemarks !== initRemarks || ($p.length && String($p.prop('checked')) !== $p.attr('data-initial'))) {
                         hasChanges = true;
                         return false;
                     }
@@ -430,6 +431,41 @@
                         $row.find('.row-status-badge').attr('class', 'badge fs-9 row-status-badge bg-warning-subtle text-warning-emphasis border border-warning-subtle').text('Modified (Unsaved)');
                     }
                 }
+                updateActionButtonsVisibility();
+            });
+
+            // ── Lab Remarks: "Print on Report" (SQLScripts/2611) - on = printed on the lab report under its test / profile,
+            //    off = kept for the lab only (communication, internal note). Locked like the remark once approved. ──
+            function remarkPrintBox($inp) { return $inp.closest('td').find('.lr-print-chk'); }
+            function paintRemarkPrint($inp) {
+                const on = remarkPrintBox($inp).prop('checked');
+                $inp.toggleClass('lr-noprint', !on);
+                $inp.closest('td').find('.lr-print-state').text(on ? 'Printed on the report' : 'Not printed - for the lab only')
+                    .toggleClass('text-success', on).toggleClass('text-secondary', !on);
+            }
+            (function initRemarkPrint() {
+                const map = (window.labEntryCfg && window.labEntryCfg.remarkPrint) || {};
+                if (!document.getElementById('lrPrintCss')) {
+                    $('head').append('<style id="lrPrintCss">.lr-print{flex-shrink:0;display:flex;align-items:center;gap:.4rem;padding:.15rem .55rem;border:1px solid #e2e8f0;border-radius:999px;background:#fff}' +
+                        '.lr-print .form-check-input{margin:0;cursor:pointer}.lr-print label{font-size:.72rem;font-weight:600;cursor:pointer;white-space:nowrap}' +
+                        '.lr-print-state{font-size:.66rem;white-space:nowrap}.txt-group-lab-remarks.lr-noprint{background:#f8fafc;border-style:dashed;color:#64748b}</style>');
+                }
+                $('.txt-group-lab-remarks').each(function (i) {
+                    const $inp = $(this), key = $inp.data('group-key') || '';
+                    const on = Object.prototype.hasOwnProperty.call(map, key) ? !!map[key] : false;   // a new remark: not printed until ticked
+                    const locked = $inp.is('[readonly]');
+                    const id = 'lrPrint_' + i;
+                    $inp.closest('.flex-grow-1').after(
+                        `<div class="lr-print" title="On: this remark prints on the lab report under the test. Off: kept for the lab only (not printed, not e-mailed).">` +
+                        `<input class="form-check-input lr-print-chk" type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''} ${locked ? 'disabled' : ''} data-initial="${on}">` +
+                        `<label for="${id}">Print on Report</label><span class="lr-print-state"></span></div>`);
+                    paintRemarkPrint($inp);
+                });
+            })();
+            $(document).on('change', '.lr-print-chk', function () {
+                const $inp = $(this).closest('td').find('.txt-group-lab-remarks');
+                paintRemarkPrint($inp);
+                if (String($(this).prop('checked')) !== $(this).attr('data-initial')) isPageDirty = true;
                 updateActionButtonsVisibility();
             });
 
@@ -840,7 +876,8 @@
                             headerName: headerName,
                             profileId: profileId > 0 ? profileId : null,
                             investigationId: investigationId > 0 ? investigationId : null,
-                            labRemarks: labRemarks.trim()
+                            labRemarks: labRemarks.trim(),
+                            printOnReport: remarkPrintBox($(this)).length ? remarkPrintBox($(this)).prop('checked') : false
                         });
                     }
                 });
@@ -933,6 +970,7 @@
 
                             $('.txt-group-lab-remarks').each(function () {
                                 $(this).attr('data-initial-val', $(this).val()?.trim() || '');
+                                remarkPrintBox($(this)).attr('data-initial', String(remarkPrintBox($(this)).prop('checked')));
                             });
 
                             isPageDirty = false;
@@ -971,6 +1009,7 @@
 
                             $('.txt-group-lab-remarks').each(function () {
                                 $(this).attr('data-initial-val', $(this).val()?.trim() || '');
+                                remarkPrintBox($(this)).attr('data-initial', String(remarkPrintBox($(this)).prop('checked')));
                             });
 
                             isPageDirty = false;

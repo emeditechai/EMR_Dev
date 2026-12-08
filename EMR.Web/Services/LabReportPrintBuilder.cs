@@ -56,8 +56,12 @@ public static class LabReportPrintBuilder
             .GroupBy(s => s.SamplecollectionID)
             .ToDictionary(g => g.Key, g => g.First());
 
-        var remarksByKey = (detail.GroupRemarks ?? new List<LabReportGroupRemarkDto>())
-            .Where(r => !string.IsNullOrWhiteSpace(r.GroupKey) && !string.IsNullOrWhiteSpace(r.LabRemarks))
+        // SQLScripts/2611: only the lab remarks marked "Print on Report"; a remark kept for the lab only is left out - and
+        // its key is known, so the copy on the test row (GroupLabRemarks) is not printed in its place either
+        var allRemarks = (detail.GroupRemarks ?? new List<LabReportGroupRemarkDto>())
+            .Where(r => !string.IsNullOrWhiteSpace(r.GroupKey) && !string.IsNullOrWhiteSpace(r.LabRemarks)).ToList();
+        var remarkKeys = new HashSet<string>(allRemarks.Select(r => r.GroupKey), StringComparer.OrdinalIgnoreCase);
+        var remarksByKey = allRemarks.Where(r => r.PrintOnReport)
             .GroupBy(r => r.GroupKey, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().LabRemarks!, StringComparer.OrdinalIgnoreCase);
 
@@ -104,7 +108,7 @@ public static class LabReportPrintBuilder
             .ToList();
         vm.Reported = reportedTimes.Count > 0 ? reportedTimes.Max() : null;
 
-        vm.Sections = BuildSections(included, sampleMeta, remarksByKey);
+        vm.Sections = BuildSections(included, sampleMeta, remarksByKey, remarkKeys);
         vm.HasCritical = vm.Sections.SelectMany(s => s.Groups).SelectMany(g => g.Rows).Any(r => r.IsCritical);
 
         FillSignatories(vm, meta);
@@ -295,7 +299,7 @@ public static class LabReportPrintBuilder
     private static List<LabReportSection> BuildSections(
         List<LabReportingItemDto> included,
         Dictionary<long, LabReportSampleMetaDto> sampleMeta,
-        Dictionary<string, string> remarksByKey)
+        Dictionary<string, string> remarksByKey, HashSet<string> remarkKeys)
     {
         // 1. Top-level units (package | profile | standalone test) in first-appearance order.
         var units = new List<Unit>();
@@ -390,7 +394,8 @@ public static class LabReportPrintBuilder
                         .Select(n => n!.Trim().ToUpperInvariant())
                         .Distinct()),
                     Rows = sub.Items.Select(BuildRow).ToList(),
-                    Notes = BuildNotes(sub, remarksByKey)
+                    Notes = BuildNotes(sub),
+                    LabRemarks = BuildLabRemarks(sub, remarksByKey, remarkKeys)
                 };
                 firstOfPackage = false;
                 section.Groups.Add(group);
@@ -399,30 +404,33 @@ public static class LabReportPrintBuilder
             // Package-level lab remark goes under the last group of the package.
             if (unit.PackageName != null && remarksByKey.TryGetValue(unit.Key, out var pkgRemark) && section.Groups.Count > 0)
             {
-                section.Groups[^1].Notes.AddRange(SplitLines(pkgRemark));
+                section.Groups[^1].LabRemarks.AddRange(SplitLines(pkgRemark));
             }
         }
 
         return sections;
     }
 
-    private static List<string> BuildNotes(SubGroup sub, Dictionary<string, string> remarksByKey)
+    /// <summary>
+    /// The Lab Remarks of the test / profile marked "Print on Report" (SQLScripts/2611) - their own block above the
+    /// interpretation. Same GroupKey scheme the Entry page uses: PRF_&lt;id|name&gt; / INV_&lt;id&gt;.
+    /// </summary>
+    private static List<string> BuildLabRemarks(SubGroup sub, Dictionary<string, string> remarksByKey, HashSet<string> remarkKeys)
     {
-        var notes = new List<string>();
-
-        // Group-level lab remark (same GroupKey scheme the Entry page uses: PRF_<id|name> / INV_<id>)
         var groupKey = sub.Key.StartsWith("PRF_", StringComparison.Ordinal)
             ? sub.Key
             : $"INV_{sub.Items[0].InvestigationID}";
-        if (remarksByKey.TryGetValue(groupKey, out var groupRemark))
-        {
-            notes.AddRange(SplitLines(groupRemark));
-        }
-        else
-        {
-            var fallback = sub.Items.Select(i => i.GroupLabRemarks).FirstOrDefault(r => !string.IsNullOrWhiteSpace(r));
-            if (!string.IsNullOrWhiteSpace(fallback)) notes.AddRange(SplitLines(fallback));
-        }
+        if (remarksByKey.TryGetValue(groupKey, out var groupRemark)) return SplitLines(groupRemark).ToList();
+        if (remarkKeys.Contains(groupKey)) return [];   // a remark of its own, not to be printed
+        // an older entry without a remark of its own: the copy on the test row
+        var fallback = sub.Items.Select(i => i.GroupLabRemarks).FirstOrDefault(r => !string.IsNullOrWhiteSpace(r));
+        return string.IsNullOrWhiteSpace(fallback) ? [] : SplitLines(fallback).ToList();
+    }
+
+    /// <summary>The interpretation: each test's own remarks / interpretation text.</summary>
+    private static List<string> BuildNotes(SubGroup sub)
+    {
+        var notes = new List<string>();
 
         // Per-test remarks / interpretation
         foreach (var item in sub.Items)

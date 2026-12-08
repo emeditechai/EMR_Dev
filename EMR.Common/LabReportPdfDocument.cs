@@ -390,7 +390,7 @@ public class LabReportPdfDocument : IDocument
 
             // the report's last group: its last rows (and its notes, when short) are kept with the sign-off on one page, so
             // "End Of Report" never stands alone on a new page; very long notes flow first and the sign-off follows them
-            var keepNotes = !withSignOff || group.Notes.Count <= SignOffMaxNotes;
+            var keepNotes = !withSignOff || group.Notes.Count + group.LabRemarks.Count <= SignOffMaxNotes;
             var tail = withSignOff && keepNotes ? Math.Min(SignOffRows, group.Rows.Count) : 0;
             var head = group.Rows.Count - tail;
 
@@ -404,7 +404,7 @@ public class LabReportPdfDocument : IDocument
 
             if (!withSignOff)
             {
-                if (group.Notes.Count > 0) col.Item().Element(c => ComposeNotes(c, group));
+                if (group.Notes.Count + group.LabRemarks.Count > 0) col.Item().Element(c => ComposeNotes(c, group));
                 return;
             }
             if (!keepNotes) col.Item().Element(c => ComposeNotes(c, group));
@@ -418,7 +418,7 @@ public class LabReportPdfDocument : IDocument
                         for (var i = head; i < group.Rows.Count; i++)
                             AddRow(table, group.Rows[i]);
                     });
-                if (keepNotes && group.Notes.Count > 0) t.Item().Element(c => ComposeNotes(c, group));
+                if (keepNotes && group.Notes.Count + group.LabRemarks.Count > 0) t.Item().Element(c => ComposeNotes(c, group));
                 t.Item().PaddingTop(10).Element(ComposeSignOff);
             });
         });
@@ -429,15 +429,20 @@ public class LabReportPdfDocument : IDocument
         container.BorderLeft(Line).BorderRight(Line).BorderBottom(Line).BorderColor(Ink)
             .PaddingHorizontal(6).PaddingVertical(4).Column(n =>
             {
-                n.Item().Text("Interpretation:").Bold().FontSize(8.5f);
-                foreach (var note in group.Notes)
+                void Block(string title, List<string> lines, bool gap)
                 {
-                    n.Item().PaddingTop(1).Row(r =>
-                    {
-                        r.ConstantItem(9).Text("•");
-                        r.RelativeItem().Text(note).FontSize(8.5f);
-                    });
+                    if (lines.Count == 0) return;
+                    n.Item().PaddingTop(gap ? 4 : 0).Text(title).Bold().FontSize(8.5f);
+                    foreach (var line in lines)
+                        n.Item().PaddingTop(1).Row(r =>
+                        {
+                            r.ConstantItem(9).Text("•");
+                            r.RelativeItem().Text(line).FontSize(8.5f);
+                        });
                 }
+                // the lab's remarks (marked Print on Report) first, in their own block; then the test interpretation
+                Block("Lab Remarks:", group.LabRemarks, false);
+                Block("Interpretation:", group.Notes, group.LabRemarks.Count > 0);
             });
     }
 

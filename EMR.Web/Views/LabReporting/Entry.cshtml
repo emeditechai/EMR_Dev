@@ -1022,7 +1022,9 @@
             pathologistApprovalRequired: @(pathologistApprovalRequired ? "true" : "false"),
             formulaUrl: @Json.Serialize(Url.Action("CalculateFormulasJson", screen.Controller)),
             saveUrl: @Json.Serialize(Url.Action("SaveEntryJson", screen.Controller)),
-            sampleStatusUrl: @Json.Serialize(Url.Action("UpdateSampleStatusJson", screen.Controller))
+            sampleStatusUrl: @Json.Serialize(Url.Action("UpdateSampleStatusJson", screen.Controller)),
+            // SQLScripts/2611: each lab remark's "Print on Report" (group key -> bool; a key not here = a new remark, not printed until ticked)
+            remarkPrint: @Json.Serialize((d.GroupRemarks ?? new()).Where(r => !string.IsNullOrWhiteSpace(r.GroupKey)).GroupBy(r => r.GroupKey).ToDictionary(g => g.Key, g => g.First().PrintOnReport))
         };
     </script>
     <script src="~/js/views/LabReporting/Entry.js" asp-append-version="true"></script>

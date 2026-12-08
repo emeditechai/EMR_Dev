@@ -299,6 +299,8 @@ public class LabReportGroupRemarkDto
     public int? ProfileId { get; set; }
     public int? InvestigationId { get; set; }
     public string? LabRemarks { get; set; }
+    /// <summary>SQLScripts/2611: the remark prints on the lab report (false = for the lab only).</summary>
+    public bool PrintOnReport { get; set; }
 }
 
 // from EMR.Web/Models/DTOs/LabReportingDtos.cs
