@@ -117,6 +117,9 @@ public class LabReferenceRangesController(
                     Acknowledgement_Required = model.Acknowledgement_Required,
                     Special_Remarks = model.Special_Remarks,
                     Range_Source = model.Range_Source,
+                    ReferenceRangeType = model.ReferenceRangeType,
+                    Qualitative_Values = model.Qualitative_Values,
+                    Impression_Text = model.Impression_Text,
                     Effective_From = model.Effective_From,
                     Effective_To = model.Effective_To,
                     Is_Common_For_All = true,
@@ -160,8 +163,7 @@ public class LabReferenceRangesController(
             if (model.Test_ID <= 0)
                 ModelState.AddModelError(nameof(model.Test_ID), "Investigation Test is required.");
 
-            if (model.Unit_ID <= 0)
-                ModelState.AddModelError(nameof(model.Unit_ID), "Unit is required.");
+            ValidateRangeType(model);
 
             if (string.IsNullOrWhiteSpace(model.RangeItemsJson) || model.RangeItemsJson == "[]")
             {
@@ -183,6 +185,8 @@ public class LabReferenceRangesController(
                     ModelState.AddModelError(string.Empty, "Invalid reference range items format.");
                 }
             }
+
+            ValidateBracketImpressions(model, gridItems);
 
             if (gridItems == null || gridItems.Count == 0)
             {
@@ -207,6 +211,9 @@ public class LabReferenceRangesController(
                     Notification_Required = model.Notification_Required,
                     Acknowledgement_Required = model.Acknowledgement_Required,
                     Range_Source = model.Range_Source,
+                    ReferenceRangeType = model.ReferenceRangeType,
+                    Qualitative_Values = model.Qualitative_Values,
+                    Impression_Text = model.Impression_Text,
                     Effective_From = model.Effective_From,
                     Effective_To = model.Effective_To,
                     Is_Common_For_All = false,
@@ -268,7 +275,8 @@ public class LabReferenceRangesController(
                 Tier = r.Tier,
                 Low_Threshold = r.Low_Threshold,
                 High_Threshold = r.High_Threshold,
-                Special_Remarks = r.Special_Remarks
+                Special_Remarks = r.Special_Remarks,
+                Impression_Text = r.Impression_Text
             }).ToList();
 
             var model = new LabReferenceRangeFormViewModel
@@ -294,6 +302,9 @@ public class LabReferenceRangesController(
                 Acknowledgement_Required = item.Acknowledgement_Required,
                 Special_Remarks = item.Special_Remarks,
                 Range_Source = item.Range_Source,
+                ReferenceRangeType = item.ReferenceRangeType,
+                Qualitative_Values = item.Qualitative_Values,
+                Impression_Text = item.Impression_Text,
                 Effective_From = item.Effective_From,
                 Effective_To = item.Effective_To,
                 Is_Common_For_All = item.Is_Common_For_All,
@@ -354,6 +365,9 @@ public class LabReferenceRangesController(
                     Acknowledgement_Required = model.Acknowledgement_Required,
                     Special_Remarks = model.Special_Remarks,
                     Range_Source = model.Range_Source,
+                    ReferenceRangeType = model.ReferenceRangeType,
+                    Qualitative_Values = model.Qualitative_Values,
+                    Impression_Text = model.Impression_Text,
                     Effective_From = model.Effective_From,
                     Effective_To = model.Effective_To,
                     Is_Common_For_All = true,
@@ -397,8 +411,7 @@ public class LabReferenceRangesController(
             if (model.Test_ID <= 0)
                 ModelState.AddModelError(nameof(model.Test_ID), "Investigation Test is required.");
 
-            if (model.Unit_ID <= 0)
-                ModelState.AddModelError(nameof(model.Unit_ID), "Unit is required.");
+            ValidateRangeType(model);
 
             List<LabReferenceRangeGridItemModel>? gridItems = null;
             if (!string.IsNullOrWhiteSpace(model.RangeItemsJson) && model.RangeItemsJson != "[]")
@@ -415,6 +428,8 @@ public class LabReferenceRangesController(
                     ModelState.AddModelError(string.Empty, "Invalid reference range items format.");
                 }
             }
+
+            ValidateBracketImpressions(model, gridItems);
 
             if (gridItems == null || gridItems.Count == 0)
             {
@@ -438,6 +453,9 @@ public class LabReferenceRangesController(
                     Notification_Required = model.Notification_Required,
                     Acknowledgement_Required = model.Acknowledgement_Required,
                     Range_Source = model.Range_Source,
+                    ReferenceRangeType = model.ReferenceRangeType,
+                    Qualitative_Values = model.Qualitative_Values,
+                    Impression_Text = model.Impression_Text,
                     Effective_From = model.Effective_From,
                     Effective_To = model.Effective_To,
                     Is_Common_For_All = false,
@@ -579,7 +597,8 @@ public class LabReferenceRangesController(
                 unitId = test.Unit_ID,
                 unitName = test.Unit_Name,
                 unitSymbol = test.Unit_Symbol,
-                gender = test.Applicable_Gender ?? "All"
+                gender = test.Applicable_Gender ?? "All",
+                reportingType = test.Reporting_Type
             });
         }
         catch (Exception ex)
@@ -588,8 +607,74 @@ public class LabReferenceRangesController(
         }
     }
 
+    /// <summary>The values a qualitative range may expect (SQLScripts/2616), in display order.</summary>
+    public static readonly string[] QualitativeChoices = ["Negative", "Positive", "Absent", "Present"];
+
+    /// <summary>
+    /// SQLScripts/2616: 1 Quantitative needs a unit; 2 Qualitative needs at least one of <see cref="QualitativeChoices"/>
+    /// (kept comma separated in that order); 3 Impression needs free text of at most 50 characters.
+    /// </summary>
+    private void ValidateRangeType(LabReferenceRangeFormViewModel model)
+    {
+        if (model.ReferenceRangeType is not (1 or 2 or 3)) model.ReferenceRangeType = 1;
+        if (model.Unit_ID is <= 0) model.Unit_ID = null;
+
+        if (model.ReferenceRangeType == 1)
+        {
+            if (model.Unit_ID is null)
+                ModelState.AddModelError(nameof(model.Unit_ID), "Unit is required for a quantitative range.");
+        }
+
+        if (model.ReferenceRangeType == 2)
+        {
+            var picked = (model.Qualitative_Values ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var list = QualitativeChoices.Where(c => picked.Contains(c, StringComparer.OrdinalIgnoreCase)).ToList();
+            model.Qualitative_Values = list.Count > 0 ? string.Join(", ", list) : null;
+            if (list.Count == 0)
+                ModelState.AddModelError(nameof(model.Qualitative_Values), "Select at least one qualitative value (Negative, Positive, Absent, Present).");
+        }
+        else model.Qualitative_Values = null;
+
+        // an Impression range in the bracket table carries its text on each bracket (ValidateBracketImpressions)
+        if (model.ReferenceRangeType == 3 && model.Is_Common_For_All)
+        {
+            model.Impression_Text = string.IsNullOrWhiteSpace(model.Impression_Text) ? null : model.Impression_Text.Trim();
+            if (model.Impression_Text is null)
+                ModelState.AddModelError(nameof(model.Impression_Text), "Impression is required.");
+            else if (model.Impression_Text.Length > 50)
+                ModelState.AddModelError(nameof(model.Impression_Text), "Impression cannot exceed 50 characters.");
+        }
+        else if (model.ReferenceRangeType != 3 || !model.Is_Common_For_All) model.Impression_Text = null;
+
+        // Min / Max stay for Quantitative and Impression; Tier and Thresholds are Quantitative only
+        if (model.ReferenceRangeType == 2) model.Low_Value = model.High_Value = null;
+        if (model.ReferenceRangeType != 1)
+        {
+            model.Low_Threshold = model.High_Threshold = null;
+            model.Tier = null;
+        }
+    }
+
+    /// <summary>SQLScripts/2616: Impression in the bracket table - every bracket needs its own text (max 50); other types keep none.</summary>
+    private void ValidateBracketImpressions(LabReferenceRangeFormViewModel model, List<LabReferenceRangeGridItemModel>? rows)
+    {
+        if (rows == null) return;
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var r = rows[i];
+            r.Impression_Text = model.ReferenceRangeType == 3 && !string.IsNullOrWhiteSpace(r.Impression_Text) ? r.Impression_Text.Trim() : null;
+            if (model.ReferenceRangeType != 3) continue;
+            if (r.Impression_Text is null)
+                ModelState.AddModelError(string.Empty, $"Bracket {i + 1}: enter the impression.");
+            else if (r.Impression_Text.Length > 50)
+                ModelState.AddModelError(string.Empty, $"Bracket {i + 1}: the impression can be at most 50 characters.");
+        }
+    }
+
     private void ValidateRanges(LabReferenceRangeFormViewModel model)
     {
+        ValidateRangeType(model);
         if (model.Age_From.HasValue && model.Age_From < 0)
             ModelState.AddModelError(nameof(model.Age_From), "Age From cannot be negative.");
 

@@ -50,6 +50,9 @@ public class LabReferenceRangeService(IDbConnectionFactory db) : ILabReferenceRa
         p.Add("@Acknowledgement_Required", req.Acknowledgement_Required);
         p.Add("@Special_Remarks", req.Special_Remarks);
         p.Add("@Range_Source", req.Range_Source);
+        p.Add("@ReferenceRangeType", req.ReferenceRangeType);
+        p.Add("@Qualitative_Values", req.Qualitative_Values);
+        p.Add("@Impression_Text", req.Impression_Text);
         p.Add("@Effective_From", req.Effective_From);
         p.Add("@Effective_To", req.Effective_To);
         p.Add("@Status", req.Status);
@@ -73,6 +76,9 @@ public class LabReferenceRangeService(IDbConnectionFactory db) : ILabReferenceRa
         p.Add("@Notification_Required", req.Notification_Required);
         p.Add("@Acknowledgement_Required", req.Acknowledgement_Required);
         p.Add("@Range_Source", req.Range_Source);
+        p.Add("@ReferenceRangeType", req.ReferenceRangeType);
+        p.Add("@Qualitative_Values", req.Qualitative_Values);
+        p.Add("@Impression_Text", req.Impression_Text);
         p.Add("@Effective_From", req.Effective_From);
         p.Add("@Effective_To", req.Effective_To);
         p.Add("@RangeItemsJson", json);
@@ -110,6 +116,9 @@ public class LabReferenceRangeService(IDbConnectionFactory db) : ILabReferenceRa
                 Acknowledgement_Required = req.Acknowledgement_Required,
                 Special_Remarks = req.Special_Remarks,
                 Range_Source = req.Range_Source,
+                ReferenceRangeType = req.ReferenceRangeType,
+                Qualitative_Values = req.Qualitative_Values,
+                Impression_Text = req.Impression_Text,
                 Effective_From = req.Effective_From,
                 Effective_To = req.Effective_To,
                 Status = req.Status,

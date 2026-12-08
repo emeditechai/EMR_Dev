@@ -1,0 +1,45 @@
+@model EMR.Web.Models.ViewModels.LabReferenceRangeFormViewModel
+@using EMR.Web.Controllers
+@* SQLScripts/2616: Reference Range Type - 1 Quantitative (Min / Max), 2 Qualitative (expected values), 3 Impression (text).
+   The type and its value apply to every bracket saved with the test. Script: wwwroot/js/views/LabReferenceRanges/range-type.js *@
+@{
+    var picked = (Model.Qualitative_Values ?? string.Empty)
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
+<div class="p-3 mb-4 rounded-3 border bg-light-subtle" id="rangeTypeBlock">
+    <div class="row g-3 align-items-start">
+        <div class="col-md-3">
+            <label asp-for="ReferenceRangeType" class="form-label fw-semibold">Reference Range Type <span class="text-danger">*</span></label>
+            <select asp-for="ReferenceRangeType" class="form-select" id="ddlRangeType">
+                <option value="1">Quantitative (Min / Max)</option>
+                <option value="2">Qualitative</option>
+                <option value="3">Impression</option>
+            </select>
+        </div>
+
+        <div class="col-md-9 rr-type rr-type-2">
+            <label class="form-label fw-semibold d-block">Expected (normal) values <span class="text-danger">*</span></label>
+            <input type="hidden" asp-for="Qualitative_Values" id="hfQualitativeValues" />
+            <div class="d-flex flex-wrap gap-3 pt-1">
+                @foreach (var c in LabReferenceRangesController.QualitativeChoices)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input rr-qual" type="checkbox" id="rrQual_@c" value="@c"
+                               @(picked.Contains(c, StringComparer.OrdinalIgnoreCase) ? "checked" : "") />
+                        <label class="form-check-label" for="rrQual_@c">@c</label>
+                    </div>
+                }
+            </div>
+            <small class="text-muted">Saved comma separated, e.g. "Negative, Absent".</small>
+            <span asp-validation-for="Qualitative_Values" class="text-danger small d-block"></span>
+        </div>
+
+        <div class="col-md-9 rr-type rr-type-3">
+            <label asp-for="Impression_Text" class="form-label fw-semibold">Impression <span class="text-danger">*</span></label>
+            <input asp-for="Impression_Text" class="form-control" id="txtImpression" maxlength="50" placeholder="e.g. No abnormality detected" />
+            <small class="text-muted"><span id="impressionCount">0</span> / 50 characters</small>
+            <span asp-validation-for="Impression_Text" class="text-danger small d-block"></span>
+        </div>
+    </div>
+    <small class="text-muted d-block mt-2">Qualitative and Impression ranges need no unit and no Min / Max; age and gender brackets still apply.</small>
+</div>

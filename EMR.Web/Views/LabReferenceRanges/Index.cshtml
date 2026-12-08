@@ -221,7 +221,15 @@
                                     }
                                 </td>
                                 <td>
-                                    @if (item.Low_Value.HasValue && item.High_Value.HasValue)
+                                    @if (item.ReferenceRangeType == 2)
+                                    {
+                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle me-1">Qualitative</span><span class="fw-bold text-success">@item.Qualitative_Values</span>
+                                    }
+                                    else if (item.ReferenceRangeType == 3)
+                                    {
+                                        <span class="badge bg-secondary-subtle text-dark border me-1">Impression</span><span class="fw-semibold">@item.Impression_Text</span>
+                                    }
+                                    else if (item.Low_Value.HasValue && item.High_Value.HasValue)
                                     {
                                         <span class="fw-bold text-success">@item.Low_Value.Value.ToString("0.##") - @item.High_Value.Value.ToString("0.##")</span>
                                     }
@@ -352,7 +360,7 @@
                                                     <p class="mb-1">Are you sure you want to delete the reference range for test <strong>@item.Test_Name</strong>?</p>
                                                     <div class="p-2 bg-light rounded text-muted small mt-2">
                                                         <div><strong>Age Group:</strong> @item.Age_From - @item.Age_To @item.Age_Unit</div>
-                                                        <div><strong>Gender:</strong> @item.Gender | <strong>Range:</strong> @(item.Low_Value?.ToString() ?? "0") - @(item.High_Value?.ToString() ?? "0") @item.Unit_Name</div>
+                                                        <div><strong>Gender:</strong> @item.Gender | <strong>Range:</strong> @(item.ReferenceRangeType == 2 ? item.Qualitative_Values : item.ReferenceRangeType == 3 ? item.Impression_Text : $"{item.Low_Value?.ToString() ?? "0"} - {item.High_Value?.ToString() ?? "0"} {item.Unit_Name}")</div>
                                                     </div>
                                                 </div>
                                                 <div class="modal-footer border-0 pt-0">

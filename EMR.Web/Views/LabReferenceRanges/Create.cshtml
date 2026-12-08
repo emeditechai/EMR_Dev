@@ -154,6 +154,8 @@
                             </div>
                         </div>
 
+                        <partial name="_RangeTypeFields" model="Model" />
+
                         <!-- Mode Switch: Common For All Checkbox Banner -->
                         <div class="p-3 mb-4 rounded-3 border bg-light-subtle d-flex align-items-center justify-content-between">
                             <div>
@@ -322,6 +324,10 @@
                                         <label class="form-label small fw-semibold text-muted mb-1">High Threshold</label>
                                         <input type="number" step="any" class="form-control form-control-sm" id="gridHighThreshold" placeholder="High alert" />
                                     </div>
+                                    <div class="col-md-4 rr-row-impression" style="display:none;">
+                                        <label class="form-label small fw-semibold text-muted mb-1">Impression <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control form-control-sm" id="gridImpression" placeholder="Interpretation for this age / gender bracket" maxlength="50" />
+                                    </div>
                                     <div class="col-md-4">
                                         <label class="form-label small fw-semibold text-muted mb-1">Special Remarks</label>
                                         <input type="text" class="form-control form-control-sm" id="gridRemarks" placeholder="Optional notes for this range bracket" maxlength="1000" />
@@ -360,6 +366,7 @@
                                                 <th>Min - Max</th>
                                                 <th>Tier</th>
                                                 <th>Thresholds</th>
+                                                <th>Impression</th>
                                                 <th>Special Remarks</th>
                                                 <th class="text-center" style="width: 80px;">Action</th>
                                             </tr>
@@ -392,6 +399,7 @@
     <script src="~/lib/select2/dist/js/select2.min.js"></script>
     <script src="~/lib/datatables/jquery.dataTables.min.js"></script>
     <script src="~/lib/datatables/dataTables.bootstrap5.min.js"></script>
+    <script src="~/js/views/LabReferenceRanges/range-type.js" asp-append-version="true"></script>
     <script>
         $(document).ready(function () {
             // Internal array to hold multi-range grid items
@@ -493,6 +501,7 @@
                 $('#gridLowThreshold').val('');
                 $('#gridHighThreshold').val('');
                 $('#gridRemarks').val('');
+                $('#gridImpression').val('');
 
                 $('#gridCardTitle').html('<i class="bi bi-plus-circle me-1 text-success"></i>Add Age & Gender Bracket Row');
                 $('#editRowBadge').addClass('d-none');
@@ -550,6 +559,7 @@
                         minMaxDisp,
                         tierBadge,
                         thresholdDisp,
+                        item.Impression_Text ? $('<div>').text(item.Impression_Text).html() : '-',
                         item.Special_Remarks || '-',
                         '<div class="text-center text-nowrap">' + editBtn + delBtn + '</div>'
                     ]).node();
@@ -576,6 +586,13 @@
                 var lowThreshStr = $('#gridLowThreshold').val();
                 var highThreshStr = $('#gridHighThreshold').val();
                 var remarks = $('#gridRemarks').val();
+                // SQLScripts/2616: an Impression range has its own text on each age / gender bracket
+                var impression = ($('#gridImpression').val() || '').trim();
+                if ($('#ddlRangeType').val() === '3' && !impression) {
+                    alert('Enter the impression for this bracket.');
+                    $('#gridImpression').focus();
+                    return;
+                }
 
                 if (isNaN(ageFrom) || ageFrom < 0) {
                     alert('Please enter a valid non-negative Age From.');
@@ -624,7 +641,8 @@
                     Tier: tier || null,
                     Low_Threshold: lowThresh,
                     High_Threshold: highThresh,
-                    Special_Remarks: remarks
+                    Special_Remarks: remarks,
+                    Impression_Text: $('#ddlRangeType').val() === '3' ? impression : null
                 };
 
                 if (editingRowIndex >= 0 && editingRowIndex < rangeGridList.length) {
@@ -656,6 +674,7 @@
                     $('#gridLowThreshold').val(item.Low_Threshold !== null && item.Low_Threshold !== undefined ? item.Low_Threshold : '');
                     $('#gridHighThreshold').val(item.High_Threshold !== null && item.High_Threshold !== undefined ? item.High_Threshold : '');
                     $('#gridRemarks').val(item.Special_Remarks || '');
+                    $('#gridImpression').val(item.Impression_Text || '');
 
                     $('#gridCardTitle').html('<i class="bi bi-pencil-square me-1 text-primary"></i>Edit Age & Gender Bracket Row');
                     $('#editingRowNum').text(idx + 1);
@@ -713,7 +732,7 @@
                 }
 
                 var unitId = $('#ddlUnitId').val();
-                if (!unitId) {
+                if (!unitId && $('#ddlRangeType').val() === '1') {   // a unit is needed only for a quantitative range (2616)
                     alert('Please select a Unit.');
                     $('#ddlUnitId').focus();
                     e.preventDefault();

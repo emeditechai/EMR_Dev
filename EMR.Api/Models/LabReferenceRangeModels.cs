@@ -9,7 +9,7 @@ public class LabReferenceRangeListItem
     public string Test_Name { get; set; } = string.Empty;
     public int? Method_ID { get; set; }
     public string? Method_Name { get; set; }
-    public int Unit_ID { get; set; }
+    public int? Unit_ID { get; set; }
     public string Unit_Name { get; set; } = string.Empty;
     public string? Unit_Symbol { get; set; }
     public bool Is_Common_For_All { get; set; }
@@ -32,6 +32,12 @@ public class LabReferenceRangeListItem
     public bool Status { get; set; }
     public DateTime CreatedDate { get; set; }
     public DateTime? ModifiedDate { get; set; }
+    /// <summary>SQLScripts/2616: 1 Quantitative, 2 Qualitative, 3 Impression.</summary>
+    public byte ReferenceRangeType { get; set; } = 1;
+    /// <summary>Type 2: comma separated, from Negative, Positive, Absent, Present.</summary>
+    public string? Qualitative_Values { get; set; }
+    /// <summary>Type 3: free text, max 50 characters.</summary>
+    public string? Impression_Text { get; set; }
 }
 
 public class LabReferenceRangeDetail : LabReferenceRangeListItem
@@ -45,7 +51,7 @@ public class LabReferenceRangeCreateRequest
     public int CompanyId { get; set; } = 1;
     public int Test_ID { get; set; }
     public int? Method_ID { get; set; }
-    public int Unit_ID { get; set; }
+    public int? Unit_ID { get; set; }
     public bool Is_Common_For_All { get; set; }
     public decimal Age_From { get; set; }
     public decimal Age_To { get; set; }
@@ -65,6 +71,12 @@ public class LabReferenceRangeCreateRequest
     public DateTime? Effective_To { get; set; }
     public bool Status { get; set; } = true;
     public int? UserId { get; set; }
+    /// <summary>SQLScripts/2616: 1 Quantitative, 2 Qualitative, 3 Impression.</summary>
+    public byte ReferenceRangeType { get; set; } = 1;
+    /// <summary>Type 2: comma separated, from Negative, Positive, Absent, Present.</summary>
+    public string? Qualitative_Values { get; set; }
+    /// <summary>Type 3: free text, max 50 characters.</summary>
+    public string? Impression_Text { get; set; }
 }
 
 public class LabReferenceRangeUpdateRequest
@@ -73,7 +85,7 @@ public class LabReferenceRangeUpdateRequest
     public int CompanyId { get; set; } = 1;
     public int Test_ID { get; set; }
     public int? Method_ID { get; set; }
-    public int Unit_ID { get; set; }
+    public int? Unit_ID { get; set; }
     public bool Is_Common_For_All { get; set; }
     public decimal Age_From { get; set; }
     public decimal Age_To { get; set; }
@@ -93,6 +105,12 @@ public class LabReferenceRangeUpdateRequest
     public DateTime? Effective_To { get; set; }
     public bool Status { get; set; }
     public int? UserId { get; set; }
+    /// <summary>SQLScripts/2616: 1 Quantitative, 2 Qualitative, 3 Impression.</summary>
+    public byte ReferenceRangeType { get; set; } = 1;
+    /// <summary>Type 2: comma separated, from Negative, Positive, Absent, Present.</summary>
+    public string? Qualitative_Values { get; set; }
+    /// <summary>Type 3: free text, max 50 characters.</summary>
+    public string? Impression_Text { get; set; }
 }
 
 public class LabReferenceRangeGridItemDto
@@ -108,6 +126,7 @@ public class LabReferenceRangeGridItemDto
     public decimal? Low_Threshold { get; set; }
     public decimal? High_Threshold { get; set; }
     public string? Special_Remarks { get; set; }
+    public string? Impression_Text { get; set; }   // SQLScripts/2616: type 3, per bracket, max 50
 }
 
 public class LabReferenceRangeBulkSaveRequest
@@ -115,7 +134,7 @@ public class LabReferenceRangeBulkSaveRequest
     public int CompanyId { get; set; } = 1;
     public int Test_ID { get; set; }
     public int? Method_ID { get; set; }
-    public int Unit_ID { get; set; }
+    public int? Unit_ID { get; set; }
     public bool Is_Common_For_All { get; set; }
     public bool Notification_Required { get; set; }
     public bool Acknowledgement_Required { get; set; }
@@ -124,6 +143,12 @@ public class LabReferenceRangeBulkSaveRequest
     public DateTime? Effective_To { get; set; }
     public List<LabReferenceRangeGridItemDto> RangeItems { get; set; } = [];
     public int? UserId { get; set; }
+    /// <summary>SQLScripts/2616: 1 Quantitative, 2 Qualitative, 3 Impression.</summary>
+    public byte ReferenceRangeType { get; set; } = 1;
+    /// <summary>Type 2: comma separated, from Negative, Positive, Absent, Present.</summary>
+    public string? Qualitative_Values { get; set; }
+    /// <summary>Type 3: free text, max 50 characters.</summary>
+    public string? Impression_Text { get; set; }
 }
 
 public class LabReferenceRangeToggleStatusRequest

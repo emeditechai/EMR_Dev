@@ -35,9 +35,21 @@ public class LabReferenceRangeFormViewModel
     [Display(Name = "Method Name")]
     public string? Method_Name { get; set; }
 
-    [Required(ErrorMessage = "Unit is required.")]
     [Display(Name = "Unit")]
-    public int Unit_ID { get; set; }
+    public int? Unit_ID { get; set; }   // required only for a quantitative range (2616)
+
+    /// <summary>SQLScripts/2616: 1 Quantitative (default), 2 Qualitative, 3 Impression.</summary>
+    [Display(Name = "Reference Range Type")]
+    public byte ReferenceRangeType { get; set; } = 1;
+
+    /// <summary>Type 2: the expected values, comma separated (Negative, Positive, Absent, Present).</summary>
+    [Display(Name = "Qualitative Values")]
+    public string? Qualitative_Values { get; set; }
+
+    /// <summary>Type 3: free text, max 50 characters.</summary>
+    [StringLength(50, ErrorMessage = "Impression cannot exceed 50 characters.")]
+    [Display(Name = "Impression")]
+    public string? Impression_Text { get; set; }
 
     [Range(0, 150, ErrorMessage = "Age From must be between 0 and 150.")]
     [Display(Name = "Age From")]
