@@ -108,25 +108,74 @@ public class LabReportDispatchController(
 
         try
         {
+            // 2612: the report types of a bill (one Report Print link each) come with the list rows (GetDashboardJson);
+            // this is the view-tests modal only.
             var tests = await dispatchApiClient.GetBillTestsAsync(labOrderId);
-
-            // Which PDFs the bill can print (Lab Report / Microbiology Report), and the tests of the Microbiology one.
-            List<string>? reports = null;
-            var templateSampleIds = new List<long>();
-            try
-            {
-                reports = await reportPdfService.GetPrintableReportTypesAsync(labOrderId);
-                var template = await labReportingApiClient.GetDetailAsync(labOrderId, null, LabReportTypes.Template);
-                if (template?.Items != null) templateSampleIds = template.Items.Select(i => i.SamplecollectionID).ToList();
-            }
-            catch (HttpRequestException) { /* the page falls back to the tests' own types */ }
-
-            return Json(new { success = true, tests, reports, templateSampleIds });
+            return Json(new { success = true, tests });
         }
         catch (HttpRequestException)
         {
             return Json(new { success = false, message = "The reporting service is unreachable. Please try again." });
         }
+    }
+
+    /// <summary>
+    /// Numeric Report Print's test picker (SQLScripts/2613): the tests the report prints in this scope, laid out as the report
+    /// lays them out (Department > Category; a package / profile / standalone test each, with its SampleCollection ids). The
+    /// user ticks the tests printed together on the same page; Default Print keeps every category on its own page.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> GetReportTestsJson(int labOrderId, string? scope = null, string? reportingType = null)
+    {
+        if (labOrderId <= 0) return Json(new { success = false, message = "Valid LabOrderId is required." });
+        if (!await MayOpenAsync(labOrderId)) return Json(new { success = false, message = "This bill is not available to you." });
+        scope = LabReportPrintBuilder.NormalizeScope(scope);
+        var reportType = LabReportTypes.Normalize(reportingType);
+
+        try
+        {
+            var detail = await labReportingApiClient.GetDetailAsync(labOrderId, null, reportType);
+            if (detail == null) return Json(new { success = false, message = "Lab report details not found." });
+            LabReportPrintMetaDto? meta = null;
+            try { meta = await labReportingApiClient.GetPrintMetaAsync(labOrderId); }
+            catch (HttpRequestException) { /* sections fall back to the tests' own department */ }
+
+            var items = (detail.Items ?? new List<LabReportingItemDto>())
+                .GroupBy(i => i.SamplecollectionID).ToDictionary(g => g.Key, g => g.First());
+            var sections = LabReportPrintBuilder.PrintableSections(detail, meta, scope).Select(sec => new
+            {
+                department = sec.DepartmentName,
+                category = sec.CategoryName,
+                tests = sec.Groups.Select(g =>
+                {
+                    var first = g.SampleIds.Count > 0 ? items.GetValueOrDefault(g.SampleIds[0]) : null;
+                    var approved = g.SampleIds.Count(id => items.GetValueOrDefault(id)?.ReportStatusId == 5);
+                    return new
+                    {
+                        title = g.Title ?? g.PackageHeading ?? first?.PackageName ?? "Tests",
+                        package = string.IsNullOrWhiteSpace(first?.PackageName) || first!.PackageName == "—" ? null : first.PackageName,
+                        sampleIds = g.SampleIds,
+                        parameters = g.SampleIds.Count,
+                        approved,
+                        validated = g.SampleIds.Count - approved
+                    };
+                }).ToList()
+            }).ToList();
+            return Json(new { success = true, billNo = detail.BillNo, sections });
+        }
+        catch (HttpRequestException)
+        {
+            return Json(new { success = false, message = "The reporting service is unreachable. Please try again." });
+        }
+    }
+
+    /// <summary>"12,15,18" -> the SampleCollection ids of the tests ticked in the test picker; null = the whole report.</summary>
+    private static List<long>? ParseSampleIds(string? tests)
+    {
+        if (string.IsNullOrWhiteSpace(tests)) return null;
+        var ids = tests.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(t => long.TryParse(t, out var v) ? v : 0).Where(v => v > 0).Distinct().Take(2000).ToList();
+        return ids;
     }
 
     /// <summary>
@@ -241,7 +290,10 @@ public class LabReportDispatchController(
         return Json(new { success = true, message = $"Sent for approval to {r.ApproverIds.Count} approver(s). Report Print opens for bill {r.BillNo} once it is approved." });
     }
 
-    public async Task<IActionResult> PrintReportPdf(int labOrderId, string mode = "preview", string? scope = null, string? reportingType = null)
+    // tests / samePage (SQLScripts/2613): only the tests ticked in the test picker (SampleCollection ids) - samePage = one after
+    // another on the same page, otherwise each Test Category on a new page as usual. Without tests: the whole report, as always.
+    public async Task<IActionResult> PrintReportPdf(int labOrderId, string mode = "preview", string? scope = null, string? reportingType = null,
+        string? tests = null, bool samePage = false)
     {
         // Numeric = the Lab Report (default, as always); Template = the Microbiology Report
         var reportType = LabReportTypes.Normalize(reportingType);
@@ -257,9 +309,13 @@ public class LabReportDispatchController(
 
         try
         {
-            var vm = await reportPdfService.BuildAsync(labOrderId, User, scope, reportType);
+            var sampleIds = ParseSampleIds(tests);
+            if (sampleIds is { Count: 0 })
+                return BadRequest(new { message = "Tick at least one test to print." });
+            var vm = await reportPdfService.BuildAsync(labOrderId, User, scope, reportType, sampleIds);
             if (vm == null)
                 return NotFound(new { message = "Lab report details not found." });
+            vm.SamePage = samePage;
 
             var detail = await labReportingApiClient.GetDetailAsync(labOrderId);
             var balanceDue = detail?.BalanceDue ?? 0m;
@@ -281,7 +337,8 @@ public class LabReportDispatchController(
             if (vm.IncludedTestCount == 0)
                 return Conflict(new
                 {
-                    message = scope switch
+                    message = sampleIds is not null ? "None of the ticked tests can be printed in this report any more. Refresh the list and try again."
+                    : scope switch
                     {
                         LabReportPrintBuilder.ScopeApproved => "No test of this bill is approved yet.",
                         LabReportPrintBuilder.ScopePending => "There is no validated (not yet approved) test to print.",
@@ -297,7 +354,8 @@ public class LabReportDispatchController(
                     $"{LabReportTypes.Title(reportType)} printed{LabReportTypes.Marker(reportType)} from the Report Dispatch dashboard "
                     + $"({(vm.IsDuplicate ? $"duplicate copy, print #{vm.PrintSequence}" : "original copy")}"
                     + $"{(scope == LabReportPrintBuilder.ScopeApproved ? ", approved tests only" : "")}"
-                    + $"{(scope == LabReportPrintBuilder.ScopePending ? $", {LabReportPdfService.PendingCopyMarker}" : "")}).",
+                    + $"{(scope == LabReportPrintBuilder.ScopePending ? $", {LabReportPdfService.PendingCopyMarker}" : "")}"
+                    + $"{(sampleIds is not null ? $", {vm.IncludedTestCount} selected test(s){(samePage ? " on the same page" : ", each Test Category on a new page")}" : "")}).",
                     vm.PrintSequence);
 
             var safeBill = new string((vm.BillNo ?? $"Order{labOrderId}").Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray());

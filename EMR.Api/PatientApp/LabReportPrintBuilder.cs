@@ -83,6 +83,8 @@ public static class LabReportPrintBuilder
         FillClient(vm, detail, order, meta, settings, billingBranch);
         // Pre-printed letterhead: Hospital Settings > LAB > Required B2C Lab Report Print Header (B2B always prints it)
         vm.ShowLetterhead = vm.IsB2B || (settings?.LabB2CReportPrintHeaderRequired ?? true);
+        // Hospital Settings > LAB > Print Conditions of Reporting (SQLScripts/2615): the report's last page; default No
+        vm.ShowConditions = settings?.LabReportConditionsPrintRequired ?? false;
 
         // ── Specimen timestamps ───────────────────────────────────────────────
         vm.Barcodes = string.Join(", ", included.Select(i => i.BarcodeNo).Where(b => !string.IsNullOrWhiteSpace(b)).Distinct());

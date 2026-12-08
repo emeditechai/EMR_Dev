@@ -647,6 +647,7 @@ public class HospitalSettingsController(
             existing.LabB2CBillPrintHeaderRequired = model.LabB2CBillPrintHeaderRequired;
             existing.LabBillPrintPageSize = model.LabBillPrintPageSize is "A5L" or "A4H" ? model.LabBillPrintPageSize : "A4";
             existing.LabB2CReportPrintHeaderRequired = model.LabB2CReportPrintHeaderRequired;
+            existing.LabReportConditionsPrintRequired = model.LabReportConditionsPrintRequired;
             existing.DoctorIpComputeMode = model.DoctorIpComputeMode;
             existing.DoctorIpIncludeUnpaidBills = model.DoctorIpIncludeUnpaidBills;
             existing.MembershipCardNoPrefix = string.IsNullOrWhiteSpace(model.MembershipCardNoPrefix) ? "MC" : model.MembershipCardNoPrefix.Trim().ToUpperInvariant();
@@ -854,6 +855,7 @@ public class HospitalSettingsController(
             LabB2CBillPrintHeaderRequired = s.LabB2CBillPrintHeaderRequired,
             LabBillPrintPageSize = s.LabBillPrintPageSize is "A5L" or "A4H" ? s.LabBillPrintPageSize : "A4",
             LabB2CReportPrintHeaderRequired = s.LabB2CReportPrintHeaderRequired,
+            LabReportConditionsPrintRequired = s.LabReportConditionsPrintRequired,
             DoctorIpComputeMode = string.IsNullOrWhiteSpace(s.DoctorIpComputeMode) ? "Manual" : s.DoctorIpComputeMode,
             DoctorIpIncludeUnpaidBills = s.DoctorIpIncludeUnpaidBills,
             MembershipCardNoPrefix = string.IsNullOrWhiteSpace(s.MembershipCardNoPrefix) ? "MC" : s.MembershipCardNoPrefix,
@@ -1006,6 +1008,7 @@ public class HospitalSettingsController(
             LabB2CBillPrintHeaderRequired = m.LabB2CBillPrintHeaderRequired,
             LabBillPrintPageSize = m.LabBillPrintPageSize is "A5L" or "A4H" ? m.LabBillPrintPageSize : "A4",
             LabB2CReportPrintHeaderRequired = m.LabB2CReportPrintHeaderRequired,
+            LabReportConditionsPrintRequired = m.LabReportConditionsPrintRequired,
             DoctorIpComputeMode = m.DoctorIpComputeMode,
             DoctorIpIncludeUnpaidBills = m.DoctorIpIncludeUnpaidBills,
             MembershipCardNoPrefix = string.IsNullOrWhiteSpace(m.MembershipCardNoPrefix) ? "MC" : m.MembershipCardNoPrefix.Trim().ToUpperInvariant(),

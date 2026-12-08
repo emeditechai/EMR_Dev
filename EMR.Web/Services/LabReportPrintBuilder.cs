@@ -85,6 +85,8 @@ public static class LabReportPrintBuilder
         FillClient(vm, detail, order, meta, settings, billingBranch);
         // Pre-printed letterhead: Hospital Settings > LAB > Required B2C Lab Report Print Header (B2B always prints it)
         vm.ShowLetterhead = vm.IsB2B || (settings?.LabB2CReportPrintHeaderRequired ?? true);
+        // Hospital Settings > LAB > Print Conditions of Reporting (SQLScripts/2615): the report's last page; default No
+        vm.ShowConditions = settings?.LabReportConditionsPrintRequired ?? false;
 
         // ── Specimen timestamps ───────────────────────────────────────────────
         vm.Barcodes = string.Join(", ", included.Select(i => i.BarcodeNo).Where(b => !string.IsNullOrWhiteSpace(b)).Distinct());
@@ -116,6 +118,21 @@ public static class LabReportPrintBuilder
         FillProcessingLab(vm, meta, detail);
 
         return vm;
+    }
+
+    /// <summary>
+    /// The tests this scope prints, laid out exactly as the report lays them out (Department > Category sections; a package,
+    /// profile or standalone test per group, with its SampleIds) - LAB > Lab Report Dispatch lists them to tick the tests
+    /// printed together on the same page.
+    /// </summary>
+    public static List<LabReportSection> PrintableSections(LabReportingOrderDetailDto detail, LabReportPrintMetaDto? meta, string scope = ScopeAll)
+    {
+        var included = IncludedItems((detail.Items ?? new List<LabReportingItemDto>()).Where(IsActiveTest).ToList(), scope);
+        var sampleMeta = (meta?.Samples ?? new List<LabReportSampleMetaDto>())
+            .GroupBy(s => s.SamplecollectionID)
+            .ToDictionary(g => g.Key, g => g.First());
+        return BuildSections(included, sampleMeta, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>The print-state rules on their own: what prints, whether it is final, and whether it is watermarked.</summary>
@@ -395,7 +412,8 @@ public static class LabReportPrintBuilder
                         .Distinct()),
                     Rows = sub.Items.Select(BuildRow).ToList(),
                     Notes = BuildNotes(sub),
-                    LabRemarks = BuildLabRemarks(sub, remarksByKey, remarkKeys)
+                    LabRemarks = BuildLabRemarks(sub, remarksByKey, remarkKeys),
+                    SampleIds = sub.Items.Select(i => i.SamplecollectionID).ToList()
                 };
                 firstOfPackage = false;
                 section.Groups.Add(group);

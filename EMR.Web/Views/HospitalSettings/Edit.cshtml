@@ -903,6 +903,20 @@
                         </div>
                     </div>
                 </div>
+                @* SQLScripts/2615 *@
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="lab-param" style="--lp:#475569;--lp-bg:#e2e8f0;">
+                        <div class="lp-icon"><i class="bi bi-card-checklist"></i></div>
+                        <div class="lp-body">
+                            <div class="lp-label">Print Conditions of Reporting</div>
+                            <div class="lp-desc">Yes: the lab report (Lab and Microbiology report - printed, e-mailed, WhatsApp, patient app) ends with the Conditions of Reporting page. No: it is left out.</div>
+                            <div class="form-check form-switch lp-switch ps-0">
+                                <input class="form-check-input" type="checkbox" role="switch" asp-for="LabReportConditionsPrintRequired">
+                                <label class="form-check-label" asp-for="LabReportConditionsPrintRequired">Print the Conditions of Reporting page</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 <div class="col-12 col-md-6 col-xl-3">
                     <div class="lab-param" style="--lp:#7c3aed;--lp-bg:#ede9fe;">
                         <div class="lp-icon"><i class="bi bi-aspect-ratio"></i></div>

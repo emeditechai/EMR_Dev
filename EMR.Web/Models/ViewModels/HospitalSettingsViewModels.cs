@@ -154,6 +154,9 @@ public class HospitalSettingsViewModel
     [Display(Name = "Required B2C Lab Report Print Header")]
     public bool LabB2CReportPrintHeaderRequired { get; set; } = true;
 
+    [Display(Name = "Print Conditions of Reporting")]
+    public bool LabReportConditionsPrintRequired { get; set; } = false;
+
     [Display(Name = "Doctor IP Commission Run")]
     [RegularExpression("^(Manual|Automatic|Both)$", ErrorMessage = "Choose Manual, Automatic or Both.")]
     public string DoctorIpComputeMode { get; set; } = "Manual";

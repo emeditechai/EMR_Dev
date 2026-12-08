@@ -104,6 +104,16 @@ public class LabReportPrintViewModel
     public List<LabReportSection> Sections { get; set; } = new();
 
     /// <summary>
+    /// False (default) = every Department / Test Category starts on a new page. True = the sections follow one another on
+    /// the same page (LAB > Lab Report Dispatch > Numeric Report Print > the tests ticked to print together).
+    /// </summary>
+    public bool SamePage { get; set; }
+
+    /// <summary>Hospital Settings > LAB > Print Conditions of Reporting (SQLScripts/2615): the "Conditions of Reporting" page
+    /// at the end of the report. Default No (not printed).</summary>
+    public bool ShowConditions { get; set; }
+
+    /// <summary>
     /// Conditions of Reporting from the master (company / branch wise).
     /// null = never configured, so the PDF uses its built-in text; empty = configured but all inactive, so the page is omitted.
     /// </summary>
@@ -163,6 +173,8 @@ public class LabReportGroup
     /// <summary>SQLScripts/2611: the test's / profile's Lab Remarks marked "Print on Report" - printed in their own block above
     /// the interpretation.</summary>
     public List<string> LabRemarks { get; set; } = new();
+    /// <summary>The SampleCollection ids of the group's tests (the dispatch desk's test picker sends them back to print).</summary>
+    public List<long> SampleIds { get; set; } = new();
 }
 
 public class LabReportRow

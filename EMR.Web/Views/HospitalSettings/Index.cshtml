@@ -599,6 +599,17 @@ else
                         </div>
                     </div>
                 </div>
+                @* SQLScripts/2615 *@
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="lab-param" style="--lp:#475569;--lp-bg:#e2e8f0;">
+                        <div class="lp-icon"><i class="bi bi-card-checklist"></i></div>
+                        <div>
+                            <div class="lp-label">Print Conditions of Reporting</div>
+                            <div class="lp-desc">Yes: the lab report ends with the Conditions of Reporting page. No: the report ends with its last test.</div>
+                            <span class="lp-pill @(Model.LabReportConditionsPrintRequired ? "yes" : "no")"><i class="bi @(Model.LabReportConditionsPrintRequired ? "bi-check-circle-fill" : "bi-x-circle-fill")"></i>@(Model.LabReportConditionsPrintRequired ? "YES" : "NO")</span>
+                        </div>
+                    </div>
+                </div>
                 <div class="col-12 col-md-6 col-xl-3">
                     <div class="lab-param" style="--lp:#7c3aed;--lp-bg:#ede9fe;">
                         <div class="lp-icon"><i class="bi bi-aspect-ratio"></i></div>

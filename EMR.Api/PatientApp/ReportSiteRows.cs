@@ -222,6 +222,8 @@ public class HospitalSettings
     public string LabBillPrintPageSize { get; set; } = "A4";
     /// <summary>Printed B2C LAB report carries the hospital letterhead (default Yes; No = blank space for pre-printed letterhead). SQLScripts/2206.</summary>
     public bool LabB2CReportPrintHeaderRequired { get; set; } = true;
+    /// <summary>Printed LAB report (Lab / Microbiology report PDF) ends with the "Conditions of Reporting" page (default No). SQLScripts/2615.</summary>
+    public bool LabReportConditionsPrintRequired { get; set; } = false;
     /// <summary>How Doctor IP commission is computed: Manual (screen), Automatic (scheduled job) or Both.</summary>
     [System.ComponentModel.DataAnnotations.MaxLength(10)]
     public string DoctorIpComputeMode { get; set; } = "Manual";

@@ -9,7 +9,8 @@ namespace EMR.Common;
 /// letterhead, Patient / Specimen / Client boxes, a Test | Result | Bio. Ref. Range | Unit | Method table,
 /// interpretation notes, "End Of Report" sign-off, and a Conditions of Reporting page.
 ///
-/// Every Department + Test Category section is its own PDF page group, so it always starts on a new page.
+/// Every Department + Test Category section is its own PDF page group, so it always starts on a new page - unless
+/// vm.SamePage is set (tests ticked to print together): then the sections follow one another on the same page.
 /// The header, footer ("Page X of Y") and the NOT APPROVED watermark repeat on every page.
 /// </summary>
 public class LabReportPdfDocument : IDocument
@@ -71,6 +72,20 @@ public class LabReportPdfDocument : IDocument
 
     public void Compose(IDocumentContainer container)
     {
+        if (vm.SamePage && vm.Sections.Count > 1)
+        {
+            // one page group: each section's Department > Category banner heads its tests, with no page break in between
+            container.Page(page => ComposePage(page, c => c.Column(col =>
+            {
+                for (int i = 0; i < vm.Sections.Count; i++)
+                {
+                    var section = vm.Sections[i];
+                    bool isLast = i == vm.Sections.Count - 1;
+                    col.Item().PaddingTop(i == 0 ? 0 : 4).Element(x => ComposeSection(x, section, isLast));
+                }
+            })));
+        }
+        else
         for (int i = 0; i < vm.Sections.Count; i++)
         {
             var section = vm.Sections[i];
@@ -79,7 +94,8 @@ public class LabReportPdfDocument : IDocument
         }
 
         var conditions = vm.Conditions ?? DefaultConditions.ToList();
-        if (includeConditions && conditions.Count > 0)
+        // Hospital Settings > LAB > Print Conditions of Reporting (SQLScripts/2615): only when the branch switches it on
+        if (includeConditions && vm.ShowConditions && conditions.Count > 0)
             container.Page(page => ComposeConditionsPage(page, conditions));
     }
 
@@ -94,11 +110,14 @@ public class LabReportPdfDocument : IDocument
         page.DefaultTextStyle(t => t.FontSize(8.5f).FontColor(Ink));
     }
 
-    private void ComposeSectionPage(PageDescriptor page, LabReportSection section, bool isLast)
+    private void ComposeSectionPage(PageDescriptor page, LabReportSection section, bool isLast) =>
+        ComposePage(page, c => ComposeSection(c, section, isLast));
+
+    private void ComposePage(PageDescriptor page, Action<IContainer> content)
     {
         ConfigurePage(page);
         page.Header().Element(ComposeHeader);
-        page.Content().Element(c => ComposeSection(c, section, isLast));
+        page.Content().Element(content);
         // The signature panel lives in the footer so it repeats on EVERY page of the report.
         page.Footer().Element(c => ComposeFooter(c, withSignatures: true));
 

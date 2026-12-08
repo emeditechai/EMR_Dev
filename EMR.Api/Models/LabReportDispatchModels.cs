@@ -61,6 +61,17 @@ public class LabReportDispatchRowDto
     public DateTime? LastPrintedDate { get; set; }
     public bool PrintedAfterApproval { get; set; }
     public int? TatMinutes { get; set; }
+
+    // 2612: the validated (3) / approved (5) tests of each report of the bill - the Action menu shows one Report Print
+    // link per report: Numeric (Lab Report PDF), Template (Microbiology Report PDF), Image (Image / Descriptive page).
+    public int NumericValidatedTests { get; set; }
+    public int NumericApprovedTests { get; set; }
+    public int TemplateValidatedTests { get; set; }
+    public int TemplateApprovedTests { get; set; }
+    public int ImageValidatedTests { get; set; }
+    public int ImageApprovedTests { get; set; }
+    /// <summary>Printable tests of a reporting type that has no print format yet.</summary>
+    public int OtherPrintTests { get; set; }
 }
 
 public class LabReportDispatchResult

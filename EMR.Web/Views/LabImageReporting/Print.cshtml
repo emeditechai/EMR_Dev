@@ -340,14 +340,23 @@
         var printTemplate = ViewData["PrintTemplate"] as EMR.Common.PrintLayout;
         var printValues = ViewData["PrintValues"] as Dictionary<string, string?>;
         var printLogoUrl = ViewData["PrintLogoUrl"] as string;
+        // A rendered partial is moved, not copied, into the page the first time it is written - the second test's sheet
+        // (and every sheet after it) then got an empty header / Patient Information. Each block is kept as plain HTML
+        // once, so every sheet prints the same letterhead, patient details and footer.
+        static Microsoft.AspNetCore.Html.IHtmlContent Freeze(Microsoft.AspNetCore.Html.IHtmlContent content)
+        {
+            using var sw = new System.IO.StringWriter();
+            content.WriteTo(sw, System.Text.Encodings.Web.HtmlEncoder.Default);
+            return new Microsoft.AspNetCore.Html.HtmlString(sw.ToString());
+        }
         Microsoft.AspNetCore.Html.IHtmlContent? tplHeader = null;
         var tplFooters = new Dictionary<int, Microsoft.AspNetCore.Html.IHtmlContent>();
         if (printTemplate is not null && printValues is not null)
         {
-            tplHeader = await Html.PartialAsync("_PrintBand", new EMR.Common.PrintBandView { Band = printTemplate.Header, Values = printValues, LogoUrl = printLogoUrl });
+            tplHeader = Freeze(await Html.PartialAsync("_PrintBand", new EMR.Common.PrintBandView { Band = printTemplate.Header, Values = printValues, LogoUrl = printLogoUrl }));
             for (var pg = 1; pg <= Math.Max(totalPages, 1); pg++)
-                tplFooters[pg] = await Html.PartialAsync("_PrintBand", new EMR.Common.PrintBandView
-                    { Band = printTemplate.Footer, IsFooter = true, Values = printValues, LogoUrl = printLogoUrl, PageNo = pg, PageCount = Math.Max(totalPages, 1) });
+                tplFooters[pg] = Freeze(await Html.PartialAsync("_PrintBand", new EMR.Common.PrintBandView
+                    { Band = printTemplate.Footer, IsFooter = true, Values = printValues, LogoUrl = printLogoUrl, PageNo = pg, PageCount = Math.Max(totalPages, 1) }));
         }
         // Utility > Print Templates, Lab Report: the designed Patient Information section in place of the three boxes - drawn
         // once for a final and once for a provisional page (the status differs per test)
@@ -365,8 +374,8 @@
                     Colors = new(StringComparer.OrdinalIgnoreCase) { ["rpStatus"] = final ? "#166534" : "#b45309" }
                 });
             }
-            pinfoFinal = await Grid(true);
-            pinfoProv = await Grid(false);
+            pinfoFinal = Freeze(await Grid(true));
+            pinfoProv = Freeze(await Grid(false));
         }
         string ImageSrc(byte[] b) => (b.Length > 3 && b[0] == 0x89 && b[1] == 0x50 ? "data:image/png;base64," : "data:image/jpeg;base64,") + Convert.ToBase64String(b);
 

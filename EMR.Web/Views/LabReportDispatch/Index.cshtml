@@ -337,49 +337,46 @@
     </div>
 </div>
 
-<!-- Which report(s) to print: only shown when a bill has tests of more than one printable report type -->
-<div class="modal fade" id="modalPrintTypePicker" tabindex="-1" aria-labelledby="modalPrintTypePickerLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+<!-- 2613: Numeric Report Print - Default Print (every Test Category on a new page) or the ticked tests on the same page -->
+<div class="modal fade" id="modalReportTests" tabindex="-1" aria-labelledby="modalReportTestsLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow">
             <div class="modal-header border-bottom py-2 px-3 bg-light">
-                <h6 class="modal-title fs-7 fw-bold d-flex align-items-center gap-2 mb-0" id="modalPrintTypePickerLabel">
-                    <i class="bi bi-printer-fill text-primary"></i>Choose Report to Print
-                    <span class="badge bg-secondary-subtle text-secondary border font-monospace fs-9" id="printPickerBillChip">&mdash;</span>
-                </h6>
+                <div class="flex-grow-1">
+                    <h6 class="modal-title fs-7 fw-bold d-flex align-items-center flex-wrap gap-2 mb-0" id="modalReportTestsLabel">
+                        <i class="bi bi-clipboard-data text-primary"></i>Numeric Report Print
+                        <span class="badge bg-secondary-subtle text-secondary border font-monospace fs-9" id="rtBillChip">&mdash;</span>
+                        <span class="badge fs-9 d-none" id="rtScopeChip"></span>
+                    </h6>
+                    <div class="text-muted fs-9 mt-1">
+                        <b>Default Print</b> prints the whole report, every Test Category on a new page. Or tick the tests to print only those -
+                        one after another on the <b>same page</b>, or each Test Category on a <b>new page</b>.
+                    </div>
+                </div>
                 <button type="button" class="btn-close fs-9" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body py-3 px-3">
-                <div class="text-muted fs-9 mb-3" id="printPickerSubtitle">
-                    This bill has tests of more than one report type. Select the report(s) to print.
+            <div class="modal-body p-0">
+                <div class="rt-toolbar">
+                    <div class="form-check mb-0">
+                        <input class="form-check-input" type="checkbox" id="rtAll" checked>
+                        <label class="form-check-label fs-8 fw-semibold" for="rtAll">Select all</label>
+                    </div>
+                    <span class="text-muted fs-9" id="rtCount"></span>
                 </div>
-                <div class="form-check mb-2 d-none" id="pickerNumericRow">
-                    <input class="form-check-input" type="checkbox" id="chkPrintNumeric" checked>
-                    <label class="form-check-label fs-8" for="chkPrintNumeric">
-                        <span class="fw-semibold text-dark"><i class="bi bi-clipboard-data me-1 text-primary"></i>Numeric Report</span>
-                        <span class="d-block text-muted fs-9">Lab values with reference ranges &middot; opens the PDF report</span>
-                    </label>
-                </div>
-                <div class="form-check mb-2 d-none" id="pickerTemplateRow">
-                    <input class="form-check-input" type="checkbox" id="chkPrintTemplate" checked>
-                    <label class="form-check-label fs-8" for="chkPrintTemplate">
-                        <span class="fw-semibold text-dark"><i class="bi bi-virus me-1 text-success"></i>Microbiology Report</span>
-                        <span class="d-block text-muted fs-9">Microbiology Report Entry (picklist, numeric and narrative results) &middot; opens the PDF report</span>
-                    </label>
-                </div>
-                <div class="form-check mb-2 d-none" id="pickerImageRow">
-                    <input class="form-check-input" type="checkbox" id="chkPrintImage" checked>
-                    <label class="form-check-label fs-8" for="chkPrintImage">
-                        <span class="fw-semibold text-dark"><i class="bi bi-file-earmark-medical me-1 text-info"></i>Image / Descriptive Report</span>
-                        <span class="d-block text-muted fs-9">Radiology findings and impression &middot; opens the Image Report print page</span>
-                    </label>
-                </div>
-                <div class="alert alert-light border fs-9 mb-0 mt-3 d-none" id="pickerOtherNote">
-                    <i class="bi bi-info-circle me-1"></i>Some test(s) of this bill use a report type that has no print format yet, so they are not listed here.
-                </div>
+                <div id="rtList"></div>
             </div>
-            <div class="modal-footer border-top py-2 px-3">
+            <div class="modal-footer border-top py-2 px-3 rt-footer">
                 <button type="button" class="btn btn-outline-secondary btn-sm fs-8 px-3" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary btn-sm fs-8 px-3" id="btnPrintPickerConfirm"><i class="bi bi-printer me-1"></i>Print Selected</button>
+                <div class="rt-actions">
+                    <button type="button" class="btn btn-sm fs-8 px-3 rt-btn rt-btn-main" id="rtDefault" title="The whole report - every Test Category starts on a new page"><i class="bi bi-printer me-1"></i>Default Print</button>
+                    <div class="rt-sel-group" role="group" aria-label="Print the ticked tests">
+                        <span class="rt-sel-label"><i class="bi bi-check2-square me-1"></i>Print ticked <span class="badge bg-primary ms-1" id="rtSelCount">0</span></span>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn fs-8 px-3 rt-btn rt-btn-alt" id="rtSelected" title="Only the ticked tests, one after another on the same page"><i class="bi bi-layers me-1"></i>On Same Page</button>
+                            <button type="button" class="btn fs-8 px-3 rt-btn rt-btn-alt" id="rtSelectedPaged" title="Only the ticked tests, each Test Category starting on a new page"><i class="bi bi-files me-1"></i>Category-wise New Page</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -394,6 +391,7 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="~/js/views/LabReportDispatch/report-test-picker.js" asp-append-version="true"></script>
     <script>
         $(function () {
             toastr.options = { closeButton: true, progressBar: true, positionClass: 'toast-top-right', timeOut: '3500' };
@@ -405,9 +403,10 @@
             const duePrintUrl = '@Url.Action("RequestDuePrint", "LabReportDispatch")';   // 2465
             const canSendReport = $('#permSendReport').length > 0;
             const canCollectPayment = $('#permCollectPayment').length > 0 && typeof window.pmOpenFor === 'function';   // 2466
-            // The Image / Descriptive report has its own existing print page; the PDF above only ever
-            // carries the Numeric tests, so a bill holding both is printed from both.
+            // The Image / Descriptive report has its own existing print page; the PDF above carries the Numeric
+            // (Lab Report) or the Template (Microbiology Report) tests, so each report has its own Report Print link.
             const imagePrintUrl = '@Url.Action("Print", "LabImageReporting")';
+            const reportTestsUrl = '@Url.Action("GetReportTestsJson", "LabReportDispatch")';   // 2613: Numeric Report Print's test picker
 
             const STATUS_LABEL = { ALL: 'All bills', READY: 'Ready to Dispatch', PARTIAL: 'Partially Approved', AWAITING: 'Awaiting Approval', INPROGRESS: 'In Progress', PRINTED: 'Printed', NOTPRINTED: 'Ready · Not Printed' };
             const BADGE = {
@@ -452,13 +451,22 @@
                 if (which) $('#' + which).removeClass('d-none');
             }
 
-            function load() {
+            // 2614: a filter change reloads the list from page 1 with the loading state; a background refresh (back on the tab,
+            // after a print / payment / approval, the Refresh button) keeps the rows on screen and updates them in place.
+            // A newer request cancels the one still running, so typing in Search never queues up server work.
+            let loadXhr = null, lastLoaded = 0;
+            function load(opts) {
+                const silent = !!(opts && opts.silent === true) && rows.length > 0;
                 const seq = ++loadSeq;
-                showState('stateLoading');
-                $('#tblDispatchBody').empty();
-                $('#pager').empty();
+                if (loadXhr) { loadXhr.abort(); loadXhr = null; }
+                $('#btnRefresh').addClass('is-loading').prop('disabled', true);
+                if (!silent) {
+                    showState('stateLoading');
+                    $('#tblDispatchBody').empty();
+                    $('#pager').empty();
+                }
 
-                $.get(dataUrl, {
+                loadXhr = $.get(dataUrl, {
                     fromDate: $('#txtFromDate').val(),
                     toDate: $('#txtToDate').val(),
                     dateBasis: $('#selDateBasis').val(),
@@ -468,22 +476,30 @@
                 }).done(function (res) {
                     if (seq !== loadSeq) return; // a newer request superseded this one
                     if (!res || !res.success) {
+                        if (silent) return toastr.warning((res && res.message) || 'The list could not be refreshed.');
                         $('#stateErrorText').text((res && res.message) || 'Unexpected response from the server.');
                         return showState('stateError');
                     }
                     rows = res.rows || [];
                     encMap = res.encMap || {};
                     duePrint = res.duePrint || {};
-                    page = 1;
+                    if (!silent) page = 1;   // a background refresh stays on the page being looked at
+                    lastLoaded = Date.now();
                     renderStats(res.stats || {});
                     renderTable();
                     $('#lblLastRefreshed').text('Updated ' + fmt(new Date()).split(', ')[1]);
-                }).fail(function () {
-                    if (seq !== loadSeq) return;
+                }).fail(function (xhr, status) {
+                    if (seq !== loadSeq || status === 'abort') return;
+                    if (silent) return toastr.warning('The list could not be refreshed. Showing the last loaded data.');
                     $('#stateErrorText').text('Server error while loading the dispatch list.');
                     showState('stateError');
+                }).always(function () {
+                    if (seq !== loadSeq) return;
+                    loadXhr = null;
+                    $('#btnRefresh').removeClass('is-loading').prop('disabled', false);
                 });
             }
+            const refresh = function () { load({ silent: true }); };
 
             function renderStats(s) {
                 $('#kTotal').text(s.totalBills || 0);
@@ -508,6 +524,54 @@
                 $('#kTestsApproved').text(ta); $('#kTestsTotal').text(tt);
                 $('#barTestsApproved').css('width', tt ? (ta * 100 / tt) + '%' : 0);
                 $('#barTestsValidated').css('width', tt ? (tv * 100 / tt) + '%' : 0);
+            }
+
+            // ── 2612: one Report Print link per report of the bill ──────────
+            // Numeric = Lab Report (PDF), Template = Microbiology Report (PDF), Image = Image / Descriptive Report (its own
+            // print page). The counts come with each row (validated / approved tests of each report), so the links show
+            // straight away - no "Choose Report to Print" popup. Scope, due rule and print logging stay as they were.
+            const REPORTS = [
+                { type: 'Numeric',  key: 'numeric',  name: 'Numeric Report',      icon: 'bi-clipboard-data' },
+                { type: 'Template', key: 'template', name: 'Microbiology Report', icon: 'bi-virus' },
+                { type: 'Image',    key: 'image',    name: 'Image Report',        icon: 'bi-file-earmark-medical', title: 'Image / Descriptive Report' }
+            ];
+            function reportPrintItems(r, item, isReady, total) {
+                const attrs = (rep, scope) => ' data-id="' + r.labOrderId + '" data-bill="' + esc(r.billNo) + '" data-type="' + rep.type + '" data-scope="' + scope + '"';
+                const label = rep => rep.title || rep.name;
+                let html = '';
+                REPORTS.forEach(function (rep) {
+                    const validated = Number(r[rep.key + 'ValidatedTests']) || 0;
+                    const approved = Number(r[rep.key + 'ApprovedTests']) || 0;
+                    if (validated + approved === 0) return;
+                    if (rep.type === 'Image') {
+                        // The Image / Descriptive page prints every validated / approved image test of the bill in one go.
+                        const final = validated === 0;
+                        html += item('btn-print-report', attrs(rep, 'all'), rep.icon + ' ' + (final ? 'text-success' : 'text-warning'),
+                            rep.name + ' Print' + (final ? '' : ' (Not Approved)'),
+                            'Print the ' + label(rep) + ' - ' + (validated + approved) + ' test(s)' + (final ? '' : ', ' + validated + ' not approved yet') + ' · opens the Image Report print page');
+                    } else if (r.dispatchStatus === 'PARTIAL') {
+                        if (approved > 0)
+                            html += item('btn-print-report', attrs(rep, 'approved'), rep.icon + ' text-success', rep.name + ' Print (Approved)',
+                                'Print the approved test(s) of the ' + label(rep) + ' - ' + approved + ' test(s)');
+                        if (validated > 0)
+                            html += item('btn-print-report', attrs(rep, 'pending'), rep.icon + ' text-warning', rep.name + ' Print (Not Approved)',
+                                'Print a NOT APPROVED copy of the ' + label(rep) + ' - ' + validated + ' test(s) awaiting approval');
+                    } else {
+                        html += item('btn-print-report', attrs(rep, 'all'), rep.icon + ' ' + (isReady ? 'text-success' : 'text-warning'),
+                            rep.name + ' Print' + (isReady ? '' : ' (Not Approved)'),
+                            (isReady ? 'Print the final ' : 'Print a NOT APPROVED copy of the ') + label(rep) + ' - ' + (validated + approved) + ' test(s)');
+                    }
+                });
+                if (!html) {
+                    // Nothing matched a report (should not happen): the Lab Report, as before, so printing is never blocked.
+                    const scope = r.dispatchStatus === 'PARTIAL' ? 'approved' : 'all';
+                    html = item('btn-print-report', attrs(REPORTS[0], scope), 'bi-printer-fill ' + (isReady ? 'text-success' : 'text-warning'),
+                        isReady ? 'Report Print' : 'Report Print (Not Approved)', 'Print the report - ' + (r.approvedTests + r.validatedTests) + ' of ' + total + ' test(s)');
+                }
+                if (Number(r.otherPrintTests) > 0)
+                    html += '<li><span class="dropdown-item-text fs-9 text-muted" style="white-space:normal;max-width:260px"><i class="bi bi-info-circle me-1"></i>'
+                        + r.otherPrintTests + ' test(s) use a report type that has no print format yet</span></li>';
+                return '<li><h6 class="dropdown-header fs-9 text-uppercase py-1">Report Print</h6></li>' + html;
             }
 
             // ── Table + pager ───────────────────────────────────────────────
@@ -571,12 +635,8 @@
                                 'bi-shield-lock-fill text-primary', dp.status === 'S' ? 'Send Approval Again (Due Report Print)' : 'Send Approval for Due Report Print',
                                 dp.status === 'S' ? 'Sent back by ' + (dp.actionedBy || '') + ': ' + (dp.remarks || '') : 'Ask an approver to allow printing this report with the due');
                     }
-                } else if (r.dispatchStatus === 'PARTIAL') {
-                    printItems = item('btn-print', ' data-id="' + r.labOrderId + '" data-bill="' + esc(r.billNo) + '" data-scope="approved"', 'bi-printer-fill text-success', 'Report Print (Approved)', 'Print the approved test(s) of this bill - ' + r.approvedTests + ' of ' + total)
-                        + item('btn-print', ' data-id="' + r.labOrderId + '" data-bill="' + esc(r.billNo) + '" data-scope="pending"', 'bi-printer-fill text-warning', 'Report Print (Not Approved)', 'Print a NOT APPROVED copy of the tests still awaiting approval');
                 } else {
-                    printItems = item('btn-print', ' data-id="' + r.labOrderId + '" data-bill="' + esc(r.billNo) + '" data-scope="all"', 'bi-printer-fill ' + (isReady ? 'text-success' : 'text-warning'),
-                        isReady ? 'Report Print' : 'Report Print (Not Approved)', isReady ? 'Print the final report' : 'Print a NOT APPROVED copy (validated tests only)');
+                    printItems = reportPrintItems(r, item, isReady, total);
                 }
                 if (dueApproved && r.canPrint)
                     printItems = '<li><span class="dropdown-item-text fs-9 text-success"><i class="bi bi-shield-check me-1"></i>Due print approved by ' + esc(dp.actionedBy || '') + '</span></li>' + printItems;
@@ -714,7 +774,8 @@
             }).on('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(searchTimer); load(); } });
             $('#btnClearSearch').on('click', function () { $('#txtSearch').val('').trigger('input').focus(); });
 
-            $('#btnApply, #btnRefresh, #btnRetry').on('click', load);
+            $('#btnApply, #btnRetry').on('click', function () { load(); });
+            $('#btnRefresh').on('click', refresh);
 
             // Default view: today, by the default Filter By Date (Billing Date), no other filter.
             function resetFilters() {
@@ -733,9 +794,11 @@
             let printOrderId = 0, blobUrl = null, fileName = 'LabReport.pdf', printLogged = false, printScope = 'all';
             // Numeric = Lab Report, Template = Microbiology Report: two PDFs of the same bill
             let printReportType = 'Numeric';
-            let pdfQueue = [];   // a second PDF chosen in the picker opens when the first preview closes
+            // 2613: the tests ticked in the test picker (SampleCollection ids), printed on the same page; '' = the whole report
+            let printTests = '', printSamePage = false;
             const reportUrl = (id, mode) => pdfUrl + '?q=' + encodeURIComponent(encMap[id] || '') + '&mode=' + mode + '&scope=' + printScope
-                + '&reportingType=' + printReportType + '&_=' + Date.now();
+                + '&reportingType=' + printReportType
+                + (printTests ? '&tests=' + encodeURIComponent(printTests) + '&samePage=' + printSamePage : '') + '&_=' + Date.now();
             const $frame = $('#dispatchPrintFrame'), $loading = $('#printLoading'), $error = $('#printError');
             const $actions = $('#btnReportPrintNow, #btnReportDownload, #btnReportNewTab');
 
@@ -766,7 +829,7 @@
                         if (res.status === 402) {                 // payment pending - the server holds the report back
                             bootstrap.Modal.getOrCreateInstance(modalEl).hide();
                             dueAlert(body && body.billNo, body && body.balanceDue, printOrderId);
-                            load();
+                            refresh();
                             return;
                         }
                         return failModal(msg);
@@ -791,6 +854,7 @@
                     const seq = res.headers.get('X-Report-Print-Sequence');
                     $('#printDuplicateChip').toggleClass('d-none', !isDup).text(isDup ? 'DUPLICATE · Print #' + seq : '');
                     $('#printSubtitle').text(tests + ' ' + (printScope === 'approved' ? 'approved' : printScope === 'pending' ? 'validated (not approved)' : 'validated/approved') + ' test(s) on this report'
+                        + (printTests ? (printSamePage ? ' • ticked tests on the same page' : ' • ticked tests, each Test Category on a new page') : '')
                         + (watermark ? ' • watermarked until every printed test is approved' : '')
                         + (isDup ? ' • this bill was printed before, so the copy is marked DUPLICATE' : ''));
                 } catch (e) {
@@ -804,7 +868,7 @@
                     let body = null; try { body = await res.json(); } catch (e) { /* ignore */ }
                     bootstrap.Modal.getOrCreateInstance(modalEl).hide();
                     dueAlert(body && body.billNo, body && body.balanceDue, printOrderId);
-                    load();
+                    refresh();
                     throw new Error('due');
                 }
                 if (!res.ok || (res.headers.get('content-type') || '').indexOf('pdf') === -1) throw new Error('print');
@@ -932,7 +996,7 @@
             // 2466: Collect Payment - the shared payment dialog (/OPD/SavePayment); the list refreshes after a save
             function collectPayment(labOrderId) {
                 if (!canCollectPayment || !(labOrderId > 0)) return;
-                window.pmOpenFor(labOrderId, function () { load(); }, 'LAB');
+                window.pmOpenFor(labOrderId, refresh, 'LAB');
             }
             $('#tblDispatchBody').on('click', '.btn-collect-payment', function () {
                 collectPayment(Number($(this).data('id')));
@@ -940,7 +1004,7 @@
 
             // 2465: a Due Report Print approved / sent back while this page is open refreshes the list (live notification)
             if (window.EmrNotify) window.EmrNotify.on(function (kind, n) {
-                if (kind === 'new' && n && /^Due Report Print (approved|sent back)/.test(n.title || '')) load();
+                if (kind === 'new' && n && /^Due Report Print (approved|sent back)/.test(n.title || '')) refresh();
             });
 
             // 2465: Send Approval for Due Report Print
@@ -957,7 +1021,7 @@
                 $.ajax({ url: duePrintUrl, type: 'POST', data: { labOrderId: id, reason: ask.value },
                          headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').first().val() } })
                     .done(res => {
-                        if (res && res.success) { toastr.success(res.message); load(); }
+                        if (res && res.success) { toastr.success(res.message); refresh(); }
                         else Swal.fire({ icon: 'warning', title: 'Not sent', text: (res && res.message) || 'The request could not be sent.' });
                     })
                     .fail(xhr => Swal.fire({ icon: 'error', title: 'Not sent', text: xhr.status === 403 ? 'You do not have permission to print reports.' : 'Server error while sending the request.' }));
@@ -969,97 +1033,42 @@
 
             const modalEl = document.getElementById('modalDispatchPrint');
 
-            // ── Print: Numeric (PDF) and Image / Descriptive are two different documents ──────
-            // The PDF report is built from the Numeric tests of a bill, the Image / Descriptive
-            // report from its own print page. A bill can hold both, so when it does the user
-            // picks what to print; with a single report type nothing changes for them.
-            function openPdfPrint(id, scope, bill, type) {
+            // ── Print: each report of the bill is its own document (2612: its own Report Print link) ──────
+            // Numeric = Lab Report PDF, Template = Microbiology Report PDF - both in the print preview below;
+            // Image / Descriptive = its own print page in a new tab.
+            // sel (2613): { tests: [SampleCollection ids], samePage } - only those tests, one after another on the same page
+            // (samePage true) or each Test Category on a new page (false)
+            function openPdfPrint(id, scope, bill, type, sel) {
                 printOrderId = id;
                 printScope = scope;
                 printReportType = type || 'Numeric';
+                printTests = sel && sel.tests && sel.tests.length ? sel.tests.join(',') : '';
+                printSamePage = !!(printTests && sel.samePage);
                 printLogged = false;
                 $('#printBillChip').text(bill || '—');
-                $('#dispatchReportTitle').text(printReportType === 'Template' ? 'Microbiology Report' : 'Lab Report');
+                $('#dispatchReportTitle').text((printReportType === 'Template' ? 'Microbiology Report' : 'Lab Report') + (printTests ? ' · Selected Tests' : ''));
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();
             }
-            function openNumericPrint(id, scope, bill) { openPdfPrint(id, scope, bill, 'Numeric'); }
 
             function openImagePrint(id) {
-                window.open(imagePrintUrl + '?labOrderId=' + id, '_blank');
+                window.open(imagePrintUrl + '?q=' + encodeURIComponent(encMap[id] || ''), '_blank');
             }
 
-            const pickerEl = document.getElementById('modalPrintTypePicker');
-            let pickerCtx = { id: 0, scope: 'all', bill: '—' };
-
-            function openPrintTypePicker(id, scope, bill, hasUnprintableTypes, offer) {
-                pickerCtx = { id: id, scope: scope, bill: bill };
-                $('#printPickerBillChip').text(bill || '—');
-                $('#pickerNumericRow').toggleClass('d-none', !offer.numeric);
-                $('#pickerTemplateRow').toggleClass('d-none', !offer.template);
-                $('#pickerImageRow').toggleClass('d-none', !offer.image);
-                $('#chkPrintNumeric').prop('checked', !!offer.numeric);
-                $('#chkPrintTemplate').prop('checked', !!offer.template);
-                $('#chkPrintImage').prop('checked', !!offer.image);
-                $('#pickerOtherNote').toggleClass('d-none', !hasUnprintableTypes);
-                bootstrap.Modal.getOrCreateInstance(pickerEl).show();
-            }
-
-            $('#btnPrintPickerConfirm').on('click', function () {
-                const wantNumeric = $('#chkPrintNumeric').is(':checked') && !$('#pickerNumericRow').hasClass('d-none');
-                const wantTemplate = $('#chkPrintTemplate').is(':checked') && !$('#pickerTemplateRow').hasClass('d-none');
-                const wantImage = $('#chkPrintImage').is(':checked') && !$('#pickerImageRow').hasClass('d-none');
-                if (!wantNumeric && !wantTemplate && !wantImage) {
-                    toastr.warning('Select at least one report to print.');
-                    return;
-                }
-                bootstrap.Modal.getOrCreateInstance(pickerEl).hide();
-                if (wantImage) openImagePrint(pickerCtx.id);
-                const pdfs = [];
-                if (wantNumeric) pdfs.push('Numeric');
-                if (wantTemplate) pdfs.push('Template');
-                if (pdfs.length) {
-                    pdfQueue = pdfs.slice(1).map(function (t) { return { id: pickerCtx.id, scope: pickerCtx.scope, bill: pickerCtx.bill, type: t }; });
-                    openPdfPrint(pickerCtx.id, pickerCtx.scope, pickerCtx.bill, pdfs[0]);
-                }
-            });
-
-            $('#tblDispatchBody').on('click', '.btn-print', function () {
+            $('#tblDispatchBody').on('click', '.btn-print-report', function () {
                 const id = parseInt($(this).data('id'), 10);
-                const scope = $(this).attr('data-scope') || 'all';
-                const bill = $(this).data('bill') || '—';
-
-                // A report prints once it is validated (3) or approved (5) - the same rule both print pages apply.
-                $.get(testsUrl, { labOrderId: id })
-                    .done(function (res) {
-                        const tests = (res && res.success) ? (res.tests || []) : [];
-                        // Microbiology (Template) tests print on their own PDF, whatever their parameters' own types
-                        const templateIds = new Set((res && res.templateSampleIds) || []);
-                        const reports = (res && res.reports) || null;   // PDFs with something to print (server-side rule)
-                        const types = new Set(
-                            tests.filter(function (t) { return (t.reportStatusId === 3 || t.reportStatusId === 5) && !templateIds.has(t.samplecollectionID); })
-                                 .map(function (t) { return (t.reportingType || 'Numeric').trim(); }));
-
-                        let hasNumeric = false, hasImage = false, hasOther = false;
-                        types.forEach(function (t) {
-                            if (t.toLowerCase() === 'numeric') hasNumeric = true;
-                            else if (t.toLowerCase() === 'image') hasImage = true;
-                            else hasOther = true;
-                        });
-                        let hasTemplate = false;
-                        if (reports) {
-                            hasNumeric = reports.indexOf('Numeric') !== -1;
-                            hasTemplate = reports.indexOf('Template') !== -1;
-                        }
-
-                        const count = (hasNumeric ? 1 : 0) + (hasTemplate ? 1 : 0) + (hasImage ? 1 : 0);
-                        if (count > 1) openPrintTypePicker(id, scope, bill, hasOther, { numeric: hasNumeric, template: hasTemplate, image: hasImage });
-                        else if (hasImage) openImagePrint(id);
-                        else if (hasTemplate) openPdfPrint(id, scope, bill, 'Template');
-                        else openNumericPrint(id, scope, bill);
-                    })
-                    .fail(function () {
-                        openNumericPrint(id, scope, bill);   // the type check must never block a print
+                const type = $(this).attr('data-type') || 'Numeric';
+                if (type === 'Image') return openImagePrint(id);
+                const scope = $(this).attr('data-scope') || 'all', bill = $(this).data('bill') || '—';
+                // 2613: Numeric Report Print with more than one test - Default Print (every Test Category on a new page) or
+                // the ticked tests together on the same page (wwwroot/js/views/LabReportDispatch/report-test-picker.js)
+                if (type === 'Numeric' && window.LabReportTestPicker) {
+                    return window.LabReportTestPicker.open({
+                        url: reportTestsUrl, id: id, scope: scope, bill: bill,
+                        onDefault: function () { openPdfPrint(id, scope, bill, 'Numeric'); },
+                        onSelected: function (ids, samePage) { openPdfPrint(id, scope, bill, 'Numeric', { tests: ids, samePage: samePage }); }
                     });
+                }
+                openPdfPrint(id, scope, bill, type);
             });
             // 2392: Action > Send Report - WhatsApp and e-mail through the existing senders (sent again if it already went)
             $('#tblDispatchBody').on('click', '.btn-send-report', async function () {
@@ -1092,9 +1101,7 @@
             $(modalEl).on('shown.bs.modal', loadPdf);
             $(modalEl).on('hidden.bs.modal', function () {
                 resetModal();
-                if (printLogged) { printLogged = false; setTimeout(load, 600); } // refresh the Printed column / cards
-                const next = pdfQueue.shift();   // the other PDF chosen in the picker
-                if (next) setTimeout(function () { openPdfPrint(next.id, next.scope, next.bill, next.type); }, 350);
+                if (printLogged) { printLogged = false; setTimeout(refresh, 600); } // refresh the Printed column / cards
             });
             $('#btnReportPrintNow').on('click', async function () {
                 if (!blobUrl) return;
@@ -1130,13 +1137,16 @@
 
             // Refresh when returning from a Report Entry tab (statuses may have changed).
             // A tab left open past midnight on "Today" moves on to the new day.
+            // 2614: in place (rows stay on screen), and not again within 10 seconds of the last load
             document.addEventListener('visibilitychange', function () {
                 if (document.hidden || !rows.length) return;
                 const today = iso(new Date());
                 if ($('.btn-quick-date.active').data('range') === 'today' && $('#txtFromDate').val() !== today) {
                     $('#txtFromDate, #txtToDate').val(today);
+                    return load();   // a new day: a new list
                 }
-                load();
+                if (Date.now() - lastLoaded < 10000) return;
+                refresh();
             });
 
             // Opened again with Back / Forward (page restored from the browser cache): start from today again.
