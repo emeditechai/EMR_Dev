@@ -53,7 +53,10 @@ public class PrintPatientInfo
         foreach (var f in catalogue.Where(f => !seen.Contains(f.Key)))
             p.Items.Add(new PrintInfoItem { Key = f.Key, Show = false, Bold = f.Bold, HideWhenEmpty = f.HideWhenEmpty });
         foreach (var i in p.Items)
+        {
             i.Label = string.IsNullOrWhiteSpace(i.Label) ? null : i.Label.Trim()[..Math.Min(i.Label.Trim().Length, 60)];
+            i.DateTime = PrintPatientFields.Find(i.Key)?.IsDateTime == true && i.DateTime?.Trim().ToUpperInvariant() is "DATE" or "TIME" ? i.DateTime.Trim().ToUpperInvariant() : null;
+        }
         p.PairsPerRow = Math.Clamp(p.PairsPerRow, 0, 4);
         if (p.Rows is not null)
         {
@@ -109,15 +112,39 @@ public class PrintInfoItem
     public bool Bold { get; set; }
     /// <summary>Left out when the bill has no value for it (else printed as "—").</summary>
     public bool HideWhenEmpty { get; set; }
+    /// <summary>A date-time detail (<see cref="PrintPatientField.IsDateTime"/>): null = date and time (default), DATE = the
+    /// date only, TIME = the time only.</summary>
+    public string? DateTime { get; set; }
 }
 
 /// <summary>A detail of the Patient Information section.</summary>
 /// <param name="Docs">LAB, OPD or both - the bills that have it (the designer says so).</param>
 /// <param name="Red">Printed in red, as the booking / appointment time is on the bills.</param>
-public record PrintPatientField(string Key, string Label, string Docs, bool ShownByDefault, bool Bold, bool HideWhenEmpty, bool Red, string Sample);
+public record PrintPatientField(string Key, string Label, string Docs, bool ShownByDefault, bool Bold, bool HideWhenEmpty, bool Red, string Sample)
+{
+    /// <summary>A date and time: the template can print both (default), the date only or the time only.</summary>
+    public bool IsDateTime => PrintPatientFields.DateTimeKeys.Contains(Key);
+}
 
 public static class PrintPatientFields
 {
+    /// <summary>The details that print a date and a time ("01-Dec-2026 11:12 AM", "01/Dec/2026 10:15").</summary>
+    public static readonly HashSet<string> DateTimeKeys = new(StringComparer.OrdinalIgnoreCase)
+        { "billDate", "bookingDate", "appointment", "rxVisitDate", "rpCollected", "rpReceived", "rpReported" };
+
+    /// <summary>
+    /// A date-time value as the template asks: DATE = the date part, TIME = the time part (with AM / PM), else as is.
+    /// Every date-time detail prints "date time", so the date is the first word; a value without a time keeps its date.
+    /// </summary>
+    public static string Part(string value, string? mode)
+    {
+        if (mode is not ("DATE" or "TIME") || string.IsNullOrWhiteSpace(value) || value == "—") return value;
+        var v = value.Trim();
+        var cut = v.IndexOf(' ');
+        if (cut < 0) return mode == "DATE" ? v : "—";
+        return mode == "DATE" ? v[..cut] : v[(cut + 1)..].Trim();
+    }
+
     /// <summary>In the bills' current order (the A4 LAB bill: left column, right column, row by row).</summary>
     public static readonly IReadOnlyList<PrintPatientField> All =
     [
@@ -242,7 +269,8 @@ public class PrintPatientInfoView
             var label = it?.Label ?? (Labels.TryGetValue(f.Key, out var dl) ? dl : f.Label);
             if (!Values.TryGetValue(f.Key, out var v)) return design ? new(label, "—", false, false, f.Key, 1, -1) : new(null, "", false, false, "missing", 1, -1);
             if (string.IsNullOrWhiteSpace(v) && (it?.HideWhenEmpty ?? false) && !design) return new(null, "", false, false, "missing", 1, -1);
-            return new(label, string.IsNullOrWhiteSpace(v) ? "—" : v!, it?.Bold ?? false, f.Red, f.Key, 1, -1) { Color = Colors.TryGetValue(f.Key, out var col) ? col : null };
+            var shown = string.IsNullOrWhiteSpace(v) ? "—" : f.IsDateTime ? PrintPatientFields.Part(v!, it?.DateTime) : v!;
+            return new(label, shown, it?.Bold ?? false, f.Red, f.Key, 1, -1) { Color = Colors.TryGetValue(f.Key, out var col) ? col : null };
         }
         var rows = new List<List<PrintInfoPlace>>();
         var grid = GridOf(info, pairs);

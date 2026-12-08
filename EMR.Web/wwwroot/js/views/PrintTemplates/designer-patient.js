@@ -159,6 +159,8 @@
                 '<input type="text" class="form-control form-control-sm mb-2" data-pi-item="label" data-key="' + esc(cell.key) + '" maxlength="60" value="' + esc(it.label || '') + '" placeholder="' + esc(f.label) + '">' +
                 '<div class="form-check form-switch small mb-1"><input class="form-check-input" type="checkbox" id="piBold" data-pi-item="bold" data-key="' + esc(cell.key) + '"' + (it.bold ? ' checked' : '') + '><label class="form-check-label" for="piBold">Value in bold</label></div>' +
                 '<div class="form-check form-switch small mb-2"><input class="form-check-input" type="checkbox" id="piEmpty" data-pi-item="hideWhenEmpty" data-key="' + esc(cell.key) + '"' + (it.hideWhenEmpty ? ' checked' : '') + '><label class="form-check-label" for="piEmpty">Leave it out when the ' + (rep() ? 'report' : 'bill') + ' has no value (else —)</label></div>' +
+                (f.isDateTime ? '<label class="form-label">Show</label><select class="form-select form-select-sm mb-2" data-pi-item="dateTime" data-key="' + esc(cell.key) + '">' +
+                    opt('', 'Date and time', it.dateTime || '') + opt('DATE', 'Date only', it.dateTime || '') + opt('TIME', 'Time only', it.dateTime || '') + '</select>' : '') +
                 '<label class="form-label">Width <span class="text-muted fw-normal">(places; it takes the gaps after it)</span></label><select class="form-select form-select-sm mb-2" data-pi-span="1">' +
                 Array.from({ length: ms }, function (_, i) { return opt(i + 1, (i + 1) + (i + 1 === rows[at.r].cells.reduce(function (a, c) { return a + (c.span || 1); }, 0) ? ' (whole row)' : ''), cell.span || 1); }).join('') + '</select>' +
                 '<label class="form-label">Move <span class="text-muted fw-normal">(or drag it on the page; arrow keys)</span></label><div class="d-flex flex-wrap gap-1 mb-2">' +
@@ -242,7 +244,7 @@
             });
         } else if (el.dataset.piItem) {
             var key = el.dataset.key, prop = el.dataset.piItem, val = el.type === 'checkbox' ? el.checked : el.value.trim();
-            ctx.change(function () { var it = item(pi(), key); if (it) it[prop] = prop === 'label' ? (val || null) : val; });
+            ctx.change(function () { var it = item(pi(), key); if (it) it[prop] = prop === 'label' || prop === 'dateTime' ? (val || null) : val; });
         } else if (el.dataset.piSpan) {
             var at = parsePath(ctx.selected()); if (!at) return;
             ctx.change(function () { setSpan(pi(), at.r, at.c, +el.value); });
