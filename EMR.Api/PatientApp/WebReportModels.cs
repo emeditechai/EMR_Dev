@@ -258,6 +258,13 @@ public class LabReportingItemDto
     public decimal? LowThreshold { get; set; }
     public decimal? HighThreshold { get; set; }
     public string? ReferenceRange { get; set; }
+    /// <summary>SQLScripts/2619: Reference Range Type of the matched range - 1 Quantitative (a number, as before),
+    /// 2 Qualitative (an answer from QualitativeValues), 3 Impression (an answer from ImpressionText).</summary>
+    public int ReferenceRangeType { get; set; } = 1;
+    /// <summary>Type 2: the expected values, comma separated (e.g. "Negative, Positive").</summary>
+    public string? QualitativeValues { get; set; }
+    /// <summary>Type 3: the impressions, comma separated.</summary>
+    public string? ImpressionText { get; set; }
     public string? AbnormalFlag { get; set; }
     public int TATHours { get; set; } = 24;
     public string? PreviousTestValue { get; set; }

@@ -46,3 +46,16 @@
         .sig-box { max-height:46px; }
         .pa-keys kbd { font-size:.62rem;padding:.05rem .3rem;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;border-radius:.25rem;box-shadow:none; }
     
+        /* SQLScripts/2621: Lab Remarks / notes written on Report Entry, shown to the signing doctor */
+        .pa-lab-remark { margin-top:.4rem;padding:.3rem .55rem;max-width:560px;background:#eff6ff;border:1px solid #dbeafe;
+                         border-left:3px solid #2563eb;border-radius:.35rem;font-size:.74rem;line-height:1.35;color:#0f172a; }
+        .pa-lab-remark .pa-lab-remark-head { display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;margin-bottom:.1rem;
+                                             font-weight:600;color:#1d4ed8; }
+        .pa-lab-remark .pa-lab-remark-text { white-space:pre-line;word-break:break-word; }
+        .pa-lab-remark .pa-print-tag { font-size:.62rem;font-weight:600;padding:.05rem .4rem;border-radius:999px;border:1px solid; }
+        .pa-lab-remark .pa-print-tag.is-printed { color:#047857;background:#ecfdf5;border-color:#a7f3d0; }
+        .pa-lab-remark .pa-print-tag.is-lab-only { color:#64748b;background:#f8fafc;border-color:#e2e8f0; }
+        .pa-test-note { margin-top:.3rem;max-width:560px;font-size:.72rem;line-height:1.35;color:#475569;word-break:break-word; }
+        .pa-test-note .pa-test-note-text { white-space:pre-line; }
+        .pa-test-note .pa-test-note-label { font-weight:600;color:#334155; }
+        .grp-profile .pa-lab-remark { margin-left:1.4rem; }

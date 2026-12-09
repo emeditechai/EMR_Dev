@@ -35,7 +35,8 @@ namespace EMR.Web.Controllers
         ILabReportWhatsAppService labReportWhatsAppService,
         ILabFormulaParameterApiClient labFormulaApiClient,
         IQueryStringEncryptionService encryptionService,
-        EMR.Shared.Security.IActionPermissionGuard permissionGuard) : Controller
+        EMR.Shared.Security.IActionPermissionGuard permissionGuard,
+        ILabParameterOptionApiClient parameterOptionApiClient) : Controller
     {
         [HttpGet]
         [EMR.Web.Filters.LabReportingAccess]
@@ -245,12 +246,19 @@ namespace EMR.Web.Controllers
             detail.Items = detail.Items.Where(i => scope.Allows(i.DepartmentID)).ToList();
         }
 
-        /// <summary>Keeps only tests whose LabInvestigationMaster Reporting_Type is Numeric on the Numeric Entry page.</summary>
+        /// <summary>The Reporting Types reported on Lab Report Entry: Numeric, and (SQLScripts/2619) Select and Text tests that
+        /// are not part of a Microbiology profile - those are given to this page by ufn_Lab_ReportingTypeKey.</summary>
+        private static readonly HashSet<string> LabEntryReportingTypes = new(StringComparer.OrdinalIgnoreCase) { "Numeric", "Select", "Text" };
+
+        private static bool IsReportingType(LabReportingItemDto i, string type) =>
+            string.Equals((i.ReportingType ?? "Numeric").Trim(), type, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Keeps only the tests reported on Lab Report Entry (Numeric, Select, Text - see LabEntryReportingTypes).</summary>
         private static void FilterNumericReportingOnly(LabReportingOrderDetailDto? detail)
         {
             if (detail?.Items == null) return;
             detail.Items = detail.Items
-                .Where(i => string.Equals(i.ReportingType?.Trim(), "Numeric", StringComparison.OrdinalIgnoreCase))
+                .Where(i => LabEntryReportingTypes.Contains((i.ReportingType ?? "Numeric").Trim()))
                 .ToList();
         }
 
@@ -330,7 +338,9 @@ namespace EMR.Web.Controllers
             var formulaTask = GetFormulaTargetsAsync(labOrderId, detail);
             // SQLScripts/2514: Lab Serial No (one per lab order on this page) while the branch requires it
             var labSerialTask = HttpContext.RequestServices.GetRequiredService<LabSerialNoApiClient>().GetAsync(labOrderId, LabSerialNoApiClient.Lab, branchForSerial);
-            await Task.WhenAll(templateTask, statusesTask, sampleStatusesTask, rejectionReasonsTask, b2bClientTask, formulaTask, labSerialTask);
+            // SQLScripts/2619: answers of the Select tests answered from the Lab Parameter Options (none for an all-Numeric bill)
+            var picklistTask = MicrobiologyReportingController.LoadPicklistOptionsAsync(parameterOptionApiClient, companyId, detail.Items);
+            await Task.WhenAll(templateTask, statusesTask, sampleStatusesTask, rejectionReasonsTask, b2bClientTask, formulaTask, labSerialTask, picklistTask);
 
             if (templateTask.Result)
                 ViewData["RelatedReportLink"] = ("MicrobiologyReporting", "Microbiology Report Entry", "This bill also has microbiology tests");
@@ -343,7 +353,8 @@ namespace EMR.Web.Controllers
                 Detail = detail,
                 Statuses = statusesTask.Result,
                 SampleCollectionStatuses = sampleStatusesTask.Result,
-                RejectionReasons = rejectionReasonsTask.Result.ToList()
+                RejectionReasons = rejectionReasonsTask.Result.ToList(),
+                PicklistOptions = picklistTask.Result
             };
 
             var labSerial = labSerialTask.Result;
@@ -626,27 +637,81 @@ namespace EMR.Web.Controllers
                 }
             }
 
-            // A result can only be entered for a test that has a Reference Range configured for this patient.
-            // Unchanged values that were saved before this rule existed are left alone so existing reports can still be approved.
+            // Each row is checked against the order as stored, by its Reference Range Type (SQLScripts/2619):
+            //  - Qualitative / Impression range (type 2 / 3): the answer must be one of the range's values; no H / L / Abnormal flag.
+            //  - Numeric (type 1): a Reference Range must be configured for this patient - unchanged values saved before
+            //    this rule existed are left alone so existing reports can still be approved. The page's flag is kept.
+            //  - Select (no type 2 / 3 range): the answer must be one of the Lab Parameter Options; its flag comes from the option.
+            //  - Text (no type 3 range): a written narrative, like Microbiology Report Entry.
             if (detailBeforeSave?.Items != null)
             {
-                var itemsById = detailBeforeSave.Items.ToDictionary(i => i.SamplecollectionID);
-                var missingRange = enteredEntries
-                    .Select(e => itemsById.TryGetValue(e.SamplecollectionID, out var it) ? (Entry: e, Item: it) : default)
-                    .Where(x => x.Item != null && !x.Item.RefRangeId.HasValue
-                                && !string.Equals(x.Entry.TestValue?.Trim(), x.Item.TestValue?.Trim(), StringComparison.Ordinal))
-                    .Select(x => x.Item!.TestName)
-                    .Distinct()
-                    .ToList();
+                var itemsById = detailBeforeSave.Items.GroupBy(i => i.SamplecollectionID).ToDictionary(g => g.Key, g => g.First());
+                var options = await MicrobiologyReportingController.LoadPicklistOptionsAsync(parameterOptionApiClient, User.GetCompanyId(), detailBeforeSave.Items);
+                var missingRange = new List<string>();
+                var invalidPick = new List<string>();
+                var emptyNarrative = new List<string>();
+
+                foreach (var e in enteredEntries)
+                {
+                    if (!itemsById.TryGetValue(e.SamplecollectionID, out var item)) continue;
+                    var value = e.TestValue?.Trim() ?? string.Empty;
+                    var unchanged = string.Equals(value, item.TestValue?.Trim(), StringComparison.Ordinal);
+                    e.InvestigationID = item.InvestigationID;
+                    e.ReportingType = string.IsNullOrWhiteSpace(item.ReportingType) ? "Numeric" : item.ReportingType.Trim();
+
+                    if (LabRangeAnswers.IsPick(item))
+                    {
+                        var answer = LabRangeAnswers.Match(item, value);
+                        if (answer == null && !unchanged) { invalidPick.Add(item.TestName); continue; }
+                        if (answer != null) { e.TestValue = answer; e.AbnormalFlag = null; }
+                        else e.AbnormalFlag = item.AbnormalFlag;   // a result saved before the range became Qualitative / Impression keeps its flag
+                        e.TemplateHtml = null;
+                    }
+                    else if (IsReportingType(item, "Select"))
+                    {
+                        var match = options.TryGetValue(item.InvestigationID, out var list)
+                            ? list.FirstOrDefault(o => string.Equals(o.Text.Trim(), value, StringComparison.OrdinalIgnoreCase))
+                            : null;
+                        if (match == null)
+                        {
+                            // a value saved before an option was renamed / retired stays as it is
+                            if (!unchanged) { invalidPick.Add(item.TestName); continue; }
+                            e.AbnormalFlag = item.AbnormalFlag;
+                        }
+                        else
+                        {
+                            e.TestValue = match.Text;
+                            e.AbnormalFlag = match.IsAbnormal ? "Abnormal" : "Normal";
+                        }
+                        e.TemplateHtml = null;
+                    }
+                    else if (IsReportingType(item, "Text"))
+                    {
+                        // narrative: the text lives in Template_Html; TestValue only marks the row as reported
+                        var text = string.IsNullOrWhiteSpace(e.TemplateHtml) ? string.Empty : LabReportPrintBuilder.HtmlToText(e.TemplateHtml);
+                        if (text.Length == 0 && string.IsNullOrWhiteSpace(item.TemplateHtml)) { emptyNarrative.Add(item.TestName); continue; }
+                        e.TestValue = "Report Entered";
+                        e.AbnormalFlag = null;
+                    }
+                    else
+                    {
+                        if (!item.RefRangeId.HasValue && !unchanged) missingRange.Add(item.TestName);
+                        e.TemplateHtml = null;
+                    }
+                }
 
                 if (missingRange.Count > 0)
                 {
                     return Json(new
                     {
                         success = false,
-                        message = "Need to configure Reference Range first for: " + string.Join(", ", missingRange) + ". Result cannot be entered or submitted until then."
+                        message = "Need to configure Reference Range first for: " + string.Join(", ", missingRange.Distinct()) + ". Result cannot be entered or submitted until then."
                     });
                 }
+                if (invalidPick.Count > 0)
+                    return Json(new { success = false, message = "Choose a value from the list for: " + string.Join(", ", invalidPick.Distinct()) + "." });
+                if (emptyNarrative.Count > 0)
+                    return Json(new { success = false, message = "Write the report text for: " + string.Join(", ", emptyNarrative.Distinct()) + "." });
             }
 
             bool success = await labReportingApiClient.SaveEntryAsync(request);

@@ -215,8 +215,9 @@ namespace EMR.Web.Controllers
         private static bool IsType(LabReportingItemDto i, string type) =>
             string.Equals(i.ReportingType?.Trim(), type, StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>Anything that is neither a number nor a picklist answer is written as a narrative.</summary>
-        internal static bool IsNarrative(LabReportingItemDto i) => !IsType(i, "Numeric") && !IsType(i, "Select");
+        /// <summary>Anything that is neither a number nor a picklist answer is written as a narrative.
+        /// A result chosen from a Qualitative / Impression reference range (SQLScripts/2619) is an answer, not a narrative.</summary>
+        internal static bool IsNarrative(LabReportingItemDto i) => !IsType(i, "Numeric") && !IsType(i, "Select") && !LabRangeAnswers.IsPick(i);
 
         /// <summary>The Template rows of the order this user may work on (department access).</summary>
         private async Task<LabReportingOrderDetailDto?> LoadScopedDetailAsync(int labOrderId)
@@ -229,12 +230,18 @@ namespace EMR.Web.Controllers
         }
 
         /// <summary>Active picklist answers of the order's Select parameters, by Test_ID, in display order.</summary>
-        private async Task<Dictionary<int, List<LabPicklistOption>>> LoadPicklistOptionsAsync(IEnumerable<LabReportingItemDto> items)
+        private Task<Dictionary<int, List<LabPicklistOption>>> LoadPicklistOptionsAsync(IEnumerable<LabReportingItemDto> items)
+            => LoadPicklistOptionsAsync(parameterOptionApiClient, User.GetCompanyId(), items);
+
+        /// <summary>Shared with Lab Report Entry (SQLScripts/2619), which also reports Select tests outside Microbiology profiles.
+        /// A Select test answered from a Qualitative / Impression reference range does not need its options.</summary>
+        internal static async Task<Dictionary<int, List<LabPicklistOption>>> LoadPicklistOptionsAsync(
+            ILabParameterOptionApiClient parameterOptionApiClient, int companyId, IEnumerable<LabReportingItemDto> items)
         {
-            var testIds = items.Where(i => IsType(i, "Select")).Select(i => i.InvestigationID).ToHashSet();
+            var testIds = items.Where(i => IsType(i, "Select") && !LabRangeAnswers.IsPick(i)).Select(i => i.InvestigationID).ToHashSet();
             if (testIds.Count == 0) return new();
 
-            var all = await parameterOptionApiClient.GetListAsync(status: true, companyId: User.GetCompanyId());
+            var all = await parameterOptionApiClient.GetListAsync(status: true, companyId: companyId);
             return all.Where(o => testIds.Contains(o.Test_ID))
                       .GroupBy(o => o.Test_ID)
                       .ToDictionary(g => g.Key, g => g.OrderBy(o => o.Display_Order).ThenBy(o => o.Option_Text)
@@ -310,7 +317,7 @@ namespace EMR.Web.Controllers
                 try
                 {
                     var numeric = await labReportingApiClient.GetDetailAsync(labOrderId, CurrentBranchId(), "Numeric");
-                    return numeric?.Items?.Any(i => string.Equals(i.ReportingType?.Trim(), "Numeric", StringComparison.OrdinalIgnoreCase)) == true;
+                    return numeric?.Items is { Count: > 0 };   // Numeric, Select and Text tests outside Microbiology profiles (SQLScripts/2619)
                 }
                 catch (HttpRequestException) { return false; /* the link is a convenience only */ }
             }
@@ -462,6 +469,17 @@ namespace EMR.Web.Controllers
                 if (value.Length == 0) continue;
                 var unchanged = string.Equals(value, item.TestValue?.Trim(), StringComparison.Ordinal);
 
+                // SQLScripts/2619: a Qualitative / Impression reference range - the answer must be one of the range's, no flag
+                if (LabRangeAnswers.IsPick(item))
+                {
+                    var answer = LabRangeAnswers.Match(item, value);
+                    if (answer == null && !unchanged) { invalidPick.Add(item.TestName); continue; }
+                    if (answer != null) { e.TestValue = answer; e.AbnormalFlag = null; }
+                    else e.AbnormalFlag = item.AbnormalFlag;   // a result saved before the range became Qualitative / Impression keeps its flag
+                    e.TemplateHtml = null;
+                    continue;
+                }
+
                 if (IsType(item, "Select"))
                 {
                     var match = options.TryGetValue(item.InvestigationID, out var list)
@@ -498,7 +516,7 @@ namespace EMR.Web.Controllers
             if (missingRange.Count > 0)
                 return Json(new { success = false, message = "Need to configure Reference Range first for: " + string.Join(", ", missingRange.Distinct()) + ". Result cannot be entered or submitted until then." });
             if (invalidPick.Count > 0)
-                return Json(new { success = false, message = "Choose a value from the list (Lab Parameter Option Master) for: " + string.Join(", ", invalidPick.Distinct()) + "." });
+                return Json(new { success = false, message = "Choose a value from the list for: " + string.Join(", ", invalidPick.Distinct()) + "." });
             if (emptyNarrative.Count > 0)
                 return Json(new { success = false, message = "Write the report text for: " + string.Join(", ", emptyNarrative.Distinct()) + "." });
 

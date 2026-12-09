@@ -5,7 +5,13 @@
     // The reporting screen using this page: Lab Report Entry (defaults) or Microbiology Report Entry.
     var screen = Model.Screen ?? EMR.Web.Models.ViewModels.LabReportingScreen.Numeric;
     ViewData["Title"] = (screen.MixedTypes ? "Microbiology " : "") + $"Report Entry - {Model.Detail.PatientName} ({Model.Detail.TokenNo})";
-    ViewData["MixedReporting"] = screen.MixedTypes;
+    // SQLScripts/2619: Lab Report Entry also has Select / Text tests (outside Microbiology profiles) and results chosen from a
+    // Qualitative / Impression range: those rows use the picklist / narrative controls of Microbiology Report Entry.
+    // A page of Numeric tests with Quantitative ranges only renders exactly as before.
+    bool mixedRows = screen.MixedTypes
+        || (Model.Detail.Items ?? new()).Any(i => !string.Equals((i.ReportingType ?? "Numeric").Trim(), "Numeric", StringComparison.OrdinalIgnoreCase)
+                                                || EMR.Web.Services.LabRangeAnswers.IsPick(i));
+    ViewData["MixedReporting"] = mixedRows;
     // delta check trend popup (last 5 results): Lab Report Entry only
     ViewData["DeltaTrend"] = screen.Controller == "LabReporting" && !screen.MixedTypes;
     ViewData["PicklistOptions"] = Model.PicklistOptions;
@@ -64,7 +70,7 @@
 
 @section HeadStyles {
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
-    @if (screen.MixedTypes)
+    @if (mixedRows)
     {
         <link rel="stylesheet" href="~/lib/jodit/jodit.fat.min.css" />
     }
@@ -1028,7 +1034,7 @@
         };
     </script>
     <script src="~/js/views/LabReporting/Entry.js" asp-append-version="true"></script>
-    @if (screen.MixedTypes)
+    @if (mixedRows)
     {
         <script src="~/lib/jodit/jodit.fat.min.js"></script>
         <script src="~/js/emr-word-editor.js" asp-append-version="true"></script>
