@@ -597,5 +597,13 @@
   ],
   "date": "09 Dec 2026",
   "version": "1.52"
+ },
+ {
+  "by": "abhikporel",
+  "changes": [
+   "DoctorMaster: new column(s) IsRMO, IsUnderPayroll"
+  ],
+  "date": "09 Dec 2026",
+  "version": "1.53"
  }
 ]

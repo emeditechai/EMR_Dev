@@ -12078,6 +12078,32 @@
    "type": "nvarchar"
   },
   {
+   "col": "IsRMO",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 27,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "DoctorMaster",
+   "type": "bit"
+  },
+  {
+   "col": "IsUnderPayroll",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 28,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "DoctorMaster",
+   "type": "bit"
+  },
+  {
    "col": "PayoutProfileId",
    "def": null,
    "descr": null,
@@ -62545,7 +62571,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-09T06:48:18",
+ "extracted_on": "2026-12-09T14:24:53",
  "fk": [
   {
    "col": "LedgerId",
