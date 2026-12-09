@@ -33,6 +33,10 @@ public class LabTestSubCategoryFormViewModel
     [Display(Name = "Sub Category Code")]
     public string? SubCategory_Code { get; set; }
 
+    /// <summary>Where the sub category's investigations appear on the LAB bill and reports (lowest first; SQLScripts/2623).</summary>
+    [Required(ErrorMessage = "Display Order is required.")]
+    [Range(1, 9999, ErrorMessage = "Display Order must be between 1 and 9999.")]
+    [Display(Name = "Display Order")]
     public int Display_Order { get; set; } = 1;
 
     [Display(Name = "Status")]

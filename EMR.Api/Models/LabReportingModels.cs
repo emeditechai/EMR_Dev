@@ -143,6 +143,8 @@ namespace EMR.Api.Models
         public string? QualitativeValues { get; set; }
         /// <summary>Type 3: the impressions, comma separated.</summary>
         public string? ImpressionText { get; set; }
+        /// <summary>SQLScripts/2623: the Display Order of the test's Test Sub Category (9999 when none) - reports list tests by it.</summary>
+        public int SubCategoryOrder { get; set; } = 9999;
         public string? AbnormalFlag { get; set; }
         public int TATHours { get; set; } = 24;
         public string? PreviousTestValue { get; set; }

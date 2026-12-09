@@ -556,9 +556,11 @@ namespace EMR.Web.Controllers
             int branchId, string printedBy, bool patientCopy)
         {
 
-            // Filter to image investigations
+            // Filter to image investigations; the sheets follow the Test Sub Category Display Order (SQLScripts/2623,
+            // ties keep the bill order)
             detail.Items = detail.Items?
                 .Where(i => string.Equals(i.ReportingType?.Trim(), "Image", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(i => i.SubCategoryOrder)
                 .ToList() ?? new();
 
             if (sampleCollectionId.HasValue)

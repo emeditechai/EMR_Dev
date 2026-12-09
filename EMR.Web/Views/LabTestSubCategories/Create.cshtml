@@ -61,12 +61,22 @@
                             </div>
 
                             <!-- Sub Category Name -->
-                            <div class="col-md-12">
+                            <div class="col-md-8">
                                 <label asp-for="SubCategory_Name" class="form-label fw-semibold">
                                     Sub Category Name <span class="text-danger">*</span>
                                 </label>
                                 <input asp-for="SubCategory_Name" class="form-control" placeholder="e.g., Lipid Profile Panel" required maxlength="150" />
                                 <span asp-validation-for="SubCategory_Name" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Display Order (SQLScripts/2623): its investigations' place on the LAB bill and reports -->
+                            <div class="col-md-4">
+                                <label asp-for="Display_Order" class="form-label fw-semibold">
+                                    Display Order <span class="text-danger">*</span>
+                                </label>
+                                <input asp-for="Display_Order" type="number" min="1" max="9999" step="1" class="form-control" required />
+                                <div class="form-text">Lower numbers appear first on the LAB bill and every LAB report (within the Test Category).</div>
+                                <span asp-validation-for="Display_Order" class="text-danger small"></span>
                             </div>
                         </div>
 

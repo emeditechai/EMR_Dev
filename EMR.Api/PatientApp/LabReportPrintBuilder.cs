@@ -286,6 +286,7 @@ public static class LabReportPrintBuilder
         public string DepartmentName = "General";
         public string CategoryName = "Other";
         public int CategoryOrder = 9999;
+        public int SubCategoryOrder = 9999;   // SQLScripts/2623: the lowest of its tests
         public List<SubGroup> SubGroups = new();
     }
 
@@ -359,6 +360,7 @@ public static class LabReportPrintBuilder
                 unit.SubGroups.Add(sub);
             }
             sub.Items.Add(item);
+            unit.SubCategoryOrder = Math.Min(unit.SubCategoryOrder, item.SubCategoryOrder);
         }
 
         // 2. Sections: Department -> Category (display order), each one starts a new printed page.
@@ -368,6 +370,7 @@ public static class LabReportPrintBuilder
             .OrderBy(x => x.u.DepartmentName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(x => x.u.CategoryOrder)
             .ThenBy(x => x.u.CategoryName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(x => x.u.SubCategoryOrder)   // SQLScripts/2623: Test Sub Category Display Order
             .ThenBy(x => x.idx);
 
         foreach (var (unit, _) in ordered)
