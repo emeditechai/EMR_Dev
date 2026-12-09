@@ -605,5 +605,26 @@
   ],
   "date": "09 Dec 2026",
   "version": "1.53"
+ },
+ {
+  "by": "purojitbhar",
+  "changes": [
+   "B2BInvoice: new column(s) CurrencyCode",
+   "BillCancellation: new column(s) CurrencyCode",
+   "BillRefund: new column(s) CurrencyCode",
+   "Branchmaster: new column(s) CountryId, CurrencyId",
+   "CompanyMaster: new column(s) CountryId, CurrencyId",
+   "DoctorDisbursal: new column(s) CurrencyCode",
+   "LabOrder: new column(s) CurrencyCode",
+   "PaymentHeader: new column(s) CurrencyCode",
+   "PhSale: new column(s) CurrencyCode",
+   "PhSaleReturn: new column(s) CurrencyCode",
+   "New foreign key Branchmaster.CountryId -> CountryMaster.CountryId",
+   "New foreign key Branchmaster.CurrencyId -> CurrencyMaster.CurrencyId",
+   "New foreign key CompanyMaster.CountryId -> CountryMaster.CountryId",
+   "New foreign key CompanyMaster.CurrencyId -> CurrencyMaster.CurrencyId"
+  ],
+  "date": "09 Dec 2026",
+  "version": "1.54"
  }
 ]

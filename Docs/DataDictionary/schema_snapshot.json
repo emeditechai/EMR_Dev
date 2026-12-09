@@ -4135,6 +4135,19 @@
    "type": "nvarchar"
   },
   {
+   "col": "CurrencyCode",
+   "def": "([dbo].[ufn_DefaultCurrencyCode]())",
+   "descr": null,
+   "ident": false,
+   "len": 3,
+   "nullable": true,
+   "ord": 24,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "B2BInvoice",
+   "type": "char"
+  },
+  {
    "col": "InvoiceItemId",
    "def": null,
    "descr": null,
@@ -4720,6 +4733,19 @@
    "type": "bit"
   },
   {
+   "col": "CurrencyCode",
+   "def": "([dbo].[ufn_DefaultCurrencyCode]())",
+   "descr": null,
+   "ident": false,
+   "len": 3,
+   "nullable": true,
+   "ord": 14,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "BillCancellation",
+   "type": "char"
+  },
+  {
    "col": "CancellationItemId",
    "def": null,
    "descr": null,
@@ -5108,6 +5134,19 @@
    "scale": 0,
    "tbl": "BillRefund",
    "type": "bit"
+  },
+  {
+   "col": "CurrencyCode",
+   "def": "([dbo].[ufn_DefaultCurrencyCode]())",
+   "descr": null,
+   "ident": false,
+   "len": 3,
+   "nullable": true,
+   "ord": 14,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "BillRefund",
+   "type": "char"
   },
   {
    "col": "KitLineId",
@@ -5719,6 +5758,32 @@
    "scale": 0,
    "tbl": "Branchmaster",
    "type": "nvarchar"
+  },
+  {
+   "col": "CountryId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 21,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "Branchmaster",
+   "type": "int"
+  },
+  {
+   "col": "CurrencyId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 22,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "Branchmaster",
+   "type": "int"
   },
   {
    "col": "ModuleCode",
@@ -7682,6 +7747,32 @@
    "scale": 0,
    "tbl": "CompanyMaster",
    "type": "bit"
+  },
+  {
+   "col": "CountryId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 25,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "CompanyMaster",
+   "type": "int"
+  },
+  {
+   "col": "CurrencyId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 26,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "CompanyMaster",
+   "type": "int"
   },
   {
    "col": "Consent_ID",
@@ -11413,6 +11504,19 @@
    "scale": 0,
    "tbl": "DoctorDisbursal",
    "type": "int"
+  },
+  {
+   "col": "CurrencyCode",
+   "def": "([dbo].[ufn_DefaultCurrencyCode]())",
+   "descr": null,
+   "ident": false,
+   "len": 3,
+   "nullable": true,
+   "ord": 41,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "DoctorDisbursal",
+   "type": "char"
   },
   {
    "col": "Log_ID",
@@ -30824,6 +30928,19 @@
    "type": "bit"
   },
   {
+   "col": "CurrencyCode",
+   "def": "([dbo].[ufn_DefaultCurrencyCode]())",
+   "descr": null,
+   "ident": false,
+   "len": 3,
+   "nullable": true,
+   "ord": 42,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabOrder",
+   "type": "char"
+  },
+  {
    "col": "LabOrderItemId",
    "def": null,
    "descr": null,
@@ -41562,6 +41679,19 @@
    "type": "nvarchar"
   },
   {
+   "col": "CurrencyCode",
+   "def": "([dbo].[ufn_DefaultCurrencyCode]())",
+   "descr": null,
+   "ident": false,
+   "len": 3,
+   "nullable": true,
+   "ord": 38,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "PaymentHeader",
+   "type": "char"
+  },
+  {
    "col": "PaymentLineItemId",
    "def": null,
    "descr": null,
@@ -51195,6 +51325,19 @@
    "type": "decimal"
   },
   {
+   "col": "CurrencyCode",
+   "def": "([dbo].[ufn_DefaultCurrencyCode]())",
+   "descr": null,
+   "ident": false,
+   "len": 3,
+   "nullable": true,
+   "ord": 49,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "PhSale",
+   "type": "char"
+  },
+  {
    "col": "AlertId",
    "def": null,
    "descr": null,
@@ -51765,6 +51908,19 @@
    "scale": 3,
    "tbl": "PhSaleReturn",
    "type": "datetime"
+  },
+  {
+   "col": "CurrencyCode",
+   "def": "([dbo].[ufn_DefaultCurrencyCode]())",
+   "descr": null,
+   "ident": false,
+   "len": 3,
+   "nullable": true,
+   "ord": 22,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "PhSaleReturn",
+   "type": "char"
   },
   {
    "col": "ReturnDtlId",
@@ -62571,7 +62727,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-09T14:24:53",
+ "extracted_on": "2026-12-09T23:54:43",
  "fk": [
   {
    "col": "LedgerId",
@@ -62910,6 +63066,20 @@
    "tbl": "Branchmaster"
   },
   {
+   "col": "CountryId",
+   "fk": "FK_Branchmaster_Country",
+   "rcol": "CountryId",
+   "rtbl": "CountryMaster",
+   "tbl": "Branchmaster"
+  },
+  {
+   "col": "CurrencyId",
+   "fk": "FK_Branchmaster_Currency",
+   "rcol": "CurrencyId",
+   "rtbl": "CurrencyMaster",
+   "tbl": "Branchmaster"
+  },
+  {
    "col": "CampaignId",
    "fk": "FK_CampaignRecipient_Campaign",
    "rcol": "CampaignId",
@@ -62980,6 +63150,20 @@
    "tbl": "ClinicalUnitMaster"
   },
   {
+   "col": "CountryId",
+   "fk": "FK_CompanyMaster_Country",
+   "rcol": "CountryId",
+   "rtbl": "CountryMaster",
+   "tbl": "CompanyMaster"
+  },
+  {
+   "col": "CurrencyId",
+   "fk": "FK_CompanyMaster_Currency",
+   "rcol": "CurrencyId",
+   "rtbl": "CurrencyMaster",
+   "tbl": "CompanyMaster"
+  },
+  {
    "col": "CompanyTypeId",
    "fk": "FK__CompanySe__Compa__6359AB88",
    "rcol": "Id",
@@ -63034,6 +63218,13 @@
    "rcol": "BranchID",
    "rtbl": "Branchmaster",
    "tbl": "CorporateMaster"
+  },
+  {
+   "col": "CountryId",
+   "fk": "FK_CurrencyMaster_Country",
+   "rcol": "CountryId",
+   "rtbl": "CountryMaster",
+   "tbl": "CurrencyMaster"
   },
   {
    "col": "StateId",
@@ -67115,6 +67306,11 @@
    "tbl": "CountryMaster"
   },
   {
+   "col": "CurrencyId",
+   "k": 1,
+   "tbl": "CurrencyMaster"
+  },
+  {
    "col": "Id",
    "k": 1,
    "tbl": "DataProtectionKeys"
@@ -69570,6 +69766,7 @@
   "CorporateHospitalRateMaster",
   "CorporateMaster",
   "CountryMaster",
+  "CurrencyMaster",
   "DataProtectionKeys",
   "DepartmentMaster",
   "DisabilityTypeMaster",
@@ -70302,6 +70499,16 @@
    "cols": "CountryCode",
    "idx": "UQ_CountryCode",
    "tbl": "CountryMaster"
+  },
+  {
+   "cols": "CountryId, CurrencyCode",
+   "idx": "UQ_CurrencyMaster_Country_Code",
+   "tbl": "CurrencyMaster"
+  },
+  {
+   "cols": "CountryId",
+   "idx": "UX_CurrencyMaster_DefaultPerCountry",
+   "tbl": "CurrencyMaster"
   },
   {
    "cols": "DeptCode",
