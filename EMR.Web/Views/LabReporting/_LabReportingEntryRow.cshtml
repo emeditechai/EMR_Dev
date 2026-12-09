@@ -5,12 +5,18 @@
 
     // Microbiology Report Entry (Reporting Type Template) renders each parameter by its own Reporting Type:
     // Numeric exactly as below, Select as a picklist, anything else as a narrative (_LabReportingNarrativeCells).
-    // Lab Report Entry only ever has Numeric rows, so for it nothing here changes.
+    // Lab Report Entry does the same when its bill has Select / Text tests (SQLScripts/2619); an all-Numeric bill renders as before.
     bool mixedReporting = ViewData["MixedReporting"] as bool? ?? false;
     var rowType = (item.ReportingType ?? "Numeric").Trim();
-    bool isSelect = mixedReporting && rowType.Equals("Select", StringComparison.OrdinalIgnoreCase);
+    // SQLScripts/2619: a Qualitative / Impression reference range turns the result into a dropdown of the range's answers,
+    // whatever the test's Reporting Type; a Quantitative range (every range saved before) leaves the row as it was.
+    var rangeAnswers = EMR.Web.Services.LabRangeAnswers.For(item);
+    bool isRangePick = rangeAnswers.Count > 0;
+    bool isSelect = isRangePick || (mixedReporting && rowType.Equals("Select", StringComparison.OrdinalIgnoreCase));
     bool isNarrative = mixedReporting && !isSelect && !rowType.Equals("Numeric", StringComparison.OrdinalIgnoreCase);
-    var pickOptions = isSelect && ViewData["PicklistOptions"] is Dictionary<int, List<EMR.Web.Models.ViewModels.LabPicklistOption>> allOptions
+    var pickOptions = isRangePick
+        ? rangeAnswers.Select(a => new EMR.Web.Models.ViewModels.LabPicklistOption(a, false, false)).ToList()
+        : isSelect && ViewData["PicklistOptions"] is Dictionary<int, List<EMR.Web.Models.ViewModels.LabPicklistOption>> allOptions
                       && allOptions.TryGetValue(item.InvestigationID, out var itemOptions)
         ? itemOptions : new List<EMR.Web.Models.ViewModels.LabPicklistOption>();
 }
@@ -119,7 +125,14 @@
 <!-- Reference Range Column -->
 <td class="align-top pt-2.5">
     <div class="d-flex align-items-center gap-1.5 flex-wrap">
-        @if (isSelect)
+        @if (isRangePick)
+        {
+            @* Qualitative / Impression range: its expected values / impression, as printed on the report *@
+            <span class="fw-semibold text-dark fs-9" title="@(item.ReferenceRangeType == EMR.Web.Services.LabRangeAnswers.Qualitative ? "Qualitative reference range" : "Impression reference range")">
+                @(string.IsNullOrWhiteSpace(item.ReferenceRange) ? string.Join(", ", rangeAnswers) : item.ReferenceRange)
+            </span>
+        }
+        else if (isSelect)
         {
             var normalAnswers = pickOptions.Where(o => !o.IsAbnormal).Select(o => o.Text).ToList();
             <span class="fw-semibold text-dark fs-9 pick-normal-hint" title="Answers that are not flagged abnormal">
@@ -163,10 +176,12 @@
                    data-default-pick="@defaultPick"
                    value="@currentPick"
                    @(isOtherBranch || isRejectedOrReCollect ? "disabled=\"disabled\"" : (isLocked ? "readonly=\"readonly\"" : "")) />
+            @* data-flagless: a Qualitative / Impression answer gets no Normal / Abnormal flag (SQLScripts/2619) *@
             <select class="form-select form-select-sm fs-8 picklist-select @(isLocked ? "bg-light text-dark" : "")"
                     tabindex="@globalRowIndex"
                     aria-label="@item.TestName"
-                    title="@(isOtherBranch ? $"Processed at {item.TargetBranchName ?? "the target branch"} - this branch cannot change it" : "Choose the result (Lab Parameter Option Master)")"
+                    data-flagless="@(isRangePick ? "1" : "0")"
+                    title="@(isOtherBranch ? $"Processed at {item.TargetBranchName ?? "the target branch"} - this branch cannot change it" : (isRangePick ? "Choose the result (Reference Range: " + (item.ReferenceRangeType == EMR.Web.Services.LabRangeAnswers.Qualitative ? "Qualitative" : "Impression") + ")" : "Choose the result (Lab Parameter Option Master)"))"
                     @(isOtherBranch || isRejectedOrReCollect || isLocked ? "disabled=\"disabled\"" : "")>
                 <option value="">@(isRejectedOrReCollect ? "Pending" : (pickOptions.Count == 0 ? "No options configured" : "-- Select --"))</option>
                 @foreach (var opt in pickOptions)
@@ -175,7 +190,7 @@
                 }
                 @if (!pickKnown)
                 {
-                    @* a saved answer whose option was renamed / retired since *@
+                    @* a saved answer that is not (or no longer) one of the answers - e.g. a number saved before the range became qualitative *@
                     <option value="@currentPick" data-abnormal="@(string.Equals(item.AbnormalFlag, "Abnormal", StringComparison.OrdinalIgnoreCase) ? "1" : "0")" selected>@currentPick</option>
                 }
             </select>
@@ -239,7 +254,7 @@
             {
                 <span class="text-secondary">(@item.PreviousOrderDate.Value.ToString("dd MMM"))</span>
             }
-            @if (ViewData["DeltaTrend"] as bool? == true && !string.IsNullOrWhiteSpace(item.PreviousTestValue))
+            @if (ViewData["DeltaTrend"] as bool? == true && !isSelect && !string.IsNullOrWhiteSpace(item.PreviousTestValue))
             {
                 @* Lab Report Entry only: last 5 results with a small trend graph (_DeltaTrendPopup) *@
                 <button type="button" class="delta-trend-btn" title="Last 5 results and trend" aria-label="Show last 5 results of @item.TestName"
@@ -267,7 +282,12 @@
             if (item.LowThreshold.HasValue && thrVal < item.LowThreshold.Value) { thrDir = "L"; }
             else if (item.HighThreshold.HasValue && thrVal > item.HighThreshold.Value) { thrDir = "H"; }
         }
-        if (isSelect)
+        if (isRangePick)
+        {
+            // Qualitative / Impression answer (SQLScripts/2619): no Normal / Abnormal / H / L flag
+            flagVal = "";
+        }
+        else if (isSelect)
         {
             // picklist: the flag is the chosen option's Is_Abnormal (no range needed)
             if (hasValue) { flagVal = flagVal.Equals("Abnormal", StringComparison.OrdinalIgnoreCase) ? "Abnormal" : "Normal"; }

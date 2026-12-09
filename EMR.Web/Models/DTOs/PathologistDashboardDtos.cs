@@ -95,6 +95,10 @@ public class PathologistTestDto
     public string? TestValue { get; set; }
     public string? AbnormalFlag { get; set; }
     public string? Remarks { get; set; }
+    /// <summary>The "Lab Remarks" of the test / profile on Report Entry (SQLScripts/2621); null when none.</summary>
+    public string? LabRemarks { get; set; }
+    /// <summary>True when that remark prints on the lab report ("Print on Report", SQLScripts/2611).</summary>
+    public bool LabRemarksPrinted { get; set; }
     public string? ReportingType { get; set; }
     public string? UnitName { get; set; }
     public DateTime? ValidatedDate { get; set; }

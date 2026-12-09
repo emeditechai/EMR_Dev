@@ -485,7 +485,8 @@ public static class LabReportPrintBuilder
                          : raw.Equals("L", StringComparison.OrdinalIgnoreCase) ? "L"
                          : string.Empty;
 
-        if (direction.Length == 0 &&
+        // A Qualitative / Impression answer (Reference Range Type 2 / 3, SQLScripts/2619) is never H / L, even if it reads as a number.
+        if (direction.Length == 0 && item.ReferenceRangeType <= 1 &&
             decimal.TryParse(item.TestValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var value))
         {
             if (item.HighValue.HasValue && value > item.HighValue.Value) direction = "H";

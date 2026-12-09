@@ -85,9 +85,9 @@ public class LabReportPdfService(
         if (sampleIds is { Count: > 0 })
             detail.Items = (detail.Items ?? new()).Where(i => sampleIds.Contains(i.SamplecollectionID)).ToList();
 
-        // Microbiology (Template) report: a picklist parameter has no numeric range - its normal answers are printed instead.
-        if (!string.Equals(reportingType, "Numeric", StringComparison.OrdinalIgnoreCase))
-            await FillPicklistRangesAsync(detail, user);
+        // A picklist (Select) parameter has no numeric range - its normal answers are printed instead. Since SQLScripts/2619
+        // Select tests outside Microbiology profiles are on the Numeric report too; a Numeric-only report makes no extra call.
+        await FillPicklistRangesAsync(detail, user);
 
         LabReportPrintMetaDto? meta = null;
         try { meta = await data.GetPrintMetaAsync(labOrderId); }

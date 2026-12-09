@@ -28,6 +28,13 @@
             const $h = $row.find('.txt-test-val.is-picklist');
             const $sel = $row.find('.picklist-select');
             const val = $h.val() || '';
+            // An answer of a Qualitative / Impression reference range (SQLScripts/2619) carries no flag.
+            if ($sel.attr('data-flagless') === '1') {
+                $row.find('.flag-badge').attr('class', 'badge flag-badge flag-none fs-8 px-2 py-1').text('—');
+                $row.attr('data-current-flag', '');
+                $sel.removeClass('is-abnormal is-normal');
+                return;
+            }
             const abnormal = val.length > 0 && $sel.find('option:selected').attr('data-abnormal') === '1';
             const flag = val.length === 0 ? '' : (abnormal ? 'Abnormal' : 'Normal');
             $row.find('.flag-badge')

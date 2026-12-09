@@ -226,7 +226,30 @@
                                                  .GroupBy(x => ProfileKey(x)!).ToDictionary(g => g.Key, g => g.Count());
                     var profileTotal = Model.Tests.Where(x => ProfileKey(x) != null)
                                                   .GroupBy(x => ProfileKey(x)!).ToDictionary(g => g.Key, g => g.Count());
+                    // SQLScripts/2621: a profile's Lab Remarks (one box on Report Entry) are shown once, on its heading
+                    var profileRemarks = Model.Tests.Where(x => ProfileKey(x) != null && !string.IsNullOrWhiteSpace(x.LabRemarks))
+                                                    .GroupBy(x => ProfileKey(x)!)
+                                                    .ToDictionary(g => g.Key, g => g.First());
                     string? lastProfileKey = null;
+
+                    // The "Lab Remarks" box of Report Entry, with whether it prints on the report
+                    void LabRemarkBlock(string text, bool printed)
+                    {
+                        <div class="pa-lab-remark" title="Lab Remarks written on Report Entry">
+                            <div class="pa-lab-remark-head">
+                                <span><i class="bi bi-chat-left-text me-1"></i>Lab Remarks</span>
+                                @if (printed)
+                                {
+                                    <span class="pa-print-tag is-printed" title="Ticked &quot;Print on Report&quot;: printed on the lab report">Printed on report</span>
+                                }
+                                else
+                                {
+                                    <span class="pa-print-tag is-lab-only" title="Not printed on the report - for the lab only">Lab only</span>
+                                }
+                            </div>
+                            <div class="pa-lab-remark-text">@text.Trim()</div>
+                        </div>
+                    }
                 }
                 @foreach (var t in Model.Tests)
                 {
@@ -262,6 +285,10 @@
                                     @if (pMine > 0)
                                     {
                                         <span class="text-danger fw-semibold fs-9 ms-2">@pMine awaiting you &mdash; signed together</span>
+                                    }
+                                    @if (profileRemarks.TryGetValue(pKey, out var pRemark))
+                                    {
+                                        LabRemarkBlock(pRemark.LabRemarks!, pRemark.LabRemarksPrinted);
                                     }
                                 </td>
                             </tr>
@@ -300,6 +327,17 @@
                                 <span class="mx-1">&bull;</span>@t.DepartmentName
                                 <span class="mx-1">&bull;</span>@t.CategoryName
                             </div>
+                            @* SQLScripts/2621: what the lab wrote on Report Entry - the test's notes and (outside a profile) its Lab Remarks *@
+                            @if (!string.IsNullOrWhiteSpace(t.Remarks))
+                            {
+                                <div class="pa-test-note" title="Lab Remarks / Notes column of Report Entry (printed as the test's interpretation)">
+                                    <span class="pa-test-note-label"><i class="bi bi-sticky me-1"></i>Notes:</span> <span class="pa-test-note-text">@t.Remarks.Trim()</span>
+                                </div>
+                            }
+                            @if (pKey == null && !string.IsNullOrWhiteSpace(t.LabRemarks))
+                            {
+                                LabRemarkBlock(t.LabRemarks, t.LabRemarksPrinted);
+                            }
                         </td>
                         <td>
                             @if (IsImageTest(t))
