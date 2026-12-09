@@ -20,27 +20,27 @@
             <tbody>@for (var i = 0; i < b.Lines.Count; i++) { var l = b.Lines[i];
                 <tr><td>@(i + 1)</td><td class="fw-semibold">@l.FormShort @l.ItemName <span class="badge sch sch-@l.ScheduleCode">@l.ScheduleCode</span></td><td class="small">@l.BatchNo · @l.ExpiryDate.ToString("MMM-yy")</td>
                     <td class="text-end">@l.Qty.ToString("0.##") @l.SaleUom</td><td class="text-end">@((l.UnitMrp * l.Qty).ToString("N2"))</td><td class="text-end">@l.UnitPrice.ToString("0.00##")</td><td class="text-end">@l.DiscPercent.ToString("0.##")</td>
-                    <td class="text-end">@l.GstPercent.ToString("0.##")</td><td class="text-end fw-semibold">@l.Amount.ToString("N2")</td><td class="text-end">@(l.ReturnedQty > 0 ? l.ReturnedQty.ToString("0.##") : "—")</td></tr> }</tbody>
+                    <td class="text-end">@l.GstPercent.ToString("0.##")</td><td class="text-end fw-semibold">@EmrCurrency.Number(l.Amount)</td><td class="text-end">@(l.ReturnedQty > 0 ? l.ReturnedQty.ToString("0.##") : "—")</td></tr> }</tbody>
         </table></div></div>
         @if (b.Returns.Count > 0)
         {
             <div class="card shadow-sm border-0"><div class="card-body py-2 fw-bold small">Returns</div><table class="table table-sm mb-0 small"><tbody>
-            @foreach (var r in b.Returns) { <tr><td><a asp-controller="PhSaleReturns" asp-action="Print" asp-encrypted-route-id="@r.ReturnId" target="_blank">@r.ReturnNo</a></td><td>@r.ReturnDate.ToString("dd-MMM HH:mm")</td><td>@r.ReasonName</td><td>@r.RefundMode</td><td class="text-end">₹ @r.NetAmount.ToString("N2")</td><td>@r.CreatedByName</td></tr> }
+            @foreach (var r in b.Returns) { <tr><td><a asp-controller="PhSaleReturns" asp-action="Print" asp-encrypted-route-id="@r.ReturnId" target="_blank">@r.ReturnNo</a></td><td>@r.ReturnDate.ToString("dd-MMM HH:mm")</td><td>@r.ReasonName</td><td>@r.RefundMode</td><td class="text-end">@EmrCurrency.Format(r.NetAmount)</td><td>@r.CreatedByName</td></tr> }
             </tbody></table></div>
         }
     </div>
     <div class="col-xl-4">
         <div class="card shadow-sm border-0 mb-3"><div class="card-body small">
             <table class="w-100">
-                <tr><td>MRP value</td><td class="text-end">@b.MrpAmount.ToString("N2")</td></tr><tr><td>Discount</td><td class="text-end">@b.DiscountAmount.ToString("N2")</td></tr>
-                <tr><td>Taxable</td><td class="text-end">@b.TaxableAmount.ToString("N2")</td></tr><tr><td>CGST / SGST</td><td class="text-end">@b.CgstAmount.ToString("N2") / @b.SgstAmount.ToString("N2")</td></tr>
-                <tr><td>Round off</td><td class="text-end">@b.RoundOff.ToString("N2")</td></tr>
-                <tr class="fs-5 fw-bold" style="color:var(--emr-primary,#644098)"><td>Net</td><td class="text-end">₹ @b.NetAmount.ToString("N2")</td></tr>
-                <tr><td>Paid</td><td class="text-end">@b.PaidAmount.ToString("N2")</td></tr><tr><td>Returned</td><td class="text-end">@b.ReturnedAmount.ToString("N2")</td></tr>
-                <tr class="@(b.BalanceDue > 0 ? "text-danger fw-bold" : "")"><td>Due</td><td class="text-end">@b.BalanceDue.ToString("N2")</td></tr>
+                <tr><td>MRP value</td><td class="text-end">@EmrCurrency.Number(b.MrpAmount)</td></tr><tr><td>Discount</td><td class="text-end">@EmrCurrency.Number(b.DiscountAmount)</td></tr>
+                <tr><td>Taxable</td><td class="text-end">@EmrCurrency.Number(b.TaxableAmount)</td></tr><tr><td>CGST / SGST</td><td class="text-end">@EmrCurrency.Number(b.CgstAmount) / @EmrCurrency.Number(b.SgstAmount)</td></tr>
+                <tr><td>Round off</td><td class="text-end">@EmrCurrency.Number(b.RoundOff)</td></tr>
+                <tr class="fs-5 fw-bold" style="color:var(--emr-primary,#644098)"><td>Net</td><td class="text-end">@EmrCurrency.Format(b.NetAmount)</td></tr>
+                <tr><td>Paid</td><td class="text-end">@EmrCurrency.Number(b.PaidAmount)</td></tr><tr><td>Returned</td><td class="text-end">@EmrCurrency.Number(b.ReturnedAmount)</td></tr>
+                <tr class="@(b.BalanceDue > 0 ? "text-danger fw-bold" : "")"><td>Due</td><td class="text-end">@EmrCurrency.Number(b.BalanceDue)</td></tr>
             </table>
             <hr />
-            @foreach (var p in b.Payments) { <div class="d-flex justify-content-between"><span>@p.MethodName <span class="text-muted">@p.Ref</span><br /><span class="text-muted">@p.ReceiptNo · @p.PaymentDate.ToString("dd-MMM HH:mm")</span></span><b>@p.Amount.ToString("N2")</b></div> }
+            @foreach (var p in b.Payments) { <div class="d-flex justify-content-between"><span>@p.MethodName <span class="text-muted">@p.Ref</span><br /><span class="text-muted">@p.ReceiptNo · @p.PaymentDate.ToString("dd-MMM HH:mm")</span></span><b>@EmrCurrency.Number(p.Amount)</b></div> }
         </div></div>
         <div class="d-grid gap-2">
             @if (b.Status != "HOLD")

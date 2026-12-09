@@ -172,6 +172,7 @@ public class CompaniesController(
 
         dbContext.CompanyMasters.Add(company);
         await dbContext.SaveChangesAsync();
+        await SaveCurrencyAsync(company.CompanyId, model.CurrencyId);
 
         await auditLogService.LogAsync("Company", "Create", $"Created company: {company.CompanyName} ({company.CompanyCode})", branchId: User.GetCurrentBranchId());
         TempData["Success"] = $"Company '{company.CompanyName}' created successfully. You can now add branches under this company.";
@@ -179,6 +180,20 @@ public class CompaniesController(
 
         return this.RedirectToActionEncrypted(nameof(Details), new { id = company.CompanyId });
     }
+
+    /// <summary>SQLScripts/2624: the chosen currency (empty = the country's default - the trigger sets it); amounts use it at once.</summary>
+    private async Task SaveCurrencyAsync(int companyId, int? currencyId)
+    {
+        await dbContext.Database.ExecuteSqlInterpolatedAsync(
+            $@"UPDATE co SET CountryId = (SELECT TOP 1 m.CountryId FROM dbo.CountryMaster m
+                                           WHERE UPPER(LTRIM(RTRIM(co.Country))) IN (UPPER(m.CountryName), UPPER(m.CountryCode))),
+                             CurrencyId = {(currencyId is > 0 ? currencyId : null)}
+               FROM dbo.CompanyMaster co WHERE co.CompanyId = {companyId}");
+        EMR.Common.EmrCurrency.Reset();
+    }
+
+    private async Task<int?> CurrencyIdOfAsync(int companyId) =>
+        await dbContext.Database.SqlQuery<int?>($"SELECT CurrencyId AS Value FROM dbo.CompanyMaster WHERE CompanyId = {companyId}").FirstOrDefaultAsync();
 
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
@@ -200,6 +215,7 @@ public class CompaniesController(
             Website = company.Website,
             Address = company.Address,
             Country = company.Country,
+            CurrencyId = await CurrencyIdOfAsync(company.CompanyId),
             State = company.State,
             City = company.City,
             Pincode = company.Pincode,
@@ -264,6 +280,7 @@ public class CompaniesController(
         company.ModifiedDate = DateTime.Now;
 
         await dbContext.SaveChangesAsync();
+        await SaveCurrencyAsync(company.CompanyId, model.CurrencyId);
         CompanyValidity.Invalidate(company.CompanyId);   // signed-in sessions see the new dates at once
         if (validityChanged)
             await auditLogService.LogAsync("Company", "Validity", $"Validity of {company.CompanyName} set to {company.ValidFrom:dd MMM yyyy} - {company.ValidTo:dd MMM yyyy}",

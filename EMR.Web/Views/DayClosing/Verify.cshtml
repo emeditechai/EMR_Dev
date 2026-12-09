@@ -39,7 +39,7 @@
         <div class="col-6 col-lg-3"><div class="dc-card p-3"><div class="small text-muted text-uppercase fw-semibold">Submitted</div><div class="fs-4 fw-bold" id="kS">0</div></div></div>
         <div class="col-6 col-lg-3"><div class="dc-card p-3"><div class="small text-muted text-uppercase fw-semibold">Verified</div><div class="fs-4 fw-bold text-success" id="kV">0</div></div></div>
         <div class="col-6 col-lg-3"><div class="dc-card p-3"><div class="small text-muted text-uppercase fw-semibold">Not closed yet</div><div class="fs-4 fw-bold text-warning-emphasis" id="kO">0</div></div></div>
-        <div class="col-6 col-lg-3"><div class="dc-card p-3"><div class="small text-muted text-uppercase fw-semibold">Net difference</div><div class="fs-4 fw-bold dc-amt text-start" id="kD">₹0.00</div></div></div>
+        <div class="col-6 col-lg-3"><div class="dc-card p-3"><div class="small text-muted text-uppercase fw-semibold">Net difference</div><div class="fs-4 fw-bold dc-amt text-start" id="kD">@(EmrCurrency.Symbol)0.00</div></div></div>
     </div>
 
     <div class="dc-card mb-3">
@@ -84,7 +84,7 @@
 (function () {
     const base = '@Url.Action("Index", controller)'.replace(/\/Index$/, '');
     const $ = id => document.getElementById(id);
-    const money = n => '₹' + (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = n => '@(EmrCurrency.Symbol)' + (Number(n) || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmtDT = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); };
     const STATUS = { S: ['Submitted', 'bg-primary-subtle text-primary'], B: ['Sent back', 'bg-danger-subtle text-danger'], V: ['Verified', 'bg-success-subtle text-success'] };

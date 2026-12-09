@@ -90,7 +90,7 @@
                             <td><span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">@v.VoucherTypeName</span></td>
                             <td>@v.BranchName</td>
                             <td><div class="fw-semibold">@v.PayeeName</div><div class="small text-muted text-truncate" style="max-width:320px;" title="@v.Narration">@v.Narration</div></td>
-                            <td class="text-end font-monospace fw-semibold">₹@v.TotalAmount.ToString("N2")</td>
+                            <td class="text-end font-monospace fw-semibold">@EmrCurrency.Format(v.TotalAmount)</td>
                             <td class="text-center"><span class="badge @AccStatus.Badge(v.Status) rounded-pill px-3">@(v.Status == AccStatus.Approved ? "Posted" : AccStatus.Name(v.Status))</span></td>
                             <td class="small">@v.CreatedByName</td>
                             <td class="text-end pe-4">

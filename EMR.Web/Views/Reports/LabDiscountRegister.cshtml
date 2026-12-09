@@ -171,7 +171,7 @@
 
     const pad = n => String(n).padStart(2, '0');
     const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    const money = n => '₹' + (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = n => '@(EmrCurrency.Symbol)' + (Number(n) || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmtD = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
     const pct = (a, b) => b > 0 ? (a * 100 / b).toFixed(1) + '%' : '—';
@@ -242,7 +242,7 @@
         linesByBill = new Map();
         (data?.lines || []).forEach(l => { if (!linesByBill.has(l.labOrderId)) linesByBill.set(l.labOrderId, []); linesByBill.get(l.labOrderId).push(l); });
     }
-    // what a line's discount is: a department-wise % / ₹, or its share of the bill's overall discount
+    // what a line's discount is: a department-wise % / @(EmrCurrency.Symbol), or its share of the bill's overall discount
     function lineDiscLabel(b, l) {
         if (!(l.discountAmount > 0)) return '—';
         if (b.discountType === 'D') {

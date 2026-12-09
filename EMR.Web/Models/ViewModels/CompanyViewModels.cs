@@ -72,6 +72,10 @@ public class CompanyFormViewModel
     [MaxLength(100)]
     public string? Country { get; set; } = "India";
 
+    /// <summary>SQLScripts/2624: the company's currency (a currency of its country); empty = the country's default.</summary>
+    [Display(Name = "Currency")]
+    public int? CurrencyId { get; set; }
+
     [MaxLength(100)]
     public string? State { get; set; }
 

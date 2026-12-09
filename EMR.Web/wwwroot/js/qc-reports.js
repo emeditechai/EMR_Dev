@@ -1,8 +1,8 @@
 /* Reports > LAB > BOM & costing (SQLScripts/2248): formatting shared by the twelve pages built on lab-report.js. */
 window.QcRep = (function () {
     const pct = (v, d = 1) => (v === null || v === undefined) ? '—' : Number(v).toFixed(d) + '%';
-    const qty = n => (n === null || n === undefined) ? '' : Number(n).toLocaleString('en-IN', { maximumFractionDigits: 4 });
-    const unitCost = n => (n === null || n === undefined) ? '—' : '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    const qty = n => (n === null || n === undefined) ? '' : Number(n).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { maximumFractionDigits: 4 });
+    const unitCost = n => (n === null || n === undefined) ? '—' : '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + Number(n).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: 4 });
     const money = (v, h) => (v === null || v === undefined) ? '<span class="text-muted">—</span>' : h.money(v);
     // margin colour: loss red, below 30% amber, otherwise green
     const marginCls = p => (p === null || p === undefined) ? 'text-muted' : p < 0 ? 'text-danger fw-bold' : p < 30 ? 'text-warning-emphasis fw-semibold' : 'text-success';

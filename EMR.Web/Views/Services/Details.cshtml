@@ -45,7 +45,7 @@
         </div>
         <div class="col-sm-6">
             <p class="text-muted small mb-1">Item Charges</p>
-            <p class="fw-bold fs-5 mb-0 text-success">₹ @Model.ItemCharges.ToString("N2")</p>
+            <p class="fw-bold fs-5 mb-0 text-success">@EmrCurrency.Format(Model.ItemCharges)</p>
         </div>
         <div class="col-sm-6">
             <p class="text-muted small mb-1">Status</p>

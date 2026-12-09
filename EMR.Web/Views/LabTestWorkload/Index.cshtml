@@ -122,7 +122,7 @@
     };
     let data = null, view = 'summary';
     const H = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-    const N = v => (v === null || v === undefined) ? '' : Number(v).toLocaleString('en-IN');
+    const N = v => (v === null || v === undefined) ? '' : Number(v).toLocaleString('@(EmrCurrency.Culture)');
     const cell = v => v ? `<td class="num">${N(v)}</td>` : '<td class="num zero">-</td>';
     const pct = v => v === null || v === undefined ? '-' : Math.round(v) + '%';
     const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

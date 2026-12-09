@@ -50,10 +50,10 @@
         if (e.hasThreshold)
             parts.push(`<div class="an-opt"><span class="an-opt-l">Alert when discount is above</span>
                 <div class="input-group input-group-sm an-pct-group"><input type="number" min="0.01" max="99.99" step="0.01" class="form-control an-pct text-end" value="${esc(e.thresholdPct ?? 10)}"><span class="input-group-text">%</span></div>
-                <span class="small text-muted">of the bill amount - discount given by % or by ₹; membership discount not counted. OPD and LAB B2C bills.</span></div>`);
+                <span class="small text-muted">of the bill amount - discount given by % or by ${(window.emrCurrency?.symbol ?? '\u20B9')}; membership discount not counted. OPD and LAB B2C bills.</span></div>`);
         if (e.hasAmountThreshold)
             parts.push(`<div class="an-opt"><span class="an-opt-l">List bills with due of</span>
-                <div class="input-group input-group-sm an-amt-group"><span class="input-group-text">₹</span><input type="number" min="1" step="1" class="form-control an-amt text-end" value="${esc(e.thresholdAmount ?? 1000)}"></div>
+                <div class="input-group input-group-sm an-amt-group"><span class="input-group-text">${(window.emrCurrency?.symbol ?? '\u20B9')}</span><input type="number" min="1" step="1" class="form-control an-amt text-end" value="${esc(e.thresholdAmount ?? 1000)}"></div>
                 <span class="small text-muted">or more - due (net - paid) as on the date, with bill no and patient. ${e.module === 'LAB' ? 'LAB B2C bills only.' : 'OPD bills.'}</span></div>`);
         if (e.supportsDoctor)
             parts.push(`<div class="an-opt"><div class="form-check form-switch m-0">
@@ -202,7 +202,7 @@
         const $c = $(this).closest('.an-event'), $b = $(this), code = $c.data('code'), e = data.events.find(x => x.eventCode === code) || {};
         const ask = async (title, text) => !window.Swal || (await Swal.fire({ icon: 'question', title, text, showCancelButton: true, confirmButtonText: 'Send' })).isConfirmed;
         const confirmed = e.hasAmountThreshold
-            ? await ask("Send today's due list now?", 'The chosen users get the bills with a due of ₹' + (e.thresholdAmount ?? '') + ' or more (saved amount), as on now. The scheduled send then skips today.')
+            ? await ask("Send today's due list now?", 'The chosen users get the bills with a due of ' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + (e.thresholdAmount ?? '') + ' or more (saved amount), as on now. The scheduled send then skips today.')
             : await ask("Send today's roster now?", 'Every doctor with a session today (and the chosen users) gets it now. The scheduled send then skips today.');
         if (!confirmed) return;
         let r = await post(U.nowUrl, { eventCode: code }, $c, $b);

@@ -67,7 +67,7 @@ namespace EMR.Web.Models.ViewModels
         public string DiscountLabel => DiscountType switch
         {
             "P" when DiscountValue is > 0 => DiscountOnThisReceipt && PaidBefore > 0
-                ? $"{DiscountValue.Value:0.##}% of balance due ₹{DueBeforeDiscount:N2}"
+                ? $"{DiscountValue.Value:0.##}% of balance due {EMR.Common.EmrCurrency.Format(DueBeforeDiscount)}"
                 : $"{DiscountValue.Value:0.##}%",
             "D" => "by department",
             "F" => "fixed",
@@ -79,7 +79,7 @@ namespace EMR.Web.Models.ViewModels
 
         // ── Computed ──────────────────────────────────────────────────────────
         public string ModuleTitle => ModuleCode == "LAB" ? "Lab" : "OPD";
-        public string AmountInWords => ConvertToWords(Amount);
+        public string AmountInWords => EMR.Common.EmrCurrency.InWords(Amount, withUnit: false);   // company currency (MULTI_CURRENCY_PLAN.md)
 
         // Same wording as PrintSettlementReceiptViewModel (Indian Crore / Lakh)
         private static string ConvertToWords(decimal amount)

@@ -55,9 +55,9 @@
                 <tfoot>
                     <tr>
                         <td class="ps-3">Total</td>
-                        <td class="num">@t.Sum(x => Dr(x.OpeningBalance)).ToString("N2")</td><td class="num">@t.Sum(x => Cr(x.OpeningBalance)).ToString("N2")</td>
-                        <td class="num">@t.Sum(x => x.PeriodDebit).ToString("N2")</td><td class="num">@t.Sum(x => x.PeriodCredit).ToString("N2")</td>
-                        <td class="num">@t.Sum(x => Dr(x.ClosingBalance)).ToString("N2")</td><td class="num pe-3">@t.Sum(x => Cr(x.ClosingBalance)).ToString("N2")</td>
+                        <td class="num">@EmrCurrency.Number(t.Sum(x => Dr(x.OpeningBalance)))</td><td class="num">@EmrCurrency.Number(t.Sum(x => Cr(x.OpeningBalance)))</td>
+                        <td class="num">@EmrCurrency.Number(t.Sum(x => x.PeriodDebit))</td><td class="num">@EmrCurrency.Number(t.Sum(x => x.PeriodCredit))</td>
+                        <td class="num">@EmrCurrency.Number(t.Sum(x => Dr(x.ClosingBalance)))</td><td class="num pe-3">@EmrCurrency.Number(t.Sum(x => Cr(x.ClosingBalance)))</td>
                     </tr>
                 </tfoot>
             </table>

@@ -6,7 +6,7 @@
     // Pharmacy > Inventory > Pharmacy Dashboard (SQLScripts/2349, 2366)
     ViewData["Title"] = "Pharmacy Dashboard";
     var d = Model;
-    string N(decimal v) => "₹ " + v.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-IN"));
+    string N(decimal v) => "" + EMR.Common.EmrCurrency.Symbol + " " + v.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo(EmrCurrency.Culture));
     string J(object o) => JsonSerializer.Serialize(o);
     var now = DateTime.Now;
     var greet = now.Hour < 12 ? "Good morning" : now.Hour < 17 ? "Good afternoon" : "Good evening";
@@ -272,7 +272,7 @@
 <script src="~/lib/chartjs/chart.umd.min.js"></script>
 <script>
 (function () {
-    const inr = v => '₹ ' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    const inr = v => '@(EmrCurrency.Symbol) ' + Number(v).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 0 });
     const css = getComputedStyle(document.querySelector('.phd'));
     const brand = (css.getPropertyValue('--brand') || '#644098').trim();
     const trend = @Html.Raw(J(d.Last14.Select(x => new { d = x.Day.ToString("dd MMM"), s = x.Sales, p = x.Purchases })));

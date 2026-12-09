@@ -254,11 +254,11 @@ else
     <!-- ══ STATEMENT ══ -->
     <div class="statement">
         Received with thanks from <strong>@(Model.PatientName ?? "the patient")</strong> the sum of
-        <strong>₹ @Model.Amount.ToString("N2")</strong> (Rupees @Model.AmountInWords) by <strong>@(string.IsNullOrEmpty(modes) ? "payment" : modes)</strong>
+        <strong>@EmrCurrency.Format(Model.Amount)</strong> (@EmrCurrency.MajorUnitName @Model.AmountInWords) by <strong>@(string.IsNullOrEmpty(modes) ? "payment" : modes)</strong>
         against the balance due of @Model.ModuleTitle Bill No <strong>@(Model.BillNo ?? "—")</strong>@if (!string.IsNullOrWhiteSpace(Model.BookingNo)) {<text> (Booking No @Model.BookingNo)</text>}.
         @if (Model.HasDiscount && Model.DiscountOnThisReceipt)
         {
-            <text> A discount of <strong>₹ @Model.DiscountAmount.ToString("N2")</strong>@(string.IsNullOrEmpty(Model.DiscountLabel) ? "" : " (" + Model.DiscountLabel + ")")@(string.IsNullOrWhiteSpace(Model.DiscountReason) ? "" : " · " + Model.DiscountReason)@(string.IsNullOrWhiteSpace(Model.DiscountApprovedByName) ? "" : " · approved by " + Model.DiscountApprovedByName) was given with this receipt.</text>
+            <text> A discount of <strong>@EmrCurrency.Format(Model.DiscountAmount)</strong>@(string.IsNullOrEmpty(Model.DiscountLabel) ? "" : " (" + Model.DiscountLabel + ")")@(string.IsNullOrWhiteSpace(Model.DiscountReason) ? "" : " · " + Model.DiscountReason)@(string.IsNullOrWhiteSpace(Model.DiscountApprovedByName) ? "" : " · approved by " + Model.DiscountApprovedByName) was given with this receipt.</text>
         }
     </div>
 
@@ -269,7 +269,7 @@ else
                 <th style="width:30px;">#</th>
                 <th style="width:22%;">Payment Mode</th>
                 <th>Mode Details</th>
-                <th class="num" style="width:18%;">Amount (₹)</th>
+                <th class="num" style="width:18%;">Amount (@(EmrCurrency.Symbol))</th>
             </tr>
         </thead>
         <tbody>
@@ -287,14 +287,14 @@ else
                 <td>@(i + 1)</td>
                 <td>@(l.MethodName ?? "Payment")</td>
                 <td>@(refs.Count > 0 ? string.Join(", ", refs) : "—")</td>
-                <td class="num">@l.PaidAmount.ToString("N2")</td>
+                <td class="num">@EmrCurrency.Number(l.PaidAmount)</td>
             </tr>
         }
         </tbody>
         <tfoot>
             <tr class="total-row">
                 <td colspan="3" style="text-align:right;">Total Received</td>
-                <td class="num">@Model.Amount.ToString("N2")</td>
+                <td class="num">@EmrCurrency.Number(Model.Amount)</td>
             </tr>
         </tfoot>
     </table>
@@ -304,20 +304,20 @@ else
         <table>
             @if (Model.HasDiscount)
             {
-                <tr><td class="s-lbl" style="width:60%;">Bill Amount (MRP) :</td><td class="s-val">@Model.GrossAmount.ToString("N2")</td></tr>
-                <tr><td class="s-lbl">Discount@(string.IsNullOrEmpty(Model.DiscountLabel) ? "" : " (" + Model.DiscountLabel + ")") :</td><td class="s-val">-@Model.DiscountAmount.ToString("N2")</td></tr>
+                <tr><td class="s-lbl" style="width:60%;">Bill Amount (MRP) :</td><td class="s-val">@EmrCurrency.Number(Model.GrossAmount)</td></tr>
+                <tr><td class="s-lbl">Discount@(string.IsNullOrEmpty(Model.DiscountLabel) ? "" : " (" + Model.DiscountLabel + ")") :</td><td class="s-val">-@EmrCurrency.Number(Model.DiscountAmount)</td></tr>
                 @if (Model.RoundOffAmount != 0)
                 {
                     <tr><td class="s-lbl">Round Off :</td><td class="s-val">@(Model.RoundOffAmount > 0 ? "+" : "")@Model.RoundOffAmount.ToString("N2")</td></tr>
                 }
-                <tr class="s-total"><td class="s-lbl">Net Payable :</td><td class="s-val">@Model.NetAmount.ToString("N2")</td></tr>
+                <tr class="s-total"><td class="s-lbl">Net Payable :</td><td class="s-val">@EmrCurrency.Number(Model.NetAmount)</td></tr>
             }
             else
             {
-                <tr class="s-total"><td class="s-lbl" style="width:60%;">Bill Amount :</td><td class="s-val">@Model.NetAmount.ToString("N2")</td></tr>
+                <tr class="s-total"><td class="s-lbl" style="width:60%;">Bill Amount :</td><td class="s-val">@EmrCurrency.Number(Model.NetAmount)</td></tr>
             }
-            <tr><td class="s-lbl">Received Earlier :</td><td class="s-val">@Model.PaidBefore.ToString("N2")</td></tr>
-            <tr><td class="s-lbl">This Receipt :</td><td class="s-val"><strong>@Model.Amount.ToString("N2")</strong></td></tr>
+            <tr><td class="s-lbl">Received Earlier :</td><td class="s-val">@EmrCurrency.Number(Model.PaidBefore)</td></tr>
+            <tr><td class="s-lbl">This Receipt :</td><td class="s-val"><strong>@EmrCurrency.Number(Model.Amount)</strong></td></tr>
             <tr class="s-bal @(fullyPaid ? "nil" : "")"><td class="s-lbl">Balance Due :</td><td class="s-val">@(fullyPaid ? "NIL — Fully Paid" : Model.BalanceAfter.ToString("N2"))</td></tr>
         </table>
         <div class="amount-words"><strong>Amount Received in words :</strong> @Model.AmountInWords</div>

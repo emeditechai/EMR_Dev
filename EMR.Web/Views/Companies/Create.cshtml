@@ -101,10 +101,7 @@
                             <textarea asp-for="Address" class="form-control" rows="2" placeholder="Corporate HQ Address"></textarea>
                             <span asp-validation-for="Address" class="text-danger small"></span>
                         </div>
-                        <div class="col-md-3">
-                            <label asp-for="Country" class="form-label fw-semibold">Country</label>
-                            <input asp-for="Country" class="form-control" />
-                        </div>
+                        <partial name="_CountryCurrencyFields" model="Model" />
                         <div class="col-md-3">
                             <label asp-for="State" class="form-label fw-semibold">State</label>
                             <input asp-for="State" class="form-control" placeholder="e.g. West Bengal" />

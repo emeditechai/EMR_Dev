@@ -482,7 +482,7 @@ namespace EMR.Web.Controllers
                     if (creditStatus.CreditLimit > 0 && (creditStatus.CurrentOutstanding + b2bTotal) > creditStatus.CreditLimit)
                     {
                         var overBy = (creditStatus.CurrentOutstanding + b2bTotal) - creditStatus.CreditLimit;
-                        ModelState.AddModelError(string.Empty, $"Credit limit exceeded for {creditStatus.PartnerName}! Credit Limit: ₹{creditStatus.CreditLimit:N2}, Current Outstanding: ₹{creditStatus.CurrentOutstanding:N2}, Bill Total: ₹{b2bTotal:N2}. Exceeds limit by ₹{overBy:N2}. Billing cannot proceed until outstanding bills are settled.");
+                        ModelState.AddModelError(string.Empty, $"Credit limit exceeded for {creditStatus.PartnerName}! Credit Limit: {EMR.Common.EmrCurrency.Format(creditStatus.CreditLimit)}, Current Outstanding: {EMR.Common.EmrCurrency.Format(creditStatus.CurrentOutstanding)}, Bill Total: {EMR.Common.EmrCurrency.Format(b2bTotal)}. Exceeds limit by {EMR.Common.EmrCurrency.Format(overBy)}. Billing cannot proceed until outstanding bills are settled.");
                         await PopulateSelectLists(model);
                         return View(model);
                     }
@@ -514,14 +514,14 @@ namespace EMR.Web.Controllers
                         if (creditStatus.WalletBalance < b2bTotal)
                         {
                             var deficit = b2bTotal - creditStatus.WalletBalance;
-                            ModelState.AddModelError(string.Empty, $"Insufficient wallet balance for {creditStatus.PartnerName}! Available Wallet: ₹{creditStatus.WalletBalance:N2}, Required: ₹{b2bTotal:N2} (Deficit: ₹{deficit:N2}). " + (User.IsFranchiseUser() ? "Please contact the lab to top up your wallet." : "Please recharge wallet or complete spot payment."));
+                            ModelState.AddModelError(string.Empty, $"Insufficient wallet balance for {creditStatus.PartnerName}! Available Wallet: {EMR.Common.EmrCurrency.Format(creditStatus.WalletBalance)}, Required: {EMR.Common.EmrCurrency.Format(b2bTotal)} (Deficit: {EMR.Common.EmrCurrency.Format(deficit)}). " + (User.IsFranchiseUser() ? "Please contact the lab to top up your wallet." : "Please recharge wallet or complete spot payment."));
                             await PopulateSelectLists(model);
                             return View(model);
                         }
                     }
                     else if (string.IsNullOrWhiteSpace(model.PaymentDataJson))
                     {
-                        ModelState.AddModelError(string.Empty, $"Prepaid (Wallet) facility requires immediate payment at billing. Please check 'Pay from Wallet Balance' (Available: ₹{creditStatus.WalletBalance:N2}) or complete immediate spot payment.");
+                        ModelState.AddModelError(string.Empty, $"Prepaid (Wallet) facility requires immediate payment at billing. Please check 'Pay from Wallet Balance' (Available: {EMR.Common.EmrCurrency.Format(creditStatus.WalletBalance)}) or complete immediate spot payment.");
                         await PopulateSelectLists(model);
                         return View(model);
                     }
@@ -802,7 +802,7 @@ namespace EMR.Web.Controllers
             await auditLogService.LogActivityAsync(
                 eventType: "B2B LAB Billing",
                 actionName: "LAB.B2BOrderBooked",
-                description: $"B2B Lab Order Bill {labOrderRes.BillNo} generated for patient {patientFullName} ({patient.PatientCode ?? actualPatientId.ToString()}). Agent: {agentLabel} #{model.B2BAgentId}. Total: ₹{totalAmount:F2}, B2B Total: ₹{b2bTotal:F2}. Payment Mode: {paymentModeUsed}. Token: {labOrderRes.TokenNo}.",
+                description: $"B2B Lab Order Bill {labOrderRes.BillNo} generated for patient {patientFullName} ({patient.PatientCode ?? actualPatientId.ToString()}). Agent: {agentLabel} #{model.B2BAgentId}. Total: {EMR.Common.EmrCurrency.Symbol}{totalAmount:F2}, B2B Total: {EMR.Common.EmrCurrency.Symbol}{b2bTotal:F2}. Payment Mode: {paymentModeUsed}. Token: {labOrderRes.TokenNo}.",
                 userId: User.GetUserId(),
                 branchId: branchId,
                 moduleCode: "LAB",
@@ -1191,7 +1191,7 @@ namespace EMR.Web.Controllers
             await auditLogService.LogActivityAsync(
                 eventType: "LAB Billing",
                 actionName: "LAB.OrderBooked",
-                description: $"Lab Order Bill {labOrderRes.BillNo} generated for patient {patientFullName} ({patient.PatientCode ?? actualPatientId.ToString()}). Total Items: {lineItems!.Count}. Total: ₹{totalAmount:F2}. Token: {labOrderRes.TokenNo}.",
+                description: $"Lab Order Bill {labOrderRes.BillNo} generated for patient {patientFullName} ({patient.PatientCode ?? actualPatientId.ToString()}). Total Items: {lineItems!.Count}. Total: {EMR.Common.EmrCurrency.Symbol}{totalAmount:F2}. Token: {labOrderRes.TokenNo}.",
                 userId: User.GetUserId(),
                 branchId: branchId,
                 moduleCode: "LAB",
@@ -1579,7 +1579,7 @@ namespace EMR.Web.Controllers
             await auditLogService.LogActivityAsync(
                 eventType: "LAB Billing",
                 actionName: "LAB.OrderBooked",
-                description: $"Lab Order Bill {labOrderRes.BillNo} generated for patient {patientFullName} ({actualPatientCode}). Total Items: {lineItems.Count}. Total: ₹{totalAmount:F2}. Token: {labOrderRes.TokenNo}.",
+                description: $"Lab Order Bill {labOrderRes.BillNo} generated for patient {patientFullName} ({actualPatientCode}). Total Items: {lineItems.Count}. Total: {EMR.Common.EmrCurrency.Symbol}{totalAmount:F2}. Token: {labOrderRes.TokenNo}.",
                 userId: User.GetUserId(),
                 branchId: branchId,
                 moduleCode: "LAB",
@@ -1670,7 +1670,7 @@ namespace EMR.Web.Controllers
                         await auditLogService.LogActivityAsync(
                             eventType: "Payment Collection",
                             actionName: "LAB.PaymentReceived",
-                            description: $"Payment of ₹{paidAmt:F2} collected for Lab Order {labOrderRes.BillNo}{(string.IsNullOrWhiteSpace(labOrderRes.TokenNo?.ToString()) ? "" : $" (Token: {labOrderRes.TokenNo})")}. Receipt: {receiptNo}. Status: {statusStr}. Balance Due: ₹{paymentResult.BalanceDue:F2}.",
+                            description: $"Payment of {EMR.Common.EmrCurrency.Symbol}{paidAmt:F2} collected for Lab Order {labOrderRes.BillNo}{(string.IsNullOrWhiteSpace(labOrderRes.TokenNo?.ToString()) ? "" : $" (Token: {labOrderRes.TokenNo})")}. Receipt: {receiptNo}. Status: {statusStr}. Balance Due: " + EMR.Common.EmrCurrency.Symbol + "{paymentResult.BalanceDue:F2}.",
                             userId: User.GetUserId(),
                             branchId: branchId,
                             moduleCode: "LAB",
@@ -3934,7 +3934,7 @@ namespace EMR.Web.Controllers
                     await auditLogService.LogActivityAsync(
                         eventType: "B2B Multi-Bill Settlement",
                         actionName: "LAB.B2BSettlement",
-                        description: $"B2B Multi-bill settlement of ₹{request.PaidAmount:F2} processed for {request.AgentType} #{request.AgentId}. Batch Receipt: {result.BatchReceiptNo}. Settled Bill Count: {result.SettledBillCount}.",
+                        description: $"B2B Multi-bill settlement of {EMR.Common.EmrCurrency.Symbol}{request.PaidAmount:F2} processed for {request.AgentType} #{request.AgentId}. Batch Receipt: {result.BatchReceiptNo}. Settled Bill Count: {result.SettledBillCount}.",
                         userId: User.GetUserId(),
                         branchId: branchId,
                         moduleCode: "LAB",
@@ -4190,7 +4190,7 @@ namespace EMR.Web.Controllers
                             await auditLogService.LogActivityAsync(
                                 eventType: "B2B Invoicing",
                                 actionName: "LAB.B2BInvoiceGenerated",
-                                description: $"B2B Batch Invoice {inv.InvoiceNo} generated for {inv.PartnerName} ({inv.OrderCount} orders, ₹ {inv.TotalAmount:N2}).",
+                                description: $"B2B Batch Invoice {inv.InvoiceNo} generated for {inv.PartnerName} ({inv.OrderCount} orders, {EMR.Common.EmrCurrency.Format(inv.TotalAmount)}).",
                                 userId: User.GetUserId(),
                                 branchId: branchId,
                                 moduleCode: "LAB",

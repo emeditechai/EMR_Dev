@@ -26,7 +26,7 @@
             <tr><td class="font-monospace small">@r.DocNo</td><td class="small">@r.CreatedDate.ToString("dd-MMM HH:mm")</td><td class="fw-semibold">@r.ItemName</td>
                 <td>@if (r.OldBatchNo != r.NewBatchNo) { <s class="text-muted">@r.OldBatchNo</s> <b>@r.NewBatchNo</b> } else { @r.OldBatchNo }</td>
                 <td>@if (r.OldExpiry != r.NewExpiry) { <s class="text-muted">@r.OldExpiry.ToString("MMM-yy")</s> <b>@r.NewExpiry.ToString("MMM-yy")</b> } else { @r.OldExpiry.ToString("MMM-yy") }</td>
-                <td class="text-end">@if (r.OldMrp != r.NewMrp) { <s class="text-muted">@r.OldMrp.ToString("N2")</s> <b>@r.NewMrp.ToString("N2")</b> } else { @r.OldMrp.ToString("N2") }</td>
+                <td class="text-end">@if (r.OldMrp != r.NewMrp) { <s class="text-muted">@EmrCurrency.Number(r.OldMrp)</s> <b>@EmrCurrency.Number(r.NewMrp)</b> } else { @EmrCurrency.Number(r.OldMrp) }</td>
                 <td class="small">@r.Reason@if (r.ActionRemarks != null) { <div class="text-muted">↳ @r.ActionRemarks</div> }</td><td class="small">@r.CreatedByName@if (r.ApprovedByName != null) { <div class="text-muted">✓ @r.ApprovedByName</div> }</td>
                 <td><partial name="~/Views/PharmacyInventory/_InvStatus.cshtml" model="r.Status" /></td>
                 <td class="text-end text-nowrap">@if (r.Status == "SUBMITTED" && r.CreatedBy != me) {

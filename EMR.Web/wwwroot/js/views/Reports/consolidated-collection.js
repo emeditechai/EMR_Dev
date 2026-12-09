@@ -15,7 +15,7 @@
     EmrExportLibs.guard('#btnExcel', 'excel'); EmrExportLibs.guard('#btnPdf', 'pdf');
 
     const COLORS = ['#0f766e', '#2563eb', '#7c3aed', '#db2777', '#d97706', '#0891b2', '#65a30d', '#b91c1c'];
-    const money = n => '₹' + (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = n => '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + (Number(n) || 0).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
     const n2 = v => Number(v) || 0;
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmtDT = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); };
@@ -138,7 +138,7 @@
             type: 'bar',
             data: { labels: keys.map(k => fmtD(k).slice(0, 6)), datasets: [{ data: keys.map(k => map.get(k)), backgroundColor: '#5eead4', borderRadius: 4, maxBarThickness: 46 }] },
             options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => money(c.parsed.y) } } },
-                       scales: { y: { beginAtZero: true, ticks: { callback: v => '₹' + Number(v).toLocaleString('en-IN') } }, x: { grid: { display: false } } } }
+                       scales: { y: { beginAtZero: true, ticks: { callback: v => '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + Number(v).toLocaleString((window.emrCurrency?.culture ?? 'en-IN')) } }, x: { grid: { display: false } } } }
         });
     }
 
@@ -263,7 +263,7 @@
 
     $('#btnPdf').on('click', function () {
         const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
-        const rs = v => 'Rs. ' + n2(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const rs = v => 'Rs. ' + n2(v).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
         const base = { styles: { fontSize: 7.5, cellPadding: 3 }, headStyles: { fillColor: [15, 118, 110] },
                        footStyles: { fillColor: [241, 245, 249], textColor: 20, fontStyle: 'bold' }, margin: { left: 40, right: 40 } };
         let y = 66;

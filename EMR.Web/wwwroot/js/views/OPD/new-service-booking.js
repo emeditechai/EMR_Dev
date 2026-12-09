@@ -408,7 +408,7 @@
     function updateTotal() {
         const total = lineItems.reduce((s, r) => s + (parseFloat(r.serviceCharges) || 0), 0);
         document.getElementById('lineItemTotal').textContent =
-            '₹ ' + total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            '' + (window.emrCurrency?.symbol ?? '\u20B9') + ' ' + total.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
     }
 
     async function loadItemsForRow(rowId, type, selectedId) {
@@ -487,7 +487,7 @@
     function setRowCharges($row, rowId, chargesStr) {
         const val = parseFloat(chargesStr) || 0;
         $row.find('.row-charges').val(val > 0
-            ? '₹ ' + val.toLocaleString('en-IN', { minimumFractionDigits: 2 })
+            ? '' + (window.emrCurrency?.symbol ?? '\u20B9') + ' ' + val.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2) })
             : '');
         const row = lineItems.find(r => r.rowId === rowId);
         if (row) row.serviceCharges = val;
@@ -511,7 +511,7 @@
                     </select>
                 </td>
                 <td><select class="form-select form-select-sm row-item"></select></td>
-                <td><input type="text" class="form-control form-control-sm row-charges" readonly placeholder="₹ 0.00" /></td>
+                <td><input type="text" class="form-control form-control-sm row-charges" readonly placeholder="${(window.emrCurrency?.symbol ?? '\u20B9')} 0.00" /></td>
                 <td class="text-center">
                     <button type="button" class="btn btn-sm btn-outline-danger btn-del"
                             data-rowid="${r.rowId}"><i class="bi bi-trash3"></i></button>
@@ -581,12 +581,12 @@
                 <td style="padding:4px 8px;font-size:.82rem">${r.serviceType}</td>
                 <td style="padding:4px 8px;font-size:.82rem">${r.itemName}</td>
                 <td style="padding:4px 8px;font-size:.82rem;text-align:right;font-weight:600">
-                    ₹ ${(r.serviceCharges||0).toLocaleString('en-IN',{minimumFractionDigits:2})}
+                    ${(window.emrCurrency?.symbol ?? '\u20B9')} ${(r.serviceCharges||0).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'),{minimumFractionDigits: (window.emrCurrency?.decimals ?? 2)})}
                 </td>
             </tr>`).join('');
 
         const total = lineItems.reduce((s, r) => s + (parseFloat(r.serviceCharges) || 0), 0);
-        const totalFmt = '₹ ' + total.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+        const totalFmt = '' + (window.emrCurrency?.symbol ?? '\u20B9') + ' ' + total.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
 
         const summaryHtml = `
             <div style="text-align:left;font-family:inherit">

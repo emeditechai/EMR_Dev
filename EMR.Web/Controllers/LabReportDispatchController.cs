@@ -217,7 +217,7 @@ public class LabReportDispatchController(
         var detail = await labReportingApiClient.GetDetailAsync(labOrderId);
         if (detail == null) return Json(new { success = false, message = "Lab report details not found." });
         if (detail.BalanceDue > 0)
-            return Json(new { success = false, message = $"Bill {detail.BillNo} has a due of Rs. {detail.BalanceDue:N2}. The report can be sent once the due is cleared." });
+            return Json(new { success = false, message = $"Bill {detail.BillNo} has a due of {EMR.Common.EmrCurrency.Format(detail.BalanceDue)}. The report can be sent once the due is cleared." });
         var tests = detail.Items ?? [];
         if (tests.Count == 0 || tests.Any(i => i.ReportStatusId != 5))
             return Json(new { success = false, message = $"Only an approved report can be sent: {tests.Count(i => i.ReportStatusId == 5)} of {tests.Count} test(s) of bill {detail.BillNo} are approved." });
@@ -274,7 +274,7 @@ public class LabReportDispatchController(
 
         await auditLogService.LogActivityAsync(
             eventType: "Lab Report", actionName: "LAB.DuePrintRequested",
-            description: $"Approval requested to print the report of bill {r.BillNo} with a due of Rs. {r.BalanceDue:N2} [Request #{r.Request_ID}]: {reason}",
+            description: $"Approval requested to print the report of bill {r.BillNo} with a due of {EMR.Common.EmrCurrency.Format(r.BalanceDue)} [Request #{r.Request_ID}]: {reason}",
             userId: User.GetUserId(), branchId: User.GetCurrentBranchId(), moduleCode: "LAB",
             referenceNo: r.BillNo, referenceId: labOrderId);
 
@@ -283,7 +283,7 @@ public class LabReportDispatchController(
             var where = r.Scope == "C" ? "the head-office branch" : (r.BranchName ?? "the branch");
             await notifications.NotifyUsersAsync(r.ApproverIds, MasterApprovalService.NotifyCategory, "WARNING",
                 $"Due Report Print awaiting approval · {r.BillNo}",
-                $"{User.GetDisplayName()} asks to print the lab report of bill {r.BillNo} ({r.PatientName}) with a due of Rs. {r.BalanceDue:N2}. Reason: {reason}. Approve it on the Approval Dashboard of {where}.",
+                $"{User.GetDisplayName()} asks to print the lab report of bill {r.BillNo} ({r.PatientName}) with a due of {EMR.Common.EmrCurrency.Format(r.BalanceDue)}. Reason: {reason}. Approve it on the Approval Dashboard of {where}.",
                 MasterApprovalService.DashboardLink, MasterApprovalService.NotifyRef, r.Request_ID, $"APPROVAL_SUBMIT:{r.Request_ID}",
                 r.BranchId, User.GetUserId());
         }

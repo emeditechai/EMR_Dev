@@ -27,9 +27,9 @@
                     </td>
                     <td class="text-nowrap small">@(i.BillDate?.ToString("dd-MMM-yyyy") ?? "-")</td>
                     <td class="small">@(i.BranchName ?? "-")</td>
-                    <td class="num">@i.LedgerDue.ToString("N2")</td>
-                    <td class="num">@i.ExpectedDue.ToString("N2")</td>
-                    <td class="num @(i.Difference == 0 ? "text-muted" : "text-danger fw-semibold")">@i.Difference.ToString("N2")</td>
+                    <td class="num">@EmrCurrency.Number(i.LedgerDue)</td>
+                    <td class="num">@EmrCurrency.Number(i.ExpectedDue)</td>
+                    <td class="num @(i.Difference == 0 ? "text-muted" : "text-danger fw-semibold")">@EmrCurrency.Number(i.Difference)</td>
                     <td class="pe-3 small">@Label(i.Reason)</td>
                 </tr>
             }

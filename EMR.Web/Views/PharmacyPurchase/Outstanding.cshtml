@@ -14,9 +14,9 @@
 <div class="card shadow-sm border-0">
     <div class="card-body py-2 ph-toolbar border-bottom d-flex flex-wrap gap-2 align-items-center">
         <div class="input-group input-group-sm" style="max-width:320px"><span class="input-group-text bg-white"><i class="bi bi-search"></i></span><input id="phSearch" class="form-control" placeholder="Search supplier..." autocomplete="off" /></div>
-        <span class="small text-muted">Payable <b>₹ @Model.Where(m => m.Balance > 0).Sum(m => m.Balance).ToString("N2")</b> · overdue <b class="text-danger">₹ @Model.Sum(m => m.Overdue).ToString("N2")</b>
-            @if (Model.Any(m => m.Balance < 0)) { <text> · debit balance <b class="text-success">₹ @((-Model.Where(m => m.Balance < 0).Sum(m => m.Balance)).ToString("N2"))</b></text> }
-            · open debit notes <b>₹ @Model.Sum(m => m.UnadjustedDn).ToString("N2")</b></span>
+        <span class="small text-muted">Payable <b>@EmrCurrency.Format(Model.Where(m => m.Balance > 0).Sum(m => m.Balance))</b> · overdue <b class="text-danger">@EmrCurrency.Format(Model.Sum(m => m.Overdue))</b>
+            @if (Model.Any(m => m.Balance < 0)) { <text> · debit balance <b class="text-success">@(EmrCurrency.Symbol) @((-Model.Where(m => m.Balance < 0).Sum(m => m.Balance)).ToString("N2"))</b></text> }
+            · open debit notes <b>@EmrCurrency.Format(Model.Sum(m => m.UnadjustedDn))</b></span>
         <a asp-action="Index" class="btn btn-sm btn-outline-secondary ms-auto"><i class="bi bi-list-ul me-1"></i>Payments made</a>
     </div>
     <div class="ph-wrap"><table class="table table-hover mb-0 ph-table" id="phTable">
@@ -25,16 +25,16 @@
         @for (var i = 0; i < Model.Count; i++)
         {
             var s = Model[i];
-            <tr><td class="text-muted small">@(i + 1)</td><td class="fw-semibold">@s.SupplierName</td><td class="text-end">@s.Purchases.ToString("N2")</td><td class="text-end">@s.Returns.ToString("N2")</td>
-                <td class="text-end">@s.Paid.ToString("N2")</td>
+            <tr><td class="text-muted small">@(i + 1)</td><td class="fw-semibold">@s.SupplierName</td><td class="text-end">@EmrCurrency.Number(s.Purchases)</td><td class="text-end">@EmrCurrency.Number(s.Returns)</td>
+                <td class="text-end">@EmrCurrency.Number(s.Paid)</td>
                 <td class="text-end fw-bold">
-                    @if (s.Balance > 0) { <span>@s.Balance.ToString("N2") <span class="badge bg-warning-subtle text-warning-emphasis border">Cr</span></span> }
-                    else if (s.Balance < 0) { <span class="text-success" title="Debit balance: the supplier owes us - adjust the open debit notes against the next bills">@((-s.Balance).ToString("N2")) <span class="badge bg-success-subtle text-success border">Dr</span></span> }
+                    @if (s.Balance > 0) { <span>@EmrCurrency.Number(s.Balance) <span class="badge bg-warning-subtle text-warning-emphasis border">Cr</span></span> }
+                    else if (s.Balance < 0) { <span class="text-success" title="Debit balance: the supplier owes us - adjust the open debit notes against the next bills">@EmrCurrency.Number(-s.Balance) <span class="badge bg-success-subtle text-success border">Dr</span></span> }
                     else { <span class="text-muted">0.00</span> }
                 </td>
-                <td class="text-end">@s.BillsDue.ToString("N2")</td>
-                <td class="text-end @(s.UnadjustedDn > 0 ? "text-success fw-semibold" : "text-muted")">@s.UnadjustedDn.ToString("N2")</td>
-                <td class="text-end @(s.Overdue > 0 ? "text-danger fw-semibold" : "text-muted")">@s.Overdue.ToString("N2")</td><td class="text-end">@s.OpenBills</td>
+                <td class="text-end">@EmrCurrency.Number(s.BillsDue)</td>
+                <td class="text-end @(s.UnadjustedDn > 0 ? "text-success fw-semibold" : "text-muted")">@EmrCurrency.Number(s.UnadjustedDn)</td>
+                <td class="text-end @(s.Overdue > 0 ? "text-danger fw-semibold" : "text-muted")">@EmrCurrency.Number(s.Overdue)</td><td class="text-end">@s.OpenBills</td>
                 <td class="text-end">@if (s.OpenBills > 0) { <a asp-action="Pay" asp-encrypted-route-supplierId="@s.SupplierId" asp-permission="@($"{pc}:SAVE")" class="btn btn-sm btn-primary"><i class="bi bi-cash me-1"></i>@(s.UnadjustedDn > 0 ? "Pay / Adjust" : "Pay")</a> }
                     else if (s.UnadjustedDn > 0) { <span class="badge bg-success-subtle text-success border" title="No open bill yet: the debit note is set off against this supplier's next bill">DN to adjust on next bill</span> }</td></tr>
         }

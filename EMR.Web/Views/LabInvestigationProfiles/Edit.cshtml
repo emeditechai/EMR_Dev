@@ -92,7 +92,7 @@
                     <div class="col-md-4">
                         <label asp-for="MRP" class="form-label fw-semibold"></label> <span class="text-danger">*</span>
                         <div class="input-group">
-                            <span class="input-group-text">₹</span>
+                            <span class="input-group-text">@(EmrCurrency.Symbol)</span>
                             <input asp-for="MRP" class="form-control" id="MRP" type="number" step="0.01" min="0" required />
                         </div>
                         <span asp-validation-for="MRP" class="text-danger small"></span>

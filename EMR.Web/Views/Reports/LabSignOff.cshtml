@@ -13,7 +13,7 @@
 (function () {
     const KIND = { SIGNED: ['Signed', 'bg-success-subtle text-success border-success-subtle'], WAITING: ['Waiting now', 'bg-warning-subtle text-warning-emphasis border-warning-subtle'] };
     const pillOf = (map, v, h) => { const x = map[v] || [v, '']; return h.pill(x[0], x[1]); };
-    const hrs = (v) => v === null || v === undefined ? '—' : (Number(v) >= 48 ? `${(Number(v) / 24).toLocaleString('en-IN', { maximumFractionDigits: 1 })} d` : `${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 1 })} h`);
+    const hrs = (v) => v === null || v === undefined ? '—' : (Number(v) >= 48 ? `${(Number(v) / 24).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 1 })} d` : `${Number(v).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 1 })} h`);
     LabReport.init({
         report: 'sign-off', title: 'Pathologist Sign-off Register', defaultRange: 'month',
         dataUrl: '@Url.Action("GetLabReportData", "Reports")',

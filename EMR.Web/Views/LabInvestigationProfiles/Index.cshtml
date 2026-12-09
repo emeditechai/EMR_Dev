@@ -107,7 +107,7 @@
                             <th>Profile / Package Name</th>
                             <th class="text-center">Type</th>
                             <th class="text-center">Tests Included</th>
-                            <th class="text-end">MRP (₹)</th>
+                            <th class="text-end">MRP (@(EmrCurrency.Symbol))</th>
                             <th class="text-end">Discount</th>
                             <th class="text-center">Eligibility</th>
                             <th class="text-center">Status</th>
@@ -156,7 +156,7 @@
                                         </span>
                                     </td>
                                     <td class="text-end fw-bold text-dark">
-                                        ₹@item.MRP.ToString("N2")
+                                        @EmrCurrency.Format(item.MRP)
                                     </td>
                                     <td class="text-end text-success fw-semibold">
                                         @item.Discount_Pct.ToString("N1")%

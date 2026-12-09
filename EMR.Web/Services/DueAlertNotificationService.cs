@@ -77,9 +77,9 @@ public class DueAlertNotificationService(IDbConnectionFactory db, IWhatsAppServi
     private const int WhatsAppBills = 25;     // a WhatsApp message stays short: the largest dues, then "+N more"
     private const int EmailBills = 500;
 
-    private static readonly CultureInfo In = CultureInfo.GetCultureInfo("en-IN");
+    private static CultureInfo In => CultureInfo.GetCultureInfo(EMR.Common.EmrCurrency.Culture);   // the company currency\'s number format
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-    private static string Rs(decimal v) => "₹" + v.ToString("#,##0.00", In);
+    private static string Rs(decimal v) => EMR.Common.EmrCurrency.Format(v);
     private static string D(DateTime? d) => d?.ToString("dd-MMM-yyyy", Inv) ?? "-";
     private static string H(string? s) => WebUtility.HtmlEncode(s ?? "");
 

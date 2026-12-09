@@ -14,7 +14,7 @@
     const OUTCOME = { REAPPROVED: ['Approved again', 'bg-success-subtle text-success border-success-subtle'], OPEN: ['Still open', 'bg-warning-subtle text-warning-emphasis border-warning-subtle'] };
     const ACTION = { RETEST: 'Re-test', RECOLLECT: 'Re-collect' };
     const pillOf = (map, v, h) => { const x = map[v] || [v, '']; return h.pill(x[0], x[1]); };
-    const hrs = (v) => v === null || v === undefined ? '—' : (Number(v) >= 48 ? `${(Number(v) / 24).toLocaleString('en-IN', { maximumFractionDigits: 1 })} d` : `${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 1 })} h`);
+    const hrs = (v) => v === null || v === undefined ? '—' : (Number(v) >= 48 ? `${(Number(v) / 24).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 1 })} d` : `${Number(v).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 1 })} h`);
     const val = (v, h) => v ? `<span class="fw-semibold">${h.esc(v.length > 40 ? v.slice(0, 40) + '…' : v)}</span>` : '<span class="text-muted">—</span>';
     LabReport.init({
         report: 'unauthorized', title: 'Un-authorized & Amended Reports', defaultRange: 'month',
@@ -31,7 +31,7 @@
         ],
         kpis: [
             { label: 'Results withdrawn', color: '#9f1239', value: (s, h) => h.num(s.Withdrawals), sub: (s, h) => `${h.num(s.Bills)} bill(s) · ${h.num(s.Retest)} re-test · ${h.num(s.Recollect)} re-collect` },
-            { label: 'Withdrawal rate', color: '#b91c1c', value: (s) => s.WithdrawalRatePct === null || s.WithdrawalRatePct === undefined ? '—' : `${Number(s.WithdrawalRatePct).toLocaleString('en-IN', { maximumFractionDigits: 2 })}%`,
+            { label: 'Withdrawal rate', color: '#b91c1c', value: (s) => s.WithdrawalRatePct === null || s.WithdrawalRatePct === undefined ? '—' : `${Number(s.WithdrawalRatePct).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: @(EmrCurrency.Decimals) })}%`,
               sub: (s, h) => s.ApprovedInPeriod === null || s.ApprovedInPeriod === undefined ? 'branch figure, for Administrators' : `of ${h.num(s.ApprovedInPeriod)} result(s) approved in the period` },
             { label: 'Approved again', color: '#15803d', value: (s, h) => h.num(s.ReApproved), sub: (s, h) => `${h.num(s.StillOpen)} still open · average ${hrs(s.AvgHoursToReApprove)}` },
             { label: 'Amended', color: '#b45309', value: (s, h) => h.num(s.Amended), sub: () => 'approved again with a different value' },

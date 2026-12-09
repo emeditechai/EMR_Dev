@@ -74,7 +74,7 @@
     const AUTO = ['ADD_TEST', 'REMOVE_TEST', 'REPLACE_TEST', 'DISCOUNT'];
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const when = s => s ? new Date(s).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—';
-    const rs = n => n == null ? '—' : '₹' + Number(n).toLocaleString('en-IN');
+    const rs = n => n == null ? '—' : '@(EmrCurrency.Symbol)' + Number(n).toLocaleString('@(EmrCurrency.Culture)');
     const grp = r => r.Status === 'PENDING' ? 'PENDING' : r.Status === 'REFUSED' ? 'REFUSED' : 'DONE';
     const rows = document.getElementById('bcRows');
     const modalEl = document.getElementById('bcModal');

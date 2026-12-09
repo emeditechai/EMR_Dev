@@ -15,7 +15,7 @@ public sealed record PhRptResult(IDictionary<string, object?> Tiles, List<IDicti
 /// <summary>Reports > Pharmacy, server-side Excel and PDF of any report defined in <see cref="PharmacyReportDefs"/>.</summary>
 public static class PharmacyReportExport
 {
-    private static readonly CultureInfo In = CultureInfo.GetCultureInfo("en-IN");
+    private static CultureInfo In => CultureInfo.GetCultureInfo(EMR.Common.EmrCurrency.Culture);   // the company currency\'s number format
     private const string Ink = "#0f172a", Muted = "#64748b", Accent = "#0f766e", Line = "#e2e8f0", Head = "#f1f5f9";
 
     public static string Format(object? v, string fmt)
@@ -29,7 +29,7 @@ public static class PharmacyReportExport
         if (!TryDec(v, out var n)) return v.ToString()!;
         return fmt switch
         {
-            "money" => "₹" + n.ToString("#,##0.00", In),
+            "money" => EMR.Common.EmrCurrency.PdfFormat(n),
             "int" => n.ToString("#,##0", In),
             "qty" or "num" => n.ToString("#,##0.##", In),
             "pct" => n.ToString("0.##", In) + "%",
@@ -193,7 +193,7 @@ public static class PharmacyReportExport
                         foreach (var c in cols)
                         {
                             var cell = hd.Cell().Background(Head).Padding(3);
-                            (Numeric(c.Fmt) ? cell.AlignRight() : cell).Text(c.Fmt == "money" ? c.Label + " (₹)" : c.Label).SemiBold().FontColor(Muted);
+                            (Numeric(c.Fmt) ? cell.AlignRight() : cell).Text(c.Fmt == "money" ? c.Label + " (" + EMR.Common.EmrCurrency.PdfSymbol + ")" : c.Label).SemiBold().FontColor(Muted);
                         }
                     });
                     var n = 0;

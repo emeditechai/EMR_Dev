@@ -88,7 +88,7 @@
             tr.innerHTML =
                 '<td><span class="badge text-bg-light border font-monospace text-dark">' + f.itemCode + '</span></td>' +
                 '<td class="fw-semibold">' + f.itemName + '</td>' +
-                '<td class="text-end fw-semibold text-success">₹' + Number(f.itemCharges).toFixed(2) + '</td>' +
+                '<td class="text-end fw-semibold text-success">' + (window.emrMoney ?? (v => '\u20B9' + Number(v).toFixed(2)))(Number(f.itemCharges)) + '</td>' +
                 '<td class="text-center">' + graceTimeHtml + '</td>' +
                 '<td class="text-center"><button class="btn btn-sm btn-outline-danger" data-permission="MASTER.DOCTORS:CONSULTING_CHARGES" onclick="window.removeFee(' + f.mappingId + ')" title="Remove"><i class="bi bi-trash3"></i></button></td>';
             cfTableBody.appendChild(tr);
@@ -124,7 +124,7 @@
         suggestions.innerHTML = matches.map(s =>
             '<button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" data-id="' + s.serviceId + '">' +
             '<span><span class="badge text-bg-light border font-monospace text-dark me-2">' + s.itemCode + '</span>' + s.itemName + '</span>' +
-            '<span class="text-success fw-semibold">₹' + Number(s.itemCharges).toFixed(2) + '</span>' +
+            '<span class="text-success fw-semibold">' + (window.emrMoney ?? (v => '\u20B9' + Number(v).toFixed(2)))(Number(s.itemCharges)) + '</span>' +
             '</button>'
         ).join('');
         suggestions.style.display = 'block';
@@ -138,7 +138,7 @@
         selectedService = svc;
         searchInput.value = svc.itemCode + ' — ' + svc.itemName;
         suggestions.style.display = 'none';
-        selectedLabel.textContent = svc.itemCode + ' — ' + svc.itemName + ' (₹' + Number(svc.itemCharges).toFixed(2) + ')';
+        selectedLabel.textContent = svc.itemCode + ' — ' + svc.itemName + ' (' + (window.emrMoney ?? (v => '\u20B9' + Number(v).toFixed(2)))(Number(svc.itemCharges)) + ')';
         selectedPrev.classList.remove('d-none');
         
         if (svc.consultingType === 'Video') {
@@ -225,7 +225,7 @@
             td.innerHTML = '<span class="text-muted small fst-italic">None</span>';
         } else {
             td.innerHTML = fees.map(f =>
-                '<span class="badge text-bg-info text-white me-1 mb-1">' + f.itemName + ' (₹' + Number(f.itemCharges).toFixed(0) + ')</span>'
+                '<span class="badge text-bg-info text-white me-1 mb-1">' + f.itemName + ' (' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + Number(f.itemCharges).toFixed(0) + ')</span>'
             ).join('');
         }
     }

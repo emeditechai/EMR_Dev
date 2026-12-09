@@ -228,8 +228,8 @@ public class PaymentService(IDbConnectionFactory db, IMembershipPointsWhatsAppSe
         "A discount needs a reason and the name of the person who approved it.";
 
     /// <summary>{0} = the discount already on the bill.</summary>
-    public const string DiscountAlreadyGivenMessage =
-        "A discount of ₹{0:N2} has already been given on this bill. A bill can be discounted only once - collect the payment without a new discount.";
+    public static string DiscountAlreadyGivenMessage =>
+        "A discount of " + EMR.Common.EmrCurrency.Symbol + "{0:N2} has already been given on this bill. A bill can be discounted only once - collect the payment without a new discount.";
 
     public const string DiscountNotPermittedMessage =
         "You do not have permission to give a discount. Ask a user with the Discount right on this screen.";
@@ -1037,8 +1037,8 @@ public class PaymentService(IDbConnectionFactory db, IMembershipPointsWhatsAppSe
                 return new SavePaymentResult
                 {
                     Success = false,
-                    Error = $"This bill was updated while the payment screen was open: ₹{currentTotalPaid:N2} has now been received " +
-                            $"(the screen showed ₹{expectedPaid:N2}). Nothing was saved. Close and reopen the payment to see the current balance before collecting again."
+                    Error = $"This bill was updated while the payment screen was open: {EMR.Common.EmrCurrency.Format(currentTotalPaid)} has now been received " +
+                            $"(the screen showed {EMR.Common.EmrCurrency.Format(expectedPaid)}). Nothing was saved. Close and reopen the payment to see the current balance before collecting again."
                 };
             }
 
@@ -1062,8 +1062,8 @@ public class PaymentService(IDbConnectionFactory db, IMembershipPointsWhatsAppSe
                     return new SavePaymentResult
                     {
                         Success = false,
-                        Error = $"Nothing is due on this bill: ₹{currentTotalPaid:N2} has been received (after refunds) against a bill of ₹{realTimeNetAmount:N2}"
-                              + (over >= 0.01m ? $" - ₹{over:N2} more than the bill" : "")
+                        Error = $"Nothing is due on this bill: {EMR.Common.EmrCurrency.Format(currentTotalPaid)} has been received (after refunds) against a bill of {EMR.Common.EmrCurrency.Format(realTimeNetAmount)}"
+                              + (over >= 0.01m ? $" - {EMR.Common.EmrCurrency.Format(over)} more than the bill" : "")
                               + ". Nothing was saved."
                     };
                 }
@@ -1105,7 +1105,7 @@ public class PaymentService(IDbConnectionFactory db, IMembershipPointsWhatsAppSe
                 return new SavePaymentResult
                 {
                     Success = false,
-                    Error = $"Payment amount (₹{incomingPaidTotal:N2}) cannot exceed the remaining balance payable of ₹{realTimeBalanceDue:N2}."
+                    Error = $"Payment amount ({EMR.Common.EmrCurrency.Format(incomingPaidTotal)}) cannot exceed the remaining balance payable of {EMR.Common.EmrCurrency.Format(realTimeBalanceDue)}."
                 };
             }
 

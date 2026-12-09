@@ -75,7 +75,7 @@ public class CorporateFormViewModel
     public DateTime Effective_To { get; set; } = DateTime.Today.AddYears(1);
 
     [Range(0, 999999999.99, ErrorMessage = "Credit Limit must be a valid positive amount.")]
-    [Display(Name = "Credit Limit (₹)")]
+    [Display(Name = "Credit Limit")]
     public decimal? Credit_Limit { get; set; }
 
     [Range(0, 3650, ErrorMessage = "Credit Days must be a positive number of days.")]

@@ -38,7 +38,7 @@ public class LabInvestigationProfileFormViewModel
 
     [Required(ErrorMessage = "MRP is required.")]
     [Range(0, 1000000, ErrorMessage = "MRP must be a non-negative amount.")]
-    [Display(Name = "MRP Price (₹)")]
+    [Display(Name = "MRP Price")]
     public decimal MRP { get; set; }
 
     [Range(0, 100, ErrorMessage = "Discount % must be between 0 and 100.")]

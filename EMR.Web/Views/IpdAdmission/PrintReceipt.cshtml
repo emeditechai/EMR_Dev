@@ -8,21 +8,7 @@
     decimal disc = d.M("DiscAmount"), ro = d.M("RoundOff");
     ViewData["DocTitle"] = Model.Title;
     ViewData["PageSize"] = "A5 landscape";
-    string Words(decimal amount)
-    {
-        string[] u = { "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen" };
-        string[] t = { "", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety" };
-        string Two(long n) => n < 20 ? u[n] : t[n / 10] + (n % 10 > 0 ? " " + u[n % 10] : "");
-        string Three(long n) => (n >= 100 ? u[n / 100] + " Hundred" + (n % 100 > 0 ? " " : "") : "") + (n % 100 > 0 ? Two(n % 100) : "");
-        long r = (long)Math.Floor(amount); int p = (int)Math.Round((amount - r) * 100);
-        if (r == 0 && p == 0) return "Zero";
-        var parts = new List<string>();
-        if (r >= 10000000) { parts.Add(Three(r / 10000000) + " Crore"); r %= 10000000; }
-        if (r >= 100000) { parts.Add(Two(r / 100000) + " Lakh"); r %= 100000; }
-        if (r >= 1000) { parts.Add(Two(r / 1000) + " Thousand"); r %= 1000; }
-        if (r > 0) parts.Add(Three(r));
-        return "Rupees " + string.Join(" ", parts) + (p > 0 ? " and " + Two(p) + " Paise" : "") + " Only";
-    }
+    string Words(decimal amount) => amount == 0 ? "Zero" : EmrCurrency.InWords(amount);   // company currency (MULTI_CURRENCY_PLAN.md)
 }
 <table class="info">
     <tr><td class="k">@(refund ? "Voucher No." : "Receipt No.")</td><td class="mono b">@d.S("DocNo")</td><td class="k">Date</td><td>@d.Dt("CreatedDate")</td></tr>

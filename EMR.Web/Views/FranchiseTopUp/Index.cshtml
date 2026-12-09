@@ -139,7 +139,7 @@
                         <div class="quick-amt d-flex flex-wrap gap-1 mt-1">
                             @foreach (var q in new[] { 5000, 10000, 25000, 50000 })
                             {
-                                <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-amt="@q">+ &#8377;@q.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-amt="@q">+ &#8377;@q.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo(EmrCurrency.Culture))</button>
                             }
                         </div>
                     </div>
@@ -213,7 +213,7 @@
 
     const pad = n => String(n).padStart(2, '0');
     const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    const money = n => '₹' + (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = n => '@(EmrCurrency.Symbol)' + (Number(n) || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmtD = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
     const fmtDT = s => { const d = new Date(s); return isNaN(d) ? '' : fmtD(s) + ', ' + d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }); };
@@ -324,7 +324,7 @@
                 plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
                            tooltip: { callbacks: { label: c => `${c.dataset.label}: ${money(c.parsed.y)}` } } },
                 scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true } },
-                          y: { beginAtZero: true, ticks: { font: { size: 10 }, callback: v => '₹' + Number(v).toLocaleString('en-IN') } } } }
+                          y: { beginAtZero: true, ticks: { font: { size: 10 }, callback: v => '@(EmrCurrency.Symbol)' + Number(v).toLocaleString('@(EmrCurrency.Culture)') } } } }
         };
         if (chart) chart.destroy();
         chart = new Chart(document.getElementById('chTrend'), cfg);
@@ -415,7 +415,7 @@
         const w = selectedFranchise(), raw = $('#tuAmount').val(), amt = parseFloat(raw);
         if (!w) return 'Select the franchise to top up.';
         if (!raw || isNaN(amt) || amt <= 0) return 'Enter a top-up amount greater than zero.';
-        if (amt > MAX_AMOUNT) return 'Top-up amount cannot be more than ₹99,99,999.99 in one receipt.';
+        if (amt > MAX_AMOUNT) return 'Top-up amount cannot be more than @(EmrCurrency.Symbol)99,99,999.99 in one receipt.';
         if (Math.round(amt * 100) / 100 !== amt) return 'Top-up amount can have at most two decimals.';
         if (!$('#tuMode').val()) return 'Select the payment mode.';
         if (methodNeedsRef() && !$('#tuRef').val().trim()) return 'Enter the reference / UTR / cheque number for this payment mode.';

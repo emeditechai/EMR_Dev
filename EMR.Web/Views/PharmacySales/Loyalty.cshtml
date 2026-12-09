@@ -16,7 +16,7 @@
 <div class="row g-2 mb-3">
     <div class="col-6 col-lg-3"><div class="lw-kpi"><div class="l">Members with a wallet</div><div class="v" id="kM">–</div></div></div>
     <div class="col-6 col-lg-3"><div class="lw-kpi"><div class="l">Points usable now</div><div class="v text-primary" id="kP">–</div></div></div>
-    <div class="col-6 col-lg-3"><div class="lw-kpi"><div class="l">Liability (₹ value)</div><div class="v text-danger" id="kL">–</div></div></div>
+    <div class="col-6 col-lg-3"><div class="lw-kpi"><div class="l">Liability (@(EmrCurrency.Symbol) value)</div><div class="v text-danger" id="kL">–</div></div></div>
     <div class="col-6 col-lg-3"><div class="lw-kpi"><div class="l">Earned / used (all time)</div><div class="v" id="kE">–</div></div></div>
 </div>
 <div class="card shadow-sm border-0">
@@ -26,7 +26,7 @@
         <span class="small text-muted ms-auto" id="cnt"></span>
     </div>
     <div class="table-responsive"><table class="table table-sm table-hover mb-0" id="lwTable">
-        <thead class="table-light"><tr><th>Member</th><th>Mobile</th><th>Type</th><th class="num">Usable</th><th class="num">Pending</th><th class="num">Value ₹</th><th class="num">Earned</th><th class="num">Used</th><th>Last activity</th></tr></thead>
+        <thead class="table-light"><tr><th>Member</th><th>Mobile</th><th>Type</th><th class="num">Usable</th><th class="num">Pending</th><th class="num">Value @(EmrCurrency.Symbol)</th><th class="num">Earned</th><th class="num">Used</th><th>Last activity</th></tr></thead>
         <tbody id="lwBody"><tr><td colspan="9" class="text-muted p-3">Loading…</td></tr></tbody>
     </table></div>
 </div>
@@ -56,8 +56,8 @@
     const urls = { members: '@Url.Action("Members")', statement: '@Url.Action("Statement")', adjust: '@Url.Action("Adjust")' };
     const canAdjust = typeof emrCan !== 'function' || emrCan('PHARMACY.LOYALTYWALLET', 'ADJUST');
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const n0 = v => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
-    const n2 = v => Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const n0 = v => Number(v || 0).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 0 });
+    const n2 = v => Number(v || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
     const d = v => v ? new Date(v).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
     const toast = (icon, title) => Swal.fire({ toast: true, position: 'top-end', icon, title, timer: 2500, showConfirmButton: false });
     const KIND = { EARN: ['Credited', 'success'], REDEEM: ['Used', 'primary'], REVERSE: ['Taken back', 'danger'], REFUND: ['Given back', 'info'], ADJUST: ['Adjusted', 'warning'] };
@@ -66,7 +66,7 @@
     async function load() {
         const r = await (await fetch(urls.members + '?q=' + encodeURIComponent($('#q').val()))).json();
         members = r.members || []; const tt = r.totals || {};
-        $('#kM').text(n0(tt.Members)); $('#kP').text(n0(tt.Points)); $('#kL').text('₹' + n2(tt.Liability)); $('#kE').text(n0(tt.Earned) + ' / ' + n0(tt.Used));
+        $('#kM').text(n0(tt.Members)); $('#kP').text(n0(tt.Points)); $('#kL').text('@(EmrCurrency.Symbol)' + n2(tt.Liability)); $('#kE').text(n0(tt.Earned) + ' / ' + n0(tt.Used));
         $('#cnt').text(members.length + ' member(s)');
         $('#lwBody').html(members.length ? members.map((m, k) => `<tr data-k="${k}"><td class="fw-semibold">${esc(m.Name || '—')}${m.Uhid ? ` <span class="text-muted small">${esc(m.Uhid)}</span>` : ''}</td>
             <td>${esc(m.Phone || '')}</td><td><span class="badge bg-light text-dark border">${m.MemberType === 'PATIENT' ? 'Patient' : m.MemberType === 'CUSTOMER' ? 'Customer' : 'Walk-in'}</span></td>

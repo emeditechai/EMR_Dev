@@ -535,7 +535,7 @@ public class PrintBillViewModel
     public List<PrintBillPaymentRow> Payments { get; set; } = new();
 
     // ── Computed ──────────────────────────────────────────────────────────────
-    public string AmountInWords => ConvertToWords(ReceivedAmount);
+    public string AmountInWords => EMR.Common.EmrCurrency.InWords(ReceivedAmount, withUnit: false);   // company currency (MULTI_CURRENCY_PLAN.md)
 
     private static string ConvertToWords(decimal amount)
     {

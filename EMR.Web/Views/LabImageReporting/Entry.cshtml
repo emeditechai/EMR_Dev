@@ -151,11 +151,11 @@
                                 <div>
                                     @if (d.PaymentStatus == "P" || d.BalanceDue <= 0)
                                     {
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-1.5 fs-9 fw-bold">Paid (₹@d.TotalPaid.ToString("0.00"))</span>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-1.5 fs-9 fw-bold">Paid (@(EmrCurrency.Symbol)@d.TotalPaid.ToString("0.00"))</span>
                                     }
                                     else
                                     {
-                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle py-0.5 px-1.5 fs-9 fw-bold">Due: ₹@d.BalanceDue.ToString("0.00")</span>
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle py-0.5 px-1.5 fs-9 fw-bold">Due: @(EmrCurrency.Symbol)@d.BalanceDue.ToString("0.00")</span>
                                     }
                                 </div>
                             }

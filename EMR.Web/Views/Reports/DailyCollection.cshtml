@@ -258,7 +258,7 @@
 
     const pad = n => String(n).padStart(2, '0');
     const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    const money = n => '₹' + (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = n => '@(EmrCurrency.Symbol)' + (Number(n) || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmtDT = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); };
     const fmtD = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
@@ -384,7 +384,7 @@
                     datasets: [{ data: list.map(([, g]) => g.amount), backgroundColor: '#14b8a6', borderRadius: 4, maxBarThickness: 36 }] },
             options: { maintainAspectRatio: false, plugins: { legend: { display: false },
                        tooltip: { callbacks: { label: c => ` ${money(c.raw)} · ${list[c.dataIndex][1].count} receipt(s)` } } },
-                       scales: { y: { beginAtZero: true, ticks: { callback: v => '₹' + Number(v).toLocaleString('en-IN') } }, x: { grid: { display: false } } } }
+                       scales: { y: { beginAtZero: true, ticks: { callback: v => '@(EmrCurrency.Symbol)' + Number(v).toLocaleString('@(EmrCurrency.Culture)') } }, x: { grid: { display: false } } } }
         });
     }
 
@@ -632,7 +632,7 @@
 
     $('#btnPdf').on('click', function () {
         const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
-        const rs = s => s.replace(/₹/g, 'Rs. ');
+        const rs = s => s.replace(/@(EmrCurrency.Symbol)/g, 'Rs. ');
         doc.setFontSize(13); doc.text('OPD Daily Collection Register', 40, 36);
         doc.setFontSize(9);
         doc.text(`${branchName ? 'Branch: ' + branchName + '   ' : ''}Period: ${$('#lblRange').text()}   Collected: ${rs($('#kTotal').text())}   Refunds: ${rs($('#kRefunds').text())}   Net: ${rs($('#kNet').text())}   Receipts: ${receipts.length}`, 40, 52);

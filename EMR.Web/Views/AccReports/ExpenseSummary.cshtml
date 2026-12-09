@@ -32,12 +32,12 @@
                                 <tr>
                                     <td class="ps-3 fw-semibold">@h.Head</td>
                                     @foreach (var m in months) { <td class="num">@(h.ByMonth.TryGetValue(m, out var a) ? a.ToString("N2") : "")</td> }
-                                    <td class="num fw-semibold">@h.Total.ToString("N2")</td>
+                                    <td class="num fw-semibold">@EmrCurrency.Number(h.Total)</td>
                                     <td class="num pe-3 text-muted">@(grand > 0 ? (h.Total / grand * 100).ToString("0.0") + "%" : "")</td>
                                 </tr>
                             }
                         </tbody>
-                        <tfoot><tr><td class="ps-3">Total</td>@foreach (var m in months) { <td class="num">@rows.Where(r => r.YearMonth == m).Sum(r => r.Amount).ToString("N2")</td> }<td class="num">@grand.ToString("N2")</td><td></td></tr></tfoot>
+                        <tfoot><tr><td class="ps-3">Total</td>@foreach (var m in months) { <td class="num">@EmrCurrency.Number(rows.Where(r => r.YearMonth == m).Sum(r => r.Amount))</td> }<td class="num">@EmrCurrency.Number(grand)</td><td></td></tr></tfoot>
                     </table>
                 </div>
             </div>
@@ -49,11 +49,11 @@
                     <tbody>
                         @foreach (var b in branches)
                         {
-                            <tr><td class="ps-3">@b.Branch</td><td class="num pe-3">@b.Total.ToString("N2")</td></tr>
+                            <tr><td class="ps-3">@b.Branch</td><td class="num pe-3">@EmrCurrency.Number(b.Total)</td></tr>
                         }
                         @if (branches.Count == 0) { <tr><td class="text-center text-muted py-3">-</td></tr> }
                     </tbody>
-                    <tfoot><tr><td class="ps-3">Total</td><td class="num pe-3">@grand.ToString("N2")</td></tr></tfoot>
+                    <tfoot><tr><td class="ps-3">Total</td><td class="num pe-3">@EmrCurrency.Number(grand)</td></tr></tfoot>
                 </table>
             </div>
         </div>

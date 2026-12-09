@@ -77,7 +77,7 @@ public class PhPurchaseOrdersController(IPharmacyPurchaseService purchase, IAudi
         var body = $@"<div style='font-family:Arial,sans-serif;font-size:13px'>
             <p>Dear {enc(s.SupplierName)},</p><p>Please supply the following against our <b>Purchase Order {enc(d.DocNo)}</b> dated {d.DocDate:dd-MMM-yyyy}{(d.ExpectedDate != null ? $", by <b>{d.ExpectedDate:dd-MMM-yyyy}</b>" : "")}.</p>
             <table border='1' cellpadding='5' cellspacing='0' style='border-collapse:collapse;font-size:12px'><tr style='background:#f1ecff'><th>#</th><th>Item</th><th>Qty</th><th>Free</th><th>Rate</th><th>Disc</th><th>GST</th><th>Amount</th></tr>{rows}
-            <tr><td colspan='7' align='right'><b>Net amount</b></td><td align='right'><b>₹ {d.NetAmount:N2}</b></td></tr></table>
+            <tr><td colspan='7' align='right'><b>Net amount</b></td><td align='right'><b>{EMR.Common.EmrCurrency.Format(d.NetAmount)}</b></td></tr></table>
             <p>{enc(PharmacyPurchaseService.AmountInWords(d.NetAmount))}</p>
             {(string.IsNullOrWhiteSpace(d.Terms) ? "" : $"<p><b>Terms:</b> {enc(d.Terms)}</p>")}
             <p>Please quote the PO number on your invoice.</p><p>Regards,<br/>{enc(h.Name)}<br/>{enc(h.Address)}<br/>{enc(h.Phone)}{(h.Gstin != null ? "<br/>GSTIN " + enc(h.Gstin) : "")}{(h.Licence20B != null ? "<br/>D.L. " + enc(h.Licence20B) + (h.Licence21B != null ? " / " + enc(h.Licence21B) : "") : "")}</p></div>";

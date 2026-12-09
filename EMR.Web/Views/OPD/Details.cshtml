@@ -54,13 +54,13 @@
 <!-- At a glance -->
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4 col-xl-2"><div class="pp-kpi"><div class="lbl"><i class="bi bi-hospital me-1"></i>OPD Visits</div>
-        <div class="val">@Model.VisitHistory.Count</div><div class="sub">@(opd == null ? "No bills" : $"₹ {opd.NetAmount:N2} billed")</div></div></div>
+        <div class="val">@Model.VisitHistory.Count</div><div class="sub">@(opd == null ? "No bills" : $"{EMR.Common.EmrCurrency.Format(opd.NetAmount)} billed")</div></div></div>
     <div class="col-6 col-md-4 col-xl-2"><div class="pp-kpi"><div class="lbl"><i class="bi bi-droplet-half me-1"></i>LAB Bills</div>
-        <div class="val">@(Model.LabOrderHistory?.Count ?? 0)</div><div class="sub">@(lab == null ? "No bills" : $"₹ {lab.NetAmount:N2} billed")</div></div></div>
+        <div class="val">@(Model.LabOrderHistory?.Count ?? 0)</div><div class="sub">@(lab == null ? "No bills" : $"{EMR.Common.EmrCurrency.Format(lab.NetAmount)} billed")</div></div></div>
     <div class="col-6 col-md-4 col-xl-2"><div class="pp-kpi"><div class="lbl"><i class="bi bi-receipt me-1"></i>Total Billed</div>
-        <div class="val">₹ @totalBilled.ToString("N2")</div><div class="sub">Paid ₹ @totalPaid.ToString("N2")</div></div></div>
+        <div class="val">@EmrCurrency.Format(totalBilled)</div><div class="sub">Paid @EmrCurrency.Format(totalPaid)</div></div></div>
     <div class="col-6 col-md-4 col-xl-2"><div class="pp-kpi" style="@(totalDue > 0 ? "border-color:#fecaca;background:#fff7f7" : "")"><div class="lbl"><i class="bi bi-exclamation-circle me-1"></i>Outstanding</div>
-        <div class="val @(totalDue > 0 ? "text-danger" : "text-success")">₹ @totalDue.ToString("N2")</div><div class="sub">@(totalDue > 0 ? "Due to collect" : "Nothing due")</div></div></div>
+        <div class="val @(totalDue > 0 ? "text-danger" : "text-success")">@EmrCurrency.Format(totalDue)</div><div class="sub">@(totalDue > 0 ? "Due to collect" : "Nothing due")</div></div></div>
     <div class="col-6 col-md-4 col-xl-2"><div class="pp-kpi"><div class="lbl"><i class="bi bi-credit-card-2-front me-1"></i>Membership</div>
         @if (card != null)
         {
@@ -257,9 +257,9 @@
                         {
                             <div class="d-flex justify-content-between py-1"><span class="text-muted">Covered as</span><span class="fw-semibold">@card.MemberRelation@(card.MemberActive ? "" : " (removed)")</span></div>
                         }
-                        <div class="d-flex justify-content-between py-1"><span class="text-muted">Points value</span><span class="fw-semibold">₹ @((card.PointsBalance * card.PointValue).ToString("N2"))</span></div>
+                        <div class="d-flex justify-content-between py-1"><span class="text-muted">Points value</span><span class="fw-semibold">@EmrCurrency.Format((card.PointsBalance * card.PointValue))</span></div>
                         <div class="d-flex justify-content-between py-1"><span class="text-muted">Issued at</span><span class="fw-semibold text-end">@(card.IssueBranchName ?? "--") · @card.CreatedDate.ToString("dd MMM yyyy")</span></div>
-                        <div class="d-flex justify-content-between py-1"><span class="text-muted">Card fee</span><span class="fw-semibold">₹ @card.FeeAmount.ToString("N2")@(string.IsNullOrEmpty(card.ReceiptNo) ? "" : $" · {card.ReceiptNo}")</span></div>
+                        <div class="d-flex justify-content-between py-1"><span class="text-muted">Card fee</span><span class="fw-semibold">@EmrCurrency.Format(card.FeeAmount)@(string.IsNullOrEmpty(card.ReceiptNo) ? "" : $" · {card.ReceiptNo}")</span></div>
                     </div>
 
                     <div class="mt-3">
@@ -516,7 +516,7 @@
                                                     @v.ServiceTypesSummary
                                                 </span>
                                             </td>
-                                            <td class="fw-bold text-dark">₹ @v.TotalAmount.ToString("N2")</td>
+                                            <td class="fw-bold text-dark">@EmrCurrency.Format(v.TotalAmount)</td>
                                             <td>
                                                 @if (v.PaymentStatus == "P" || v.PaymentStatus == "Fully Paid")
                                                 {
@@ -695,7 +695,7 @@
                         </div>
                         <div class="col-sm-4">
                             <select id="visitMetricSelect" class="form-select form-select-sm">
-                                <option value="amount">Bill Amount (₹)</option>
+                                <option value="amount">Bill Amount (@(EmrCurrency.Symbol))</option>
                                 <option value="consulting">Doctor Consulting Count</option>
                             </select>
                         </div>
@@ -735,9 +735,9 @@
                                         <tr>
                                             <td class="fw-semibold text-dark">@l.OrderDate.ToString("dd MMM yyyy, HH:mm")</td>
                                             <td class="font-monospace text-secondary">@l.BillNo</td>
-                                            <td class="fw-bold text-dark">₹ @l.TotalAmount.ToString("N2")</td>
-                                            <td class="text-danger">₹ @l.DiscountAmount.ToString("N2")</td>
-                                            <td class="text-success fw-semibold">₹ @l.PaidAmount.ToString("N2")</td>
+                                            <td class="fw-bold text-dark">@EmrCurrency.Format(l.TotalAmount)</td>
+                                            <td class="text-danger">@EmrCurrency.Format(l.DiscountAmount)</td>
+                                            <td class="text-success fw-semibold">@EmrCurrency.Format(l.PaidAmount)</td>
                                             <td>
                                                 @if (l.PaymentStatus == "P" || l.PaymentStatus == "Fully Paid")
                                                 {
@@ -1095,9 +1095,9 @@
             if (metric === 'amount') {
                 labels = visitsData.billData.map(d => d.visitDate);
                 data = visitsData.billData.map(d => d.totalAmount);
-                datasetLabel = 'Billing Amount (₹)';
+                datasetLabel = 'Billing Amount (@(EmrCurrency.Symbol))';
                 bgColor = '#ffc107dd';
-                ticksCallback = function(value) { return '₹ ' + value; };
+                ticksCallback = function(value) { return '@(EmrCurrency.Symbol) ' + value; };
             } else {
                 labels = visitsData.consultingData.map(d => d.doctorName);
                 data = visitsData.consultingData.map(d => d.consultingCount);

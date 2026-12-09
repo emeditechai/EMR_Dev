@@ -18,9 +18,9 @@
     </div>
 
     <div class="row g-2 mb-3">
-        <div class="col-sm-4"><div class="pc-tile pc-held"><div class="n" id="pcHeld">₹0</div><div class="l">Cash held by phlebotomists now</div></div></div>
+        <div class="col-sm-4"><div class="pc-tile pc-held"><div class="n" id="pcHeld">@(EmrCurrency.Symbol)0</div><div class="l">Cash held by phlebotomists now</div></div></div>
         <div class="col-sm-4"><div class="pc-tile pc-people"><div class="n" id="pcPeople">0</div><div class="l">Phlebotomists holding cash</div></div></div>
-        <div class="col-sm-4"><div class="pc-tile pc-deposited"><div class="n" id="pcDeposited">₹0</div><div class="l" id="pcDepositedLabel">Deposited today</div></div></div>
+        <div class="col-sm-4"><div class="pc-tile pc-deposited"><div class="n" id="pcDeposited">@(EmrCurrency.Symbol)0</div><div class="l" id="pcDepositedLabel">Deposited today</div></div></div>
     </div>
 
     <div class="card border-0 shadow-sm mb-3">
@@ -78,7 +78,7 @@
             <div class="modal-body">
                 <div class="small text-muted mb-2" id="pcModalWho"></div>
                 <div class="mb-2">
-                    <label class="form-label small fw-semibold mb-1">Amount received (₹) <span class="text-danger">*</span></label>
+                    <label class="form-label small fw-semibold mb-1">Amount received (@(EmrCurrency.Symbol)) <span class="text-danger">*</span></label>
                     <input type="number" class="form-control form-control-sm" id="pcAmount" min="0.01" step="0.01" />
                     <div class="form-text">Count the cash before saving. It cannot be more than the cash held.</div>
                 </div>
@@ -99,7 +99,7 @@
 <script>
 (() => {
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const rs = n => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const rs = n => '@(EmrCurrency.Symbol)' + Number(n || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
     const when = s => s ? new Date(s).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
     const modal = new bootstrap.Modal(document.getElementById('pcModal'));
     let phlebotomists = [], current = null;

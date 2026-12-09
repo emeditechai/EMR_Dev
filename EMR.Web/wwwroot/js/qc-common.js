@@ -2,9 +2,9 @@
    Every call returns { success, data | message }; a refused business rule shows its message as is. */
 window.QC = (function () {
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const num = (n, d = 2) => (n === null || n === undefined || n === '') ? '' : Number(n).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
-    const qty = n => (n === null || n === undefined || n === '') ? '' : Number(n).toLocaleString('en-IN', { maximumFractionDigits: 4 });
-    const money = n => (n === null || n === undefined || n === '') ? '—' : '₹' + num(n);
+    const num = (n, d = 2) => (n === null || n === undefined || n === '') ? '' : Number(n).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: d, maximumFractionDigits: d });
+    const qty = n => (n === null || n === undefined || n === '') ? '' : Number(n).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { maximumFractionDigits: 4 });
+    const money = n => (n === null || n === undefined || n === '') ? '—' : '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + num(n);
     const date = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
     const dateTime = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
 

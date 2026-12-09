@@ -15,7 +15,7 @@
         const s = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
         return time ? `${s} ${d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}` : s;
     };
-    const money = (v) => '₹' + Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = (v) => '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + Number(v || 0).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
     const toast = (m, k) => (window.toastr ? toastr[k || 'success'](m) : alert(m));
     const fail = (m) => (window.Swal ? Swal.fire({ icon: 'error', title: 'Not done', text: m }) : alert(m));
     const badge = (locked) => locked

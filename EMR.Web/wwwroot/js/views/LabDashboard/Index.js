@@ -47,7 +47,7 @@
             document.getElementById('modalPatientName').innerText = patientName;
             document.getElementById('modalTests').innerText = testSummary || 'No specific tests found.';
             document.getElementById('modalStatus').innerText = status;
-            document.getElementById('modalAmount').innerText = '₹' + parseFloat(amount).toFixed(2);
+            document.getElementById('modalAmount').innerText = '' + (window.emrMoney ?? (v => '\u20B9' + Number(v).toFixed(2)))(parseFloat(amount));
             document.getElementById('modalSampleColLink').href = '/SampleCollection/Index';
 
             var modal = new bootstrap.Modal(document.getElementById('orderSummaryModal'));

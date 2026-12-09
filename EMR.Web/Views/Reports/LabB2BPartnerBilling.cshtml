@@ -93,7 +93,7 @@
             rows.forEach(r => { const d = String(r.BillDay || ''); let s = days.find(x => x.day === d); if (!s) days.push(s = { day: d, rows: [] }); s.rows.push(r); });
             let no = 0;
             return {
-                head: ['#', 'Bill No', 'Partner / Patient', 'Investigation', 'Code / Dept', 'MRP (₹)', 'Contract (₹)', 'Margin (₹)'], left: 3,
+                head: ['#', 'Bill No', 'Partner / Patient', 'Investigation', 'Code / Dept', 'MRP (@(EmrCurrency.Symbol))', 'Contract (@(EmrCurrency.Symbol))', 'Margin (@(EmrCurrency.Symbol))'], left: 3,
                 sections: days.map(s => {
                     const tests = s.rows.reduce((a, r) => a + linesOf(r, data).filter(l => l.ItemType !== 'Misc').length, 0);
                     return {

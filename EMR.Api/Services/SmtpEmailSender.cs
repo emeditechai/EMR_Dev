@@ -44,6 +44,8 @@ public sealed class SmtpEmailSender(IDbConnectionFactory db, ILogger<SmtpEmailSe
     public async Task<(bool Success, string Message)> SendAsync(int branchId, string recipientEmail, string subject, string htmlBody,
         IEnumerable<EmailAttachment>? attachments = null)
     {
+        subject = EMR.Common.EmrCurrency.ApplyToMessage(subject);     // company currency (MULTI_CURRENCY_PLAN.md)
+        htmlBody = EMR.Common.EmrCurrency.ApplyToMessage(htmlBody);
         using var con = db.CreateConnection();
         var config = await con.QueryFirstOrDefaultAsync<SmtpConfig>(
             @"SELECT TOP 1 Id, BranchId, SmtpHost, SmtpPort, UseSsl, SenderEmail, SenderDisplayName, Username, PasswordEncrypted

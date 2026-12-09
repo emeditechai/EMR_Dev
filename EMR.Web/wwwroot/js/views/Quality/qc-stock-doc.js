@@ -151,7 +151,7 @@
             case 'expected': return inp('hExpected', T === 'IND' || T === 'PIN' ? 'Needed by' : 'Expected delivery', 'date', d10(h.ExpectedDate), 2);
             case 'invNo': return inp('hInvNo', 'Supplier bill no <span class="text-danger">*</span>', 'text', h.SupplierInvNo, 2, 'maxlength="50"');
             case 'invDate': return inp('hInvDate', 'Bill date', 'date', d10(h.SupplierInvDate), 2, `max="${today()}"`);
-            case 'other': return inp('hOther', 'Freight / other (₹)', 'number', h.OtherCharges || '', 2, 'step="0.01" min="0"');
+            case 'other': return inp('hOther', 'Freight / other (' + (window.emrCurrency?.symbol ?? '\u20B9') + ')', 'number', h.OtherCharges || '', 2, 'step="0.01" min="0"');
             case 'interstate': return col(2, `<label class="form-label small fw-semibold d-block">Tax</label><div class="form-check form-switch mt-2"><input class="form-check-input" type="checkbox" id="hIgst" ${h.IsInterState ? 'checked' : ''}/><label class="form-check-label" for="hIgst">Inter-state (IGST)</label></div>`);
             case 'terms': return inp('hTerms', 'Terms (delivery, payment)', 'text', h.Terms, 6, 'maxlength="1000"');
             case 'remarks': return inp('hRemarks', 'Remarks', 'text', h.Remarks, 6, 'maxlength="1000"');
@@ -344,7 +344,7 @@
     function totals() {
         const box = document.getElementById('edTotals'), hint = document.getElementById('edHint');
         const base = ed.lines.reduce((s, l) => s + n(l.Qty) * factor(l), 0);
-        hint.textContent = ed.lines.length ? `${ed.lines.length} line(s)` + (T === 'PIN' ? ` · estimated value ₹${QC.num(ed.lines.reduce((s, l) => s + n(l.Qty) * n(l.Rate), 0))}`
+        hint.textContent = ed.lines.length ? `${ed.lines.length} line(s)` + (T === 'PIN' ? ` · estimated value ${(window.emrMoneyText ?? (v => '\u20B9' + v))(QC.num(ed.lines.reduce((s, l) => s + n(l.Qty) * n(l.Rate), 0)))}`
             : D.amounts ? '' : ` · ${qty(base)} units in total`) : '';
         if (!D.amounts) { box.classList.add('d-none'); return; }
         let t = { gross: 0, disc: 0, taxable: 0, gst: 0 };
@@ -353,7 +353,7 @@
         const gstRows = ed.head.IsInterState ? `<tr><td>IGST</td><td class="qs-num">${QC.num(t.gst)}</td></tr>` : `<tr><td>CGST</td><td class="qs-num">${QC.num(t.gst / 2)}</td></tr><tr><td>SGST</td><td class="qs-num">${QC.num(t.gst / 2)}</td></tr>`;
         box.innerHTML = `<tr><td>Gross</td><td class="qs-num">${QC.num(t.gross)}</td></tr><tr><td>Discount</td><td class="qs-num">-${QC.num(t.disc)}</td></tr>
             <tr><td>Taxable</td><td class="qs-num">${QC.num(t.taxable)}</td></tr>${gstRows}${other ? `<tr><td>Freight / other</td><td class="qs-num">${QC.num(other)}</td></tr>` : ''}
-            <tr><td>Round off</td><td class="qs-num">${QC.num(net - total)}</td></tr><tr class="fw-bold border-top"><td>Net amount</td><td class="qs-num">₹${QC.num(net)}</td></tr>`;
+            <tr><td>Round off</td><td class="qs-num">${QC.num(net - total)}</td></tr><tr class="fw-bold border-top"><td>Net amount</td><td class="qs-num">${(window.emrMoneyText ?? (v => '\u20B9' + v))(QC.num(net))}</td></tr>`;
         box.classList.remove('d-none');
     }
 
@@ -600,7 +600,7 @@
         const money3 = ['PO', 'GRN', 'PRET'].includes(T) ? `<div class="d-flex justify-content-end"><table class="qs-totals small">
             <tr><td>Taxable</td><td class="qs-num">${QC.num(h.TaxableAmount)}</td></tr><tr><td>GST${h.IsInterState ? ' (IGST)' : ' (CGST + SGST)'}</td><td class="qs-num">${QC.num(h.GstAmount)}</td></tr>
             ${n(h.OtherCharges) ? `<tr><td>Freight / other</td><td class="qs-num">${QC.num(h.OtherCharges)}</td></tr>` : ''}<tr><td>Round off</td><td class="qs-num">${QC.num(h.RoundOff)}</td></tr>
-            <tr class="fw-bold border-top"><td>Net amount</td><td class="qs-num">₹${QC.num(h.NetAmount)}</td></tr></table></div>` :
+            <tr class="fw-bold border-top"><td>Net amount</td><td class="qs-num">${(window.emrMoneyText ?? (v => '\u20B9' + v))(QC.num(h.NetAmount))}</td></tr></table></div>` :
             T === 'PIN' ? `<div class="text-end small"><span class="text-muted">Estimated value</span> <b>${money(h.NetAmount)}</b></div>` :
             (h.StockValue != null ? `<div class="text-end small"><span class="text-muted">Stock value moved</span> <b>${money(Math.abs(h.StockValue))}</b></div>` : '');
         const related = cur.related.length ? `<div class="small mt-2"><span class="text-muted">Linked:</span> ${cur.related.map(x => `${esc(x.DocTypeName)} <span class="font-monospace">${esc(x.DocNo)}</span> ${badge(x.Status)}`).join(' · ')}</div>` : '';

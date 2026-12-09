@@ -70,7 +70,7 @@ public class AccVouchersController(IAccountsService accounts, IAuditLogService a
             ModelState.AddModelError(string.Empty, "Every line needs either a debit or a credit amount.");
         var dr = form.Lines.Sum(l => l.DebitAmount);
         var cr = form.Lines.Sum(l => l.CreditAmount);
-        if (dr != cr) ModelState.AddModelError(string.Empty, $"The voucher does not balance: debit {dr:N2}, credit {cr:N2}.");
+        if (dr != cr) ModelState.AddModelError(string.Empty, $"The voucher does not balance: debit {EMR.Common.EmrCurrency.Number(dr)}, credit {EMR.Common.EmrCurrency.Number(cr)}.");
         if (!ModelState.IsValid) return View(await FillAsync(form));
 
         try
@@ -80,7 +80,7 @@ public class AccVouchersController(IAccountsService accounts, IAuditLogService a
             if (fileError is not null) TempData["ErrorMessage"] = "The voucher is saved, but an attachment was not: " + fileError;
             var typeName = Types.First(t => t.Code == form.VoucherTypeCode).Name;
             await audit.LogAsync("Create Voucher", "Accounts.Voucher",
-                $"{typeName} voucher #{id} of {dr:N2}" + (status == AccStatus.Approved ? $" posted: {voucherNo}" : " - waiting for approval"), UserId, form.BranchId);
+                $"{typeName} voucher #{id} of {EMR.Common.EmrCurrency.Number(dr)}" + (status == AccStatus.Approved ? $" posted: {voucherNo}" : " - waiting for approval"), UserId, form.BranchId);
             return BackToList(status == AccStatus.Approved ? $"{typeName} voucher posted: {voucherNo}." : $"{typeName} voucher saved. It is waiting for approval.",
                 action: nameof(Details), route: new { id });
         }
@@ -196,7 +196,7 @@ public class AccVouchersController(IAccountsService accounts, IAuditLogService a
         {
             await accounts.VoucherActionAsync(id, CompanyId, action, reason, UserId);
             await audit.LogAsync($"Voucher {action}", "Accounts.Voucher",
-                $"{v.VoucherTypeName} voucher #{id} {v.DisplayNo} ({v.TotalAmount:N2}): {action}{(string.IsNullOrWhiteSpace(reason) ? "" : " - " + reason.Trim())}", UserId, v.BranchId);
+                $"{v.VoucherTypeName} voucher #{id} {v.DisplayNo} ({EMR.Common.EmrCurrency.Number(v.TotalAmount)}): {action}{(string.IsNullOrWhiteSpace(reason) ? "" : " - " + reason.Trim())}", UserId, v.BranchId);
             return BackToList(done, action: nameof(Details), route: new { id });
         }
         catch (Exception ex)

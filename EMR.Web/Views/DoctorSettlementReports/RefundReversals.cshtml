@@ -52,13 +52,13 @@
         <div class="col-md-6">
             <div class="card border-0 shadow-sm rounded-3 p-3 bg-white border-start border-4 border-danger">
                 <div class="text-muted small fw-semibold">TOTAL PATIENT REFUND AMOUNT</div>
-                <div class="fs-4 fw-bold text-danger mt-1">₹@Model.TotalRefunded.ToString("N2")</div>
+                <div class="fs-4 fw-bold text-danger mt-1">@EmrCurrency.Format(Model.TotalRefunded)</div>
             </div>
         </div>
         <div class="col-md-6">
             <div class="card border-0 shadow-sm rounded-3 p-3 bg-white border-start border-4 border-warning">
                 <div class="text-muted small fw-semibold">COMMISSION REVERSED / CLAWED BACK</div>
-                <div class="fs-4 fw-bold text-warning mt-1">₹@Model.TotalReversedCommission.ToString("N2")</div>
+                <div class="fs-4 fw-bold text-warning mt-1">@EmrCurrency.Format(Model.TotalReversedCommission)</div>
             </div>
         </div>
     </div>
@@ -74,11 +74,11 @@
                             <th>Visit #</th>
                             <th>Bill #</th>
                             <th>Doctor</th>
-                            <th class="text-end">Original Bill (₹)</th>
-                            <th class="text-end">Refund Amount (₹)</th>
+                            <th class="text-end">Original Bill (@(EmrCurrency.Symbol))</th>
+                            <th class="text-end">Refund Amount (@(EmrCurrency.Symbol))</th>
                             <th>Reason</th>
                             <th>Approved By</th>
-                            <th class="text-end pe-3">Comm. Reversal (₹)</th>
+                            <th class="text-end pe-3">Comm. Reversal (@(EmrCurrency.Symbol))</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -91,11 +91,11 @@
                                     <td><span class="badge bg-light text-dark border">#@r.VisitNo</span></td>
                                     <td class="font-monospace">@(r.Bill ?? "—")</td>
                                     <td class="fw-semibold text-dark">@r.Doctor</td>
-                                    <td class="text-end">₹@r.OriginalAmount.ToString("N2")</td>
-                                    <td class="text-end text-danger fw-bold">₹@r.RefundAmount.ToString("N2")</td>
+                                    <td class="text-end">@EmrCurrency.Format(r.OriginalAmount)</td>
+                                    <td class="text-end text-danger fw-bold">@EmrCurrency.Format(r.RefundAmount)</td>
                                     <td>@(r.Reason ?? "Cancelled Encounter")</td>
                                     <td class="text-muted small">@r.ApprovedBy</td>
-                                    <td class="text-end pe-3 text-warning fw-bold">₹@r.CommissionReversal.ToString("N2")</td>
+                                    <td class="text-end pe-3 text-warning fw-bold">@EmrCurrency.Format(r.CommissionReversal)</td>
                                 </tr>
                             }
                         }

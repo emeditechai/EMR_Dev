@@ -42,7 +42,7 @@
         $('mtRows').innerHTML = list.length ? list.map(r => `<tr>
             <td><div class="fw-semibold">${E(r.ExecutiveName)}${r.IsActive ? '' : ' <span class="badge bg-secondary-subtle text-secondary">Inactive</span>'}</div><small class="text-muted">${E(r.ExecutiveCode)}</small></td>
             <td>${r.TargetId ? `<span class="badge text-bg-primary">${FREQ[r.Frequency] || E(r.Frequency)}</span> <small class="text-muted">${r.Buckets} period(s)</small>` : '<span class="badge bg-warning-subtle text-warning-emphasis border">Not set</span>'}</td>
-            <td class="mt-num fw-semibold">${r.TargetId ? Ipd.money(r.SalesTarget) : '—'}</td><td class="mt-num">${r.TargetId ? Number(r.VisitTarget).toLocaleString('en-IN') : '—'}</td>
+            <td class="mt-num fw-semibold">${r.TargetId ? Ipd.money(r.SalesTarget) : '—'}</td><td class="mt-num">${r.TargetId ? Number(r.VisitTarget).toLocaleString((window.emrCurrency?.culture ?? 'en-IN')) : '—'}</td>
             <td class="small text-muted">${r.LastChanged ? Ipd.dt(r.LastChanged) + (r.ModifiedByName ? ' · ' + E(r.ModifiedByName) : '') : ''}</td>
             <td class="text-end">${(() => { const can = r.TargetId ? P.canEdit : P.canAdd;   // ADD = set new, EDIT = change saved (SQLScripts/2448)
                 return `<button type="button" class="btn btn-sm ${can ? 'btn-outline-primary' : 'btn-outline-secondary'}" data-id="${r.ExecutiveId}">

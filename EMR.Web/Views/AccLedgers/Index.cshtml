@@ -5,7 +5,7 @@
     ViewData["AccIcon"] = "bi-diagram-3";
     ViewData["AccSubtitle"] = "Chart of accounts. Ledgers used by billing are system ledgers: only their opening balance can change.";
     const string Page = "UTILITY.ACCOUNTS.LEDGERS";
-    string Bal(decimal v) => v == 0 ? "-" : $"₹{Math.Abs(v):N2} {(v > 0 ? "Dr" : "Cr")}";
+    string Bal(decimal v) => v == 0 ? "-" : $"{EMR.Common.EmrCurrency.Format(Math.Abs(v))} {(v > 0 ? "Dr" : "Cr")}";
 }
 
 <div class="container-fluid px-4 py-3">
@@ -181,7 +181,7 @@
                     </div>
                     <div class="col-md-7">
                         <label class="form-label fw-semibold">Opening Balance</label>
-                        <div class="input-group"><span class="input-group-text">₹</span><input name="OpeningBalance" id="lgOpening" type="number" step="0.01" min="0" class="form-control" value="0.00" /></div>
+                        <div class="input-group"><span class="input-group-text">@(EmrCurrency.Symbol)</span><input name="OpeningBalance" id="lgOpening" type="number" step="0.01" min="0" class="form-control" value="0.00" /></div>
                     </div>
                     <div class="col-md-5">
                         <label class="form-label fw-semibold">Dr / Cr</label>

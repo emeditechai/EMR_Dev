@@ -127,7 +127,7 @@ public class LabReportEmailService(
                 return await FinishAsync(state, logId, "Failed", "Report details could not be loaded.", email, claim.IsRevised, user, trigger);
             if (detail.BalanceDue > 0)
                 return await FinishAsync(state, logId, "Skipped",
-                    $"Outstanding due of Rs. {detail.BalanceDue:N2} - the report will be emailed once the bill is paid.",
+                    $"Outstanding due of {EMR.Common.EmrCurrency.Format(detail.BalanceDue)} - the report will be emailed once the bill is paid.",
                     email, claim.IsRevised, user, trigger);
 
             // One PDF per report of the bill: the Lab Report and/or the Microbiology Report (Reporting Type Template).

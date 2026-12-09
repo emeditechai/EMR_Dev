@@ -812,7 +812,7 @@
                 <div class="mb-2">
                     <label class="form-label fw-semibold">Daily Collection Target</label>
                     <div class="input-icon-wrap">
-                        <i class="bi bi-currency-rupee input-icon text-danger"></i>
+                        <i class="bi @(EmrCurrency.IconClass) input-icon text-danger"></i>
                         <input asp-for="DailyCollectionTarget" class="form-control ps-icon" id="txtDailyTarget" type="number" step="0.01" min="0" placeholder="e.g. 50000.00" />
                     </div>
                     <small class="text-muted">Target collection amount expected per day</small>
@@ -1335,7 +1335,7 @@ function updatePhlebotomistSummary() {
     const chips = [];
     if (shiftText) chips.push(`<span class="role-chip"><i class="bi bi-clock-history text-danger"></i>${shiftText}</span>`);
     if (zoneText) chips.push(`<span class="role-chip"><i class="bi bi-geo-alt-fill text-danger"></i>${zoneText}</span>`);
-    if (targetVal && parseFloat(targetVal) > 0) chips.push(`<span class="role-chip text-success fw-bold"><i class="bi bi-cash-stack"></i>Target: ₹${parseFloat(targetVal).toLocaleString('en-IN')}/day</span>`);
+    if (targetVal && parseFloat(targetVal) > 0) chips.push(`<span class="role-chip text-success fw-bold"><i class="bi bi-cash-stack"></i>Target: ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(parseFloat(targetVal).toLocaleString('en-IN'))}/day</span>`);
 
     if (detailsContainer) {
         detailsContainer.innerHTML = chips.length > 0

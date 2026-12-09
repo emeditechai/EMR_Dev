@@ -64,7 +64,7 @@
             <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
                 <div class="d-flex align-items-center">
                     <div class="rounded-3 bg-info-subtle text-info-emphasis p-3 me-3">
-                        <i class="bi bi-currency-rupee fs-4"></i>
+                        <i class="bi @(EmrCurrency.IconClass) fs-4"></i>
                     </div>
                     <div>
                         <div class="text-muted small fw-semibold">Avg. Package Rate</div>
@@ -366,8 +366,8 @@
                                         <th style="width: 20%;">Item Name <span class="text-danger">*</span></th>
                                         <th style="width: 10%;">Code</th>
                                         <th style="width: 6%;" class="text-center">Qty</th>
-                                        <th style="width: 9%;" class="text-end">Unit Rate (₹)</th>
-                                        <th style="width: 9%;" class="text-end">Amount (₹)</th>
+                                        <th style="width: 9%;" class="text-end">Unit Rate (@(EmrCurrency.Symbol))</th>
+                                        <th style="width: 9%;" class="text-end">Amount (@(EmrCurrency.Symbol))</th>
                                         <th style="width: 10%;">Frequency</th>
                                         <th style="width: 3%;" class="text-center" title="Mandatory in package">Req</th>
                                         <th style="width: 3%;" class="text-center">Del</th>
@@ -387,7 +387,7 @@
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 <span class="text-muted small">Total Package Amount:</span>
-                                <span class="fs-4 fw-bold text-success font-monospace" id="livePackageTotalDisplay">₹0.00</span>
+                                <span class="fs-4 fw-bold text-success font-monospace" id="livePackageTotalDisplay">@(EmrCurrency.Symbol)0.00</span>
                             </div>
                         </div>
                     </div>
@@ -539,7 +539,7 @@
                         </div>
                         <div class="text-end">
                             <div class="text-muted small">Package Total Rate:</div>
-                            <div class="fs-2 fw-bold text-success font-monospace" id="viewTotalAmount">₹0.00</div>
+                            <div class="fs-2 fw-bold text-success font-monospace" id="viewTotalAmount">@(EmrCurrency.Symbol)0.00</div>
                             <div class="text-muted small" id="viewValidity">Validity: From - To</div>
                         </div>
                     </div>
@@ -559,8 +559,8 @@
                                     <th style="width: 35%;">Item / Head Description</th>
                                     <th style="width: 10%;">Code</th>
                                     <th style="width: 8%;" class="text-center">Qty</th>
-                                    <th style="width: 12%;" class="text-end">Unit Rate (₹)</th>
-                                    <th style="width: 12%;" class="text-end">Amount (₹)</th>
+                                    <th style="width: 12%;" class="text-end">Unit Rate (@(EmrCurrency.Symbol))</th>
+                                    <th style="width: 12%;" class="text-end">Amount (@(EmrCurrency.Symbol))</th>
                                     <th style="width: 8%;">Frequency</th>
                                 </tr>
                             </thead>
@@ -720,7 +720,7 @@
             document.getElementById('viewPackageType').innerText = pkg.package_Type;
             document.getElementById('viewBranchName').innerText = pkg.branchName || 'Main Branch';
             document.getElementById('viewValidity').innerText = `Validity: ${pkg.validFrom} to ${pkg.validTo}`;
-            document.getElementById('viewTotalAmount').innerText = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(pkg.totalPackageAmount);
+            document.getElementById('viewTotalAmount').innerText = new Intl.NumberFormat('@(EmrCurrency.Culture)', { style: 'currency', currency: 'INR' }).format(pkg.totalPackageAmount);
             document.getElementById('viewDescription').innerText = pkg.description || 'No additional description provided.';
             
             const statusEl = document.getElementById('viewPackageStatus');
@@ -742,8 +742,8 @@
                     <td><strong>${d.itemName}</strong>${d.remarks ? `<small class="text-muted d-block">${d.remarks}</small>` : ''}</td>
                     <td><span class="font-monospace small text-muted">${d.itemCode || '—'}</span></td>
                     <td class="text-center">${d.quantity}</td>
-                    <td class="text-end font-monospace">₹${parseFloat(d.unitRate).toFixed(2)}</td>
-                    <td class="text-end font-monospace fw-bold text-success">₹${parseFloat(d.amount).toFixed(2)}</td>
+                    <td class="text-end font-monospace">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(parseFloat(d.unitRate))}</td>
+                    <td class="text-end font-monospace fw-bold text-success">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(parseFloat(d.amount))}</td>
                     <td><small class="text-muted">${d.billingFrequency}</small></td>
                 `;
                 tbody.appendChild(tr);
@@ -774,7 +774,7 @@
         let lookupOptionsHtml = `<option value="">-- Pick ${headType} Master --</option>`;
         matchingLookups.forEach(l => {
             const sel = (masterRefId && l.MasterReferenceId == masterRefId) || (itemCode && l.ItemCode === itemCode) ? 'selected' : '';
-            lookupOptionsHtml += `<option value="${l.MasterReferenceId || ''}" data-code="${l.ItemCode || ''}" data-name="${l.ItemName}" data-rate="${l.DefaultRate}" data-freq="${l.DefaultBillingFrequency}" ${sel}>${l.ItemName} [₹${l.DefaultRate}]</option>`;
+            lookupOptionsHtml += `<option value="${l.MasterReferenceId || ''}" data-code="${l.ItemCode || ''}" data-name="${l.ItemName}" data-rate="${l.DefaultRate}" data-freq="${l.DefaultBillingFrequency}" ${sel}>${l.ItemName} [${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(l.DefaultRate)}]</option>`;
         });
 
         const tr = document.createElement('tr');
@@ -847,7 +847,7 @@
 
         let optionsHtml = `<option value="">-- Pick ${newHeadType} Master --</option>`;
         matchingLookups.forEach(l => {
-            optionsHtml += `<option value="${l.MasterReferenceId || ''}" data-code="${l.ItemCode || ''}" data-name="${l.ItemName}" data-rate="${l.DefaultRate}" data-freq="${l.DefaultBillingFrequency}">${l.ItemName} [₹${l.DefaultRate}]</option>`;
+            optionsHtml += `<option value="${l.MasterReferenceId || ''}" data-code="${l.ItemCode || ''}" data-name="${l.ItemName}" data-rate="${l.DefaultRate}" data-freq="${l.DefaultBillingFrequency}">${l.ItemName} [${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(l.DefaultRate)}]</option>`;
         });
         picker.innerHTML = optionsHtml;
     }
@@ -903,7 +903,7 @@
         });
 
         document.getElementById('formTotalPackageAmount').value = total.toFixed(2);
-        document.getElementById('livePackageTotalDisplay').innerText = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(total);
+        document.getElementById('livePackageTotalDisplay').innerText = new Intl.NumberFormat('@(EmrCurrency.Culture)', { style: 'currency', currency: 'INR' }).format(total);
         document.getElementById('detailItemsCountLabel').innerText = `${amtInputs.length} detail lines`;
     }
 

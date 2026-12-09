@@ -50,7 +50,7 @@
         {
             <tr><th>#</th><th>GRN</th><th>Supplier bill</th><th>Bill date</th><th class="text-end">Bill amount</th><th class="text-end">Paid now</th></tr>
             @for (var i = 0; i < d.Lines.Count; i++) { var l = d.Lines[i]; <tr><td>@(i + 1)</td><td>@l.ItemName</td><td>@l.ItemCode</td><td>@l.ExpiryDate?.ToString("dd-MMM-yyyy")</td><td class="text-end">@Inr(l.Mrp)</td><td class="text-end">@Inr(l.TaxableAmount)</td></tr> }
-            <tr><td colspan="5" class="text-end fw-bold">Total paid</td><td class="text-end fw-bold">₹ @Inr(d.NetAmount)</td></tr>
+            <tr><td colspan="5" class="text-end fw-bold">Total paid</td><td class="text-end fw-bold">@(EmrCurrency.Symbol) @Inr(d.NetAmount)</td></tr>
         }
         else if (kind == "indent")
         {
@@ -82,7 +82,7 @@
             else { <tr><td>CGST</td><td class="text-end">@Inr(Math.Round(gst / 2, 2, MidpointRounding.AwayFromZero))</td></tr><tr><td>SGST</td><td class="text-end">@Inr(gst - Math.Round(gst / 2, 2, MidpointRounding.AwayFromZero))</td></tr> }
             @if (kind == "grn" && d.OtherCharges != 0) { <tr><td>Freight / other</td><td class="text-end">@Inr(d.OtherCharges)</td></tr> }
             @if (d.RoundOff != 0) { <tr><td>Round off</td><td class="text-end">@Inr(d.RoundOff)</td></tr> }
-            <tr><td class="fw-bold">Net amount</td><td class="text-end fw-bold">₹ @Inr(d.NetAmount)</td></tr>
+            <tr><td class="fw-bold">Net amount</td><td class="text-end fw-bold">@(EmrCurrency.Symbol) @Inr(d.NetAmount)</td></tr>
         </table></div>
     }
     @if (kind != "indent") { <div class="mt-2"><b>Amount in words:</b> @PharmacyPurchaseService.AmountInWords(d.NetAmount)</div> }

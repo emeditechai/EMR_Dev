@@ -5,7 +5,7 @@
     const P = window.OtPrint || {}, h = P.header || {}, id = P.bookingId;
     const E = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const dt = v => v ? new Date(v).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-    const rs = v => '₹' + Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const rs = v => '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + Number(v || 0).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
     const mine = rows => (rows || []).filter(r => r.OtBookingId === id);
     const b = mine(P.bookings)[0];
     const box = document.getElementById('otPrint');

@@ -96,7 +96,7 @@
             </div>
             <div class="col-6 col-md-2">
                 <label class="form-label text-muted small mb-1">Fee Collected</label>
-                <div class="fw-medium">₹@Model.FeeAmount.ToString("N2")@(string.IsNullOrWhiteSpace(Model.PaymentMethodName) ? "" : " (" + Model.PaymentMethodName + ")")</div>
+                <div class="fw-medium">@EmrCurrency.Format(Model.FeeAmount)@(string.IsNullOrWhiteSpace(Model.PaymentMethodName) ? "" : " (" + Model.PaymentMethodName + ")")</div>
             </div>
             <div class="col-6 col-md-2">
                 <label class="form-label text-muted small mb-1">Receipt No</label>
@@ -183,7 +183,7 @@
                                             <div class="text-muted">Points expire @l.ExpiresOn.Value.ToString("dd MMM yyyy")</div>
                                         }
                                     </td>
-                                    <td class="text-end">@(l.Amount != 0 ? "₹" + l.Amount.ToString("N2") : "-")</td>
+                                    <td class="text-end">@(l.Amount != 0 ? EMR.Common.EmrCurrency.Format(l.Amount) : "-")</td>
                                     <td class="text-end">@(l.Points != 0 ? l.Points.ToString("+0.##;-0.##") : "-")</td>
                                     <td class="text-end">@l.BalanceAfter.ToString("0.##")</td>
                                 </tr>
@@ -213,8 +213,8 @@
                                 <td class="text-nowrap small">@a.TransactionDate.ToString("dd MMM yyyy HH:mm")</td>
                                 <td class="small">@a.VoucherTypeName<div class="text-muted font-monospace">@a.VoucherNo</div></td>
                                 <td>@a.LedgerName</td>
-                                <td class="text-end">@(a.DebitAmount != 0 ? "₹" + a.DebitAmount.ToString("N2") : "-")</td>
-                                <td class="text-end">@(a.CreditAmount != 0 ? "₹" + a.CreditAmount.ToString("N2") : "-")</td>
+                                <td class="text-end">@(a.DebitAmount != 0 ? EMR.Common.EmrCurrency.Format(a.DebitAmount) : "-")</td>
+                                <td class="text-end">@(a.CreditAmount != 0 ? EMR.Common.EmrCurrency.Format(a.CreditAmount) : "-")</td>
                                 <td class="small text-muted">@a.Narration</td>
                             </tr>
                         }
@@ -389,7 +389,7 @@
                         var to = new Date(base); to.setDate(to.getDate() + pl.validityDays);
                         $('#renewValid').text(pl.isLifetime ? fmt(today) + ' for lifetime' : fmt(today) + ' to ' + fmt(to));
                         $('#renewMembers').html(pl.maxMembers + (rn.memberCount > pl.maxMembers ? ' <span class="text-danger">(card has ' + rn.memberCount + ')</span>' : ''));
-                        $('#renewTotal').text(total > 0 ? '₹' + total.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : 'Free');
+                        $('#renewTotal').text(total > 0 ? '@(EmrCurrency.Symbol)' + total.toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals) }) : 'Free');
                     }
                     $('#renewPaymentBox').toggle(total > 0).data('total', total);
                     $('#renewRefBox').toggle(total > 0 && $('#renewPaymentMethodId option:selected').data('ref') == 1);

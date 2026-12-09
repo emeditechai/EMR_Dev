@@ -41,7 +41,7 @@
                                 </tr>
                             }
                         </tbody>
-                        <tfoot><tr class="bg-light fw-bold"><td colspan="2" class="text-end">Total</td><td class="text-end font-monospace">@Model.Lines.Sum(l => l.DebitAmount).ToString("N2")</td><td class="text-end font-monospace">@Model.Lines.Sum(l => l.CreditAmount).ToString("N2")</td></tr></tfoot>
+                        <tfoot><tr class="bg-light fw-bold"><td colspan="2" class="text-end">Total</td><td class="text-end font-monospace">@EmrCurrency.Number(Model.Lines.Sum(l => l.DebitAmount))</td><td class="text-end font-monospace">@EmrCurrency.Number(Model.Lines.Sum(l => l.CreditAmount))</td></tr></tfoot>
                     </table>
                 </div>
             </div>

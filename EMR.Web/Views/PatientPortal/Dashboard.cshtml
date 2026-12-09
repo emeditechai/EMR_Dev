@@ -32,7 +32,7 @@
     static string PayText(string s) => IsPaid(s) ? "Paid" : IsPart(s) ? "Part paid" : "Unpaid";
     static string PayTone(string s) => IsPaid(s) ? "ok" : IsPart(s) ? "warn" : "bad";
     string Initials(string name) => string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => !w.EndsWith(".")).Take(2).Select(w => char.ToUpper(w[0])));
-    string Money(decimal v) => "₹" + v.ToString("N2");
+    string Money(decimal v) => EMR.Common.EmrCurrency.Format(v);
 
     var labs = Model.LabOrderHistory ?? new List<EMR.Common.PatientLabOrderHistoryItem>();
     var readyReports = labs.Where(l => l.ApprovedTestCount > 0 && IsPaid(l.PaymentStatus)).ToList();
@@ -908,8 +908,8 @@
                 const data = amt ? visits.billData.map(d => d.totalAmount) : visits.consultingData.map(d => d.consultingCount);
                 sChart?.destroy();
                 sChart = new Chart(document.getElementById('visitsChart'), { type: 'bar',
-                    data: { labels, datasets: [{ label: amt ? 'Bill amount (₹)' : 'Visits', data, backgroundColor: amt ? palette.brand + 'cc' : palette.ok + 'cc', borderRadius: 8, maxBarThickness: 46 }] },
-                    options: { ...baseOpts, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: '#eef0f6' }, ticks: { stepSize: amt ? undefined : 1, callback: v => amt ? '₹' + v : v } } } } });
+                    data: { labels, datasets: [{ label: amt ? 'Bill amount (@(EmrCurrency.Symbol))' : 'Visits', data, backgroundColor: amt ? palette.brand + 'cc' : palette.ok + 'cc', borderRadius: 8, maxBarThickness: 46 }] },
+                    options: { ...baseOpts, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: '#eef0f6' }, ticks: { stepSize: amt ? undefined : 1, callback: v => amt ? '@(EmrCurrency.Symbol)' + v : v } } } } });
             }
             document.querySelectorAll('#visitMetric button').forEach(b => b.addEventListener('click', () => {
                 document.querySelectorAll('#visitMetric button').forEach(x => x.classList.toggle('on', x === b));
@@ -994,8 +994,8 @@
             async function loadPharmacy() {
                 if (loaded.pharmacy) return; loaded.pharmacy = true;
                 const box = document.getElementById('phList');
-                const inr = v => '₹' + Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                const qty = v => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+                const inr = v => '@(EmrCurrency.Symbol)' + Number(v || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
+                const qty = v => Number(v || 0).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: @(EmrCurrency.Decimals) });
                 try {
                     const list = (await getJson('@Url.Content("~/PatientPortal/Data/pharmacy")')).data || [];
                     if (!list.length) { box.innerHTML = '<div class="empty"><i class="bi bi-bag-heart"></i>No pharmacy bills yet.<div class="small mt-1">Medicines you buy at our pharmacy with your patient ID appear here with their bills.</div></div>'; return; }

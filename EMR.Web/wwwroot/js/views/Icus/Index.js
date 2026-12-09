@@ -22,7 +22,7 @@
                 </td>
                 <td>
                     <div class="input-group input-group-sm">
-                        <span class="input-group-text"><i class="bi bi-currency-rupee"></i></span>
+                        <span class="input-group-text"><i class="bi ${window.emrCurrency?.icon ?? 'bi-currency-rupee'}"></i></span>
                         <input name="Details[${rowIdx}].RateAmount" class="form-control form-control-sm rate-amt-input" type="number" step="0.01" min="0" value="${amount}" oninput="recalcTotal('${tableId}')" required />
                     </div>
                 </td>
@@ -73,7 +73,7 @@
                 total += parseFloat(input.value) || 0;
             });
             var displayId = tableId === 'addRateTable' ? 'addTotalDisplay' : 'editTotalDisplay';
-            document.getElementById(displayId).innerText = '₹' + total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById(displayId).innerText = '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + total.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
         }
 
         function openAddTariffForIcu(icuId) {
@@ -160,7 +160,7 @@
                         ? '<span class="badge bg-success-subtle text-success border border-success-subtle">Active Package</span>'
                         : '<span class="badge bg-danger-subtle text-danger border border-danger-subtle">Inactive Package</span>';
 
-                    var totalFormatted = '₹' + data.totalRate.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    var totalFormatted = '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + data.totalRate.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
                     document.getElementById('viewTariffTotalRate').innerText = totalFormatted;
                     document.getElementById('viewTariffTableTotal').innerText = totalFormatted;
 
@@ -188,7 +188,7 @@
                                     ${d.isMandatory ? '<span class="badge bg-primary-subtle text-primary border">Mandatory</span>' : '<span class="badge bg-secondary-subtle text-secondary border">Optional</span>'}
                                 </td>
                                 <td class="text-end pe-3 font-monospace fw-bold text-dark">
-                                    ₹${d.rateAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    ${(window.emrMoneyText ?? (v => '\u20B9' + v))(d.rateAmount.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) }))}
                                 </td>
                             `;
                             tbody.appendChild(tr);
@@ -241,7 +241,7 @@
                                     <span class="badge bg-light text-dark border">${t.rateHeadsCount} Components</span>
                                 </td>
                                 <td class="font-monospace fw-bold text-success">
-                                    ₹${t.totalRate.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    ${(window.emrMoneyText ?? (v => '\u20B9' + v))(t.totalRate.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) }))}
                                 </td>
                                 <td class="small">
                                     ${t.effectiveFrom} to ${t.effectiveTo}

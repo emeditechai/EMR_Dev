@@ -64,7 +64,7 @@ public class InsuranceTariffFormViewModel
     public decimal DeductionValue { get; set; } = 0;
 
     [Range(0, 999999999.99, ErrorMessage = "Tariff Rate must be positive.")]
-    [Display(Name = "Agreed Insurer Tariff Rate (₹)")]
+    [Display(Name = "Agreed Insurer Tariff Rate")]
     public decimal Rate { get; set; } = 0;
 
     [Required(ErrorMessage = "Effective From date is mandatory.")]

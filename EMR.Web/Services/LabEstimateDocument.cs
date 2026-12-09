@@ -102,7 +102,7 @@ public sealed record LabEstimateDept(string GroupName, string DiscType, decimal 
 public static class LabEstimatePdf
 {
     static LabEstimatePdf() => QuestPDF.Settings.License = LicenseType.Community;
-    static string R(decimal v) => "Rs " + v.ToString("N2", CultureInfo.GetCultureInfo("en-IN"));
+    static string R(decimal v) => (EMR.Common.EmrCurrency.Code == "INR" ? "Rs " : EMR.Common.EmrCurrency.PdfSymbol) + v.ToString("N2", CultureInfo.GetCultureInfo(EMR.Common.EmrCurrency.Culture));
 
     public static byte[] Build(LabEstimateDoc d) =>
         Document.Create(doc => doc.Page(page =>

@@ -21,7 +21,7 @@
             <div class="form-check">
                 <input class="form-check-input discount-flag" type="radio" asp-for="DiscountFlag" value="A" id="flagAmount" checked="@(Model.DiscountFlag == 'A')">
                 <label class="form-check-label" for="flagAmount">
-                    Fixed Amount (₹)
+                    Fixed Amount (@(EmrCurrency.Symbol))
                 </label>
             </div>
         </div>
@@ -51,7 +51,7 @@
     <div class="col-md-6 amount-field" style="@(Model.DiscountFlag == 'A' ? "" : "display:none;")">
         <label asp-for="DiscountAmount" class="form-label"></label>
         <div class="input-group">
-            <span class="input-group-text">₹</span>
+            <span class="input-group-text">@(EmrCurrency.Symbol)</span>
             <input asp-for="DiscountAmount" class="form-control" type="number" step="0.01" min="0" />
         </div>
         <span asp-validation-for="DiscountAmount" class="text-danger"></span>

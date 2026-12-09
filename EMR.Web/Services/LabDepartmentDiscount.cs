@@ -101,8 +101,8 @@ public static class LabDepartmentDiscount
             var type = (r.Type ?? "P").Trim().ToUpperInvariant();
             if (!heads.Contains(key)) return (perLine, 0m, "The department discount does not match the tests on this bill. Reopen the discount and try again.");
             if (!seen.Add(key)) return (perLine, 0m, "A department appears twice in the discount.");
-            if (type is not ("P" or "F")) return (perLine, 0m, "A department discount must be a % or a ₹ amount.");
-            if (r.Value < 0 || (type == "P" && r.Value > 100)) return (perLine, 0m, "A department discount must be between 0 and 100%, or a ₹ amount of 0 or more.");
+            if (type is not ("P" or "F")) return (perLine, 0m, "A department discount must be a % or a " + EMR.Common.EmrCurrency.Symbol + " amount.");
+            if (r.Value < 0 || (type == "P" && r.Value > 100)) return (perLine, 0m, "A department discount must be between 0 and 100%, or a " + EMR.Common.EmrCurrency.Symbol + " amount of 0 or more.");
         }
 
         foreach (var r in rows.Where(r => r.Value > 0))

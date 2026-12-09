@@ -35,7 +35,7 @@
     <div class="col-md-3">
         <label asp-for="CardFee" class="form-label required"></label>
         <div class="input-group">
-            <span class="input-group-text">₹</span>
+            <span class="input-group-text">@(EmrCurrency.Symbol)</span>
             <input asp-for="CardFee" class="form-control" type="number" step="0.01" min="0" />
         </div>
         <span asp-validation-for="CardFee" class="text-danger"></span>

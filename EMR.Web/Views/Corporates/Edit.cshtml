@@ -137,10 +137,10 @@
                             <!-- Credit Limit -->
                             <div class="col-md-6">
                                 <label asp-for="Credit_Limit" class="form-label fw-semibold">
-                                    Credit Limit (₹) <small class="text-muted">(Optional Numeric)</small>
+                                    Credit Limit (@(EmrCurrency.Symbol)) <small class="text-muted">(Optional Numeric)</small>
                                 </label>
                                 <div class="input-group">
-                                    <span class="input-group-text bg-light">₹</span>
+                                    <span class="input-group-text bg-light">@(EmrCurrency.Symbol)</span>
                                     <input asp-for="Credit_Limit" type="number" step="0.01" min="0" class="form-control" placeholder="e.g. 500000.00" />
                                 </div>
                                 <span asp-validation-for="Credit_Limit" class="text-danger small d-block mt-1"></span>

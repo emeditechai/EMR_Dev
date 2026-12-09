@@ -120,6 +120,7 @@ public class WhatsAppService(
         string to, string text, int branchId, string moduleCode = "TEST", int? moduleRefId = null, string? documentUrl = null, string? fileName = null)
     {
         var result = new WhatsAppSendResult();
+        text = EMR.Common.EmrCurrency.ApplyToMessage(text);   // company currency (MULTI_CURRENCY_PLAN.md)
         var config = await GetActiveConfigAsync(branchId);
 
         if (config == null || string.IsNullOrWhiteSpace(config.ApiKey))

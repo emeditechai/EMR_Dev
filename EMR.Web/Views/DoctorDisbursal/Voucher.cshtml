@@ -9,7 +9,7 @@
     string S(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind != JsonValueKind.Null ? v.ToString() : "";
     decimal M(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDecimal() : 0m;
     string D(JsonElement e, string name, string fmt = "dd MMM yyyy") => DateTime.TryParse(S(e, name), out var d) ? d.ToString(fmt) : "";
-    string Money(decimal v) => (v < 0 ? "-₹" : "₹") + Math.Abs(v).ToString("N2", new System.Globalization.CultureInfo("en-IN"));
+    string Money(decimal v) => (v < 0 ? "-" + EMR.Common.EmrCurrency.Symbol + "" : EMR.Common.EmrCurrency.Symbol) + Math.Abs(v).ToString("N2", System.Globalization.CultureInfo.GetCultureInfo(EmrCurrency.Culture));
 
     var status = S(h, "Status");
     var hospName = settings?.HospitalName ?? S(h, "BranchName");
@@ -36,7 +36,7 @@
     }
     var net = M(h, "NetPayable");
     var rupees = (long)Math.Floor(net); var paise = (int)Math.Round((net - rupees) * 100);
-    var inWords = "Rupees " + Words(rupees) + (paise > 0 ? " and " + Words(paise) + " Paise" : "") + " Only";
+    var inWords = EmrCurrency.InWords(net);   // company currency (MULTI_CURRENCY_PLAN.md)
 }
 <!DOCTYPE html>
 <html lang="en">

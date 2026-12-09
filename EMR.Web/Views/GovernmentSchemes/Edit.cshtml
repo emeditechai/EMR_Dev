@@ -92,7 +92,7 @@
                         <div class="col-md-6">
                             <label asp-for="AnnualCoverageLimit" class="form-label fw-semibold small"></label>
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text">₹</span>
+                                <span class="input-group-text">@(EmrCurrency.Symbol)</span>
                                 <input asp-for="AnnualCoverageLimit" class="form-control" onchange="syncJsonPreview()" />
                             </div>
                             <small class="text-muted extra-small">0 for Unlimited / Rank Entitlement</small>

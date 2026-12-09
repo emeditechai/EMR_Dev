@@ -286,7 +286,7 @@
                 <div class="col-md-3">
                     <div class="detail-field" style="background:#fef2f2;border-color:#fee2e2;">
                         <div class="detail-label text-danger"><i class="bi bi-cash-stack me-1"></i>Daily Collection Target</div>
-                        <div class="detail-value text-success fw-bold">@(Model.DailyCollectionTarget.HasValue ? $"₹{Model.DailyCollectionTarget.Value:N2}" : "—")</div>
+                        <div class="detail-value text-success fw-bold">@(Model.DailyCollectionTarget.HasValue ? $"{EMR.Common.EmrCurrency.Format(Model.DailyCollectionTarget.Value)}" : "—")</div>
                     </div>
                 </div>
             </div>

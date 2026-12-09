@@ -14,7 +14,7 @@
     <div class="alert @(clean ? "alert-success" : "alert-danger") shadow-sm">
         <i class="bi @(clean ? "bi-check-circle-fill" : "bi-exclamation-octagon-fill") me-2"></i>
         @if (clean) { <span>Clean: all @Model.AuditSummary.Sum(s => s.Checked).ToString("N0") documents checked are posted correctly.</span> }
-        else { <span><strong>@Model.AuditIssues.Count problem(s)</strong> worth ₹@Model.AuditIssues.Sum(i => i.Amount).ToString("N2") in @Model.AuditSummary.Sum(s => s.Checked).ToString("N0") documents checked.</span> }
+        else { <span><strong>@Model.AuditIssues.Count problem(s)</strong> worth @EmrCurrency.Format(Model.AuditIssues.Sum(i => i.Amount)) in @Model.AuditSummary.Sum(s => s.Checked).ToString("N0") documents checked.</span> }
     </div>
 
     <div class="row g-3">
@@ -51,7 +51,7 @@
                                     <td class="font-monospace small text-nowrap">@if (i.TransactionId.HasValue) { <a asp-action="Voucher" asp-encrypted-route-id="@i.TransactionId">@i.DocNo</a> } else { @i.DocNo }</td>
                                     <td class="text-nowrap">@i.DocDate.ToString("dd-MMM-yyyy")</td>
                                     <td>@(i.BranchName ?? "-")</td>
-                                    <td class="num">@i.Amount.ToString("N2")</td>
+                                    <td class="num">@EmrCurrency.Number(i.Amount)</td>
                                     <td class="pe-3 text-danger">@i.Issue</td>
                                 </tr>
                             }

@@ -58,25 +58,25 @@
         <div class="col-md-3">
             <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
                 <div class="text-muted small fw-semibold">ELIGIBLE COLLECTION</div>
-                <div class="fs-4 fw-bold text-dark mt-1">₹@Model.TotalCollection.ToString("N2")</div>
+                <div class="fs-4 fw-bold text-dark mt-1">@EmrCurrency.Format(Model.TotalCollection)</div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
                 <div class="text-muted small fw-semibold">TOTAL COMMISSION</div>
-                <div class="fs-4 fw-bold text-primary mt-1">₹@Model.TotalCommission.ToString("N2")</div>
+                <div class="fs-4 fw-bold text-primary mt-1">@EmrCurrency.Format(Model.TotalCommission)</div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="card border-0 shadow-sm rounded-3 p-3 bg-white border-start border-4 border-success">
                 <div class="text-muted small fw-semibold">TOTAL PAID OUT</div>
-                <div class="fs-4 fw-bold text-success mt-1">₹@Model.TotalPaid.ToString("N2")</div>
+                <div class="fs-4 fw-bold text-success mt-1">@EmrCurrency.Format(Model.TotalPaid)</div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="card border-0 shadow-sm rounded-3 p-3 bg-white border-start border-4 border-warning">
                 <div class="text-muted small fw-semibold">YET TO PAY</div>
-                <div class="fs-4 fw-bold text-warning mt-1">₹@Model.TotalYetToPay.ToString("N2")</div>
+                <div class="fs-4 fw-bold text-warning mt-1">@EmrCurrency.Format(Model.TotalYetToPay)</div>
             </div>
         </div>
     </div>
@@ -90,13 +90,13 @@
                         <tr>
                             <th class="ps-3">Doctor</th>
                             <th class="text-center">Visits</th>
-                            <th class="text-end">Eligible Collection (₹)</th>
+                            <th class="text-end">Eligible Collection (@(EmrCurrency.Symbol))</th>
                             <th class="text-center">Comm. %</th>
-                            <th class="text-end">Commission (₹)</th>
-                            <th class="text-end">Adj. (₹)</th>
-                            <th class="text-end">Net Payable (₹)</th>
-                            <th class="text-end">Paid (₹)</th>
-                            <th class="text-end pe-3">Yet to Pay (₹)</th>
+                            <th class="text-end">Commission (@(EmrCurrency.Symbol))</th>
+                            <th class="text-end">Adj. (@(EmrCurrency.Symbol))</th>
+                            <th class="text-end">Net Payable (@(EmrCurrency.Symbol))</th>
+                            <th class="text-end">Paid (@(EmrCurrency.Symbol))</th>
+                            <th class="text-end pe-3">Yet to Pay (@(EmrCurrency.Symbol))</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -107,15 +107,15 @@
                                 <tr>
                                     <td class="ps-3 fw-bold text-dark">@r.Doctor</td>
                                     <td class="text-center"><span class="badge bg-light text-dark border">@r.Visits</span></td>
-                                    <td class="text-end fw-semibold">₹@r.EligibleCollection.ToString("N2")</td>
+                                    <td class="text-end fw-semibold">@EmrCurrency.Format(r.EligibleCollection)</td>
                                     <td class="text-center"><span class="badge bg-info bg-opacity-10 text-dark border border-info border-opacity-25">@r.CommissionPercent.ToString("0.##")%</span></td>
-                                    <td class="text-end text-primary fw-semibold">₹@r.CommissionAmount.ToString("N2")</td>
+                                    <td class="text-end text-primary fw-semibold">@EmrCurrency.Format(r.CommissionAmount)</td>
                                     <td class="text-end @(r.Adjustments != 0 ? (r.Adjustments > 0 ? "text-success" : "text-danger") : "text-muted")">
-                                        @(r.Adjustments > 0 ? "+" : "")₹@r.Adjustments.ToString("N2")
+                                        @(r.Adjustments > 0 ? "+" : "")@EmrCurrency.Format(r.Adjustments)
                                     </td>
-                                    <td class="text-end fw-bold text-dark">₹@r.NetPayable.ToString("N2")</td>
-                                    <td class="text-end text-success fw-bold">₹@r.Paid.ToString("N2")</td>
-                                    <td class="text-end pe-3 text-warning fw-bold">₹@r.YetToPay.ToString("N2")</td>
+                                    <td class="text-end fw-bold text-dark">@EmrCurrency.Format(r.NetPayable)</td>
+                                    <td class="text-end text-success fw-bold">@EmrCurrency.Format(r.Paid)</td>
+                                    <td class="text-end pe-3 text-warning fw-bold">@EmrCurrency.Format(r.YetToPay)</td>
                                 </tr>
                             }
                         }

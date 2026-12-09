@@ -87,7 +87,7 @@ public sealed class PharmacyRefillReminderService(IServiceScopeFactory scopeFact
             {
                 var name = string.IsNullOrWhiteSpace(e.Name) ? "" : " " + e.Name.Trim();
                 var pts = Math.Min(e.Expiring > 0 ? e.Expiring : e.Available, e.Available);
-                var msg = $"Hello{name},\n\n*{pts:0} loyalty points* (₹{pts * (e.PointValue ?? 1):N2}) in your wallet expire on {e.ExpiresOn.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)}. " +
+                var msg = $"Hello{name},\n\n*{pts:0} loyalty points* ({EMR.Common.EmrCurrency.Format(pts * (e.PointValue ?? 1))}) in your wallet expire on {e.ExpiresOn.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)}. " +
                           $"Use them on your next purchase.\nWallet balance: {e.Available:0} points.\n\n- {e.PharmacyName ?? "Pharmacy"}";
                 msg = await NotifyLanguage.WhatsAppAsync(con, e.BranchId, EMR.Common.NotifyText.PhWalletExpiry, await NotifyLanguage.OfMobileAsync(con, e.Phone),
                     new Dictionary<string, string?>

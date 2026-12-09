@@ -157,8 +157,8 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
         try
         {
             var (id, fromNo, toNo) = await accounts.SaveHandoverAsync(CompanyId, branchId, UserId, toUserId, amount, remarks, UserId);
-            await audit.LogAsync("Cash Hand-over", "Accounts.PettyExpense", $"Cash hand-over #{id} of {amount:N2} to user {toUserId}: vouchers {fromNo} / {toNo}", UserId, branchId);
-            return BackToList($"₹{amount:N2} handed over. Vouchers {fromNo} and {toNo}.");
+            await audit.LogAsync("Cash Hand-over", "Accounts.PettyExpense", $"Cash hand-over #{id} of {EMR.Common.EmrCurrency.Number(amount)} to user {toUserId}: vouchers {fromNo} / {toNo}", UserId, branchId);
+            return BackToList($"{EMR.Common.EmrCurrency.Format(amount)} handed over. Vouchers {fromNo} and {toNo}.");
         }
         catch (Exception ex)
         {
@@ -210,7 +210,7 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
             await accounts.ApprovePettyExpenseAsync(id, CompanyId, UserId);
             var e = await accounts.GetPettyExpenseAsync(CompanyId, id);
             await audit.LogAsync("Approve Petty Expense", "Accounts.PettyExpense",
-                $"Petty expense #{id} approved and posted{(e?.IsUserMode == true ? " (user-wise, Cr Cash Account)" : "")}: {e?.VoucherNo}, {e?.TotalAmount:N2}", UserId, e?.BranchId);
+                $"Petty expense #{id} approved and posted{(e?.IsUserMode == true ? " (user-wise, Cr Cash Account)" : "")}: {e?.VoucherNo}, {EMR.Common.EmrCurrency.Number(e?.TotalAmount)}", UserId, e?.BranchId);
             return BackToList($"Expense approved and posted. Voucher {e?.VoucherNo}.", action: nameof(Details), route: new { id });
         }
         catch (Exception ex)
@@ -230,7 +230,7 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
         try
         {
             await accounts.RejectPettyExpenseAsync(id, CompanyId, reason, UserId);
-            await audit.LogAsync("Reject Petty Expense", "Accounts.PettyExpense", $"Petty expense #{id} ({e.TotalAmount:N2}) rejected: {reason?.Trim()}", UserId, e.BranchId);
+            await audit.LogAsync("Reject Petty Expense", "Accounts.PettyExpense", $"Petty expense #{id} ({EMR.Common.EmrCurrency.Number(e.TotalAmount)}) rejected: {reason?.Trim()}", UserId, e.BranchId);
             return BackToList("Expense rejected. The person who entered it can correct and resubmit it.", action: nameof(Details), route: new { id });
         }
         catch (Exception ex)
@@ -251,7 +251,7 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
         {
             await accounts.CancelPettyExpenseAsync(id, CompanyId, reason, UserId);
             await audit.LogAsync("Cancel Petty Expense", "Accounts.PettyExpense",
-                $"Petty expense #{id} {e.DisplayNo} ({e.TotalAmount:N2}) cancelled{(e.Status == AccStatus.Approved ? " and reversed in the ledger" : "")}: {reason?.Trim()}", UserId, e.BranchId);
+                $"Petty expense #{id} {e.DisplayNo} ({EMR.Common.EmrCurrency.Number(e.TotalAmount)}) cancelled{(e.Status == AccStatus.Approved ? " and reversed in the ledger" : "")}: {reason?.Trim()}", UserId, e.BranchId);
             return BackToList(e.Status == AccStatus.Approved ? "Expense cancelled. A reversal voucher has been posted and the cash is back in the counter." : "Expense cancelled.",
                 action: nameof(Details), route: new { id });
         }
@@ -276,7 +276,7 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
             ApprovedBy = e.IsAutoApproved ? "Auto-approved (within limit)" : e.ApprovedByName, TotalAmount = e.TotalAmount,
             Lines = e.Lines.Select(l => new AccVoucherLineDto
             {
-                LedgerName = l.HeadName, DebitAmount = l.Amount, Narration = l.GstAmount > 0 ? $"{l.Remarks} (incl. GST {l.GstAmount:N2})".Trim() : l.Remarks
+                LedgerName = l.HeadName, DebitAmount = l.Amount, Narration = l.GstAmount > 0 ? $"{l.Remarks} (incl. GST {EMR.Common.EmrCurrency.Number(l.GstAmount)})".Trim() : l.Remarks
             }).ToList()
         });
     }
@@ -361,7 +361,7 @@ public class PettyExpenseController(IAccountsService accounts, IAuditLogService 
             if (fileError is not null) TempData["ErrorMessage"] = "The expense is saved, but an attachment was not: " + fileError;
             var total = form.Lines.Sum(l => l.Amount);
             await audit.LogAsync(isNew ? "Create Petty Expense" : "Update Petty Expense", "Accounts.PettyExpense",
-                $"Petty expense #{id} of {total:N2} " + (form.IsUserMode ? "(user-wise, no counter)" : $"from counter '{counter!.CounterName}'")
+                $"Petty expense #{id} of {EMR.Common.EmrCurrency.Number(total)} " + (form.IsUserMode ? "(user-wise, no counter)" : $"from counter '{counter!.CounterName}'")
                 + (status == AccStatus.Approved ? $" - auto-approved and posted, voucher {voucherNo}" : " - waiting for approval"),
                 UserId, form.IsUserMode ? branchId : counter!.BranchId);
             return BackToList(status == AccStatus.Approved ? $"Expense saved and posted. Voucher {voucherNo}." : "Expense saved. It is waiting for approval.",

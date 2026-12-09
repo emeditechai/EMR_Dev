@@ -72,11 +72,11 @@
         <div class="es-card es-sticky">
             <div class="es-head"><i class="bi bi-receipt me-1"></i>Estimate</div>
             <div class="p-2">
-                <div class="es-tot"><span>Total amount</span><b id="tGross">₹0.00</b></div>
-                <div class="es-tot small text-muted"><span>Discountable</span><span id="tElig">₹0.00</span></div>
+                <div class="es-tot"><span>Total amount</span><b id="tGross">@(EmrCurrency.Symbol)0.00</b></div>
+                <div class="es-tot small text-muted"><span>Discountable</span><span id="tElig">@(EmrCurrency.Symbol)0.00</span></div>
 
                 <div id="memBox" class="es-mem mt-2 d-none"></div>
-                <div class="es-tot d-none" id="tMemRow"><span>Membership benefit</span><b class="text-danger" id="tMem">−₹0.00</b></div>
+                <div class="es-tot d-none" id="tMemRow"><span>Membership benefit</span><b class="text-danger" id="tMem">−@(EmrCurrency.Symbol)0.00</b></div>
                 <div class="es-disc mt-2">
                     <div class="d-flex align-items-center gap-2 mb-1"><span class="fw-semibold small"><i class="bi bi-tag me-1"></i>Discount</span>
                         @if (!Can("DISCOUNT")) { <span class="small text-muted ms-auto"><i class="bi bi-lock-fill me-1"></i>No discount permission</span> }
@@ -86,7 +86,7 @@
                         <div class="btn-group btn-group-sm w-100 mb-2" role="group" id="dMode">
                             <input type="radio" class="btn-check" name="dm" id="dmN" value="" checked><label class="btn btn-outline-secondary" for="dmN">None</label>
                             <input type="radio" class="btn-check" name="dm" id="dmP" value="P"><label class="btn btn-outline-primary" for="dmP">%</label>
-                            <input type="radio" class="btn-check" name="dm" id="dmF" value="F"><label class="btn btn-outline-primary" for="dmF">₹</label>
+                            <input type="radio" class="btn-check" name="dm" id="dmF" value="F"><label class="btn btn-outline-primary" for="dmF">@(EmrCurrency.Symbol)</label>
                             <input type="radio" class="btn-check" name="dm" id="dmD" value="D"><label class="btn btn-outline-primary" for="dmD">Department-wise</label>
                         </div>
                         <div id="dOverall" class="d-none">
@@ -100,9 +100,9 @@
                     }
                 </div>
 
-                <div class="es-tot mt-2"><span>Discount</span><b class="text-danger" id="tDisc">−₹0.00</b></div>
-                <div class="es-tot d-none" id="tGstRow"><span>GST (misc charges)</span><b id="tGst">₹0.00</b></div>
-                <div class="es-grand"><span>Estimated amount</span><b id="tNet">₹0.00</b></div>
+                <div class="es-tot mt-2"><span>Discount</span><b class="text-danger" id="tDisc">−@(EmrCurrency.Symbol)0.00</b></div>
+                <div class="es-tot d-none" id="tGstRow"><span>GST (misc charges)</span><b id="tGst">@(EmrCurrency.Symbol)0.00</b></div>
+                <div class="es-grand"><span>Estimated amount</span><b id="tNet">@(EmrCurrency.Symbol)0.00</b></div>
                 <div class="small text-muted mt-1" id="tTat"></div>
 
                 <label class="es-l mt-2" for="eRemarks">Remarks</label>

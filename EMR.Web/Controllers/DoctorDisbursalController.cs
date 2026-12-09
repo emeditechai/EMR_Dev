@@ -219,7 +219,7 @@ public class DoctorDisbursalController(
         var id = ReadId(result.Data);
         var underMatrix = await RaiseApprovalRequestsAsync();   // SQLScripts/2520
         await AuditAsync("DoctorPayout.Prepared", $"Settlement prepared for {input.DoctorName}, shares up to {upTo:dd MMM yyyy}" +
-            (input.OtherAdjustment != 0 ? $", deduction / incentive ₹{input.OtherAdjustment} ({input.OtherAdjustmentReason})" : "") + ".",
+            (input.OtherAdjustment != 0 ? $", deduction / incentive {EMR.Common.EmrCurrency.Symbol}{input.OtherAdjustment} ({input.OtherAdjustmentReason})" : "") + ".",
             null, id, new { input.DoctorId, UpTo = upTo, input.OtherAdjustment, input.OtherAdjustmentReason, input.Remarks });
         return Json(new
         {
@@ -309,14 +309,14 @@ public class DoctorDisbursalController(
                 await Approvals.SubmitAsync(new ApprovalSubmission
                 {
                     ModuleCode = ApprovalModules.DoctorSettlement, Matrix = matrix, CompanyId = User.GetCompanyId(), BranchId = BranchId,
-                    EntityId = s.SettlementId, EntityName = $"{s.SettlementNo} · Dr. {s.DoctorName} · ₹{s.NetPayable:N2}",
+                    EntityId = s.SettlementId, EntityName = $"{s.SettlementNo} · Dr. {s.DoctorName} · {EMR.Common.EmrCurrency.Format(s.NetPayable)}",
                     ActionType = "SETTLE", UserId = s.PreparedBy ?? User.GetUserId(),
                     NewValues = new
                     {
                         Settlement_No = s.SettlementNo, Doctor = s.DoctorName,
                         Period = $"{s.PeriodFrom:dd MMM yyyy} - {s.PeriodTo:dd MMM yyyy}", Share_Lines = s.LineCount,
                         Gross_Share = s.GrossShare, Recoveries = s.Recoveries,
-                        Deduction_Incentive = s.OtherAdjustment == 0 ? "—" : $"{s.OtherAdjustment:N2} ({s.OtherAdjustmentReason})",
+                        Deduction_Incentive = s.OtherAdjustment == 0 ? "—" : $"{EMR.Common.EmrCurrency.Number(s.OtherAdjustment)} ({s.OtherAdjustmentReason})",
                         TDS = s.TdsAmount, Net_Payable = s.NetPayable, Remarks = s.PrepareRemarks
                     }
                 });

@@ -40,7 +40,7 @@
                     $('#packageNameInput').val(testName);
 
                     // If MRP is 0 or empty, auto-fill MRP from test text
-                    var mrpMatch = text.match(/[₹]([0-9,]+\.?[0-9]*)/);
+                    var mrpMatch = text.match(new RegExp((window.emrCurrency?.symbol ?? '\u20B9').replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\s*([0-9,]+\\.?[0-9]*)'));
                     if (mrpMatch && (parseFloat($('#MRP').val()) || 0) === 0) {
                         var mrpVal = parseFloat(mrpMatch[1].replace(/,/g, ''));
                         $('#MRP').val(mrpVal);
@@ -77,7 +77,7 @@
                 $.each(detailRows, function(i, r) { if (r.Test_ID == testId) alreadyAdded = true; });
                 if (alreadyAdded) { alert('This test is already added to the profile.'); return; }
 
-                var mrpMatch = testText.match(/[₹]([0-9,]+\.?[0-9]*)/);
+                var mrpMatch = testText.match(new RegExp((window.emrCurrency?.symbol ?? '\u20B9').replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\s*([0-9,]+\\.?[0-9]*)'));
                 var mrpVal = mrpMatch ? parseFloat(mrpMatch[1].replace(/,/g, '')) : 0;
 
                 detailRows.push({ Detail_ID: 0, Test_ID: parseInt(testId), Test_Name: testText, Sequence: seq, TestMRP: mrpVal });
@@ -138,7 +138,7 @@
                     var tr = '<tr>' +
                         '<td class="text-center font-monospace fw-semibold">' + r.Sequence + '</td>' +
                         '<td class="fw-semibold text-dark">' + safeName + '</td>' +
-                        '<td class="text-end fw-bold">₹' + mrp + '</td>' +
+                        '<td class="text-end fw-bold">' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + mrp + '</td>' +
                         '<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-delete-row" data-index="' + i + '" title="Remove"><i class="bi bi-trash"></i></button></td>' +
                         '</tr>';
                     tbody.innerHTML += tr;

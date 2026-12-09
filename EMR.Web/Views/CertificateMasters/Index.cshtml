@@ -46,7 +46,7 @@
         {
             <tr><td class="fw-semibold">@t.TypeName <span class="text-muted small font-monospace">@t.TypeCode</span></td><td class="small">@t.PrintTitle</td>
                 <td class="font-monospace">@t.NumberPrefix</td><td>@(t.DefaultValidityDays is int d ? d + " days" : "—")</td>
-                <td class="small">@(t.FeeServiceName is { } fs ? $"{fs} (₹{t.FeeAmount:0.00})" : "Free / choose at issue")</td><td>@Html.Raw(Active(t.IsActive))</td>
+                <td class="small">@(t.FeeServiceName is { } fs ? $"{fs} ({EMR.Common.EmrCurrency.Symbol}{t.FeeAmount:0.00})" : "Free / choose at issue")</td><td>@Html.Raw(Active(t.IsActive))</td>
                 <td class="text-end">@if (canEdit) { <button type="button" class="btn btn-sm btn-outline-primary" data-edit="type" data-row='@J(t)'><i class="bi bi-pencil"></i></button> }</td></tr>
         }
         </tbody></table></div></div>
@@ -123,7 +123,7 @@ else
 (function () {
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const typeOpts = @Html.Raw(J(types.Select(t => new { t.TypeCode, t.TypeName })));
-    const feeOpts = @Html.Raw(J(fees.Select(f => new { id = f.ServiceId, name = $"{f.Name} (₹{f.Charges:0.00})" })));
+    const feeOpts = @Html.Raw(J(fees.Select(f => new { id = f.ServiceId, name = $"{f.Name} ({EMR.Common.EmrCurrency.Symbol}{f.Charges:0.00})" })));
     const txt = (n, l, v, col = 6, extra = '') => `<div class="col-md-${col}"><label class="form-label small fw-semibold">${l}</label><input class="form-control" name="${n}" value="${esc(v)}" ${extra}></div>`;
     const num = (n, l, v, col = 3) => txt(n, l, v ?? '', col, 'type="number"');
     const chk = (n, l, v) => `<div class="col-md-3 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" name="${n}" value="true" id="c_${n}" ${v ? 'checked' : ''}><input type="hidden" name="${n}" value="false"><label class="form-check-label" for="c_${n}">${l}</label></div></div>`;

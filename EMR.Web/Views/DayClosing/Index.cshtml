@@ -92,7 +92,7 @@
                         {
                             <div class="col-6 col-md-4">
                                 <div class="input-group input-group-sm">
-                                    <span class="input-group-text" style="width:64px;">₹@n &times;</span>
+                                    <span class="input-group-text" style="width:64px;">@(EmrCurrency.Symbol)@n &times;</span>
                                     <input type="number" min="0" step="1" class="form-control text-end dc-qty-in" data-note="@n" />
                                 </div>
                             </div>
@@ -101,7 +101,7 @@
                     <div class="row g-2 mt-2 align-items-stretch">
                         <div class="col-6">
                             <label class="form-label small fw-semibold mb-1" for="dcCounted">Counted cash</label>
-                            <div class="input-group"><span class="input-group-text">₹</span><input type="number" step="0.01" min="0" class="form-control fw-bold" id="dcCounted" /></div>
+                            <div class="input-group"><span class="input-group-text">@(EmrCurrency.Symbol)</span><input type="number" step="0.01" min="0" class="form-control fw-bold" id="dcCounted" /></div>
                         </div>
                         <div class="col-6"><div class="dc-diff h-100" id="dcDiffBox"><div class="small text-muted">Difference</div><strong id="dcDiff">-</strong></div></div>
                     </div>
@@ -163,7 +163,7 @@
     const base = '@Url.Action("Index", controller)'.replace(/\/Index$/, '');
     const module = '@module';
     const $ = id => document.getElementById(id);
-    const money = n => '₹' + (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = n => '@(EmrCurrency.Symbol)' + (Number(n) || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmtD = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
     const fmtT = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); };

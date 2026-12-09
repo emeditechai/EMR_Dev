@@ -135,42 +135,42 @@
         <div class="col-lg-5">
             <div class="card border-0 shadow-sm rounded-3 mb-4">
                 <div class="card-header bg-white border-bottom py-3">
-                    <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-cash-coin me-2"></i>Daily Charge Breakdown (₹)</h6>
+                    <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-cash-coin me-2"></i>Daily Charge Breakdown (@(EmrCurrency.Symbol))</h6>
                 </div>
                 <div class="card-body p-4">
                     <div class="row g-3">
                         <div class="col-12">
-                            <label asp-for="RoomCharge" class="form-label fw-semibold">Room Charge (₹)</label>
+                            <label asp-for="RoomCharge" class="form-label fw-semibold">Room Charge (@(EmrCurrency.Symbol))</label>
                             <input asp-for="RoomCharge" type="number" step="0.01" min="0" class="form-control text-end rate-input" />
                             <span asp-validation-for="RoomCharge" class="text-danger small"></span>
                         </div>
 
                         <div class="col-12">
-                            <label asp-for="BedCharge" class="form-label fw-semibold">Bed Charge (₹)</label>
+                            <label asp-for="BedCharge" class="form-label fw-semibold">Bed Charge (@(EmrCurrency.Symbol))</label>
                             <input asp-for="BedCharge" type="number" step="0.01" min="0" class="form-control text-end rate-input" />
                             <span asp-validation-for="BedCharge" class="text-danger small"></span>
                         </div>
 
                         <div class="col-12">
-                            <label asp-for="NursingCharge" class="form-label fw-semibold">Nursing Charge (₹)</label>
+                            <label asp-for="NursingCharge" class="form-label fw-semibold">Nursing Charge (@(EmrCurrency.Symbol))</label>
                             <input asp-for="NursingCharge" type="number" step="0.01" min="0" class="form-control text-end rate-input" />
                             <span asp-validation-for="NursingCharge" class="text-danger small"></span>
                         </div>
 
                         <div class="col-12">
-                            <label asp-for="RmoCharge" class="form-label fw-semibold">RMO Charge (₹)</label>
+                            <label asp-for="RmoCharge" class="form-label fw-semibold">RMO Charge (@(EmrCurrency.Symbol))</label>
                             <input asp-for="RmoCharge" type="number" step="0.01" min="0" class="form-control text-end rate-input" />
                             <span asp-validation-for="RmoCharge" class="text-danger small"></span>
                         </div>
 
                         <div class="col-12">
-                            <label asp-for="AttendantCharge" class="form-label fw-semibold">Attendant / Utility Charge (₹)</label>
+                            <label asp-for="AttendantCharge" class="form-label fw-semibold">Attendant / Utility Charge (@(EmrCurrency.Symbol))</label>
                             <input asp-for="AttendantCharge" type="number" step="0.01" min="0" class="form-control text-end rate-input" />
                             <span asp-validation-for="AttendantCharge" class="text-danger small"></span>
                         </div>
 
                         <div class="col-12">
-                            <label asp-for="IsolationCharge" class="form-label fw-semibold">Isolation / ICU Surcharge (₹)</label>
+                            <label asp-for="IsolationCharge" class="form-label fw-semibold">Isolation / ICU Surcharge (@(EmrCurrency.Symbol))</label>
                             <input asp-for="IsolationCharge" type="number" step="0.01" min="0" class="form-control text-end rate-input" />
                             <span asp-validation-for="IsolationCharge" class="text-danger small"></span>
                         </div>
@@ -190,16 +190,16 @@
                         <h6 class="fw-bold text-dark mb-3"><i class="bi bi-calculator me-1"></i>Real-time Daily Rate Summary</h6>
                         <div class="d-flex justify-content-between mb-2">
                             <span class="text-muted">Total Base Rate:</span>
-                            <strong class="font-monospace fs-6" id="dispBase">₹0.00</strong>
+                            <strong class="font-monospace fs-6" id="dispBase">@(EmrCurrency.Symbol)0.00</strong>
                         </div>
                         <div class="d-flex justify-content-between mb-2">
                             <span class="text-muted">GST Amount (<span id="dispGstPercent">0</span>%):</span>
-                            <strong class="font-monospace text-secondary fs-6" id="dispGstAmount">+₹0.00</strong>
+                            <strong class="font-monospace text-secondary fs-6" id="dispGstAmount">+@(EmrCurrency.Symbol)0.00</strong>
                         </div>
                         <hr class="my-2" />
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="fw-bold text-dark">Total Gross / Day:</span>
-                            <strong class="font-monospace text-primary fs-4" id="dispGross">₹0.00</strong>
+                            <strong class="font-monospace text-primary fs-4" id="dispGross">@(EmrCurrency.Symbol)0.00</strong>
                         </div>
                     </div>
                 </div>

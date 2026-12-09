@@ -366,6 +366,8 @@ builder.Services.AddScoped<IMembershipCardDeliveryService, MembershipCardDeliver
 builder.Services.AddHostedService<MembershipRenewalReminderBackgroundService>();
 
 builder.Services.AddHttpContextAccessor();
+// MULTI_CURRENCY_PLAN.md: write currency symbols (₹, د.إ, ...) and other non-Latin text as they are, not as &#x..; entities
+builder.Services.AddWebEncoders(o => o.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(System.Text.Unicode.UnicodeRanges.All));
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromMinutes(30);
@@ -406,6 +408,20 @@ builder.Services.AddAuthorization();
 builder.Services.AddSingleton<IQueryStringEncryptionService, QueryStringEncryptionService>();
 
 var app = builder.Build();
+
+// MULTI_CURRENCY_PLAN.md: the signed-in user's company currency for showing amounts (SQLScripts/2624)
+{
+    var currencyHttp = app.Services.GetRequiredService<Microsoft.AspNetCore.Http.IHttpContextAccessor>();
+    EMR.Common.EmrCurrency.Configure(new EMR.Web.Data.DbConnectionFactory(app.Configuration), () =>
+    {
+        var u = currencyHttp.HttpContext?.User;
+        return u?.Identity?.IsAuthenticated == true && int.TryParse(u.FindFirst("CompanyId")?.Value, out var c) && c > 0 ? c : null;
+    }, () =>
+    {
+        var u = currencyHttp.HttpContext?.User;   // the working branch: its own currency when it has one
+        return u?.Identity?.IsAuthenticated == true && int.TryParse(u.FindFirst("BranchId")?.Value, out var b) && b > 0 ? b : null;
+    });
+}
 
 if (!app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(licensingOptions.EmailPickupDirectory))
     app.Logger.LogWarning("Licensing:EmailPickupDirectory is ignored outside Development; licence e-mails are sent by SMTP.");
@@ -488,6 +504,7 @@ app.UseMiddleware<EMR.Web.Middleware.QueryStringDecryptionMiddleware>();
 app.UseSession();
 
 app.UseAuthentication();
+app.Use(async (ctx, next) => { EMR.Common.EmrCurrency.ApplyNumberFormat(); await next(); });   // numbers in the company currency's grouping (MULTI_CURRENCY_PLAN.md)
 
 app.Use(async (context, next) =>
 {

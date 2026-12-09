@@ -9,8 +9,8 @@
     var prevDate = parsedDate.AddDays(-1).ToString("yyyy-MM-dd");
     var nextDate = parsedDate.AddDays(1).ToString("yyyy-MM-dd");
     var s = Model.Data.Summary;
-    var inr = new System.Globalization.CultureInfo("en-IN");
-    string Money(decimal v) => "₹" + v.ToString("N2", inr);
+    var inr = System.Globalization.CultureInfo.GetCultureInfo(EmrCurrency.Culture);
+    string Money(decimal v) => EMR.Common.EmrCurrency.Format(v);
 
     // the day's bookings (all walk-ins and appointments), earliest first
     var bookings = Model.Data.RecentBookings.Concat(Model.Data.Appointments)
@@ -487,7 +487,7 @@
     // ── OPD dashboard: charts, visit filters and paging ──
     (function () {
         const D = @Html.Raw(chartData);
-        const money = v => '\u20b9' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+        const money = v => '\u20b9' + Number(v || 0).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 0 });
         const grid = { color: 'rgba(148,163,184,.18)' };
         const tick = { color: '#64748b', font: { size: 10 } };
         if (window.Chart) {
@@ -584,7 +584,7 @@
                 <tr>
                     <td><span class="badge ${it.serviceType === 'Consulting' ? 'text-bg-primary' : 'text-bg-secondary'}">${it.serviceType || '—'}</span></td>
                     <td>${it.itemName || '—'}</td>
-                    <td class="text-end fw-semibold">₹${parseFloat(it.serviceCharges).toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
+                    <td class="text-end fw-semibold">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(parseFloat(it.serviceCharges).toLocaleString('@(EmrCurrency.Culture)',{minimumFractionDigits: @(EmrCurrency.Decimals)}))}</td>
                 </tr>`).join('');
 
             const visitDate = new Date(d.visitDate).toLocaleDateString('en-IN',
@@ -633,13 +633,13 @@
                 <h6 class="fw-bold text-secondary mb-2"><i class="bi bi-receipt me-1"></i>Service Line Items</h6>
                 <table class="table table-sm table-bordered mb-2">
                     <thead class="table-light">
-                        <tr><th>Type</th><th>Item / Service</th><th class="text-end">Charges (₹)</th></tr>
+                        <tr><th>Type</th><th>Item / Service</th><th class="text-end">Charges (@(EmrCurrency.Symbol))</th></tr>
                     </thead>
                     <tbody>${rows || '<tr><td colspan="3" class="text-center text-muted">No items recorded</td></tr>'}</tbody>
                     <tfoot class="table-light">
                         <tr>
                             <td colspan="2" class="text-end fw-bold">Total</td>
-                            <td class="text-end fw-bold text-success">₹${parseFloat(d.totalAmount).toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
+                            <td class="text-end fw-bold text-success">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(parseFloat(d.totalAmount).toLocaleString('@(EmrCurrency.Culture)',{minimumFractionDigits: @(EmrCurrency.Decimals)}))}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -653,7 +653,7 @@
     }
 
     function buildPaymentSection(pay) {
-        const fmtAmt = n => '\u20b9' + parseFloat(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+        const fmtAmt = n => '\u20b9' + parseFloat(n||0).toLocaleString('@(EmrCurrency.Culture)',{minimumFractionDigits: @(EmrCurrency.Decimals),maximumFractionDigits: @(EmrCurrency.Decimals)});
         if (!pay || !pay.hasExistingPayment) {
             return `<div class="border rounded p-2 d-flex align-items-center justify-content-between" style="background:#fff8f8">
                 <span class="text-muted small fw-semibold"><i class="bi bi-cash-stack me-1"></i>Payment</span>

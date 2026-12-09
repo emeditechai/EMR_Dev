@@ -102,7 +102,7 @@
             partners.sort((a, b) => a.name.localeCompare(b.name));
             let no = 0;
             return {
-                head: ['#', 'Bill Date', 'Bill No', 'Token No', 'Patient Name', 'Patient ID', 'Age/Sex', 'Tests Item', 'Rate (₹)',
+                head: ['#', 'Bill Date', 'Bill No', 'Token No', 'Patient Name', 'Patient ID', 'Age/Sex', 'Tests Item', 'Rate (@(EmrCurrency.Symbol))',
                        'Payment Method', 'Billed By', 'Payment Status', 'Invoice Generated'],
                 left: 7, valueAt: 8, right: 4,
                 sections: partners.map(p => {

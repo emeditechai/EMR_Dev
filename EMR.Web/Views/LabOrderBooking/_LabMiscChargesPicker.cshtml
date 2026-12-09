@@ -22,10 +22,10 @@
                     <th>Charge</th>
                     <th style="width:150px;">Type</th>
                     <th style="width:90px;" class="text-center">Qty</th>
-                    <th style="width:110px;" class="text-end">Amount (₹)</th>
+                    <th style="width:110px;" class="text-end">Amount (@(EmrCurrency.Symbol))</th>
                     <th style="width:100px;" class="text-center">Discountable</th>
                     <th style="width:120px;" class="text-end">GST</th>
-                    <th style="width:120px;" class="text-end">Total (₹)</th>
+                    <th style="width:120px;" class="text-end">Total (@(EmrCurrency.Symbol))</th>
                     <th style="width:50px;" class="text-center"></th>
                 </tr>
             </thead>
@@ -83,7 +83,7 @@
     let lines = [];             // [{ miscChargeId, chargeName, chargeType, unitAmount, quantity, isDiscountable, isGstRequired, gstPercentage }]
     const listeners = [];
     const round2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
-    const fmt = n => (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmt = n => (Number(n) || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const $id = id => document.getElementById(id);
 
@@ -157,7 +157,7 @@
             return `<div class="list-group-item d-flex justify-content-between align-items-center gap-2">
                 <div class="min-w-0">
                     <div class="fw-semibold">${esc(m.ChargeName)} ${m.ChargeType === 'Home Collection' ? '<span class="badge bg-info-subtle text-info-emphasis border ms-1">Home Collection</span>' : '<span class="badge bg-secondary-subtle text-secondary-emphasis border ms-1">Misc</span>'}</div>
-                    <div class="text-muted">₹${fmt(m.Amount)}${gst} · ${m.IsDiscountable ? 'discountable' : 'not discountable'}${m.Description ? ' · ' + esc(m.Description) : ''}</div>
+                    <div class="text-muted">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(m.Amount))}${gst} · ${m.IsDiscountable ? 'discountable' : 'not discountable'}${m.Description ? ' · ' + esc(m.Description) : ''}</div>
                 </div>
                 <button type="button" class="btn btn-sm ${inBill ? 'btn-success' : 'btn-outline-success'} misc-add text-nowrap" data-id="${m.MiscChargeId}">
                     <i class="bi ${inBill ? 'bi-check2' : 'bi-plus-lg'} me-1"></i>${inBill ? 'Added (' + inBill.quantity + ') +1' : 'Add'}

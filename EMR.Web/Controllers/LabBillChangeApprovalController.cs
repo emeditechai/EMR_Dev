@@ -67,9 +67,9 @@ public class LabBillChangeApprovalController(IDbConnectionFactory db, IAuditLogS
         {
             "REFUSED" => "Request refused.",
             "APPROVED" => "Approved. Make this change on its usual screen.",
-            _ => $"Bill updated. New total Rs {result?.NewTotal:N2}, balance due Rs {result?.BalanceDue:N2}."
+            _ => $"Bill updated. New total {EMR.Common.EmrCurrency.Format(result?.NewTotal)}, balance due {EMR.Common.EmrCurrency.Format(result?.BalanceDue)}."
         };
-        if (result?.Refundable > 0m) message += $" Refund Rs {result?.Refundable:N2} from Bill Cancellation.";
+        if (result?.Refundable > 0m) message += $" Refund {EMR.Common.EmrCurrency.Format(result?.Refundable)} from Bill Cancellation.";
         return Json(new { success = true, message });
     }
 

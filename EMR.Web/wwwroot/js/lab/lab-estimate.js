@@ -47,7 +47,7 @@
     // the same checks as B2C Booking when a test is added (the server refuses an overlap too)
     async function addItem(c, qty) {
         $('eTestQ').value = ''; $('eTestList').classList.add('d-none');
-        if (!(c.rate > 0)) return warn('Price not set', `${c.name} has a price of ₹0.00 and cannot be added. Set its rate in the rate card first.`);
+        if (!(c.rate > 0)) return warn('Price not set', `${c.name} has a price of ${(window.emrCurrency?.symbol ?? '\u20B9')}0.00 and cannot be added. Set its rate in the rate card first.`);
         if (items.some(x => key(x) === key(c))) return warn('Already Added', `${c.name} is already added to the estimate.`);
         let inc;
         try { inc = await includesOf(c); } catch (e) { return Ipd.error(e.message); }
@@ -121,7 +121,7 @@
         $('dMode').addEventListener('change', () => {
             const m = mode();
             $('dOverall').classList.toggle('d-none', !(m === 'P' || m === 'F')); $('dDept').classList.toggle('d-none', m !== 'D');
-            $('dUnit').textContent = m === 'F' ? '₹' : '%'; $('dQuick').classList.toggle('d-none', m !== 'P');
+            $('dUnit').textContent = m === 'F' ? '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' : '%'; $('dQuick').classList.toggle('d-none', m !== 'P');
             recalc();
         });
         $('dValue').addEventListener('input', () => recalc());
@@ -182,7 +182,7 @@
         $('dRows').innerHTML = heads.length ? heads.map(h => { const r = deptRows[h.GroupKey], off = !(Number(h.Eligible) > 0);
             return `<tr data-k="${E(h.GroupKey)}"><td><div class="fw-semibold">${E(h.GroupName)}</div><small class="text-muted">${h.Tests} item(s)${Number(h.NonEligible) > 0 ? ' · ' + M(h.NonEligible) + ' not discountable' : ''}</small></td>
                 <td class="num">${M(h.Eligible)}</td>
-                <td><select class="form-select form-select-sm" ${off ? 'disabled' : ''} aria-label="Type"><option value="P"${r.type === 'P' ? ' selected' : ''}>%</option><option value="F"${r.type === 'F' ? ' selected' : ''}>₹</option></select></td>
+                <td><select class="form-select form-select-sm" ${off ? 'disabled' : ''} aria-label="Type"><option value="P"${r.type === 'P' ? ' selected' : ''}>%</option><option value="F"${r.type === 'F' ? ' selected' : ''}>${(window.emrCurrency?.symbol ?? '\u20B9')}</option></select></td>
                 <td><input type="number" min="0" step="any" class="form-control form-control-sm text-end" value="${E(r.value)}" ${off ? 'disabled title="Nothing in this head allows a discount"' : ''} aria-label="Value" /></td>
                 <td class="num text-danger dd">${Number(h.DAmount) > 0 ? '−' + M(h.DAmount) : '—'}</td></tr>`; }).join('')
             : '<tr><td colspan="5" class="text-muted small">Add tests first.</td></tr>';
@@ -361,7 +361,7 @@
     (async () => {
         const t = new Date(); $('lFrom').value = iso(new Date(t.getFullYear(), t.getMonth(), 1)); $('lTo').value = iso(t);
         loadCatalog();
-        try { misc = await Ipd.get(P.base + 'MiscCharges') || []; misc.forEach(m => $('eMisc').add(new Option(`${m.ChargeName} - ₹${Number(m.Amount).toFixed(2)}${m.IsGstRequired ? ' + GST ' + Number(m.GstPercentage) + '%' : ''}${m.IsDiscountable ? '' : ' (no discount)'}`, m.MiscChargeId))); } catch { }
+        try { misc = await Ipd.get(P.base + 'MiscCharges') || []; misc.forEach(m => $('eMisc').add(new Option(`${m.ChargeName} - ${(window.emrMoney ?? (v => '\u20B9' + Number(v).toFixed(2)))(Number(m.Amount))}${m.IsGstRequired ? ' + GST ' + Number(m.GstPercentage) + '%' : ''}${m.IsDiscountable ? '' : ' (no discount)'}`, m.MiscChargeId))); } catch { }
         try { (await Ipd.get(P.base + 'Doctors') || []).forEach(d => $('eDoctor').add(new Option(d.DoctorName, d.DoctorId))); } catch { }
         render(); $('eMobile').focus();
     })();

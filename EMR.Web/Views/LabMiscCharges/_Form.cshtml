@@ -17,7 +17,7 @@
     <div class="col-md-4">
         <label asp-for="Amount" class="form-label fw-semibold required-field"></label>
         <div class="input-group">
-            <span class="input-group-text">₹</span>
+            <span class="input-group-text">@(EmrCurrency.Symbol)</span>
             <input asp-for="Amount" type="number" step="0.01" min="0" max="99999999.99" class="form-control" placeholder="0.00" />
         </div>
         <span asp-validation-for="Amount" class="text-danger small"></span>

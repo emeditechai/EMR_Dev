@@ -124,7 +124,7 @@
                         <span class="badge mt-1" style="background:#fff7ed;color:#c2410c;">@(total - withFees) without fees</span>
                     }
                 </div>
-                <div class="dm-kpi-icon"><i class="bi bi-currency-rupee"></i></div>
+                <div class="dm-kpi-icon"><i class="bi @(EmrCurrency.IconClass)"></i></div>
             </div></div>
         </div>
     </div>
@@ -331,7 +331,7 @@
                                             <li>
                                                 <button type="button" class="dropdown-item" asp-permission="MASTER.DOCTORS:CONSULTING_CHARGES"
                                                         onclick="openConsultingModal(@item.DoctorId, '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(item.FullName ?? ""))')">
-                                                    <i class="bi bi-currency-rupee me-2 text-primary"></i>Consulting Charges
+                                                    <i class="bi @(EmrCurrency.IconClass) me-2 text-primary"></i>Consulting Charges
                                                 </button>
                                             </li>
                                             @if (item.HasOPDDept)
@@ -406,7 +406,7 @@
         <div class="modal-content border-0 shadow-lg">
             <div class="modal-header bg-info text-white">
                 <h5 class="modal-title">
-                    <i class="bi bi-currency-rupee me-2"></i>Consulting Fees &mdash; <span id="vfDoctorName"></span>
+                    <i class="bi @(EmrCurrency.IconClass) me-2"></i>Consulting Fees &mdash; <span id="vfDoctorName"></span>
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
@@ -428,7 +428,7 @@
         <div class="modal-content border-0 shadow-lg">
             <div class="modal-header bg-primary text-white">
                 <h5 class="modal-title" id="consultingFeeModalLabel">
-                    <i class="bi bi-currency-rupee me-2"></i>
+                    <i class="bi @(EmrCurrency.IconClass) me-2"></i>
                     Consulting Charges &mdash; <span id="cfDoctorName"></span>
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -480,7 +480,7 @@
                             <tr>
                                 <th>Item Code</th>
                                 <th>Item Name</th>
-                                <th class="text-end">Charges (₹)</th>
+                                <th class="text-end">Charges (@(EmrCurrency.Symbol))</th>
                                 <th class="text-center" style="width:120px">Grace (mins)</th>
                                 <th class="text-center" style="width:70px">Remove</th>
                             </tr>

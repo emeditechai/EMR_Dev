@@ -51,10 +51,10 @@
 
     @* totals at a glance *@
     <div class="row g-2 p-2">
-        <div class="col-6 col-lg"><div class="pr-kpi"><div class="l">Purchases (@purchases.Count)</div><div class="v">₹@N(purchases.Sum(r => r.Net))</div><div class="s">taxable ₹@N(purchases.Sum(r => r.Taxable)) · GST ₹@N(purchases.Sum(r => r.Gst))</div></div></div>
-        <div class="col-6 col-lg"><div class="pr-kpi"><div class="l">Debit notes (@returns.Count)</div><div class="v text-danger">₹@N(returns.Sum(r => r.Net))</div><div class="s">taxable ₹@N(returns.Sum(r => r.Taxable)) · GST ₹@N(returns.Sum(r => r.Gst))</div></div></div>
-        <div class="col-6 col-lg"><div class="pr-kpi"><div class="l">Net purchase</div><div class="v text-primary">₹@N(Model.Sum(r => r.Net))</div><div class="s">discount ₹@N(purchases.Sum(r => r.Discount)) · other ₹@N(Model.Sum(r => r.Other))</div></div></div>
-        <div class="col-6 col-lg"><div class="pr-kpi"><div class="l">Net input GST</div><div class="v text-success">₹@N(Model.Sum(r => r.Gst))</div><div class="s">CGST ₹@N(Model.Sum(r => r.Cgst)) · SGST ₹@N(Model.Sum(r => r.Sgst)) · IGST ₹@N(Model.Sum(r => r.Igst))</div></div></div>
+        <div class="col-6 col-lg"><div class="pr-kpi"><div class="l">Purchases (@purchases.Count)</div><div class="v">@(EmrCurrency.Symbol)@N(purchases.Sum(r => r.Net))</div><div class="s">taxable @(EmrCurrency.Symbol)@N(purchases.Sum(r => r.Taxable)) · GST @(EmrCurrency.Symbol)@N(purchases.Sum(r => r.Gst))</div></div></div>
+        <div class="col-6 col-lg"><div class="pr-kpi"><div class="l">Debit notes (@returns.Count)</div><div class="v text-danger">@(EmrCurrency.Symbol)@N(returns.Sum(r => r.Net))</div><div class="s">taxable @(EmrCurrency.Symbol)@N(returns.Sum(r => r.Taxable)) · GST @(EmrCurrency.Symbol)@N(returns.Sum(r => r.Gst))</div></div></div>
+        <div class="col-6 col-lg"><div class="pr-kpi"><div class="l">Net purchase</div><div class="v text-primary">@(EmrCurrency.Symbol)@N(Model.Sum(r => r.Net))</div><div class="s">discount @(EmrCurrency.Symbol)@N(purchases.Sum(r => r.Discount)) · other @(EmrCurrency.Symbol)@N(Model.Sum(r => r.Other))</div></div></div>
+        <div class="col-6 col-lg"><div class="pr-kpi"><div class="l">Net input GST</div><div class="v text-success">@(EmrCurrency.Symbol)@N(Model.Sum(r => r.Gst))</div><div class="s">CGST @(EmrCurrency.Symbol)@N(Model.Sum(r => r.Cgst)) · SGST @(EmrCurrency.Symbol)@N(Model.Sum(r => r.Sgst)) · IGST @(EmrCurrency.Symbol)@N(Model.Sum(r => r.Igst))</div></div></div>
     </div>
     @if (missingGstin.Count > 0)
     {

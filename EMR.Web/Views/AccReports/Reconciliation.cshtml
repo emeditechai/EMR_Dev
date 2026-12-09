@@ -46,16 +46,16 @@
             <div class="col-md-4">
                 <div class="card border-0 shadow-sm h-100"><div class="card-body">
                     <div class="small text-muted text-uppercase fw-semibold">@l.Ledger</div>
-                    <div class="fs-4 fw-bold">₹@l.LedgerBalance.ToString("N2")</div>
+                    <div class="fs-4 fw-bold">@EmrCurrency.Format(l.LedgerBalance)</div>
                     @if (l.BillsBalance is { } bills)
                     {
-                        <div class="small">Bills say <strong>₹@bills.ToString("N2")</strong>
+                        <div class="small">Bills say <strong>@EmrCurrency.Format(bills)</strong>
                             @if (Math.Abs(gap) < 0.01m) { <span class="badge bg-success-subtle text-success border border-success-subtle ms-1"><i class="bi bi-check-lg"></i> agrees</span> }
-                            else { <span class="badge bg-danger-subtle text-danger border border-danger-subtle ms-1">differs by ₹@gap.ToString("N2")</span> }
+                            else { <span class="badge bg-danger-subtle text-danger border border-danger-subtle ms-1">differs by @EmrCurrency.Format(gap)</span> }
                         </div>
                         @if (l.PatientCredits is < 0)
                         {
-                            <div class="small text-muted">Includes ₹@Math.Abs(l.PatientCredits.Value).ToString("N2") patient credit (paid but not refunded after a cancellation / over-payment).</div>
+                            <div class="small text-muted">Includes @EmrCurrency.Format(Math.Abs(l.PatientCredits.Value)) patient credit (paid but not refunded after a cancellation / over-payment).</div>
                         }
                     }
                     else

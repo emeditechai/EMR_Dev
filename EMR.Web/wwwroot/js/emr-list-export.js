@@ -56,9 +56,12 @@ window.EmrListExport = (function () {
     }
 
     // a number in a cell ("1,250.00", "₹ 400") is written as a number to Excel; codes / phone numbers stay text
+    // the company's currency symbol (MULTI_CURRENCY_PLAN.md) as well as ₹ is taken off before the number is read
+    const curSym = () => (window.emrCurrency?.symbol ?? '\u20B9');
     const asNumber = (head, v) => {
-        if (!/^[-₹\s]*[\d,]+(\.\d+)?$/.test(v) || /code|phone|mobile|no\.?$|gst|pin/i.test(head)) return v;
-        const n = Number(v.replace(/[₹,\s]/g, ''));
+        const plain = String(v ?? '').split(curSym()).join('');
+        if (!/^[-₹\s]*[\d,]+(\.\d+)?$/.test(plain) || /code|phone|mobile|no\.?$|gst|pin/i.test(head)) return v;
+        const n = Number(plain.replace(/[₹,\s]/g, ''));
         return Number.isFinite(n) ? n : v;
     };
 
@@ -80,7 +83,10 @@ window.EmrListExport = (function () {
     function pdf(o, d) {
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: d.head.length > 5 ? 'landscape' : 'portrait', unit: 'pt', format: 'a4' });
-        const rs = v => String(v ?? '').replace(/₹/g, 'Rs.');   // the PDF's built-in font has no rupee sign
+        // the PDF's built-in font has no rupee (or other non-Latin) currency sign: write the code instead (Rs. for INR)
+        const pdfSym = (() => { const c = window.emrCurrency || {}; const s = c.symbol ?? '\u20B9';
+                                return /^[\x20-\x7E]+$/.test(s) ? s : (!c.code || c.code === 'INR' ? 'Rs.' : c.code + ' '); })();
+        const rs = v => String(v ?? '').split(window.emrCurrency?.symbol ?? '\u20B9').join(pdfSym).replace(/₹/g, 'Rs.');
         doc.setFontSize(13); doc.text(o.title, 40, 36);
         doc.setFontSize(8); doc.setTextColor(100);
         doc.text(`${d.body.length} record(s) - printed on ${printedOn()}`, 40, 50);

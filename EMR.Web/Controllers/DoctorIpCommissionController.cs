@@ -149,10 +149,10 @@ public class DoctorIpCommissionController(
             var items = results.Sum(r => r.Items_Computed);
             var total = results.Sum(r => r.Total_Commission);
             await auditLogService.LogAsync("Calculate Doctor IP Commission", "Create",
-                $"Computed Doctor IP commission {fromDate:dd-MMM-yyyy} to {toDate:dd-MMM-yyyy}: {results.Count} doctor(s), {items} item(s), total {total:N2}",
+                $"Computed Doctor IP commission {fromDate:dd-MMM-yyyy} to {toDate:dd-MMM-yyyy}: {results.Count} doctor(s), {items} item(s), total {EMR.Common.EmrCurrency.Number(total)}",
                 User.GetUserId(), branchId.Value);
 
-            TempData["SuccessMessage"] = $"Commission computed for {results.Count} doctor(s): {items} test(s), total ₹{total:N2}.";
+            TempData["SuccessMessage"] = $"Commission computed for {results.Count} doctor(s): {items} test(s), total {EMR.Common.EmrCurrency.Format(total)}.";
             return this.RedirectToActionEncrypted(nameof(Index), new { doctorId, fromDate = fromDate.ToString("yyyy-MM-dd"), toDate = toDate.ToString("yyyy-MM-dd"), tab = "computed" });
         }
         catch (InvalidOperationException ex)
@@ -261,7 +261,7 @@ public class DoctorIpCommissionController(
             });
             if (result.Updated_Bills > 0)
                 await auditLogService.LogAsync("Doctor IP Commission Payment", "Update",
-                    $"Commission #{id} ({run.Header.Doctor_Name}): {result.Updated_Bills} bill(s), {result.Updated_Commission:N2} marked " +
+                    $"Commission #{id} ({run.Header.Doctor_Name}): {result.Updated_Bills} bill(s), {EMR.Common.EmrCurrency.Number(result.Updated_Commission)} marked " +
                     (isPaid ? $"paid on {paidDate:dd-MMM-yyyy}" + (string.IsNullOrWhiteSpace(reference) ? "" : $", ref {reference.Trim()}") : "not paid"),
                     User.GetUserId(), branchId.Value);
             return Json(new { success = true, bills = result.Updated_Bills, amount = result.Updated_Commission });

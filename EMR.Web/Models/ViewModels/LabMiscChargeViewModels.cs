@@ -37,7 +37,7 @@ public class LabMiscChargeFormViewModel : IValidatableObject
 
     [Required(ErrorMessage = "Amount is required.")]
     [Range(typeof(decimal), "0", "99999999.99", ErrorMessage = "Amount must be 0 or more.")]
-    [Display(Name = "Amount (₹)")]
+    [Display(Name = "Amount")]
     public decimal? Amount { get; set; }
 
     [Display(Name = "Is Discountable")]

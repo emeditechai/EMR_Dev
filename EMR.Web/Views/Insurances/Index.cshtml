@@ -340,7 +340,7 @@
                                         <option value="">-- Loading items... --</option>
                                     </select>
                                     <small class="text-muted extra-small" id="selectedBaseRateNote">
-                                        Hospital Standard Rate: <span class="fw-bold text-dark" id="tariffBaseRateDisplay">₹0.00</span>
+                                        Hospital Standard Rate: <span class="fw-bold text-dark" id="tariffBaseRateDisplay">@(EmrCurrency.Symbol)0.00</span>
                                     </small>
                                 </div>
 
@@ -351,11 +351,11 @@
                                     </label>
                                     <select id="formDeductionRuleType" class="form-select form-select-sm" onchange="onDeductionRuleChange()" required>
                                         <option value="Standard Tariff" selected>Standard Tariff</option>
-                                        <option value="Fixed Deduction (₹)">Fixed Deduction (₹)</option>
+                                        <option value="Fixed Deduction (@(EmrCurrency.Symbol))">Fixed Deduction (@(EmrCurrency.Symbol))</option>
                                         <option value="Percentage Co-Pay (%)">Percentage Co-Pay (%)</option>
                                         <option value="Proportional Capping (%)">Proportional Capping (%)</option>
                                         <option value="Non-Payable (100% Deducted)">Non-Payable (100% Deducted)</option>
-                                        <option value="Agreed Tariff Cap (₹)">Agreed Tariff Cap (₹)</option>
+                                        <option value="Agreed Tariff Cap (@(EmrCurrency.Symbol))">Agreed Tariff Cap (@(EmrCurrency.Symbol))</option>
                                     </select>
                                     <small class="text-muted extra-small">Settlement deduction / co-pay model</small>
                                 </div>
@@ -372,13 +372,13 @@
                                     <small class="text-muted extra-small" id="deductionHelpText">Applicable deduction rate</small>
                                 </div>
 
-                                <!-- 5. Agreed Insurer Tariff Rate (₹) -->
+                                <!-- 5. Agreed Insurer Tariff Rate (@(EmrCurrency.Symbol)) -->
                                 <div class="col-md-3">
                                     <label class="form-label fw-bold small text-dark">
-                                        Agreed Insurer Tariff Rate (₹) <span class="text-danger">*</span>
+                                        Agreed Insurer Tariff Rate (@(EmrCurrency.Symbol)) <span class="text-danger">*</span>
                                     </label>
                                     <div class="input-group input-group-sm">
-                                        <span class="input-group-text bg-light fw-bold">₹</span>
+                                        <span class="input-group-text bg-light fw-bold">@(EmrCurrency.Symbol)</span>
                                         <input type="number" id="formRate" class="form-control" placeholder="0.00" step="0.01" min="0" required />
                                     </div>
                                     <small class="text-muted extra-small">Insurer approved/cleared price</small>
@@ -429,7 +429,7 @@
                     </div>
                     <div class="col-auto">
                         <span class="badge bg-white text-dark border px-3 py-2 shadow-sm fs-7">
-                            Approved Rates (₹): <strong class="text-success ms-1" id="statApprovedRates">0</strong>
+                            Approved Rates (@(EmrCurrency.Symbol)): <strong class="text-success ms-1" id="statApprovedRates">0</strong>
                         </span>
                     </div>
                     <div class="col-auto">

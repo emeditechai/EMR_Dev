@@ -168,7 +168,7 @@ public static class LabOrderWorkflow
             var lastUnapproval = unapprovals.LastOrDefault();
             var recollections = sampleChanges.Count(c => c.ToStatusId == 3) + unapprovals.Count(u => u.Kind.Contains("Collect", StringComparison.OrdinalIgnoreCase));
 
-            static string Money(decimal? v) => "₹" + (v ?? 0).ToString("#,##0.00", System.Globalization.CultureInfo.GetCultureInfo("en-IN"));
+            static string Money(decimal? v) => EmrCurrency.Format(v);   // company currency (MULTI_CURRENCY_PLAN.md)
             var steps = new List<object>();
             void Step(string key, string label, string icon, string state, string detail, DateTime? at = null, string? by = null) =>
                 steps.Add(new { key, label, icon, state, detail, at = at?.ToString("dd MMM yyyy, hh:mm tt"), by });

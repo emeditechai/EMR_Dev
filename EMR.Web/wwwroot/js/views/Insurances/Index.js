@@ -98,7 +98,7 @@
                 } else if (t.deductionRuleType.includes('Non-Payable')) {
                     ruleBadgeHtml = `<span class="badge bg-danger bg-opacity-10 text-danger border border-danger">100% Non-Payable</span>`;
                 } else if (t.deductionValue > 0) {
-                    ruleBadgeHtml = `<span class="badge bg-info bg-opacity-10 text-dark border font-monospace">${t.deductionRuleType}: ₹${t.deductionValue.toLocaleString('en-IN')}</span>`;
+                    ruleBadgeHtml = `<span class="badge bg-info bg-opacity-10 text-dark border font-monospace">${t.deductionRuleType}: ${(window.emrMoneyText ?? (v => '\u20B9' + v))(t.deductionValue.toLocaleString('en-IN'))}</span>`;
                 } else {
                     ruleBadgeHtml = `<span class="badge bg-light text-dark border">${t.deductionRuleType}</span>`;
                 }
@@ -114,10 +114,10 @@
                             <span class="badge bg-light text-dark border font-monospace extra-small">${t.itemCode || '—'}</span>
                         </td>
                         <td>
-                            <span class="text-muted small">₹${(t.standardBaseRate || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                            <span class="text-muted small">${(window.emrMoneyText ?? (v => '\u20B9' + v))((t.standardBaseRate || 0).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2) }))}</span>
                         </td>
                         <td>
-                            <span class="fw-bold text-success fs-7">₹${(t.rate || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                            <span class="fw-bold text-success fs-7">${(window.emrMoneyText ?? (v => '\u20B9' + v))((t.rate || 0).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2) }))}</span>
                         </td>
                         <td>
                             ${ruleBadgeHtml}
@@ -243,14 +243,14 @@
             const items = masterTariffItemsCache[head] || [];
             if (items.length === 0) {
                 select.innerHTML = '<option value="">No items found for this head</option>';
-                document.getElementById('tariffBaseRateDisplay').innerText = '₹0.00';
+                document.getElementById('tariffBaseRateDisplay').innerText = '' + (window.emrCurrency?.symbol ?? '\u20B9') + '0.00';
                 return;
             }
 
             let optHtml = '<option value="">-- Select Service Item --</option>';
             items.forEach(it => {
                 const sel = (preSelectId && it.reference_ID === preSelectId) ? 'selected' : '';
-                optHtml += `<option value="${it.reference_ID}" data-rate="${it.baseRate}" ${sel}>${it.itemCode ? '[' + it.itemCode + '] ' : ''}${it.itemName} (₹${it.baseRate.toLocaleString('en-IN')})</option>`;
+                optHtml += `<option value="${it.reference_ID}" data-rate="${it.baseRate}" ${sel}>${it.itemCode ? '[' + it.itemCode + '] ' : ''}${it.itemName} (${(window.emrMoneyText ?? (v => '\u20B9' + v))(it.baseRate.toLocaleString('en-IN'))})</option>`;
             });
             select.innerHTML = optHtml;
 
@@ -261,7 +261,7 @@
             const select = document.getElementById('formReferenceId');
             const selectedOpt = select.options[select.selectedIndex];
             const baseRate = selectedOpt ? parseFloat(selectedOpt.getAttribute('data-rate') || '0') : 0;
-            document.getElementById('tariffBaseRateDisplay').innerText = `₹${baseRate.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+            document.getElementById('tariffBaseRateDisplay').innerText = `${(window.emrMoneyText ?? (v => '\u20B9' + v))(baseRate.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2) }))}`;
 
             // If empty rate, pre-fill with base rate
             const rateInput = document.getElementById('formRate');
@@ -287,8 +287,8 @@
                 rateInput.value = '0.00';
                 helpText.innerText = '100% patient deduction / non-payable item';
             } else if (rule.includes('Fixed') || rule.includes('Cap')) {
-                suffix.innerText = '₹';
-                helpText.innerText = 'Fixed deduction or capping threshold amount in ₹';
+                suffix.innerText = '' + (window.emrCurrency?.symbol ?? '\u20B9') + '';
+                helpText.innerText = 'Fixed deduction or capping threshold amount in ' + (window.emrCurrency?.symbol ?? '\u20B9') + '';
             } else {
                 suffix.innerText = '—';
                 dedVal.value = '0.00';

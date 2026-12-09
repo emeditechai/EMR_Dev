@@ -79,9 +79,9 @@
         <!-- Row 3: Charges | Active toggle -->
         <div class="row g-3 mb-3">
             <div class="col-sm-6">
-                <label asp-for="ItemCharges" class="form-label fw-semibold">Item Charges (₹)</label>
+                <label asp-for="ItemCharges" class="form-label fw-semibold">Item Charges (@(EmrCurrency.Symbol))</label>
                 <div class="input-group">
-                    <span class="input-group-text">₹</span>
+                    <span class="input-group-text">@(EmrCurrency.Symbol)</span>
                     <input asp-for="ItemCharges" class="form-control" type="number"
                            min="0" step="0.01" placeholder="0.00" />
                 </div>

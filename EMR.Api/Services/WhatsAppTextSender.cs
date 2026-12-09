@@ -78,6 +78,7 @@ public sealed class WhatsAppTextSender(
     private async Task<WhatsAppSendResult> SendCoreAsync(int branchId, string? phoneNumber, string text, string moduleCode, int? moduleRefId,
         string? logText, string? documentUrl, string? fileName)
     {
+        text = EMR.Common.EmrCurrency.ApplyToMessage(text);   // company currency (MULTI_CURRENCY_PLAN.md)
         using var con = db.CreateConnection();
         var config = await ConfigAsync(con, branchId);
         if (config is null || string.IsNullOrWhiteSpace(config.ApiKey)) return WhatsAppSendResult.NotConfigured;

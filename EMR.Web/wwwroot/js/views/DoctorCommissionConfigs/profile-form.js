@@ -25,7 +25,7 @@
 
     function refresh(tr) {
         const fixed = tr.querySelector('.dc-calc').value === 'Fixed Amount';
-        tr.querySelector('.dc-unit').textContent = fixed ? '₹' : '%';
+        tr.querySelector('.dc-unit').textContent = fixed ? '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' : '%';
         tr.querySelector('.dc-basis').disabled = fixed;                       // a fixed amount needs no basis
         tr.classList.toggle('dc-is-service', tr.querySelector('.dc-rev').value === 'Service');
     }

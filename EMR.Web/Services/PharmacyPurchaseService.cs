@@ -582,7 +582,9 @@ public class PharmacyPurchaseService(PharmacyApiClient api) : IPharmacyPurchaseS
     }
 
     /// <summary>Indian-style amount in words: "Rupees One Lakh Twenty Three Thousand ... and Fifty Paise Only".</summary>
-    public static string AmountInWords(decimal amount)
+    public static string AmountInWords(decimal amount) => EMR.Common.EmrCurrency.InWords(Math.Abs(Math.Round(amount, 2)));   // company currency
+
+    private static string AmountInWordsInr(decimal amount)
     {
         string[] ones = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
         string[] tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
@@ -825,7 +827,7 @@ public class PharmacyPurchaseService(PharmacyApiClient api) : IPharmacyPurchaseS
     private async Task<string?> ApproveDirectAsync(int companyId, int branchId, PhDoc po, int userId)
     {
         if (Math.Abs(po.InvoiceAmount - po.NetAmount) > 1)
-            return $"Supplier bill amount ₹{po.InvoiceAmount:0.00} and order total ₹{po.NetAmount:0.00} differ. Correct the lines or the bill amount before approving.";
+            return $"Supplier bill amount {EMR.Common.EmrCurrency.Symbol}{po.InvoiceAmount:0.00} and order total {EMR.Common.EmrCurrency.Symbol}{po.NetAmount:0.00} differ. Correct the lines or the bill amount before approving.";
         if (await PoActionCoreAsync(companyId, branchId, po.Id, "approve", userId) is { } err) return err;
         var grn = new PhDoc
         {
@@ -895,7 +897,7 @@ public class PharmacyPurchaseService(PharmacyApiClient api) : IPharmacyPurchaseS
             if (l.MfgDate != null && l.MfgDate >= l.ExpiryDate) return $"Batch {l.BatchNo}: manufacturing date is after expiry.";
             if (l.Mrp <= 0) return $"Enter the MRP of batch {l.BatchNo}.";
             var costWithGst = l.Rate * (1 - l.DiscPercent / 100) * (1 + l.GstPercent / 100);
-            if (costWithGst > l.Mrp) return $"Batch {l.BatchNo}: purchase cost with GST (₹{costWithGst:0.00}) is above the MRP (₹{l.Mrp:0.00}).";
+            if (costWithGst > l.Mrp) return $"Batch {l.BatchNo}: purchase cost with GST ({EMR.Common.EmrCurrency.Symbol}{costWithGst:0.00}) is above the MRP ({EMR.Common.EmrCurrency.Symbol}{l.Mrp:0.00}).";
         }
         if (lines.GroupBy(l => (l.ItemId, l.BatchNo, l.Mrp)).Any(g => g.Count() > 1)) return "The same item, batch and MRP is entered twice; put it on one line.";
         return null;
@@ -912,9 +914,9 @@ public class PharmacyPurchaseService(PharmacyApiClient api) : IPharmacyPurchaseS
         var last = (await api.GetAsync<List<LastMrpRow>>($"{Base}/grn/last-mrps" + Q(("companyId", companyId), ("branchId", branchId), ("grnId", grnId))))
             .ToDictionary(x => x.ItemId, x => x.LastMrp);
         foreach (var l in g.Lines)
-            if (last.GetValueOrDefault(l.ItemId) is { } lm && lm != l.Mrp) w.Add($"{l.ItemName}: MRP ₹{l.Mrp:0.00} differs from the last purchase (₹{lm:0.00}).");
+            if (last.GetValueOrDefault(l.ItemId) is { } lm && lm != l.Mrp) w.Add($"{l.ItemName}: MRP {EMR.Common.EmrCurrency.Symbol}{l.Mrp:0.00} differs from the last purchase ({EMR.Common.EmrCurrency.Symbol}{lm:0.00}).");
         if (Math.Abs(g.InvoiceAmount - g.NetAmount) > 1)
-            w.Add($"Supplier bill amount ₹{g.InvoiceAmount:0.00} does not match the GRN total ₹{g.NetAmount:0.00} (difference ₹{g.InvoiceAmount - g.NetAmount:0.00}).");
+            w.Add($"Supplier bill amount {EMR.Common.EmrCurrency.Symbol}{g.InvoiceAmount:0.00} does not match the GRN total {EMR.Common.EmrCurrency.Symbol}{g.NetAmount:0.00} (difference {EMR.Common.EmrCurrency.Symbol}{g.InvoiceAmount - g.NetAmount:0.00}).");
         if (await SupplierInfoAsync(companyId, branchId, g.SupplierId!.Value) is { Warning: { } sw }) w.Add(sw);
         return w;
     }
@@ -929,7 +931,7 @@ public class PharmacyPurchaseService(PharmacyApiClient api) : IPharmacyPurchaseS
     {
         var g = await GetAsync("grn", companyId, branchId, id);
         if (g == null) return (null, "GRN not found.");
-        if (Math.Abs(g.InvoiceAmount - g.NetAmount) > 1) return (null, $"Supplier bill amount ₹{g.InvoiceAmount:0.00} and GRN total ₹{g.NetAmount:0.00} differ. Correct the lines or the bill amount before posting.");
+        if (Math.Abs(g.InvoiceAmount - g.NetAmount) > 1) return (null, $"Supplier bill amount {EMR.Common.EmrCurrency.Symbol}{g.InvoiceAmount:0.00} and GRN total {EMR.Common.EmrCurrency.Symbol}{g.NetAmount:0.00} differ. Correct the lines or the bill amount before posting.");
         var warns = await GrnWarningsAsync(companyId, branchId, id);
         if (warns.Count > 0 && !acceptWarnings) return (null, "Tick 'I have checked the warnings' to post: " + string.Join(" ", warns));
         var r = await api.PostAsync<PhResult>($"{Base}/post/grn", new { companyId, branchId, id, userId });

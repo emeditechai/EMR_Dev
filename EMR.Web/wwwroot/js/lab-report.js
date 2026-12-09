@@ -36,7 +36,7 @@
 window.LabReport = (function () {
     const h = {
         esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
-        money: n => '₹' + (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        money: n => '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + (Number(n) || 0).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) }),
         num: n => (Number(n) || 0).toLocaleString('en-IN'),
         fmtD: s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); },
         fmtDT: s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); },
@@ -265,7 +265,7 @@ window.LabReport = (function () {
         }
         function groupedPdfBody(m) {
             // the PDF's built-in font has no rupee sign
-            const money = v => typeof v === 'number' ? v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : String(v ?? '').replace(/₹/g, 'Rs.');
+            const money = v => typeof v === 'number' ? v.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) }) : String(v ?? '').replace(/₹/g, 'Rs.');
             const num = { halign: 'right' };
             return m.out.map(r => {
                 if (r.kind === 'section') return [{ content: r.cells[0], colSpan: m.n, styles: { fillColor: [241, 245, 249], fontStyle: 'bold', textColor: [15, 23, 42] } }];
@@ -305,7 +305,7 @@ window.LabReport = (function () {
             doc.setFontSize(13); doc.text(cfg.title, 40, 36);
             doc.setFontSize(9); doc.text(`${cfg.branchName ? 'Branch: ' + cfg.branchName + '   ' : ''}${cfg.noDates ? '' : 'Period: '}${$('#lrRange').text()}   View: ${view === 'summary' ? 'Summary by ' + groupDef().label : 'Detail'}`, 40, 52);
             const lines = new Set(t.lineRows || []), hasLines = lines.size > 0;
-            if (gm) doc.autoTable({ startY: 62, head: [gm.head.map((x, i) => ({ content: String(x).replace(/₹/g, 'Rs.'), styles: i >= gm.va && i < gm.va + gm.nv ? { halign: 'right' } : {} }))], body: groupedPdfBody(gm),
+            if (gm) doc.autoTable({ startY: 62, head: [gm.head.map((x, i) => ({ content: String(x).split(window.emrCurrency?.symbol ?? '\u20B9').join(/^[\x20-\x7E]+$/.test(window.emrCurrency?.symbol ?? '') ? window.emrCurrency.symbol : ((window.emrCurrency?.code ?? 'INR') === 'INR' ? 'Rs.' : window.emrCurrency.code + ' ')).replace(/₹/g, 'Rs.'), styles: i >= gm.va && i < gm.va + gm.nv ? { halign: 'right' } : {} }))], body: groupedPdfBody(gm),
                                     theme: 'grid', styles: { fontSize: 7.5, cellPadding: 4, valign: 'top', lineColor: [226, 232, 240], lineWidth: 0.5 },
                                     headStyles: { fillColor: [36, 59, 97], textColor: 255, fontStyle: 'bold' } });
             else doc.autoTable({ startY: 62, head: [t.head], body: t.rows.map(r => r.map(v => typeof v === 'number' ? v.toFixed(2) : String(v ?? ''))),

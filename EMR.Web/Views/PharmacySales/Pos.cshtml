@@ -113,7 +113,7 @@
         <div class="col-xl-4 d-flex flex-column gap-2">
             <div class="pos-net">
                 <div class="d-flex justify-content-between align-items-start">
-                    <div><div class="lbl">Net payable</div><div class="val" id="tNet">₹ 0.00</div></div>
+                    <div><div class="lbl">Net payable</div><div class="val" id="tNet">@(EmrCurrency.Symbol) 0.00</div></div>
                     <div class="text-end"><div class="lbl" id="tItems">0 items</div><div class="sv" id="tSave"></div></div>
                 </div>
             </div>
@@ -147,8 +147,8 @@
                         @foreach (var m in methods) { <button type="button" data-m="@m.Value"><i class="bi @ModeIcon(m.Value)"></i>@ModeName(m.Value)</button> }
                     </div>
                     <div class="pos-quick mb-2" id="quickCash" title="Cash received">
-                        <button type="button" data-q="exact">Exact</button><button type="button" data-q="100">₹100</button><button type="button" data-q="200">₹200</button>
-                        <button type="button" data-q="500">₹500</button><button type="button" data-q="2000">₹2000</button>
+                        <button type="button" data-q="exact">Exact</button><button type="button" data-q="100">@(EmrCurrency.Symbol)100</button><button type="button" data-q="200">@(EmrCurrency.Symbol)200</button>
+                        <button type="button" data-q="500">@(EmrCurrency.Symbol)500</button><button type="button" data-q="2000">@(EmrCurrency.Symbol)2000</button>
                     </div>
                     <div class="mb-2 d-none" id="creditRefBox"><label class="form-label small mb-0" id="creditRefLbl">Employee ID / authorisation no.</label>
                         <input id="creditRef" class="form-control form-control-sm" maxlength="60" placeholder="Needed for credit"></div>

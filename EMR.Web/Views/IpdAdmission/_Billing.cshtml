@@ -30,7 +30,7 @@
 <div class="tab-pane fade @Act("package")" id="tab-package" role="tabpanel">
     <div class="reg-section">
         <div class="reg-section-header"><div class="sec-icon amber"><i class="bi bi-box-seam"></i></div>
-            <div class="flex-grow-1"><h6 class="fw-bold mb-0">Package</h6><small class="text-muted">The package amount is billed once; bed days and heads it includes are shown at ₹0 ("in package"); stay beyond the package days and other heads are billed at the tariff.</small></div></div>
+            <div class="flex-grow-1"><h6 class="fw-bold mb-0">Package</h6><small class="text-muted">The package amount is billed once; bed days and heads it includes are shown at @(EmrCurrency.Symbol)0 ("in package"); stay beyond the package days and other heads are billed at the tariff.</small></div></div>
         <div class="row g-2 align-items-end">
             <div class="col-12 col-lg-6"><label class="form-label small fw-semibold" for="pkgSel">Package</label><select id="pkgSel" class="form-select"><option value="">No package</option></select></div>
             <div class="col-12 col-lg-4"><label class="form-label small fw-semibold" for="pkgReason">Reason (when changing)</label><input id="pkgReason" class="form-control" maxlength="300" /></div>
@@ -65,7 +65,7 @@
                     <div class="flex-grow-1"><h6 class="fw-bold mb-0">Final bill</h6><small class="text-muted">Freezes the bill, adjusts the advance and posts the accounts. Cancel it to add charges again.</small></div></div>
                 <div class="row g-2">
                     <div class="col-12"><label class="form-label small fw-semibold" for="fbUpTo">Bill up to</label><input type="datetime-local" id="fbUpTo" class="form-control" /></div>
-                    <div class="col-5"><label class="form-label small fw-semibold" for="fbDiscType">Discount</label><select id="fbDiscType" class="form-select"><option value="">None</option><option value="P">%</option><option value="F">₹ amount</option></select></div>
+                    <div class="col-5"><label class="form-label small fw-semibold" for="fbDiscType">Discount</label><select id="fbDiscType" class="form-select"><option value="">None</option><option value="P">%</option><option value="F">@(EmrCurrency.Symbol) amount</option></select></div>
                     <div class="col-7"><label class="form-label small fw-semibold" for="fbDiscVal">Value</label><input type="number" id="fbDiscVal" class="form-control" min="0" step="0.01" value="0" /></div>
                     <div class="col-12"><label class="form-label small fw-semibold" for="fbDiscReason">Discount reason</label><input id="fbDiscReason" class="form-control" maxlength="300" placeholder="e.g. staff family, management approval" /></div>
                     <div class="col-12"><label class="form-label small fw-semibold" for="fbRemarks">Remarks</label><input id="fbRemarks" class="form-control" maxlength="500" /></div>

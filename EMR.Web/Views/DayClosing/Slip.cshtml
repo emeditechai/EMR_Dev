@@ -92,7 +92,7 @@
                 <tbody>
                     @foreach (var d in denoms.OrderByDescending(x => x.Note))
                     {
-                        <tr><td>₹@d.Note</td><td class="num">@d.Qty</td><td class="num">@M(d.Note * d.Qty)</td></tr>
+                        <tr><td>@(EmrCurrency.Symbol)@d.Note</td><td class="num">@d.Qty</td><td class="num">@M(d.Note * d.Qty)</td></tr>
                     }
                 </tbody>
             </table>

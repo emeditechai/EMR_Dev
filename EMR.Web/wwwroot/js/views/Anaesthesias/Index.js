@@ -4,7 +4,7 @@
             var fee = parseFloat(document.querySelector('#addRateForm input[name="AnaesthetistFee"]').value) || 0;
             var con = parseFloat(document.querySelector('#addRateForm input[name="ConsumableCharge"]').value) || 0;
             var tot = fee + con;
-            document.getElementById('addTotalRateDisplay').innerText = '₹' + tot.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('addTotalRateDisplay').innerText = '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + tot.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
         }
         document.querySelectorAll('.add-rate-calc').forEach(function (el) {
             el.addEventListener('input', calcAddTotal);
@@ -16,7 +16,7 @@
             var fee = parseFloat(document.getElementById('editRateFee').value) || 0;
             var con = parseFloat(document.getElementById('editRateConsumable').value) || 0;
             var tot = fee + con;
-            document.getElementById('editTotalRateDisplay').innerText = '₹' + tot.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('editTotalRateDisplay').innerText = '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + tot.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
         }
         document.querySelectorAll('.edit-rate-calc').forEach(function (el) {
             el.addEventListener('input', calcEditTotal);

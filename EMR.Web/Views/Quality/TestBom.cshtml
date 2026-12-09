@@ -125,8 +125,8 @@
             <td><span class="font-monospace small text-muted me-1">${QC.esc(l.ItemCode)}</span>${QC.esc(l.ItemName)}${l.ItemActive === false ? ' <span class="badge bg-warning text-dark">Inactive item</span>' : ''}</td>
             <td><input type="number" class="form-control form-control-sm ln-qty" data-i="${i}" min="0" step="0.0001" value="${l.Qty}" ${canEdit ? '' : 'disabled'} /></td>
             <td class="small">${QC.esc(l.ConsumptionUnit)}</td>
-            <td class="text-end">${l.UnitCost == null ? '—' : '₹' + QC.num(l.UnitCost, 4)}</td>
-            <td class="text-end">${'₹' + QC.num((+l.Qty || 0) * (l.UnitCost || 0), 2)}</td>
+            <td class="text-end">${l.UnitCost == null ? '—' : '@(EmrCurrency.Symbol)' + QC.num(l.UnitCost, 4)}</td>
+            <td class="text-end">${'@(EmrCurrency.Symbol)' + QC.num((+l.Qty || 0) * (l.UnitCost || 0), 2)}</td>
             <td><input class="form-control form-control-sm ln-rem" data-i="${i}" maxlength="200" value="${QC.esc(l.Remarks || '')}" ${canEdit ? '' : 'disabled'} /></td>
             <td class="text-end">${canEdit ? `<button class="btn btn-sm btn-link text-danger ln-del" data-i="${i}"><i class="bi bi-trash"></i></button>` : ''}</td></tr>`).join('');
         renderFoot();
@@ -136,10 +136,10 @@
         const pct = (+$('bRerun').value || 0) + (+$('bDead').value || 0), mat = Math.round(base * (1 + pct / 100) * 100) / 100;
         const kit = cur?.kitCost, rate = cur?.rate, total = lines.length ? mat + (kit || 0) : null;
         $('bFoot').innerHTML = lines.length ? `
-            <tr><td colspan="4" class="text-end">Items</td><td class="text-end">₹${QC.num(base)}</td><td colspan="2"></td></tr>
-            <tr><td colspan="4" class="text-end">Material cost per test <span class="text-muted fw-normal">(+${QC.num(pct, 2)}% reruns &amp; dead volume)</span></td><td class="text-end">₹${QC.num(mat)}</td><td colspan="2"></td></tr>
+            <tr><td colspan="4" class="text-end">Items</td><td class="text-end">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(QC.num(base))}</td><td colspan="2"></td></tr>
+            <tr><td colspan="4" class="text-end">Material cost per test <span class="text-muted fw-normal">(+${QC.num(pct, 2)}% reruns &amp; dead volume)</span></td><td class="text-end">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(QC.num(mat))}</td><td colspan="2"></td></tr>
             <tr><td colspan="4" class="text-end">+ Sample collection kit <span class="text-muted fw-normal">(${QC.esc(cur?.sampleType || 'no sample type')})</span></td><td class="text-end">${QC.money(kit)}</td><td colspan="2"></td></tr>
-            <tr class="table-light"><td colspan="4" class="text-end">Cost per test · B2C rate ${QC.money(rate)}</td><td class="text-end">₹${QC.num(total)}</td>
+            <tr class="table-light"><td colspan="4" class="text-end">Cost per test · B2C rate ${QC.money(rate)}</td><td class="text-end">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(QC.num(total))}</td>
                 <td colspan="2">${marginCell(rate, total)}</td></tr>` : '';
     }
 
@@ -185,7 +185,7 @@
     ['bRerun', 'bDead'].forEach(id => $(id).addEventListener('input', renderFoot));
     $('bLines').addEventListener('input', e => {
         const i = +e.target.dataset.i;
-        if (e.target.classList.contains('ln-qty')) { lines[i].Qty = e.target.value; const cell = e.target.closest('tr').children[4]; cell.textContent = '₹' + QC.num((+lines[i].Qty || 0) * (lines[i].UnitCost || 0)); renderFoot(); }
+        if (e.target.classList.contains('ln-qty')) { lines[i].Qty = e.target.value; const cell = e.target.closest('tr').children[4]; cell.textContent = '@(EmrCurrency.Symbol)' + QC.num((+lines[i].Qty || 0) * (lines[i].UnitCost || 0)); renderFoot(); }
         if (e.target.classList.contains('ln-rem')) lines[i].Remarks = e.target.value;
     });
     $('bLines').addEventListener('click', e => { const d = e.target.closest('.ln-del'); if (d) { lines.splice(+d.dataset.i, 1); renderLines(); } });

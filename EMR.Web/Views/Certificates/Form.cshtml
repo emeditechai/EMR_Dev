@@ -306,7 +306,7 @@
             hint.innerHTML = '<i class="bi bi-info-circle me-1"></i>No fee service is set for this certificate type (Master &gt; Certificate Masters). Issue it free, or set the fee service first.';
             wrap.hidden = true; link.hidden = true; return;
         }
-        hint.innerHTML = `<i class="bi bi-receipt me-1"></i>Fee: <b>${esc(ty.feeServiceName)}</b> · ₹${Number(ty.feeAmount || 0).toFixed(2)}`;
+        hint.innerHTML = `<i class="bi bi-receipt me-1"></i>Fee: <b>${esc(ty.feeServiceName)}</b> · ${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(Number(ty.feeAmount || 0))}`;
         wrap.hidden = false; link.hidden = false;
         if (!patientId) return;
         const seq = ++feeSeq;
@@ -314,7 +314,7 @@
         if (seq !== feeSeq) return;
         const bills = r.bills || [];
         sel.innerHTML = '<option value="">-- choose the bill --</option>' + bills.map(b => `<option value="${b.opdServiceId}">${[b.opdBillNo || 'Bill ' + b.opdServiceId,
-            b.visitDate ? new Date(b.visitDate).toLocaleDateString('en-GB') : '', b.doctorName, '₹' + Number(b.amount || 0).toFixed(2)].filter(Boolean).map(esc).join(' · ')}</option>`).join('');
+            b.visitDate ? new Date(b.visitDate).toLocaleDateString('en-GB') : '', b.doctorName, '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(b.amount || 0))].filter(Boolean).map(esc).join(' · ')}</option>`).join('');
         if (bills.some(b => String(b.opdServiceId) === keep)) sel.value = keep;
         else if (bills.length === 1) sel.value = bills[0].opdServiceId;
         none.hidden = bills.length > 0; wrap.hidden = bills.length === 0;

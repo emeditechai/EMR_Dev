@@ -104,39 +104,39 @@
                             <tbody>
                                 <tr>
                                     <td class="text-muted">Room Charge</td>
-                                    <td class="text-end font-monospace fw-semibold">₹@Model.RoomCharge.ToString("N2")</td>
+                                    <td class="text-end font-monospace fw-semibold">@EmrCurrency.Format(Model.RoomCharge)</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Bed Charge</td>
-                                    <td class="text-end font-monospace fw-semibold">₹@Model.BedCharge.ToString("N2")</td>
+                                    <td class="text-end font-monospace fw-semibold">@EmrCurrency.Format(Model.BedCharge)</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Nursing Care Charge</td>
-                                    <td class="text-end font-monospace fw-semibold">₹@Model.NursingCharge.ToString("N2")</td>
+                                    <td class="text-end font-monospace fw-semibold">@EmrCurrency.Format(Model.NursingCharge)</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">RMO Charge</td>
-                                    <td class="text-end font-monospace fw-semibold">₹@Model.RmoCharge.ToString("N2")</td>
+                                    <td class="text-end font-monospace fw-semibold">@EmrCurrency.Format(Model.RmoCharge)</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Attendant / Utility Charge</td>
-                                    <td class="text-end font-monospace fw-semibold">₹@Model.AttendantCharge.ToString("N2")</td>
+                                    <td class="text-end font-monospace fw-semibold">@EmrCurrency.Format(Model.AttendantCharge)</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Isolation / ICU Surcharge</td>
-                                    <td class="text-end font-monospace fw-semibold">₹@Model.IsolationCharge.ToString("N2")</td>
+                                    <td class="text-end font-monospace fw-semibold">@EmrCurrency.Format(Model.IsolationCharge)</td>
                                 </tr>
                                 <tr class="table-light border-top">
                                     <td class="fw-bold">Total Base Amount / Day</td>
-                                    <td class="text-end font-monospace fw-bold fs-6">₹@Model.TotalBaseCharge.ToString("N2")</td>
+                                    <td class="text-end font-monospace fw-bold fs-6">@EmrCurrency.Format(Model.TotalBaseCharge)</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">GST Applicable (@Model.GstPercentage%)</td>
-                                    <td class="text-end font-monospace text-secondary">+₹@Model.TotalGstAmount.ToString("N2")</td>
+                                    <td class="text-end font-monospace text-secondary">+@EmrCurrency.Format(Model.TotalGstAmount)</td>
                                 </tr>
                                 <tr class="table-primary border-top">
                                     <td class="fw-bold fs-6 text-primary">Total Gross Tariff / Day</td>
-                                    <td class="text-end font-monospace fw-bold fs-5 text-primary">₹@Model.TotalGrossAmount.ToString("N2")</td>
+                                    <td class="text-end font-monospace fw-bold fs-5 text-primary">@EmrCurrency.Format(Model.TotalGrossAmount)</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -195,17 +195,17 @@
                                     @(log.EffectiveTo.HasValue ? $" to {log.EffectiveTo.Value.ToString("dd MMM yyyy")}" : " (Open)")
                                 </td>
                                 <td class="text-end font-monospace small">
-                                    ₹@log.TotalBaseCharge.ToString("N2")
+                                    @EmrCurrency.Format(log.TotalBaseCharge)
                                     <div class="text-muted" style="font-size: 0.75rem;">
-                                        R: ₹@log.RoomCharge.ToString("N0") | B: ₹@log.BedCharge.ToString("N0") | N: ₹@log.NursingCharge.ToString("N0") | RMO: ₹@log.RmoCharge.ToString("N0")
+                                        R: @(EmrCurrency.Symbol)@log.RoomCharge.ToString("N0") | B: @(EmrCurrency.Symbol)@log.BedCharge.ToString("N0") | N: @(EmrCurrency.Symbol)@log.NursingCharge.ToString("N0") | RMO: @(EmrCurrency.Symbol)@log.RmoCharge.ToString("N0")
                                     </div>
                                 </td>
                                 <td class="text-end font-monospace small">
                                     @log.GstPercentage%
-                                    <div class="text-muted" style="font-size: 0.75rem;">+₹@log.TotalGstAmount.ToString("N2")</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">+@EmrCurrency.Format(log.TotalGstAmount)</div>
                                 </td>
                                 <td class="text-end font-monospace fw-bold text-primary">
-                                    ₹@log.TotalGrossAmount.ToString("N2")
+                                    @EmrCurrency.Format(log.TotalGrossAmount)
                                 </td>
                                 <td class="small text-muted">
                                     @(string.IsNullOrWhiteSpace(log.ChangeReason) ? "—" : log.ChangeReason)

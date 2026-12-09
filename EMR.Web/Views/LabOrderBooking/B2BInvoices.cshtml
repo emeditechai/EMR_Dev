@@ -131,20 +131,20 @@
     @* ── Summary of the invoices listed ── *@
     <div class="row g-3 mb-3">
         <div class="col-6 col-lg-3"><div class="iv-kpi" style="--k:#2563eb;--kb:#dbeafe;"><div class="k-ico"><i class="bi bi-receipt"></i></div>
-            <div class="k-label">Invoiced</div><div class="k-val">₹@kTotal.ToString("N2")</div><div class="k-sub">@live.Count invoice(s) · @live.Sum(x => x.OrderCount) order(s)@(kCancelled > 0 ? $" · {kCancelled} cancelled" : "")</div></div></div>
+            <div class="k-label">Invoiced</div><div class="k-val">@EmrCurrency.Format(kTotal)</div><div class="k-sub">@live.Count invoice(s) · @live.Sum(x => x.OrderCount) order(s)@(kCancelled > 0 ? $" · {kCancelled} cancelled" : "")</div></div></div>
         <div class="col-6 col-lg-3"><div class="iv-kpi" style="--k:#15803d;--kb:#dcfce7;"><div class="k-ico"><i class="bi bi-check2-circle"></i></div>
-            <div class="k-label">Received</div><div class="k-val">₹@kPaid.ToString("N2")</div><div class="k-sub">@(kTotal > 0 ? (kPaid / kTotal * 100).ToString("0") : "0")% of invoiced</div></div></div>
+            <div class="k-label">Received</div><div class="k-val">@EmrCurrency.Format(kPaid)</div><div class="k-sub">@(kTotal > 0 ? (kPaid / kTotal * 100).ToString("0") : "0")% of invoiced</div></div></div>
         <div class="col-6 col-lg-3"><div class="iv-kpi" style="--k:#b91c1c;--kb:#fee2e2;"><div class="k-ico"><i class="bi bi-hourglass-split"></i></div>
-            <div class="k-label">Outstanding</div><div class="k-val">₹@kDue.ToString("N2")</div><div class="k-sub">@kUnpaid invoice(s) unpaid or part paid</div></div></div>
+            <div class="k-label">Outstanding</div><div class="k-val">@EmrCurrency.Format(kDue)</div><div class="k-sub">@kUnpaid invoice(s) unpaid or part paid</div></div></div>
         <div class="col-6 col-lg-3"><div class="iv-kpi" style="--k:#d97706;--kb:#fef3c7;"><div class="k-ico"><i class="bi bi-exclamation-triangle"></i></div>
-            <div class="k-label">Overdue</div><div class="k-val">₹@overdue.Sum(x => Math.Max(0, x.BalanceAmount)).ToString("N2")</div><div class="k-sub">@overdue.Count invoice(s) past the due date</div></div></div>
+            <div class="k-label">Overdue</div><div class="k-val">@EmrCurrency.Format(overdue.Sum(x => Math.Max(0, x.BalanceAmount)))</div><div class="k-sub">@overdue.Count invoice(s) past the due date</div></div></div>
     </div>
 
     @* ── Invoices List Table ── *@
     <div class="inv-card shadow-sm">
         <div class="inv-card-header py-2">
             <div class="fw-semibold"><i class="bi bi-list-ul me-1 text-primary"></i>Invoices <span class="badge bg-secondary-subtle text-secondary border ms-1">@list.Count</span></div>
-            <span class="small text-muted d-none d-md-inline">Newest first · amounts in ₹</span>
+            <span class="small text-muted d-none d-md-inline">Newest first · amounts in @(EmrCurrency.Symbol)</span>
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0 iv-table">
@@ -197,12 +197,12 @@
                                     }
                                 </td>
                                 <td class="text-center fw-semibold">@inv.OrderCount</td>
-                                <td class="amt">₹@inv.TotalAmount.ToString("N2")</td>
+                                <td class="amt">@EmrCurrency.Format(inv.TotalAmount)</td>
                                 <td class="amt">
-                                    <span class="@(inv.PaidAmount > 0 ? "text-success" : "text-muted")">₹@inv.PaidAmount.ToString("N2")</span>
+                                    <span class="@(inv.PaidAmount > 0 ? "text-success" : "text-muted")">@EmrCurrency.Format(inv.PaidAmount)</span>
                                     <div class="iv-paybar ms-auto" title="@pct.ToString("0")% received"><span style="width:@pct.ToString("0.#")%"></span></div>
                                 </td>
-                                <td class="amt fw-bold @(inv.BalanceAmount > 0 ? "text-danger" : "text-muted")">₹@Math.Max(0, inv.BalanceAmount).ToString("N2")</td>
+                                <td class="amt fw-bold @(inv.BalanceAmount > 0 ? "text-danger" : "text-muted")">@EmrCurrency.Format(Math.Max(0, inv.BalanceAmount))</td>
                                 <td class="text-center"><span class="iv-pill @pillCls">@pillText</span></td>
                                 <td class="text-end pe-3 iv-act text-nowrap">
                                     @* Actions as one menu (2421): view / print, money receipts, record payment, cancel *@
@@ -250,9 +250,9 @@
                         <tr class="fw-bold" style="background:#f8fafc;">
                             <td class="ps-3" colspan="3">Total (@live.Count invoices@(kCancelled > 0 ? $", {kCancelled} cancelled not counted" : ""))</td>
                             <td class="text-center">@live.Sum(x => x.OrderCount)</td>
-                            <td class="amt">₹@kTotal.ToString("N2")</td>
-                            <td class="amt text-success">₹@kPaid.ToString("N2")</td>
-                            <td class="amt text-danger">₹@kDue.ToString("N2")</td>
+                            <td class="amt">@EmrCurrency.Format(kTotal)</td>
+                            <td class="amt text-success">@EmrCurrency.Format(kPaid)</td>
+                            <td class="amt text-danger">@EmrCurrency.Format(kDue)</td>
                             <td colspan="2"></td>
                         </tr>
                     </tfoot>
@@ -381,7 +381,7 @@
                                     <th>Partner</th>
                                     <th>Patient</th>
                                     <th>Tests Summary</th>
-                                    <th class="text-end">Amount (₹)</th>
+                                    <th class="text-end">Amount (@(EmrCurrency.Symbol))</th>
                                 </tr>
                             </thead>
                             <tbody id="tblUninvoicedBody">
@@ -396,7 +396,7 @@
 
                     <div class="d-flex justify-content-between align-items-center mt-2 px-1">
                         <span class="small text-muted" id="lblModalSelectedCount">0 orders selected</span>
-                        <span class="fw-bold text-dark font-monospace" id="lblModalTotalAmount">Total: ₹ 0.00</span>
+                        <span class="fw-bold text-dark font-monospace" id="lblModalTotalAmount">Total: @(EmrCurrency.Symbol) 0.00</span>
                     </div>
                 </div>
 
@@ -513,7 +513,7 @@
         let _ciId = 0;
         // Money receipts of an invoice (SQLScripts/2421)
         function openReceipts(id, no) {
-            const money = v => '₹' + Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const money = v => '@(EmrCurrency.Symbol)' + Number(v || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
             const esc = v => $('<div>').text(v ?? '').html();
             $('#rcNo').text(no); $('#rcTotal').text('');
             $('#rcBody').html('<tr><td colspan="7" class="text-center text-muted py-3">Loading…</td></tr>');
@@ -636,7 +636,7 @@
                                 <td class="small">${partnerBadge}</td>
                                 <td class="small fw-semibold text-dark">${o.patientName}</td>
                                 <td class="small text-truncate" style="max-width:160px;">${o.testNames || '--'}</td>
-                                <td class="text-end font-monospace small fw-bold">₹ ${o.billAmount.toFixed(2)}</td>
+                                <td class="text-end font-monospace small fw-bold">@(EmrCurrency.Symbol) ${o.billAmount.toFixed(2)}</td>
                             </tr>`;
                     });
                     $('#tblUninvoicedBody').html(html);
@@ -669,7 +669,7 @@
             var partnerCount = partnerIds.size;
             var partnerLabel = partnerCount === 1 ? '1 partner' : `${partnerCount} partners`;
             $('#lblModalSelectedCount').text(`${count} orders selected across ${partnerLabel}`);
-            $('#lblModalTotalAmount').text(`Total: ₹ ${sum.toLocaleString('en-IN', {minimumFractionDigits: 2})}`);
+            $('#lblModalTotalAmount').text(`Total: @(EmrCurrency.Symbol) ${sum.toLocaleString('@(EmrCurrency.Culture)', {minimumFractionDigits: @(EmrCurrency.Decimals)})}`);
 
             if (partnerCount > 1) {
                 $('#btnSubmitGenerateInvoice').html(`<i class="bi bi-files me-1"></i>Generate Invoices (${partnerCount} Partners in One Shot)`);
@@ -752,7 +752,7 @@
                                                 <i class="bi bi-file-earmark-text me-1"></i>${inv.invoiceNo}
                                             </a> · <span class="small text-muted">${inv.orderCount} orders</span>
                                         </div>
-                                        <span class="fw-bold font-monospace text-success">₹ ${inv.totalAmount.toFixed(2)}</span>
+                                        <span class="fw-bold font-monospace text-success">@(EmrCurrency.Symbol) ${inv.totalAmount.toFixed(2)}</span>
                                     </li>`;
                             }).join('');
 

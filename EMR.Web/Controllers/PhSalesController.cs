@@ -126,7 +126,7 @@ public class PhSalesController(IPharmacySaleService sales, IPharmacyPurchaseServ
             await guard.AllowsAsync(HttpContext, "PHARMACY.POS", "DISCOUNT"), await guard.AllowsAsync(HttpContext, "PHARMACY.POS", "CREDIT"));
         if (res.Success)
         {
-            await audit.LogAsync("Pharmacy", "Sale", $"Pharmacy bill {res.SaleNo} ₹{res.NetAmount:N2} ({r.CustomerKind} {r.CustomerName})", UserId, BranchId);
+            await audit.LogAsync("Pharmacy", "Sale", $"Pharmacy bill {res.SaleNo} {EMR.Common.EmrCurrency.Format(res.NetAmount)} ({r.CustomerKind} {r.CustomerName})", UserId, BranchId);
             var set = await sales.SettingsAsync(BranchId);
             if (set.BillNotificationRequired) SendInBackground(res.SaleId);
             // SQLScripts/2408: the member hears about the loyalty benefit of this bill on WhatsApp
@@ -168,7 +168,7 @@ public class PhSalesController(IPharmacySaleService sales, IPharmacyPurchaseServ
                 if (bill == null || string.IsNullOrWhiteSpace(bill.Mobile)) return;
                 var head = await scope.ServiceProvider.GetRequiredService<IPharmacyPurchaseService>().BranchHeaderAsync(br);
                 var name = string.IsNullOrWhiteSpace(bill.CustomerName) ? "" : " " + bill.CustomerName.Trim();
-                var sb = new System.Text.StringBuilder($"Hello{name},\n\nThank you for your purchase (bill {bill.SaleNo}, ₹{bill.NetAmount:N2}).\n");
+                var sb = new System.Text.StringBuilder($"Hello{name},\n\nThank you for your purchase (bill {bill.SaleNo}, {EMR.Common.EmrCurrency.Format(bill.NetAmount)}).\n");
                 // SQLScripts/2544: the same message in the customer's language (PH_LOYALTY), when a text exists for it
                 var lv = new Dictionary<string, string?>
                 {
@@ -176,7 +176,7 @@ public class PhSalesController(IPharmacySaleService sales, IPharmacyPurchaseServ
                 };
                 if (loyaltyType == "DISCOUNT")
                 {
-                    sb.Append($"⭐ As a loyalty member you saved *₹{discount:N2}* on this bill.\n");
+                    sb.Append($"⭐ As a loyalty member you saved *{EMR.Common.EmrCurrency.Format(discount)}* on this bill.\n");
                     lv["Discount"] = discount.ToString("N2");
                 }
                 else
@@ -186,8 +186,8 @@ public class PhSalesController(IPharmacySaleService sales, IPharmacyPurchaseServ
                     var value = bal is { } b2 && b2.TryGetProperty("PointValue", out var v) ? v.GetDecimal() : 1m;
                     if (redeemed > 0) sb.Append($"Points used: *{redeemed:0}*\n");
                     var pending = bal is { } b3 && b3.TryGetProperty("Pending", out var pp) ? pp.GetDecimal() : 0m;
-                    if (earned > 0) sb.Append($"⭐ *{earned:0} points* (₹{earned * value:N2}) credited to your wallet" + (lockInDays > 0 ? $" - usable from {DateTime.Today.AddDays(lockInDays):dd-MMM-yyyy}" : "") + ".\n");
-                    sb.Append($"Wallet balance: *{points:0} points* (₹{points * value:N2}) to use on your next bill" + (pending > 0 ? $"; {pending:0} more on the way" : "") + ".\n");
+                    if (earned > 0) sb.Append($"⭐ *{earned:0} points* ({EMR.Common.EmrCurrency.Format(earned * value)}) credited to your wallet" + (lockInDays > 0 ? $" - usable from {DateTime.Today.AddDays(lockInDays):dd-MMM-yyyy}" : "") + ".\n");
+                    sb.Append($"Wallet balance: *{points:0} points* ({EMR.Common.EmrCurrency.Format(points * value)}) to use on your next bill" + (pending > 0 ? $"; {pending:0} more on the way" : "") + ".\n");
                     if (redeemed > 0) lv["PointsUsed"] = redeemed.ToString("0");
                     if (earned > 0)
                     {

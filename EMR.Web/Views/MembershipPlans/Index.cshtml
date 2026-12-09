@@ -70,7 +70,7 @@
                                 </td>
                                 <td><span class="badge bg-info text-dark">@(item.PlanType == "Senior" ? "Senior Citizen" : item.PlanType)</span></td>
                                 <td class="text-end">
-                                    ₹@item.CardFee.ToString("N2")
+                                    @EmrCurrency.Format(item.CardFee)
                                     @if (item.GstPercent is > 0)
                                     {
                                         <div class="small text-muted">+ @item.GstPercent.Value.ToString("0.##")% GST</div>

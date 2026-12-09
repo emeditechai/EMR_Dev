@@ -625,9 +625,9 @@
                 <th style="width:30px;">#</th>
                 <th style="width:90px;">Type</th>
                 <th>Service / Consultation</th>
-                <th style="width:75px;" class="num">Amount (₹)</th>
-                <th style="width:70px;" class="num">GST (₹)</th>
-                <th style="width:75px;" class="num">Total (₹)</th>
+                <th style="width:75px;" class="num">Amount (@(EmrCurrency.Symbol))</th>
+                <th style="width:70px;" class="num">GST (@(EmrCurrency.Symbol))</th>
+                <th style="width:75px;" class="num">Total (@(EmrCurrency.Symbol))</th>
             </tr>
         </thead>
         <tbody>
@@ -638,9 +638,9 @@
                     <td>@(i + 1)</td>
                     <td>@(item.ServiceType ?? "—")</td>
                     <td>@(item.ItemName ?? "—")</td>
-                    <td class="num">@item.ServiceCharges.ToString("N2")</td>
+                    <td class="num">@EmrCurrency.Number(item.ServiceCharges)</td>
                     <td class="num">@(gst > 0 ? gst.ToString("N2") : "—")</td>
-                    <td class="num"><strong>@((item.ServiceCharges + gst).ToString("N2"))</strong></td>
+                    <td class="num"><strong>@EmrCurrency.Number(item.ServiceCharges + gst)</strong></td>
                 </tr>
             }
             @if (!lines.Any())
@@ -656,7 +656,7 @@
         @* half sheet: the amounts in one strip, label over value *@
         var sums = new List<(string K, string V, bool Strong)> { ("Gross Amount", gross.ToString("N2"), false) };
         sums.Add(("Discount" + (payment?.DiscountType == "P" && discount > 0 ? $" ({payment.DiscountValue:0.##}%)" : ""), discount.ToString("N2"), false));
-        if (gstTotal > 0) sums.Add(("GST" + (payment != null ? $" (CGST {payment.TotalCgstAmount:N2} + SGST {payment.TotalSgstAmount:N2})" : ""), "+" + gstTotal.ToString("N2"), false));
+        if (gstTotal > 0) sums.Add(("GST" + (payment != null ? $" (CGST {EMR.Common.EmrCurrency.Number(payment.TotalCgstAmount)} + SGST {EMR.Common.EmrCurrency.Number(payment.TotalSgstAmount)})" : ""), "+" + gstTotal.ToString("N2"), false));
         if (roundOff != 0) sums.Add(("Round Off", (roundOff > 0 ? "+" : "") + roundOff.ToString("N2"), false));
         sums.Add(("Grand Total", grandTotal.ToString("N2"), true));
         sums.Add(("Received", received.ToString("N2"), false));
@@ -679,17 +679,17 @@
         <table>
             <tr>
                 <td class="s-lbl" style="width:55%;">Gross Amount :</td>
-                <td class="s-val">@gross.ToString("N2")</td>
+                <td class="s-val">@EmrCurrency.Number(gross)</td>
             </tr>
             <tr>
                 <td class="s-lbl">Discount@(payment?.DiscountType == "P" && discount > 0 ? $" ({payment.DiscountValue:0.##}%)" : "") :</td>
-                <td class="s-val">@discount.ToString("N2")</td>
+                <td class="s-val">@EmrCurrency.Number(discount)</td>
             </tr>
             @if (gstTotal > 0)
             {
                 <tr>
-                    <td class="s-lbl">GST@(payment != null ? $" (CGST {payment.TotalCgstAmount:N2} + SGST {payment.TotalSgstAmount:N2})" : "") :</td>
-                    <td class="s-val">+@gstTotal.ToString("N2")</td>
+                    <td class="s-lbl">GST@(payment != null ? $" (CGST {EMR.Common.EmrCurrency.Number(payment.TotalCgstAmount)} + SGST {EMR.Common.EmrCurrency.Number(payment.TotalSgstAmount)})" : "") :</td>
+                    <td class="s-val">+@EmrCurrency.Number(gstTotal)</td>
                 </tr>
             }
             @if (roundOff != 0)
@@ -701,15 +701,15 @@
             }
             <tr class="s-total">
                 <td class="s-lbl">Grand Total :</td>
-                <td class="s-val">@grandTotal.ToString("N2")</td>
+                <td class="s-val">@EmrCurrency.Number(grandTotal)</td>
             </tr>
             <tr>
                 <td class="s-lbl">Received Amount :</td>
-                <td class="s-val">@received.ToString("N2")</td>
+                <td class="s-val">@EmrCurrency.Number(received)</td>
             </tr>
             <tr>
                 <td class="s-lbl">Balance :</td>
-                <td class="s-val">@balance.ToString("N2")</td>
+                <td class="s-val">@EmrCurrency.Number(balance)</td>
             </tr>
         </table>
         <div class="amount-words">
@@ -729,7 +729,7 @@
                     <th style="width:20%;">Receipt No</th>
                     <th style="width:16%;">Payment Mode</th>
                     <th>Mode Details</th>
-                    <th class="num" style="width:14%;">Amount (₹)</th>
+                    <th class="num" style="width:14%;">Amount (@(EmrCurrency.Symbol))</th>
                 </tr>
             </thead>
             <tbody>
@@ -748,14 +748,14 @@
                     <td>@(row.ReceiptNo ?? "—")</td>
                     <td>@(string.IsNullOrWhiteSpace(row.MethodName) ? "—" : row.MethodName)</td>
                     <td>@(refParts.Any() ? string.Join(" · ", refParts) : "—")</td>
-                    <td class="num">@row.PaidAmount.ToString("N2")</td>
+                    <td class="num">@EmrCurrency.Number(row.PaidAmount)</td>
                 </tr>
             }
             </tbody>
             <tfoot>
                 <tr class="total-row">
                     <td colspan="4" style="text-align:right; font-weight:bold;">Total Received@(payment.PaidOn.HasValue ? $" (last on {payment.PaidOn.Value:dd-MMM-yyyy hh:mm tt})" : "")</td>
-                    <td class="num" style="font-weight:bold;">@payment.Rows.Sum(x => x.PaidAmount).ToString("N2")</td>
+                    <td class="num" style="font-weight:bold;">@EmrCurrency.Number(payment.Rows.Sum(x => x.PaidAmount))</td>
                 </tr>
             </tfoot>
         </table>

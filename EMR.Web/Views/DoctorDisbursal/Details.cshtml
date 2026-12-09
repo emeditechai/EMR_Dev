@@ -113,19 +113,19 @@
                                     <tbody>
                                         <tr>
                                             <td class="text-muted">Gross Bill:</td>
-                                            <td class="text-end fw-semibold">₹@Model.GrossBillAmount.ToString("N2")</td>
+                                            <td class="text-end fw-semibold">@EmrCurrency.Format(Model.GrossBillAmount)</td>
                                         </tr>
                                         <tr>
                                             <td class="text-muted">Discount Applied:</td>
-                                            <td class="text-end text-danger">- ₹@Model.DiscountAmount.ToString("N2")</td>
+                                            <td class="text-end text-danger">- @EmrCurrency.Format(Model.DiscountAmount)</td>
                                         </tr>
                                         <tr class="border-top">
                                             <td class="fw-semibold">Net Bill:</td>
-                                            <td class="text-end fw-semibold">₹@Model.NetBillAmount.ToString("N2")</td>
+                                            <td class="text-end fw-semibold">@EmrCurrency.Format(Model.NetBillAmount)</td>
                                         </tr>
                                         <tr>
                                             <td class="text-muted">Total Collected:</td>
-                                            <td class="text-end fw-bold text-primary">₹@Model.CollectedAmount.ToString("N2")</td>
+                                            <td class="text-end fw-bold text-primary">@EmrCurrency.Format(Model.CollectedAmount)</td>
                                         </tr>
                                         <tr>
                                             <td class="text-muted">Commission Rule:</td>
@@ -133,17 +133,17 @@
                                         </tr>
                                         <tr>
                                             <td class="text-muted">Calculated Commission:</td>
-                                            <td class="text-end fw-semibold">₹@Model.CalculatedAmount.ToString("N2")</td>
+                                            <td class="text-end fw-semibold">@EmrCurrency.Format(Model.CalculatedAmount)</td>
                                         </tr>
                                         <tr>
                                             <td class="text-muted">Adjustments (+/-):</td>
                                             <td class="text-end @(Model.AdjustmentAmount >= 0 ? "text-success" : "text-danger")">
-                                                @(Model.AdjustmentAmount >= 0 ? "+" : "")₹@Model.AdjustmentAmount.ToString("N2")
+                                                @(Model.AdjustmentAmount >= 0 ? "+" : "")@EmrCurrency.Format(Model.AdjustmentAmount)
                                             </td>
                                         </tr>
                                         <tr class="border-top border-2 border-dark">
                                             <td class="fw-bold fs-6 text-dark">Net Payable to Doctor:</td>
-                                            <td class="text-end fw-bold fs-5 text-success">₹@Model.NetPayable.ToString("N2")</td>
+                                            <td class="text-end fw-bold fs-5 text-success">@EmrCurrency.Format(Model.NetPayable)</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -178,7 +178,7 @@
                                                     <td class="ps-3 text-muted">@adj.AdjustmentDate.ToString("dd MMM yyyy HH:mm")</td>
                                                     <td><span class="badge bg-light text-dark border">@adj.AdjustmentType</span></td>
                                                     <td class="fw-bold @(adj.Amount >= 0 ? "text-success" : "text-danger")">
-                                                        @(adj.Amount >= 0 ? "+" : "")₹@adj.Amount.ToString("N2")
+                                                        @(adj.Amount >= 0 ? "+" : "")@EmrCurrency.Format(adj.Amount)
                                                     </td>
                                                     <td>@adj.Reason</td>
                                                     <td>@(adj.RequestedByName ?? "System")</td>

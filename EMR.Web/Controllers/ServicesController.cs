@@ -99,7 +99,7 @@ public class ServicesController(
             IsActive       = model.IsActive
         }, User.GetUserId());
 
-        await auditLogService.LogAsync("MasterData", "Services.Create", $"Created service: {itemCode} - {model.ItemName.Trim()} ({model.ServiceType}) ₹{model.ItemCharges}{(model.IsDiscountable ? "" : ", not discountable")}");
+        await auditLogService.LogAsync("MasterData", "Services.Create", $"Created service: {itemCode} - {model.ItemName.Trim()} ({model.ServiceType}) {EMR.Common.EmrCurrency.Symbol}{model.ItemCharges}{(model.IsDiscountable ? "" : ", not discountable")}");
         TempData["Success"] = "Service created successfully.";
         return RedirectToAction(nameof(Index));
     }
@@ -189,7 +189,7 @@ public class ServicesController(
             IsActive       = model.IsActive
         }, User.GetUserId());
 
-        await auditLogService.LogAsync("MasterData", "Services.Edit", $"Updated service: {itemCode} - {model.ItemName.Trim()} ({model.ServiceType}) ₹{model.ItemCharges}{(model.IsDiscountable ? "" : ", not discountable")}");
+        await auditLogService.LogAsync("MasterData", "Services.Edit", $"Updated service: {itemCode} - {model.ItemName.Trim()} ({model.ServiceType}) {EMR.Common.EmrCurrency.Symbol}{model.ItemCharges}{(model.IsDiscountable ? "" : ", not discountable")}");
         TempData["Success"] = "Service updated successfully.";
         return RedirectToAction(nameof(Index));
     }

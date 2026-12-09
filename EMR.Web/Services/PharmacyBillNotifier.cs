@@ -84,16 +84,16 @@ public class PharmacyBillNotifier(IPharmacySaleService sales, IPharmacyPurchaseS
                     r.RelativeItem().Column(x =>
                     {
                         x.Item().Text($"Amount in words: {PharmacyPurchaseService.AmountInWords(b.NetAmount)}").Italic();
-                        if (b.MrpAmount > b.NetAmount) x.Item().Text($"You saved ₹{N(b.MrpAmount - b.NetAmount)} on MRP.").FontColor("#15803d").SemiBold();
-                        x.Item().PaddingTop(4).Text(string.Join("   ", b.Payments.Select(p => $"{p.MethodName} ₹{N(p.Amount)}"))).FontColor("#4b5563");
-                        if (b.BalanceDue > 0) x.Item().Text($"Balance due (credit): ₹{N(b.BalanceDue)}").Bold().FontColor("#b91c1c");
+                        if (b.MrpAmount > b.NetAmount) x.Item().Text($"You saved {EMR.Common.EmrCurrency.Symbol}{N(b.MrpAmount - b.NetAmount)} on MRP.").FontColor("#15803d").SemiBold();
+                        x.Item().PaddingTop(4).Text(string.Join("   ", b.Payments.Select(p => $"{p.MethodName} {EMR.Common.EmrCurrency.Symbol}{N(p.Amount)}"))).FontColor("#4b5563");
+                        if (b.BalanceDue > 0) x.Item().Text($"Balance due (credit): {EMR.Common.EmrCurrency.Symbol}{N(b.BalanceDue)}").Bold().FontColor("#b91c1c");
                     });
                     r.ConstantItem(200).Table(t =>
                     {
                         t.ColumnsDefinition(cd => { cd.RelativeColumn(); cd.ConstantColumn(80); });
                         void Row(string k, string v, bool bold = false) { t.Cell().Text(k); var c2 = t.Cell().AlignRight().Text(v); if (bold) c2.Bold(); }
                         Row("MRP value", N(b.MrpAmount)); Row("Less discount", N(b.DiscountAmount)); Row("Taxable value", N(b.TaxableAmount));
-                        Row("CGST", N(b.CgstAmount)); Row("SGST", N(b.SgstAmount)); Row("Round off", N(b.RoundOff)); Row("Net amount ₹", N(b.NetAmount), true);
+                        Row("CGST", N(b.CgstAmount)); Row("SGST", N(b.SgstAmount)); Row("Round off", N(b.RoundOff)); Row("Net amount " + EMR.Common.EmrCurrency.Symbol + "", N(b.NetAmount), true);
                     });
                 });
             });
@@ -115,7 +115,7 @@ public class PharmacyBillNotifier(IPharmacySaleService sales, IPharmacyPurchaseS
         try { pdf = Pdf(b, h); }
         catch (Exception ex) { logger.LogError(ex, "[PH-BILL] PDF failed for sale {Id}", saleId); outcome.Add("The bill PDF could not be made."); return outcome; }
         var file = $"Bill_{(b.SaleNo ?? saleId.ToString()).Replace('/', '-')}.pdf";
-        var message = $"Dear {b.CustomerName ?? "Customer"}, thank you for your purchase at {h.Name}. Your bill {b.SaleNo} of ₹{b.NetAmount:N2} dated {b.SaleDate:dd MMM yyyy} is attached.";
+        var message = $"Dear {b.CustomerName ?? "Customer"}, thank you for your purchase at {h.Name}. Your bill {b.SaleNo} of " + EMR.Common.EmrCurrency.Symbol + "{EMR.Common.EmrCurrency.Number(b.NetAmount)} dated {b.SaleDate:dd MMM yyyy} is attached.";
         // SQLScripts/2544: in the customer's language when a text exists for it (else the English above)
         var waMessage = message;
         (string Subject, string Html)? mail = null;
@@ -158,7 +158,7 @@ public class PharmacyBillNotifier(IPharmacySaleService sales, IPharmacyPurchaseS
             else
             {
                 var body = EmailLayout.Wrap(EmailLayout.P(WebUtility.HtmlEncode(message))
-                    + EmailLayout.Details(("Bill No", WebUtility.HtmlEncode(b.SaleNo ?? "")), ("Date", b.SaleDate.ToString("dd MMM yyyy")), ("Amount", "₹" + b.NetAmount.ToString("N2"))),
+                    + EmailLayout.Details(("Bill No", WebUtility.HtmlEncode(b.SaleNo ?? "")), ("Date", b.SaleDate.ToString("dd MMM yyyy")), ("Amount", EMR.Common.EmrCurrency.Format(b.NetAmount))),
                     heading: "Pharmacy bill", organisation: h.Name);
                 using var stream = new MemoryStream(pdf);
                 using var att = new Attachment(stream, file, "application/pdf");

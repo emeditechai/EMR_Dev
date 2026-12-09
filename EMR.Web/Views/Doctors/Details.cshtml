@@ -262,7 +262,7 @@
 {
     <div class="card border-0 shadow-sm mt-3 mb-3" style="border-radius: 8px;">
         <div class="card-header bg-white py-2 px-3 border-bottom-0 d-flex align-items-center">
-            <i class="bi bi-currency-rupee text-warning fs-5 me-2"></i>
+            <i class="bi @(EmrCurrency.IconClass) text-warning fs-5 me-2"></i>
             <h6 class="fw-bold mb-0 text-dark">Consulting Fees & Mapping</h6>
         </div>
         <div class="card-body pt-0 px-3 pb-3">
@@ -272,7 +272,7 @@
                         <tr>
                             <th style="width: 150px; font-size: 0.85rem; padding: 4px 8px;">Item Code</th>
                             <th style="font-size: 0.85rem; padding: 4px 8px;">Service Name</th>
-                            <th class="text-end" style="width: 200px; font-size: 0.85rem; padding: 4px 8px;">Charges (₹)</th>
+                            <th class="text-end" style="width: 200px; font-size: 0.85rem; padding: 4px 8px;">Charges (@(EmrCurrency.Symbol))</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -283,7 +283,7 @@
                                     <span class="badge text-bg-light border font-monospace text-dark px-2 py-0.5 small">@fee.ItemCode</span>
                                 </td>
                                 <td class="fw-semibold text-dark small" style="padding: 4px 8px;">@fee.ItemName</td>
-                                <td class="text-end fw-bold text-success small" style="padding: 4px 8px;">₹ @fee.ItemCharges.ToString("N2")</td>
+                                <td class="text-end fw-bold text-success small" style="padding: 4px 8px;">@EmrCurrency.Format(fee.ItemCharges)</td>
                             </tr>
                         }
                     </tbody>

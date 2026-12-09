@@ -127,7 +127,7 @@
     const dataUrl = '@Url.Action("Data", "FranchiseDashboard")';
     const locked = @(locked ? "true" : "false");
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const money = n => '₹' + (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = n => '@(EmrCurrency.Symbol)' + (Number(n) || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
     const num = n => (Number(n) || 0).toLocaleString('en-IN');
     const fmtD = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
     const fmtDT = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? '' : fmtD(s) + ', ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); };
@@ -257,7 +257,7 @@
                                { label: 'Realization', data: rows.map(r => Number(r.Realized) || 0), backgroundColor: '#f59e0b', borderRadius: 3 }] },
             options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } },
                        tooltip: { callbacks: { label: c => `${c.dataset.label}: ${money(c.parsed.y)}` } } },
-                       scales: { y: { beginAtZero: true, ticks: { callback: v => '₹' + Number(v).toLocaleString('en-IN') } }, x: { grid: { display: false } } } }
+                       scales: { y: { beginAtZero: true, ticks: { callback: v => '@(EmrCurrency.Symbol)' + Number(v).toLocaleString('@(EmrCurrency.Culture)') } }, x: { grid: { display: false } } } }
         });
     }
 

@@ -33,7 +33,7 @@ public static class BillNumbers
     public static string? Clean(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
-        var s = raw.Trim().Replace("₹", "").Replace("Rs.", "").Replace("Rs", "").Trim('%', '/', '-', '+', '*', '=', ':', ';', '(', ')', '"', '\'', '`', '’', '‘', '«', '»');
+        var s = raw.Trim().Replace(EMR.Common.EmrCurrency.Symbol, "").Replace("Rs.", "").Replace("Rs", "").Trim('%', '/', '-', '+', '*', '=', ':', ';', '(', ')', '"', '\'', '`', '’', '‘', '«', '»');
         if (s.Length == 0) return null;
         var digits = s.Count(char.IsDigit);
         if (digits == 0 || digits < (s.Length - s.Count(c => c is '.' or ',')) * 0.6) return null;    // mostly digits

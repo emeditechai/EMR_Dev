@@ -54,7 +54,7 @@
     <div class="card border-0 shadow-sm rounded-3 p-3 bg-white mb-4 border-start border-4 border-secondary">
         <div class="text-muted small fw-semibold">NET TOTAL ADJUSTMENTS APPLIED</div>
         <div class="fs-4 fw-bold @(Model.TotalAdjustments >= 0 ? "text-success" : "text-danger") mt-1">
-            @(Model.TotalAdjustments >= 0 ? "+" : "")₹@Model.TotalAdjustments.ToString("N2")
+            @(Model.TotalAdjustments >= 0 ? "+" : "")@EmrCurrency.Format(Model.TotalAdjustments)
         </div>
     </div>
 
@@ -70,7 +70,7 @@
                             <th>Bill #</th>
                             <th>Doctor</th>
                             <th>Adjustment Type</th>
-                            <th class="text-end">Amount (₹)</th>
+                            <th class="text-end">Amount (@(EmrCurrency.Symbol))</th>
                             <th>Reason / Justification</th>
                             <th>Requested By</th>
                             <th class="pe-3">Approved By</th>
@@ -88,7 +88,7 @@
                                     <td class="fw-semibold text-dark">@r.Doctor</td>
                                     <td><span class="badge bg-light text-dark border">@r.AdjustmentType</span></td>
                                     <td class="text-end fw-bold @(r.Amount >= 0 ? "text-success" : "text-danger")">
-                                        @(r.Amount >= 0 ? "+" : "")₹@r.Amount.ToString("N2")
+                                        @(r.Amount >= 0 ? "+" : "")@EmrCurrency.Format(r.Amount)
                                     </td>
                                     <td>@r.Reason</td>
                                     <td class="text-muted small">@r.RequestedBy</td>

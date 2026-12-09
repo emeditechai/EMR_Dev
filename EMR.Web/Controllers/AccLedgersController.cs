@@ -33,7 +33,7 @@ public class AccLedgersController(IAccountsService accounts, IAuditLogService au
         {
             var id = await accounts.SaveLedgerAsync(form, UserId);
             await audit.LogAsync(form.LedgerId == 0 ? "Create Ledger" : "Update Ledger", "Accounts.Ledger",
-                $"Ledger #{id} '{form.LedgerName.Trim()}' ({form.LedgerType}), opening {form.OpeningBalance:N2} {form.OpeningBalanceType}", UserId, OwnBranchId);
+                $"Ledger #{id} '{form.LedgerName.Trim()}' ({form.LedgerType}), opening {EMR.Common.EmrCurrency.Number(form.OpeningBalance)} {form.OpeningBalanceType}", UserId, OwnBranchId);
             return BackToList(form.LedgerId == 0 ? "Ledger added." : "Ledger updated.");
         }
         catch (Exception ex)

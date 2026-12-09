@@ -62,8 +62,8 @@
         <table class="table table-hover mb-0 ph-table ph-editable" id="phTable">
             <thead><tr>
                 <th style="width:48px">#</th><th>Number</th><th>Date</th><th>@partyLabel</th><th>@refLabel</th><th>@extraLabel</th><th class="text-end">@(kind == "payment" ? "Bills" : "Items")</th>
-                @if (kind != "indent") { <th class="text-end">Amount (₹)</th> }
-                @if (kind == "grn") { <th>Due</th><th class="text-end">Unpaid (₹)</th> }
+                @if (kind != "indent") { <th class="text-end">Amount (@(EmrCurrency.Symbol))</th> }
+                @if (kind == "grn") { <th>Due</th><th class="text-end">Unpaid (@(EmrCurrency.Symbol))</th> }
                 <th>Status</th><th></th>
             </tr></thead>
             <tbody>
@@ -79,7 +79,7 @@
                     <td>@(string.IsNullOrEmpty(r.Ref) ? "—" : r.Ref)</td>
                     <td class="small @(Overdue(r) ? "text-danger fw-semibold" : "text-muted")">@(string.IsNullOrEmpty(r.Extra) ? "—" : r.Extra)@if (Overdue(r)) { <span class="badge bg-danger ms-1">overdue</span> }</td>
                     <td class="text-end">@r.Lines</td>
-                    @if (kind != "indent") { <td class="text-end fw-semibold">@r.Amount.ToString("N2")</td> }
+                    @if (kind != "indent") { <td class="text-end fw-semibold">@EmrCurrency.Number(r.Amount)</td> }
                     @if (kind == "grn")
                     {
                         var overdue = r.Status == "POSTED" && r.Balance > 0 && r.DueDate < DateTime.Today;

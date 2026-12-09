@@ -65,7 +65,7 @@
                 <th>Item Code</th>
                 <th>Item Name</th>
                 <th>Service Type</th>
-                <th class="text-end">Charges (₹)</th>
+                <th class="text-end">Charges (@(EmrCurrency.Symbol))</th>
                 <th>Status</th>
                 <th>Created</th>
                 <th class="text-end">Actions</th>
@@ -116,7 +116,7 @@
                             }
                         }
                     </td>
-                    <td class="text-end fw-semibold">@item.ItemCharges.ToString("N2")</td>
+                    <td class="text-end fw-semibold">@EmrCurrency.Number(item.ItemCharges)</td>
                     <td>
                         @if (item.IsActive)
                         {

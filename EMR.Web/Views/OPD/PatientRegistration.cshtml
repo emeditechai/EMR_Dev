@@ -561,7 +561,7 @@
                         <tr>
                             <th style="width:22%">Type</th>
                             <th>Item / Service Name</th>
-                            <th style="width:18%">Charges (₹)</th>
+                            <th style="width:18%">Charges (@(EmrCurrency.Symbol))</th>
                             <th style="width:4%"></th>
                         </tr>
                     </thead>
@@ -575,7 +575,7 @@
                     <tfoot>
                         <tr class="table-light">
                             <td colspan="2" class="text-end fw-semibold small">Total</td>
-                            <td class="fw-bold text-success" id="lineItemTotal">₹ 0.00</td>
+                            <td class="fw-bold text-success" id="lineItemTotal">@(EmrCurrency.Symbol) 0.00</td>
                             <td></td>
                         </tr>
                     </tfoot>
@@ -1322,7 +1322,7 @@
         function updateTotal() {
             const total = lineItems.reduce((s, r) => s + (parseFloat(r.serviceCharges) || 0), 0);
             document.getElementById('lineItemTotal').textContent =
-                '₹ ' + total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                '@(EmrCurrency.Symbol) ' + total.toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
         }
 
         async function loadItemsForRow(rowId, type, selectedId, selectedName) {
@@ -1413,7 +1413,7 @@
         function setRowCharges($row, rowId, chargesStr) {
             const val = parseFloat(chargesStr) || 0;
             $row.find('.row-charges').val(val > 0
-                ? '₹ ' + val.toLocaleString('en-IN', { minimumFractionDigits: 2 })
+                ? '@(EmrCurrency.Symbol) ' + val.toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals) })
                 : '');
             const row = lineItems.find(r => r.rowId === rowId);
             if (row) row.serviceCharges = val;
@@ -1437,7 +1437,7 @@
                         </select>
                     </td>
                     <td><select class="form-select form-select-sm row-item"></select></td>
-                    <td><input type="text" class="form-control form-control-sm row-charges" readonly placeholder="₹ 0.00" /></td>
+                    <td><input type="text" class="form-control form-control-sm row-charges" readonly placeholder="@(EmrCurrency.Symbol) 0.00" /></td>
                     <td class="text-center">
                         <button type="button" class="btn btn-sm btn-outline-danger btn-del"
                                 data-rowid="${r.rowId}"><i class="bi bi-trash3"></i></button>

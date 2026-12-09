@@ -85,6 +85,8 @@ public class EmailService(ApplicationDbContext dbContext, IDataProtectionProvide
     public async Task<(bool Success, string Message)> SendEmailAsync(
         int branchId, string recipientEmail, string subject, string htmlBody, IEnumerable<Attachment>? attachments = null)
     {
+        subject = EMR.Common.EmrCurrency.ApplyToMessage(subject);     // company currency (MULTI_CURRENCY_PLAN.md)
+        htmlBody = EMR.Common.EmrCurrency.ApplyToMessage(htmlBody);
         var config = await dbContext.SmtpEmailConfigurations
             .Where(x => x.BranchId == branchId && x.IsActive && x.IsDefault)
             .FirstOrDefaultAsync();

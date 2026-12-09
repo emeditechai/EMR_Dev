@@ -656,7 +656,7 @@
                                     <tr>
                                         <th style="width: 35%;">Rate Head Component Name <span class="text-danger">*</span></th>
                                         <th style="width: 15%;">Code</th>
-                                        <th style="width: 25%;">Rate Amount (₹) <span class="text-danger">*</span></th>
+                                        <th style="width: 25%;">Rate Amount (@(EmrCurrency.Symbol)) <span class="text-danger">*</span></th>
                                         <th style="width: 20%;">Billing Frequency</th>
                                         <th style="width: 5%;" class="text-center">Action</th>
                                     </tr>
@@ -673,7 +673,7 @@
                                 <span class="fw-bold text-dark">Total Dynamic Package Rate:</span>
                                 <small class="text-muted d-block">Sum of all active rate head components</small>
                             </div>
-                            <div class="fs-3 fw-bold text-success font-monospace" id="addTotalDisplay">₹0.00</div>
+                            <div class="fs-3 fw-bold text-success font-monospace" id="addTotalDisplay">@(EmrCurrency.Symbol)0.00</div>
                         </div>
                     </div>
 
@@ -760,7 +760,7 @@
                                     <tr>
                                         <th style="width: 35%;">Rate Head Component Name <span class="text-danger">*</span></th>
                                         <th style="width: 15%;">Code</th>
-                                        <th style="width: 25%;">Rate Amount (₹) <span class="text-danger">*</span></th>
+                                        <th style="width: 25%;">Rate Amount (@(EmrCurrency.Symbol)) <span class="text-danger">*</span></th>
                                         <th style="width: 20%;">Billing Frequency</th>
                                         <th style="width: 5%;" class="text-center">Action</th>
                                     </tr>
@@ -777,7 +777,7 @@
                                 <span class="fw-bold text-dark">Total Dynamic Package Rate:</span>
                                 <small class="text-muted d-block">Sum of all active rate head components</small>
                             </div>
-                            <div class="fs-3 fw-bold text-success font-monospace" id="editTotalDisplay">₹0.00</div>
+                            <div class="fs-3 fw-bold text-success font-monospace" id="editTotalDisplay">@(EmrCurrency.Symbol)0.00</div>
                         </div>
                     </div>
 
@@ -845,7 +845,7 @@
                     <div class="col-md-3">
                         <div class="p-3 bg-success-subtle rounded-3 border border-success-subtle h-100 d-flex flex-column justify-content-center">
                             <span class="text-success-emphasis small fw-semibold d-block">Total Package Rate</span>
-                            <div class="fs-4 fw-bold text-success font-monospace" id="viewTariffTotalRate">₹0.00</div>
+                            <div class="fs-4 fw-bold text-success font-monospace" id="viewTariffTotalRate">@(EmrCurrency.Symbol)0.00</div>
                         </div>
                     </div>
                 </div>
@@ -868,7 +868,7 @@
                                     <th style="width: 15%;">Code</th>
                                     <th style="width: 20%;">Billing Frequency</th>
                                     <th style="width: 10%;">Type</th>
-                                    <th style="width: 15%;" class="text-end pe-3">Rate Amount (₹)</th>
+                                    <th style="width: 15%;" class="text-end pe-3">Rate Amount (@(EmrCurrency.Symbol))</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -877,7 +877,7 @@
                             <tfoot class="table-light fw-bold">
                                 <tr>
                                     <td colspan="5" class="text-end pe-3 ps-3">Total ICU Tariff Rate:</td>
-                                    <td class="text-end pe-3 fs-6 text-success font-monospace" id="viewTariffTableTotal">₹0.00</td>
+                                    <td class="text-end pe-3 fs-6 text-success font-monospace" id="viewTariffTableTotal">@(EmrCurrency.Symbol)0.00</td>
                                 </tr>
                             </tfoot>
                         </table>

@@ -16,7 +16,7 @@
         var lastSig = null, timer = null, seq = 0, dismissed = {};
 
         function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-        function money(v) { return '₹' + (Math.round(v * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
+        function money(v) { return '@(EmrCurrency.Symbol)' + (Math.round(v * 100) / 100).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: 0, maximumFractionDigits: @(EmrCurrency.Decimals) }); }
         // a suggestion is shown only when it can be booked for this patient right now (it is in the search box's list)
         function opt(key) { var $o = $('#ddlInvestigations option[value="' + key + '"]'); return $o.length ? $o : null; }
         function nameOf(key) { var o = opt(key); return o ? (o.attr('data-name') || o.text()) : null; }

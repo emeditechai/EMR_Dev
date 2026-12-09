@@ -3,7 +3,7 @@
     'use strict';
     const P = window.MbPage || {}, $ = id => document.getElementById(id);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const n = v => Number(v || 0), money = v => '₹' + n(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const n = v => Number(v || 0), money = v => '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + n(v).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
     const int = v => n(v).toLocaleString('en-IN'), iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     const fmtDate = v => v ? new Date(v).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
     const typeColor = { OPD: '#2563eb', LAB: '#7c3aed', IPD: '#0891b2', MED: '#16a34a' };

@@ -81,15 +81,15 @@
                         <div class="d-flex gap-3 align-items-center">
                             <div>
                                 <span class="text-muted d-block" style="font-size:0.7rem;">Current Outstanding</span>
-                                <span class="fw-bold text-danger font-monospace fs-6" id="txtOutstanding">₹ 0.00</span>
+                                <span class="fw-bold text-danger font-monospace fs-6" id="txtOutstanding">@(EmrCurrency.Symbol) 0.00</span>
                             </div>
                             <div class="border-start ps-3">
                                 <span class="text-muted d-block" style="font-size:0.7rem;">Credit Limit</span>
-                                <span class="fw-bold text-dark font-monospace small" id="txtCreditLimit">₹ 0.00</span>
+                                <span class="fw-bold text-dark font-monospace small" id="txtCreditLimit">@(EmrCurrency.Symbol) 0.00</span>
                             </div>
                             <div class="border-start ps-3">
                                 <span class="text-muted d-block" style="font-size:0.7rem;">Wallet Balance</span>
-                                <span class="fw-bold text-success font-monospace small" id="txtWalletBalance">₹ 0.00</span>
+                                <span class="fw-bold text-success font-monospace small" id="txtWalletBalance">@(EmrCurrency.Symbol) 0.00</span>
                             </div>
                         </div>
                     </div>
@@ -136,7 +136,7 @@
                         <th class="text-end">Bill Amount</th>
                         <th class="text-end">Paid Amount</th>
                         <th class="text-end text-danger">Balance Due</th>
-                        <th class="text-end" style="width:140px;">Settle Amount (₹)</th>
+                        <th class="text-end" style="width:140px;">Settle Amount (@(EmrCurrency.Symbol))</th>
                     </tr>
                 </thead>
                 <tbody id="tblBillsBody">
@@ -162,7 +162,7 @@
                     </div>
                     <div>
                         <span class="text-muted small d-block">Total Settlement Amount:</span>
-                        <h4 class="fw-bold text-success font-monospace mb-0" id="txtTotalPayable">₹ 0.00</h4>
+                        <h4 class="fw-bold text-success font-monospace mb-0" id="txtTotalPayable">@(EmrCurrency.Symbol) 0.00</h4>
                     </div>
                 </div>
             </div>
@@ -226,7 +226,7 @@
                     </div>
                     <div class="d-flex justify-content-between mb-1.5 small">
                         <span class="text-muted">Total Amount Paid:</span>
-                        <strong class="font-monospace text-success fs-6" id="lblReceiptAmount">₹ 0.00</strong>
+                        <strong class="font-monospace text-success fs-6" id="lblReceiptAmount">@(EmrCurrency.Symbol) 0.00</strong>
                     </div>
                     <div class="d-flex justify-content-between small">
                         <span class="text-muted">Accounting Ledger:</span>
@@ -340,9 +340,9 @@
             loadedBills = [];
             $('#badgeFacilityType').text('No Partner Selected').removeClass('bg-success bg-primary').addClass('bg-secondary');
             $('#txtPartnerName').text('Please select a partner');
-            $('#txtOutstanding').text('₹ 0.00');
-            $('#txtCreditLimit').text('₹ 0.00');
-            $('#txtWalletBalance').text('₹ 0.00');
+            $('#txtOutstanding').text('@(EmrCurrency.Symbol) 0.00');
+            $('#txtCreditLimit').text('@(EmrCurrency.Symbol) 0.00');
+            $('#txtWalletBalance').text('@(EmrCurrency.Symbol) 0.00');
             $('#lblBillCount').text('0 Bills');
             recalcTotals();
         }
@@ -361,9 +361,9 @@
                 ? partner.invoicedOutstanding
                 : partner.currentOutstanding;
 
-            $('#txtOutstanding').text(`₹ ${outVal.toLocaleString('en-IN', {minimumFractionDigits: 2})}`);
-            $('#txtCreditLimit').text(partner.creditLimit > 0 ? `₹ ${partner.creditLimit.toLocaleString('en-IN', {minimumFractionDigits: 2})}` : 'Unlimited');
-            $('#txtWalletBalance').text(`₹ ${partner.walletBalance.toLocaleString('en-IN', {minimumFractionDigits: 2})}`);
+            $('#txtOutstanding').text(`@(EmrCurrency.Symbol) ${outVal.toLocaleString('@(EmrCurrency.Culture)', {minimumFractionDigits: @(EmrCurrency.Decimals)})}`);
+            $('#txtCreditLimit').text(partner.creditLimit > 0 ? `@(EmrCurrency.Symbol) ${partner.creditLimit.toLocaleString('@(EmrCurrency.Culture)', {minimumFractionDigits: @(EmrCurrency.Decimals)})}` : 'Unlimited');
+            $('#txtWalletBalance').text(`@(EmrCurrency.Symbol) ${partner.walletBalance.toLocaleString('@(EmrCurrency.Culture)', {minimumFractionDigits: @(EmrCurrency.Decimals)})}`);
         }
 
         function renderBillsTable(bills) {
@@ -410,9 +410,9 @@
                             <div class="small text-muted"><a href="#" class="text-muted" onclick="toggleInvoiceBills('${g.key}'); return false;">${g.bills.length} bill(s)</a></div></td>
                         <td class="small text-muted">${due ? new Date(due).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : '--'}${over ? ' <span class="badge bg-danger" style="font-size:0.65rem;">Overdue</span>' : ''}</td>
                         <td colspan="2"></td>
-                        <td class="text-end font-monospace small fw-semibold">₹ ${sum('billAmount').toFixed(2)}</td>
-                        <td class="text-end font-monospace small fw-semibold">₹ ${sum('paidAmount').toFixed(2)}</td>
-                        <td class="text-end font-monospace fw-bold text-danger">₹ ${bal.toFixed(2)}</td>
+                        <td class="text-end font-monospace small fw-semibold">@(EmrCurrency.Symbol) ${sum('billAmount').toFixed(2)}</td>
+                        <td class="text-end font-monospace small fw-semibold">@(EmrCurrency.Symbol) ${sum('paidAmount').toFixed(2)}</td>
+                        <td class="text-end font-monospace fw-bold text-danger">@(EmrCurrency.Symbol) ${bal.toFixed(2)}</td>
                         <td class="text-end"><input type="number" step="0.01" min="0.01" max="${bal.toFixed(2)}" class="form-control form-control-sm text-end font-monospace fw-bold inp-inv-amt"
                                    id="inpInv_${g.key}" data-key="${g.key}" value="${bal.toFixed(2)}" oninput="onInvoiceAmount(this)" disabled /></td>
                     </tr>`);
@@ -459,9 +459,9 @@
                         <td class="small text-truncate" style="max-width:200px;" title="${b.testNames || ''}">
                             ${b.testNames || '--'}
                         </td>
-                        <td class="text-end font-monospace text-muted small">₹ ${b.billAmount.toFixed(2)}</td>
-                        <td class="text-end font-monospace text-muted small">₹ ${b.paidAmount.toFixed(2)}</td>
-                        <td class="text-end font-monospace fw-bold text-danger">₹ ${b.balanceDue.toFixed(2)}</td>
+                        <td class="text-end font-monospace text-muted small">@(EmrCurrency.Symbol) ${b.billAmount.toFixed(2)}</td>
+                        <td class="text-end font-monospace text-muted small">@(EmrCurrency.Symbol) ${b.paidAmount.toFixed(2)}</td>
+                        <td class="text-end font-monospace fw-bold text-danger">@(EmrCurrency.Symbol) ${b.balanceDue.toFixed(2)}</td>
                         <td class="text-end">
                             <input type="number" step="0.01" min="0.01" max="${b.balanceDue}" class="form-control form-control-sm text-end font-monospace inp-settle-amt" 
                                    id="inpAmt_${b.labOrderId}" value="${b.balanceDue.toFixed(2)}" oninput="onSettleAmountInput(${b.labOrderId})" disabled />
@@ -555,10 +555,10 @@
             });
 
             $('#txtSelectedCount').text(count);
-            $('#txtTotalPayable').text(`₹ ${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`);
+            $('#txtTotalPayable').text(`@(EmrCurrency.Symbol) ${total.toLocaleString('@(EmrCurrency.Culture)', {minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals)})}`);
 
             if (count > 0 && total > 0) {
-                $('#btnProcessSettlement').prop('disabled', false).html(`<i class="bi bi-shield-check me-1"></i> Settle &amp; Collect (₹ ${total.toFixed(2)})`);
+                $('#btnProcessSettlement').prop('disabled', false).html(`<i class="bi bi-shield-check me-1"></i> Settle &amp; Collect (@(EmrCurrency.Symbol) ${total.toFixed(2)})`);
             } else {
                 $('#btnProcessSettlement').prop('disabled', true).html('<i class="bi bi-shield-check me-1"></i> Select Bills to Settle');
             }
@@ -590,7 +590,7 @@
 
             Swal.fire({
                 title: 'Confirm Bulk Settlement',
-                html: `Are you sure you want to settle <b>${selectedItems.length}</b> bills for a total of <b class="text-success fs-5">₹ ${totalPay.toFixed(2)}</b> via <b>${methodText}</b>?<br><br><span class="text-muted small">This will generate receipt vouchers and update partner receivables in double-entry ledger.</span>`,
+                html: `Are you sure you want to settle <b>${selectedItems.length}</b> bills for a total of <b class="text-success fs-5">@(EmrCurrency.Symbol) ${totalPay.toFixed(2)}</b> via <b>${methodText}</b>?<br><br><span class="text-muted small">This will generate receipt vouchers and update partner receivables in double-entry ledger.</span>`,
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonColor: '#198754',
@@ -627,7 +627,7 @@
                     if (res && res.success) {
                         $('#lblReceiptNo').text(res.batchReceiptNo || '--');
                         $('#lblSettledCount').text(res.count || items.length);
-                        $('#lblReceiptAmount').text(`₹ ${totalAmount.toFixed(2)}`);
+                        $('#lblReceiptAmount').text(`@(EmrCurrency.Symbol) ${totalAmount.toFixed(2)}`);
 
                         var receiptUrl = '@Url.Action("PrintSettlementReceipt", "LabOrderBooking")?receiptNo=' + encodeURIComponent(res.batchReceiptNo || '');
                         $('#btnModalPrintReceipt').attr('href', receiptUrl);

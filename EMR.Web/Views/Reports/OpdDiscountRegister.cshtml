@@ -20,7 +20,7 @@
         branchName: '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(User.FindFirst("BranchName")?.Value ?? ""))'
     };
     const dash = '<span class="text-muted">—</span>';
-    const pct = v => `${Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 1 })}%`;
+    const pct = v => `${Number(v || 0).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 1 })}%`;
     LabReport.init({ ...COMMON,
         report: 'discount-register', title: 'OPD Discount Register', defaultRange: 'month',
         searchPlaceholder: 'Bill No, Token, patient, mobile or reason...',

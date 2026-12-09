@@ -943,7 +943,7 @@
                         <div class="rt-name">${esc(b.patientName || '—')}</div>
                         <div class="rt-sub"><span class="badge ${statusClass} rounded-pill px-2 py-0" style="font-size:.67rem">${esc(b.status || 'Unknown')}</span>
                             &nbsp;${esc(b.patientCode || '')} &bull; ${esc(b.phoneNumber || '—')}</div>
-                        <div class="rt-sub mt-1"><i class="bi bi-bag me-1"></i>${esc(b.serviceTypesSummary || 'Consulting')} — ₹${(b.totalAmount || 0).toFixed(2)}</div>
+                        <div class="rt-sub mt-1"><i class="bi bi-bag me-1"></i>${esc(b.serviceTypesSummary || 'Consulting')} — ${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((b.totalAmount || 0))}</div>
                     </div>
                     <div class="rt-slot"><i class="bi bi-clock me-1"></i>${b.appointmentTime ? formatTime(b.appointmentTime) : '—'}</div>`;
         }
@@ -992,7 +992,7 @@
                 const total = bookings.reduce((t, b) => t + (b.totalAmount || 0), 0);
                 list.innerHTML = bookings.length
                     ? bookings.map(b => `<div class="bk-row">${bookingRowHtml(b)}</div>`).join('') +
-                      `<div class="d-flex justify-content-between small text-muted px-1 pt-1"><span><i class="bi bi-people me-1"></i>${bookings.length} patient${bookings.length > 1 ? 's' : ''}</span><span class="fw-semibold" style="color:#667eea">₹${total.toFixed(2)}</span></div>`
+                      `<div class="d-flex justify-content-between small text-muted px-1 pt-1"><span><i class="bi bi-people me-1"></i>${bookings.length} patient${bookings.length > 1 ? 's' : ''}</span><span class="fw-semibold" style="color:#667eea">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(total)}</span></div>`
                     : '<div class="text-center text-muted py-4"><i class="bi bi-calendar2 me-1"></i>No bookings for this day yet.</div>';
             } catch {
                 document.getElementById('lblBookingCount').textContent = '—';

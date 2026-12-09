@@ -59,7 +59,7 @@ public class CorporateHospitalRateFormViewModel
     public string RateType { get; set; } = "Percentage"; // Percentage, Rate, Both
 
     [Range(0, 999999999.99, ErrorMessage = "Rate must be a positive amount.")]
-    [Display(Name = "Contracted Rate (₹)")]
+    [Display(Name = "Contracted Rate")]
     public decimal? Rate { get; set; }
 
     [Range(0, 100.00, ErrorMessage = "Discount percentage must be between 0 and 100%.")]

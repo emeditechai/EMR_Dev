@@ -215,7 +215,22 @@ builder.Services.AddCors(opt =>
 builder.Services.AddSingleton<IQueryStringEncryptionService, QueryStringEncryptionService>();
 builder.Services.AddHostedService<DoctorIpCommissionBackgroundService>();
 
+builder.Services.AddHttpContextAccessor();
 var app = builder.Build();
+
+// MULTI_CURRENCY_PLAN.md: the signed-in user's company currency for showing amounts (SQLScripts/2624)
+{
+    var currencyHttp = app.Services.GetRequiredService<Microsoft.AspNetCore.Http.IHttpContextAccessor>();
+    EMR.Common.EmrCurrency.Configure(new EMR.Api.Data.DbConnectionFactory(app.Configuration), () =>
+    {
+        var u = currencyHttp.HttpContext?.User;
+        return u?.Identity?.IsAuthenticated == true && int.TryParse(u.FindFirst("CompanyId")?.Value, out var c) && c > 0 ? c : null;
+    }, () =>
+    {
+        var u = currencyHttp.HttpContext?.User;   // the working branch: its own currency when it has one
+        return u?.Identity?.IsAuthenticated == true && int.TryParse(u.FindFirst("BranchId")?.Value, out var b) && b > 0 ? b : null;
+    });
+}
 
 // ── Middleware ────────────────────────────────────────────────────────────────
 // The API description is published in Development, elsewhere only with Swagger:Enabled = true.
@@ -233,6 +248,7 @@ app.UseMiddleware<EMR.Api.Middleware.QueryStringDecryptionMiddleware>();
 app.UseCors("EmrWebOrigin");
 app.UseRateLimiter();
 app.UseAuthentication();
+app.Use(async (ctx, next) => { EMR.Common.EmrCurrency.ApplyNumberFormat(); await next(); });   // numbers in the company currency's grouping (MULTI_CURRENCY_PLAN.md)
 app.UseAuthorization();
 app.MapControllers();
 

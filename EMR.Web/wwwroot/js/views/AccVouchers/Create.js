@@ -1,7 +1,7 @@
 // moved from Views/AccVouchers/Create.cshtml (inline <script>) - EMR.Web string-literal limit (CS8103)
         document.addEventListener('DOMContentLoaded', function () {
             var $ = function (id) { return document.getElementById(id); };
-            var fmt = function (n) { return Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+            var fmt = function (n) { return Number(n).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) }); };
             var body = $('vcLines');
 
             function reindex() {

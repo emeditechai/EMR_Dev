@@ -53,7 +53,7 @@
     <!-- Summary Metrics -->
     <div class="card border-0 shadow-sm rounded-3 p-3 bg-white mb-4 border-start border-4 border-primary">
         <div class="text-muted small fw-semibold">TOTAL TRANSACTION COLLECTIONS</div>
-        <div class="fs-4 fw-bold text-primary mt-1">₹@Model.TotalAmount.ToString("N2")</div>
+        <div class="fs-4 fw-bold text-primary mt-1">@EmrCurrency.Format(Model.TotalAmount)</div>
     </div>
 
     <!-- Table Card -->
@@ -68,7 +68,7 @@
                             <th>Bill #</th>
                             <th>Patient</th>
                             <th>Payment Mode</th>
-                            <th class="text-end">Paid Amount (₹)</th>
+                            <th class="text-end">Paid Amount (@(EmrCurrency.Symbol))</th>
                             <th>Reference / Receipt</th>
                             <th class="pe-3">Cashier / User</th>
                         </tr>
@@ -88,7 +88,7 @@
                                             @r.PaymentMode
                                         </span>
                                     </td>
-                                    <td class="text-end fw-bold text-success">₹@r.Amount.ToString("N2")</td>
+                                    <td class="text-end fw-bold text-success">@EmrCurrency.Format(r.Amount)</td>
                                     <td class="font-monospace small">@r.TransactionReference</td>
                                     <td class="pe-3 text-muted small">@r.ReceivedBy</td>
                                 </tr>

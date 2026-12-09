@@ -496,7 +496,7 @@ public class LabInvestigationProfilesController(
                 .Select(t => new SelectListItem
                 {
                     Value = t.Test_ID.ToString(),
-                    Text = $"{t.Test_Name} ({t.Test_Code}) - ₹{t.MRP:N2}"
+                    Text = $"{t.Test_Name} ({t.Test_Code}) - {EMR.Common.EmrCurrency.Format(t.MRP)}"
                 }).ToList();
         }
         catch { return []; }
@@ -510,7 +510,7 @@ public class LabInvestigationProfilesController(
             return tests.Select(t => new SelectListItem
             {
                 Value = t.Test_ID.ToString(),
-                Text = $"{t.Test_Name} ({t.Test_Code}) - ₹{t.MRP:N2}"
+                Text = $"{t.Test_Name} ({t.Test_Code}) - {EMR.Common.EmrCurrency.Format(t.MRP)}"
             }).ToList();
         }
         catch { return []; }

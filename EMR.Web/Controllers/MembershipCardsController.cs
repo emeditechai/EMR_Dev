@@ -71,10 +71,10 @@ public class MembershipCardsController(
                 var companyId = User.GetCompanyId();
                 var result = await apiClient.IssueCardAsync(model, members, companyId, branchId!.Value, User.GetUserId());
                 await auditLogService.LogAsync("Membership Cards", "Issue",
-                    $"Issued membership card {result.CardNo} (fee ₹{result.FeeAmount:N2}, receipt {result.ReceiptNo ?? "-"})");
+                    $"Issued membership card {result.CardNo} (fee {EMR.Common.EmrCurrency.Format(result.FeeAmount)}, receipt {result.ReceiptNo ?? "-"})");
 
                 var notes = new List<string> { $"Card {result.CardNo} issued." };
-                if (!string.IsNullOrWhiteSpace(result.ReceiptNo)) notes.Add($"Receipt {result.ReceiptNo} for ₹{result.FeeAmount:N2}.");
+                if (!string.IsNullOrWhiteSpace(result.ReceiptNo)) notes.Add($"Receipt {result.ReceiptNo} for {EMR.Common.EmrCurrency.Format(result.FeeAmount)}.");
 
                 // Soft copy on issue, when Hospital Settings says so
                 try
@@ -181,10 +181,10 @@ public class MembershipCardsController(
             var companyId = User.GetCompanyId();
             var result = await apiClient.RenewCardAsync(id, planId, paymentMethodId, transactionRef, remarks, companyId, branchId.Value, User.GetUserId());
             await auditLogService.LogAsync("Membership Cards", "Renew",
-                $"Renewed membership card #{id} as {result.CardNo} (fee ₹{result.FeeAmount:N2}, receipt {result.ReceiptNo ?? "-"})");
+                $"Renewed membership card #{id} as {result.CardNo} (fee {EMR.Common.EmrCurrency.Format(result.FeeAmount)}, receipt {result.ReceiptNo ?? "-"})");
 
             var notes = new List<string> { $"Card renewed as {result.CardNo}; points carried forward." };
-            if (!string.IsNullOrWhiteSpace(result.ReceiptNo)) notes.Add($"Receipt {result.ReceiptNo} for ₹{result.FeeAmount:N2}.");
+            if (!string.IsNullOrWhiteSpace(result.ReceiptNo)) notes.Add($"Receipt {result.ReceiptNo} for {EMR.Common.EmrCurrency.Format(result.FeeAmount)}.");
             try
             {
                 var channels = await deliveryService.GetChannelsAsync(branchId.Value);

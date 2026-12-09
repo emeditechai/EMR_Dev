@@ -6,7 +6,7 @@
     const raw = document.getElementById('psdData');
     if (!root || !raw) return;
     const data = JSON.parse(raw.textContent || '{}');
-    const inr = v => '₹ ' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    const inr = v => '' + (window.emrCurrency?.symbol ?? '\u20B9') + ' ' + Number(v || 0).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { maximumFractionDigits: 0 });
     const css = getComputedStyle(root);
     const col = name => (css.getPropertyValue(name) || '').trim();
     const colors = { pos: col('--pos') || '#644098', direct: col('--direct') || '#0ea5e9', ipd: col('--ipd') || '#10b981' };

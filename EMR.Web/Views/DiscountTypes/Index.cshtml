@@ -70,7 +70,7 @@
                                     }
                                     else
                                     {
-                                        @($"₹{item.DiscountAmount:N2}")
+                                        @($"{EMR.Common.EmrCurrency.Format(item.DiscountAmount)}")
                                     }
                                 </td>
                                 <td>

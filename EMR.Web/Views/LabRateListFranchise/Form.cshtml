@@ -221,9 +221,9 @@
                             <th style="width: 80px;">Type</th>
                             <th style="width: 100px;">Code</th>
                             <th>Item Name</th>
-                            <th style="width: 115px;" class="text-end">Default MRP (₹)</th>
-                            <th style="width: 115px;" class="text-end">Branch Rate (₹)</th>
-                            <th style="width: 140px;" class="text-end">Franchise Rate (₹)</th>
+                            <th style="width: 115px;" class="text-end">Default MRP (@(EmrCurrency.Symbol))</th>
+                            <th style="width: 115px;" class="text-end">Branch Rate (@(EmrCurrency.Symbol))</th>
+                            <th style="width: 140px;" class="text-end">Franchise Rate (@(EmrCurrency.Symbol))</th>
                             <th style="width: 70px;" class="text-center">Active</th>
                             <th style="width: 50px;" class="text-center">Action</th>
                         </tr>
@@ -760,11 +760,11 @@
                         <td><span class="badge ${typeBadge}">${type}</span></td>
                         <td class="fw-semibold text-dark">${code}</td>
                         <td class="fw-medium">${name}</td>
-                        <td class="text-end text-muted">₹${defaultRate.toFixed(2)}</td>
-                        <td class="text-end text-dark fw-semibold">₹${branchRate.toFixed(2)}</td>
+                        <td class="text-end text-muted">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(defaultRate)}</td>
+                        <td class="text-end text-dark fw-semibold">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(branchRate)}</td>
                         <td class="text-end">
                             <div class="input-group input-group-sm justify-content-end" style="max-width: 130px; margin-left: auto;">
-                                <span class="input-group-text bg-light">₹</span>
+                                <span class="input-group-text bg-light">@(EmrCurrency.Symbol)</span>
                                 <input type="number" step="0.01" class="form-control form-control-sm text-end inp-rate fw-bold text-primary" value="${rate.toFixed(2)}" />
                             </div>
                         </td>

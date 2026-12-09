@@ -47,7 +47,7 @@ public class PhAutoReorderController(IPharmacyPurchaseService purchase, IPharmac
         var (created, error) = await purchase.AutoReorderCreatePosAsync(CompanyId, BranchId, lines ?? [], UserId);
         if (error != null) return Json(new { success = false, message = error });
         await audit.LogAsync("PHARMACY", "PHARMACY.AutoReorderPosCreated",
-            $"Auto reorder: {created.Count} draft purchase order(s) - " + string.Join(", ", created.Select(c => $"#{c.PoId} {c.SupplierName} ({c.Lines} items, {c.NetAmount:N2})")), UserId);
+            $"Auto reorder: {created.Count} draft purchase order(s) - " + string.Join(", ", created.Select(c => $"#{c.PoId} {c.SupplierName} ({c.Lines} items, {EMR.Common.EmrCurrency.Number(c.NetAmount)})")), UserId);
         // the page opens each PO by an encrypted link (QUERY_STRING_ENCRYPTION_ARCHITECTURE.md)
         return Json(new { success = true, created = created.Select(c => new { c.PoId, c.SupplierName, c.Lines, c.NetAmount, url = Url.ActionEncrypted("Form", "PhPurchaseOrders", new { id = c.PoId }) }) });
     }

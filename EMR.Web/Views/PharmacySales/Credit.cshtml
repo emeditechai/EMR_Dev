@@ -9,13 +9,13 @@
 <div class="card shadow-sm border-0">
     <div class="card-body py-2 ph-toolbar border-bottom d-flex gap-2 align-items-center">
         <div class="input-group input-group-sm" style="max-width:320px"><span class="input-group-text bg-white"><i class="bi bi-search"></i></span><input id="phSearch" class="form-control" placeholder="Customer or mobile" /></div>
-        <span class="small text-muted">Total due <b class="text-danger">₹ @Model.Sum(m => m.Outstanding).ToString("N2")</b></span>
+        <span class="small text-muted">Total due <b class="text-danger">@EmrCurrency.Format(Model.Sum(m => m.Outstanding))</b></span>
     </div>
     <div class="ph-wrap"><table class="table table-hover mb-0 ph-table" id="phTable">
         <thead><tr><th>#</th><th>Customer</th><th>Mobile</th><th class="text-end">Credit limit</th><th class="text-end">Due</th><th class="text-end">Open bills</th><th>Oldest bill</th><th></th></tr></thead>
         <tbody>@for (var i = 0; i < Model.Count; i++) { var c = Model[i];
-            <tr><td class="text-muted small">@(i + 1)</td><td class="fw-semibold">@c.CustomerName</td><td>@c.Mobile</td><td class="text-end">@c.CreditLimit.ToString("N2")</td>
-                <td class="text-end fw-bold @(c.Outstanding > c.CreditLimit ? "text-danger" : "")">@c.Outstanding.ToString("N2")</td><td class="text-end">@c.OpenBills</td>
+            <tr><td class="text-muted small">@(i + 1)</td><td class="fw-semibold">@c.CustomerName</td><td>@c.Mobile</td><td class="text-end">@EmrCurrency.Number(c.CreditLimit)</td>
+                <td class="text-end fw-bold @(c.Outstanding > c.CreditLimit ? "text-danger" : "")">@EmrCurrency.Number(c.Outstanding)</td><td class="text-end">@c.OpenBills</td>
                 <td class="@(c.OldestBill < DateTime.Today.AddDays(-30) ? "text-danger" : "")">@c.OldestBill?.ToString("dd-MMM-yyyy")</td>
                 <td class="text-end"><a asp-action="Collect" asp-encrypted-route-customerId="@c.CustomerId" asp-permission="PHARMACY.CREDITCOLLECTION:COLLECT" class="btn btn-sm btn-primary"><i class="bi bi-cash me-1"></i>Collect</a></td></tr> }</tbody>
     </table>

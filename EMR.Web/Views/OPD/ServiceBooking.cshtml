@@ -144,9 +144,9 @@
     </div>
     <div class="col-6 col-md-3">
         <div class="stat-card d-flex gap-3 align-items-center">
-            <div class="stat-icon" style="background:#e6f4ea;color:#137333"><i class="bi bi-currency-rupee"></i></div>
+            <div class="stat-icon" style="background:#e6f4ea;color:#137333"><i class="bi @(EmrCurrency.IconClass)"></i></div>
             <div>
-                <div class="stat-val text-success">₹@Model.TotalFeesAll.ToString("N2")</div>
+                <div class="stat-val text-success">@EmrCurrency.Format(Model.TotalFeesAll)</div>
                 <div class="text-muted small">Total Fees</div>
             </div>
         </div>
@@ -272,7 +272,7 @@
                                     else { <span class="text-muted small">—</span> }
                                 </td>
                                 <td>@(b.ConsultingDoctorName ?? "—")</td>
-                                <td class="text-end fw-semibold @(b.TotalAmount == 0 || b.PaymentStatus == "P" ? "text-success" : (b.PaymentStatus == "R" ? "" : "text-danger"))" style="@(b.PaymentStatus == "R" ? "color:#d39e00;" : "")">₹@b.TotalAmount.ToString("N2")</td>
+                                <td class="text-end fw-semibold @(b.TotalAmount == 0 || b.PaymentStatus == "P" ? "text-success" : (b.PaymentStatus == "R" ? "" : "text-danger"))" style="@(b.PaymentStatus == "R" ? "color:#d39e00;" : "")">@EmrCurrency.Format(b.TotalAmount)</td>
                                 <td><span class="badge rounded-pill @badgeCls">@b.Status</span></td>
                                 <td class="text-center">
                                     <div class="dropdown">
@@ -559,7 +559,7 @@
                 <tr>
                     <td><span class="badge ${it.serviceType === 'Consulting' ? 'text-bg-primary' : 'text-bg-secondary'}">${it.serviceType || '—'}</span></td>
                     <td>${it.itemName || '—'}</td>
-                    <td class="text-end fw-semibold">₹${parseFloat(it.serviceCharges).toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
+                    <td class="text-end fw-semibold">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(parseFloat(it.serviceCharges).toLocaleString('@(EmrCurrency.Culture)',{minimumFractionDigits: @(EmrCurrency.Decimals)}))}</td>
                 </tr>`).join('');
 
             const visitDate = new Date(d.visitDate).toLocaleDateString('en-IN',
@@ -614,13 +614,13 @@
                 <h6 class="fw-bold text-secondary mb-2"><i class="bi bi-receipt me-1"></i>Service Line Items</h6>
                 <table class="table table-sm table-bordered mb-2">
                     <thead class="table-light">
-                        <tr><th>Type</th><th>Item / Service</th><th class="text-end">Charges (₹)</th></tr>
+                        <tr><th>Type</th><th>Item / Service</th><th class="text-end">Charges (@(EmrCurrency.Symbol))</th></tr>
                     </thead>
                     <tbody>${rows || '<tr><td colspan="3" class="text-center text-muted">No items recorded</td></tr>'}</tbody>
                     <tfoot class="table-light">
                         <tr>
                             <td colspan="2" class="text-end fw-bold">Total</td>
-                            <td class="text-end fw-bold text-success">₹${parseFloat(d.totalAmount).toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
+                            <td class="text-end fw-bold text-success">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(parseFloat(d.totalAmount).toLocaleString('@(EmrCurrency.Culture)',{minimumFractionDigits: @(EmrCurrency.Decimals)}))}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -634,7 +634,7 @@
     }
 
     function buildPaymentSection(pay) {
-        const fmtAmt = n => '\u20b9' + parseFloat(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+        const fmtAmt = n => '\u20b9' + parseFloat(n||0).toLocaleString('@(EmrCurrency.Culture)',{minimumFractionDigits: @(EmrCurrency.Decimals),maximumFractionDigits: @(EmrCurrency.Decimals)});
         if (!pay || !pay.hasExistingPayment) {
             return `<div class="border rounded p-2 d-flex align-items-center justify-content-between" style="background:#fff8f8">
                 <span class="text-muted small fw-semibold"><i class="bi bi-cash-stack me-1"></i>Payment</span>

@@ -9,16 +9,16 @@
     let page = 1, totalRows = 0;
     const pageSize = () => +document.getElementById('pgSize').value;
 
-    const inr = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const int = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
-    const qty = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+    const inr = new Intl.NumberFormat((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const int = new Intl.NumberFormat((window.emrCurrency?.culture ?? 'en-IN'), { maximumFractionDigits: 0 });
+    const qty = new Intl.NumberFormat((window.emrCurrency?.culture ?? 'en-IN'), { maximumFractionDigits: 2 });
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const isNum = f => ['money', 'int', 'qty', 'num', 'pct'].includes(f);
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     function fmt(v, f) {
         if (v === null || v === undefined || v === '') return '';
         switch (f) {
-            case 'money': return '₹' + inr.format(v);
+            case 'money': return '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + inr.format(v);
             case 'int': return int.format(v);
             case 'qty': case 'num': return qty.format(v);
             case 'pct': return qty.format(v) + '%';

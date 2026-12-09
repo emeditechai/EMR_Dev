@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="~/lib/tom-select/dist/css/tom-select.bootstrap5.min.css" />
 <link rel="stylesheet" href="~/css/pharmacy-masters.css" asp-append-version="true" />
 
-<partial name="_PharmacyMasterHeader" model="@(new PhHeader(def.Title, def.Icon, def.Description, rows.Count, def.ReadOnly ? null : activeCount))" />
+<partial name="_PharmacyMasterHeader" model="@(new PhHeader(def.Title, EmrCurrency.MapIcon(def.Icon), def.Description, rows.Count, def.ReadOnly ? null : activeCount))" />
 
 <div class="card shadow-sm border-0">
     <div class="card-body py-2 ph-toolbar border-bottom d-flex flex-wrap gap-2 align-items-center">
@@ -102,7 +102,7 @@
         if (f.Name === 'ScheduleCode' || (def.Key === 'schedules' && f.Name === 'ScheduleCode')) return `<span class="badge sch sch-${esc(v)}">${esc(v)}</span>`;
         if (f.Name === 'GstPercent') return `<b>${Number(v)}%</b>`;
         if (f.Name === 'RatePercent' || f.Name === 'CessPercent') return Number(v) ? Number(v) + '%' : '<span class="text-muted">—</span>';
-        if (f.Name === 'DiscountValue') return r.DiscountType === 'PERCENT' ? Number(v) + '%' : '₹' + Number(v).toFixed(2);
+        if (f.Name === 'DiscountValue') return r.DiscountType === 'PERCENT' ? Number(v) + '%' : '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v));
         if (f.Kind === 'select') { const t = optText(f.Name, v); return t === '' ? '<span class="text-muted">—</span>' : esc(t); }
         if (v === null || v === undefined || v === '') return '<span class="text-muted">—</span>';
         if (f.Name === def.Fields[0].Name) return `<span class="fw-semibold">${esc(v)}</span>`;

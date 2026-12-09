@@ -26,7 +26,7 @@ public static class IpdRow
 
     public static string Dt(this JsonElement row, string name, string format = "dd-MMM-yyyy hh:mm tt") => row.D(name)?.ToString(format) ?? "";
 
-    public static string Rs(this decimal v) => "₹" + v.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("en-IN"));
+    public static string Rs(this decimal v) => EMR.Common.EmrCurrency.Format(v);
 
     public static List<JsonElement> Items(this JsonElement set) =>
         set.ValueKind == JsonValueKind.Array ? set.EnumerateArray().ToList() : new List<JsonElement>();

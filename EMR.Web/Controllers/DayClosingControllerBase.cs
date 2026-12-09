@@ -63,10 +63,10 @@ public abstract class DayClosingControllerBase(IDayClosingService closings, INot
         try
         {
             var r = await closings.SubmitAsync(Module, form, branchId, UserId);
-            var diff = r.Difference == 0 ? "tallied" : (r.Difference < 0 ? "short ₹" : "excess ₹") + Math.Abs(r.Difference).ToString("N2");
+            var diff = r.Difference == 0 ? "tallied" : (r.Difference < 0 ? "short " + EMR.Common.EmrCurrency.Symbol + "" : "excess " + EMR.Common.EmrCurrency.Symbol + "") + Math.Abs(r.Difference).ToString("N2");
             await audit.LogAsync("Day Closing", $"{ModuleTitle}.DayClosingSubmit",
-                $"{ModuleTitle} day closing {r.ClosingNo} of {form.BusinessDate:dd-MMM-yyyy} submitted: expected ₹{r.ExpectedCash:N2}, counted ₹{r.CountedCash:N2}, {diff}; " +
-                $"handed over ₹{form.HandedAmount:N2} ({form.HandoverMode}), float kept ₹{form.RetainedFloat:N2}", UserId, branchId);
+                $"{ModuleTitle} day closing {r.ClosingNo} of {form.BusinessDate:dd-MMM-yyyy} submitted: expected {EMR.Common.EmrCurrency.Format(r.ExpectedCash)}, counted {EMR.Common.EmrCurrency.Format(r.CountedCash)}, {diff}; " +
+                $"handed over {EMR.Common.EmrCurrency.Format(form.HandedAmount)} ({form.HandoverMode}), float kept {EMR.Common.EmrCurrency.Format(form.RetainedFloat)}", UserId, branchId);
 
             // the verifiers of the branch (and the person who received the cash) hear about it
             var to = (await closings.GetVerifiersAsync(branchId, Module)).Select(v => v.UserId).Where(id => id != UserId).ToList();
@@ -74,8 +74,8 @@ public abstract class DayClosingControllerBase(IDayClosingService closings, INot
             var who = User.GetDisplayName();
             await notifications.NotifyUsersAsync(to, "DAY_CLOSING", r.Difference == 0 ? "INFO" : "WARNING",
                 $"{ModuleTitle} day closing to verify · {who}",
-                $"{who} closed the {ModuleTitle} cash of {form.BusinessDate:dd-MMM-yyyy}: expected ₹{r.ExpectedCash:N2}, counted ₹{r.CountedCash:N2} ({diff}). " +
-                $"Handed over ₹{form.HandedAmount:N2}" + (form.HandoverMode == "BANK" ? " by bank deposit" : "") + $", float kept ₹{form.RetainedFloat:N2}.",
+                $"{who} closed the {ModuleTitle} cash of {form.BusinessDate:dd-MMM-yyyy}: expected {EMR.Common.EmrCurrency.Format(r.ExpectedCash)}, counted {EMR.Common.EmrCurrency.Format(r.CountedCash)} ({diff}). " +
+                $"Handed over {EMR.Common.EmrCurrency.Format(form.HandedAmount)}" + (form.HandoverMode == "BANK" ? " by bank deposit" : "") + $", float kept {EMR.Common.EmrCurrency.Format(form.RetainedFloat)}.",
                 Url.ActionEncrypted("Verify", new { date = form.BusinessDate.ToString("yyyy-MM-dd") }), "CASH", r.CashClosingId,
                 $"DAY_CLOSING_SUBMIT:{r.CashClosingId}:{DateTime.Now:yyyyMMddHHmmss}", branchId, UserId);
 
@@ -139,7 +139,7 @@ public abstract class DayClosingControllerBase(IDayClosingService closings, INot
                 act == "V" ? $"{ModuleTitle} day closing verified · {c.BusinessDate:dd-MMM-yyyy}" : $"{ModuleTitle} day closing sent back · {c.BusinessDate:dd-MMM-yyyy}",
                 act == "V"
                     ? $"{who} verified your {ModuleTitle} cash closing {r.ClosingNo}." +
-                      (c.Difference < 0 ? $" The shortage of ₹{Math.Abs(c.Difference):N2} is recoverable from you." : c.Difference > 0 ? $" The excess of ₹{c.Difference:N2} is taken to income." : "")
+                      (c.Difference < 0 ? $" The shortage of {EMR.Common.EmrCurrency.Format(Math.Abs(c.Difference))} is recoverable from you." : c.Difference > 0 ? $" The excess of {EMR.Common.EmrCurrency.Format(c.Difference)} is taken to income." : "")
                     : $"{who} sent back your {ModuleTitle} cash closing {r.ClosingNo}: {remarks}. Correct it and submit again.",
                 Url.ActionEncrypted("Index", new { date = c.BusinessDate.ToString("yyyy-MM-dd") }), "CASH", id,
                 $"DAY_CLOSING_{act}:{id}:{DateTime.Now:yyyyMMddHHmmss}", c.BranchId, UserId);

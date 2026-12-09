@@ -359,7 +359,7 @@
                 <div class="col-12 col-md-4"><label class="form-label small fw-semibold" for="advDiscValue">Discount</label>
                     <div class="input-group">
                         <input type="radio" class="btn-check" name="advDiscType" id="advDiscP" value="P" checked /><label class="btn btn-outline-secondary" for="advDiscP">%</label>
-                        <input type="radio" class="btn-check" name="advDiscType" id="advDiscA" value="A" /><label class="btn btn-outline-secondary" for="advDiscA">₹</label>
+                        <input type="radio" class="btn-check" name="advDiscType" id="advDiscA" value="A" /><label class="btn btn-outline-secondary" for="advDiscA">@(EmrCurrency.Symbol)</label>
                         <input type="number" min="0" step="0.01" class="form-control" id="advDiscValue" placeholder="0" @(Can("DISCOUNT") ? "" : "disabled") />
                     </div></div>
                 <div class="col-12 col-md-5"><label class="form-label small fw-semibold" for="advDiscReason">Reason for discount</label><input id="advDiscReason" class="form-control" maxlength="300" placeholder="e.g. senior citizen, approved by MS" @(Can("DISCOUNT") ? "" : "disabled") /></div>
@@ -368,7 +368,7 @@
             @if (!Can("DISCOUNT")) { <div class="small text-muted mt-1"><i class="bi bi-lock me-1"></i>A discount needs the IPD Patient › Discount permission.</div> }
         </div>
         <div id="advRows"></div>
-        <div class="d-flex justify-content-between align-items-center mt-2"><button type="button" class="btn btn-sm btn-outline-primary" id="btnAdvRow"><i class="bi bi-plus-lg me-1"></i>Split payment</button><b>Total: <span id="advTotal">₹0.00</span></b></div>
+        <div class="d-flex justify-content-between align-items-center mt-2"><button type="button" class="btn btn-sm btn-outline-primary" id="btnAdvRow"><i class="bi bi-plus-lg me-1"></i>Split payment</button><b>Total: <span id="advTotal">@(EmrCurrency.Symbol)0.00</span></b></div>
         <div id="advHint" class="small mt-1"></div>
         <div class="mt-3"><label class="form-label small fw-semibold" for="advRemarks">Remarks</label><input id="advRemarks" class="form-control" maxlength="300" placeholder="e.g. Day 3 deposit" /></div>
     </div>
@@ -380,7 +380,7 @@
     <div class="modal-body">
         <div class="alert alert-info small py-2">While admitted, at most the advance less the bill so far can be refunded (held @h.M("NetAdvance").Rs(), bill @h.M("BillNow").Rs()).</div>
         <div class="row g-2">
-            <div class="col-6"><label class="form-label small fw-semibold" for="refAmount">Amount (₹)</label><input type="number" min="0" step="0.01" id="refAmount" class="form-control" /></div>
+            <div class="col-6"><label class="form-label small fw-semibold" for="refAmount">Amount (@(EmrCurrency.Symbol))</label><input type="number" min="0" step="0.01" id="refAmount" class="form-control" /></div>
             <div class="col-6"><label class="form-label small fw-semibold" for="refMethod">Paid back by</label><select id="refMethod" class="form-select"></select></div>
             <div class="col-12"><label class="form-label small fw-semibold" for="refRef">Reference</label><input id="refRef" class="form-control" maxlength="100" /></div>
             <div class="col-12"><label class="form-label small fw-semibold" for="refReason">Reason</label><input id="refReason" class="form-control" maxlength="300" /></div>

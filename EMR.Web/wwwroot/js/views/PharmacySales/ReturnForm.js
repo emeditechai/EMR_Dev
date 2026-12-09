@@ -18,7 +18,7 @@
         if (!rq.some(i => parseFloat(i.value) > 0)) { Swal.fire({ icon: 'info', title: 'Enter the quantity coming back.' }); return; }
         const noBatch = rq.filter(i => parseFloat(i.value) > 0).find(i => { const b = i.closest('tr').querySelector('.rb'); return !b || !b.value.trim() || b.classList.contains('is-invalid'); });
         if (noBatch) { Swal.fire({ icon: 'warning', title: 'Check the batch', text: 'For each item coming back, scan or type the batch number on the pack - it must be the batch sold on this bill.' }); return; }
-        const r = await Swal.fire({ title: 'Save this return?', text: `Return value ₹ ${tot.textContent}. Stock goes back to the same batch.`, icon: 'question', showCancelButton: true });
+        const r = await Swal.fire({ title: 'Save this return?', text: `Return value ${(window.emrCurrency?.symbol ?? '\u20B9')} ${tot.textContent}. Stock goes back to the same batch.`, icon: 'question', showCancelButton: true });
         if (r.isConfirmed) { f.dataset.ok = '1'; f.submit(); }
     });
 })();

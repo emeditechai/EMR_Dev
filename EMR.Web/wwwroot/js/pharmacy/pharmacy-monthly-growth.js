@@ -12,9 +12,9 @@
     const pad = n => String(n).padStart(2, '0');
     const ym = d => d.getFullYear() + '-' + pad(d.getMonth() + 1);
     const N = v => Number(v) || 0;
-    const money0 = n => (Math.round(N(n)) < 0 ? '−₹' : '₹') + Math.abs(Math.round(N(n))).toLocaleString('en-IN');
+    const money0 = n => (Math.round(N(n)) < 0 ? '−' + (window.emrCurrency?.symbol ?? '\u20B9') + '' : '' + (window.emrCurrency?.symbol ?? '\u20B9') + '') + Math.abs(Math.round(N(n))).toLocaleString('en-IN');
     const short = n => { const a = Math.abs(N(n)), s = N(n) < 0 ? '−' : '';
-        return a >= 1e7 ? s + '₹' + (a / 1e7).toFixed(2) + ' Cr' : a >= 1e5 ? s + '₹' + (a / 1e5).toFixed(2) + ' L' : a >= 1e3 ? s + '₹' + (a / 1e3).toFixed(1) + 'k' : s + '₹' + Math.round(a); };
+        return a >= 1e7 ? s + '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + (a / 1e7).toFixed(2) + ' Cr' : a >= 1e5 ? s + '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + (a / 1e5).toFixed(2) + ' L' : a >= 1e3 ? s + '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + (a / 1e3).toFixed(1) + 'k' : s + '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + Math.round(a); };
     const num = n => N(n).toLocaleString('en-IN');
     const pct = (a, b) => N(b) > 0 ? N(a) * 100 / N(b) : null;
     const growth = (cur, prev) => N(prev) > 0 ? (N(cur) - N(prev)) * 100 / N(prev) : null;

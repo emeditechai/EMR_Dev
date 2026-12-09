@@ -202,7 +202,7 @@ public class ConsultingServiceOptionDto
     public string ItemName   { get; set; } = string.Empty;
     public decimal ItemCharges { get; set; }
     public string? ConsultingType { get; set; }
-    public string Label => $"{ItemCode} — {ItemName} (₹{ItemCharges:N2})";
+    public string Label => $"{ItemCode} — {ItemName} ({EMR.Common.EmrCurrency.Format(ItemCharges)})";
 }
 
 public class DoctorDetailsViewModel

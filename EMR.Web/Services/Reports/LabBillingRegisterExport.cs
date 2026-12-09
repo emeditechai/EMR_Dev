@@ -19,7 +19,7 @@ public sealed record BillingRegisterExportInfo(
 /// </summary>
 public static class LabBillingRegisterExport
 {
-    private static readonly CultureInfo In = CultureInfo.GetCultureInfo("en-IN");
+    private static CultureInfo In => CultureInfo.GetCultureInfo(EMR.Common.EmrCurrency.Culture);   // the company currency\'s number format
     private const string Brand = "#1d4ed8";
 
     public static string S(Dictionary<string, JsonElement> r, string k) =>
@@ -30,7 +30,7 @@ public static class LabBillingRegisterExport
         r.TryGetValue(k, out var v) && (v.ValueKind == JsonValueKind.True || (v.ValueKind == JsonValueKind.Number && v.GetInt32() == 1));
     private static string DT(Dictionary<string, JsonElement> r, string k) =>
         DateTime.TryParse(S(r, k), CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.ToString("dd MMM yyyy, hh:mm tt", CultureInfo.InvariantCulture) : S(r, k);
-    private static string Money(decimal v) => "₹" + v.ToString("#,##0.00", In);
+    private static string Money(decimal v) => EMR.Common.EmrCurrency.PdfFormat(v);
     private static string Period(BillingRegisterExportInfo i) =>
         i.From.Date == i.To.Date ? i.From.ToString("dd MMM yyyy") : $"{i.From:dd MMM yyyy} – {i.To:dd MMM yyyy}";
     private static string Status(Dictionary<string, JsonElement> r) => S(r, "PaymentStatus") switch

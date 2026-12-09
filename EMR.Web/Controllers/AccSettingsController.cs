@@ -32,7 +32,7 @@ public class AccSettingsController(IAccountsService accounts, IAuditLogService a
             await accounts.SaveSettingsAsync(form, UserId);
             cache.Remove(EMR.Web.ViewComponents.DatabaseNavViewComponent.PettyUserModeKey(CompanyId));   // menu: counter screens shown / hidden at once
             await audit.LogAsync("Update Accounts Settings", "Accounts.Settings",
-                $"Petty approval {(form.PettyApprovalRequired ? "on" : "off")}, auto-approve up to {form.PettyAutoApproveLimit:N2}, max per voucher {form.PettyMaxPerVoucher:N2}, " +
+                $"Petty approval {(form.PettyApprovalRequired ? "on" : "off")}, auto-approve up to {EMR.Common.EmrCurrency.Number(form.PettyAutoApproveLimit)}, max per voucher {EMR.Common.EmrCurrency.Number(form.PettyMaxPerVoucher)}, " +
                 $"GST input credit {(form.PettyGstInputCredit ? "on" : "off")}, daily closing {(form.PettyDailyClosingRequired ? "required" : "optional")}, petty cash {(form.PettyCashNoCounter ? "user-wise (no counter)" : "by counter")}, cash below zero {(form.AllowCashBelowZero ? "allowed" : "refused")}, bank below zero {(form.AllowBankBelowZero ? "allowed" : "refused")}, voucher approval {(form.VoucherApprovalRequired ? "on" : "off")}, back-date {form.BackDateDays} day(s)",
                 UserId, OwnBranchId);
             return BackToList("Accounts settings saved.");

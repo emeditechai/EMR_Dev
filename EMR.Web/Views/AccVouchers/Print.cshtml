@@ -50,7 +50,7 @@
         </div>
         <table>
             <thead>
-                <tr><th>Particulars</th>@if (hasCredit) { <th class="num" style="width:95px;">Debit (₹)</th><th class="num" style="width:95px;">Credit (₹)</th> } else { <th class="num" style="width:110px;">Amount (₹)</th> }</tr>
+                <tr><th>Particulars</th>@if (hasCredit) { <th class="num" style="width:95px;">Debit (@(EmrCurrency.Symbol))</th><th class="num" style="width:95px;">Credit (@(EmrCurrency.Symbol))</th> } else { <th class="num" style="width:110px;">Amount (@(EmrCurrency.Symbol))</th> }</tr>
             </thead>
             <tbody>
                 @foreach (var l in Model.Lines)
@@ -63,8 +63,8 @@
                 }
                 <tr>
                     <td style="text-align:right;"><strong>Total</strong></td>
-                    <td class="num"><strong>@Model.TotalAmount.ToString("N2")</strong></td>
-                    @if (hasCredit) { <td class="num"><strong>@Model.TotalAmount.ToString("N2")</strong></td> }
+                    <td class="num"><strong>@EmrCurrency.Number(Model.TotalAmount)</strong></td>
+                    @if (hasCredit) { <td class="num"><strong>@EmrCurrency.Number(Model.TotalAmount)</strong></td> }
                 </tr>
             </tbody>
         </table>

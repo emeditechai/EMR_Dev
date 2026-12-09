@@ -577,7 +577,7 @@
         </div>
 
         <div class="receipt-line">
-            <span class="rcpt-lbl">A Sum of Rupees :</span>
+            <span class="rcpt-lbl">A Sum of @EmrCurrency.MajorUnitName :</span>
             <div class="rcpt-val">
                 <span class="rcpt-words">@Model.AmountInWords</span>
             </div>
@@ -625,7 +625,7 @@
         <!-- Prominent Money Amount Box -->
         <div class="amount-box-prominent">
             <div class="ab-title">Amount Received (in figures)</div>
-            <div class="ab-figures">₹ @Model.TotalAmount.ToString("N2")</div>
+            <div class="ab-figures">@EmrCurrency.Format(Model.TotalAmount)</div>
             <div class="ab-badge">✔ Payment Received in Full</div>
         </div>
 
@@ -634,11 +634,11 @@
             <div class="lb-title">Dual-Entry Accounting Ledger Posting</div>
             <div class="lb-row">
                 <span>Debit Account (Bank/Cash):</span>
-                <strong>@(Model.DebitLedgerName ?? "Bank Account") (₹ @Model.TotalAmount.ToString("N2"))</strong>
+                <strong>@(Model.DebitLedgerName ?? "Bank Account") (@EmrCurrency.Format(Model.TotalAmount))</strong>
             </div>
             <div class="lb-row">
                 <span>Credit Account (Receivable):</span>
-                <strong>@(Model.CreditLedgerName ?? "Partner Receivable") (₹ @Model.TotalAmount.ToString("N2"))</strong>
+                <strong>@(Model.CreditLedgerName ?? "Partner Receivable") (@EmrCurrency.Format(Model.TotalAmount))</strong>
             </div>
             <div class="lb-status">
                 ✔ Automatically Reconciled &amp; Posted to General Ledger

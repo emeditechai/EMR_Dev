@@ -216,7 +216,7 @@ public class LabEstimateController(LabEstimateApiClient api, ILabOrderApiClient 
             var host = Request.Host.Host;
             var isLocal = host is "localhost" or "127.0.0.1" or "::1" || host.StartsWith("192.168.") || host.StartsWith("10.") || host.EndsWith(".local");
             var text = $"Dear {d.PatientName},\nPlease find attached the estimate for your lab tests at {d.BranchName}.\nEstimate No: {d.EstimateNo}\n"
-                     + $"Tests: {d.Lines.Count(l => l.ItemKind != "M")}\nEstimated amount: Rs {d.NetAmount:N2}\nValid till: {d.ValidTill:dd-MMM-yyyy}\n"
+                     + $"Tests: {d.Lines.Count(l => l.ItemKind != "M")}\nEstimated amount: {EMR.Common.EmrCurrency.Format(d.NetAmount)}\nValid till: {d.ValidTill:dd-MMM-yyyy}\n"
                      + (isLocal ? "" : $"\nView online: {PublicUrl("View", d.PublicToken)}\n")
                      + "\nThis is an estimate, not a bill.";
             // SQLScripts/2544: in the patient's language (by the Patient ID, else the mobile) when a text exists for it (else the English above)

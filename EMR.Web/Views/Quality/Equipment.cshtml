@@ -55,7 +55,7 @@
             <div class="col-md-3"><label class="form-label fw-semibold">Supplied by</label><select name="SupplierId" data-type="number" class="form-select" id="eSupplier"></select></div>
             <div class="col-md-3"><label class="form-label fw-semibold">Installed on</label><input name="InstallDate" type="date" class="form-control" /></div>
             <div class="col-md-3"><label class="form-label fw-semibold">Warranty up to</label><input name="WarrantyUpto" type="date" class="form-control" /></div>
-            <div class="col-md-3"><label class="form-label fw-semibold">Purchase cost (₹)</label><input name="PurchaseCost" data-type="number" type="number" min="0" step="0.01" class="form-control" /></div>
+            <div class="col-md-3"><label class="form-label fw-semibold">Purchase cost (@(EmrCurrency.Symbol))</label><input name="PurchaseCost" data-type="number" type="number" min="0" step="0.01" class="form-control" /></div>
             <div class="col-md-3"><label class="form-label fw-semibold">Calibration every (days)</label><input name="CalibrationFreqDays" data-type="number" type="number" min="1" max="3650" class="form-control" id="eCal" /></div>
             <div class="col-md-3"><label class="form-label fw-semibold">Preventive maint. every (days)</label><input name="PmFreqDays" data-type="number" type="number" min="1" max="3650" class="form-control" id="ePm" /></div>
             <div class="col-12"><hr class="my-1" /></div>
@@ -64,7 +64,7 @@
             <div class="col-md-3 contract"><label class="form-label fw-semibold">Service vendor <span class="text-danger">*</span></label><select name="ContractVendorId" data-type="number" class="form-select" id="eVendor"></select></div>
             <div class="col-md-2 contract"><label class="form-label fw-semibold">From</label><input name="ContractFrom" type="date" class="form-control" /></div>
             <div class="col-md-2 contract"><label class="form-label fw-semibold">Up to <span class="text-danger">*</span></label><input name="ContractUpto" type="date" class="form-control" /></div>
-            <div class="col-md-2 contract"><label class="form-label fw-semibold">Cost (₹ / year)</label><input name="ContractCost" data-type="number" type="number" min="0" step="0.01" class="form-control" /></div>
+            <div class="col-md-2 contract"><label class="form-label fw-semibold">Cost (@(EmrCurrency.Symbol) / year)</label><input name="ContractCost" data-type="number" type="number" min="0" step="0.01" class="form-control" /></div>
             <div class="col-12"><label class="form-label fw-semibold">Remarks</label><textarea name="Remarks" class="form-control" rows="2" maxlength="500"></textarea></div>
         </div></form></div>
     <div class="modal-footer py-2"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>

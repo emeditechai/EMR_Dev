@@ -1,6 +1,6 @@
 // moved from Views/AccOpening/Index.cshtml (inline <script>) - EMR.Web string-literal limit (CS8103)
         (function () {
-            const fmt = v => v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const fmt = v => v.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
             function totals() {
                 let dr = 0, cr = 0;
                 document.querySelectorAll('.ob-dr').forEach(x => dr += parseFloat(x.value) || 0);

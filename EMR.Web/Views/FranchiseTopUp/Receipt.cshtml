@@ -198,7 +198,7 @@ else
             </span>
         </div>
         <div class="rline">
-            <span class="rlbl">the sum of Rupees</span>
+            <span class="rlbl">the sum of @EmrCurrency.MajorUnitName</span>
             <span class="rval words">@Model.AmountInWords</span>
         </div>
         <div class="rline">
@@ -213,7 +213,7 @@ else
 
     <!-- ══ PAYMENT DETAILS ══ -->
     <table class="pay-table">
-        <thead><tr><th style="width:30%;">Payment Mode</th><th>Reference / Remarks</th><th class="num" style="width:26%;">Amount (₹)</th></tr></thead>
+        <thead><tr><th style="width:30%;">Payment Mode</th><th>Reference / Remarks</th><th class="num" style="width:26%;">Amount (@(EmrCurrency.Symbol))</th></tr></thead>
         <tbody>
             <tr>
                 <td>@(Model.MethodName ?? "Not recorded")</td>
@@ -221,23 +221,23 @@ else
                     @(string.IsNullOrWhiteSpace(Model.TransactionRef) ? "—" : "Ref " + Model.TransactionRef)
                     @if (!string.IsNullOrWhiteSpace(Model.Narration)) { <div class="rsub">@Model.Narration</div> }
                 </td>
-                <td class="num">@Model.Amount.ToString("N2")</td>
+                <td class="num">@EmrCurrency.Number(Model.Amount)</td>
             </tr>
         </tbody>
-        <tfoot><tr><td colspan="2" style="text-align:right;">Total Received</td><td class="num">@Model.Amount.ToString("N2")</td></tr></tfoot>
+        <tfoot><tr><td colspan="2" style="text-align:right;">Total Received</td><td class="num">@EmrCurrency.Number(Model.Amount)</td></tr></tfoot>
     </table>
 
     <!-- ══ AMOUNT + WALLET POSITION ══ -->
     <div class="bottom-grid">
         <div class="amount-box">
             <div class="ab-title">Amount Received</div>
-            <div class="ab-figures">₹ @Model.Amount.ToString("N2")</div>
+            <div class="ab-figures">@EmrCurrency.Format(Model.Amount)</div>
         </div>
         <div class="bill-pos">
             <div class="bp-title">Wallet Position</div>
-            <div class="bp-row"><span>Balance before</span><span>₹ @Model.BalanceBefore.ToString("N2")</span></div>
-            <div class="bp-row this"><span>This top-up</span><span>+ ₹ @Model.Amount.ToString("N2")</span></div>
-            <div class="bp-row bal"><span>Balance after</span><span>₹ @Model.BalanceAfter.ToString("N2")</span></div>
+            <div class="bp-row"><span>Balance before</span><span>@EmrCurrency.Format(Model.BalanceBefore)</span></div>
+            <div class="bp-row this"><span>This top-up</span><span>+ @EmrCurrency.Format(Model.Amount)</span></div>
+            <div class="bp-row bal"><span>Balance after</span><span>@EmrCurrency.Format(Model.BalanceAfter)</span></div>
         </div>
     </div>
 

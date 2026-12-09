@@ -20,7 +20,7 @@
         <div><div class="text-muted">Request</div><b>@(d.DocNo ?? "draft")</b> · @d.CreatedByName</div>
         <div><div class="text-muted">From (gives)</div><b>@d.FromStore</b></div><div><div class="text-muted">To (asks)</div><b>@d.ToStore</b></div>
         <div><div class="text-muted">Issued</div>@(d.IssueDate?.ToString("dd-MMM HH:mm") ?? "—") @d.IssuedByName</div>
-        <div><div class="text-muted">Received</div>@(d.ReceiveDate?.ToString("dd-MMM HH:mm") ?? "—") @d.ReceivedByName@if (d.VarianceValue != 0) { <span class="text-danger"> · short ₹ @d.VarianceValue.ToString("N2")</span> }</div>
+        <div><div class="text-muted">Received</div>@(d.ReceiveDate?.ToString("dd-MMM HH:mm") ?? "—") @d.ReceivedByName@if (d.VarianceValue != 0) { <span class="text-danger"> · short @EmrCurrency.Format(d.VarianceValue)</span> }</div>
     }
     @if (print) { <button type="button" class="btn btn-sm btn-outline-secondary ms-auto no-print" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button> }
 </div></div>

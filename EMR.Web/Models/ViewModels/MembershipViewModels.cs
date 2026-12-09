@@ -76,7 +76,7 @@ public class MembershipPlanFormViewModel
     public string PlanType { get; set; } = "Individual";
 
     [Range(0, 9999999.99, ErrorMessage = "Card fee must be zero or more.")]
-    [Display(Name = "Card Fee (₹)")]
+    [Display(Name = "Card Fee")]
     public decimal CardFee { get; set; }
 
     [Range(0, 28, ErrorMessage = "GST must be between 0 and 28 percent.")]
@@ -107,7 +107,7 @@ public class MembershipPlanFormViewModel
     public decimal PointsEarnPercent { get; set; }
 
     [Range(0, 1000, ErrorMessage = "Must be between 0 and 1000.")]
-    [Display(Name = "Value of 1 Point (₹)")]
+    [Display(Name = "Value of 1 Point")]
     public decimal PointValue { get; set; } = 1;
 
     [Range(0, 100, ErrorMessage = "Must be between 0 and 100.")]
@@ -115,7 +115,7 @@ public class MembershipPlanFormViewModel
     public decimal MaxRedeemPercent { get; set; }
 
     [Range(0, 9999999.99, ErrorMessage = "Must be zero or more.")]
-    [Display(Name = "Min Bill to Redeem (₹)")]
+    [Display(Name = "Min Bill to Redeem")]
     public decimal MinRedeemBillAmount { get; set; }
 
     [Range(1, 3650, ErrorMessage = "Must be between 1 and 3650 days.")]

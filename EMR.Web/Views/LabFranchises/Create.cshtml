@@ -220,7 +220,7 @@
                             <div class="col-md-4">
                                 <label asp-for="Credit_Limit" class="form-label fw-semibold">Credit Limit <span class="text-danger">*</span></label>
                                 <div class="input-group">
-                                    <span class="input-group-text">₹</span>
+                                    <span class="input-group-text">@(EmrCurrency.Symbol)</span>
                                     <input asp-for="Credit_Limit" class="form-control" type="number" step="0.01" min="0" placeholder="0.00" required />
                                 </div>
                                 <span asp-validation-for="Credit_Limit" class="text-danger small"></span>
@@ -239,7 +239,7 @@
                             <div class="col-md-4">
                                 <label asp-for="Security_Deposit_Amount" class="form-label fw-semibold"></label>
                                 <div class="input-group">
-                                    <span class="input-group-text">₹</span>
+                                    <span class="input-group-text">@(EmrCurrency.Symbol)</span>
                                     <input asp-for="Security_Deposit_Amount" class="form-control" type="number" step="0.01" min="0" placeholder="0.00" />
                                 </div>
                                 <span asp-validation-for="Security_Deposit_Amount" class="text-danger small"></span>
@@ -261,7 +261,7 @@
                             <div class="col-md-4">
                                 <label asp-for="Temporary_Limit_Increase" class="form-label fw-semibold"></label>
                                 <div class="input-group">
-                                    <span class="input-group-text">₹</span>
+                                    <span class="input-group-text">@(EmrCurrency.Symbol)</span>
                                     <input asp-for="Temporary_Limit_Increase" class="form-control" type="number" step="0.01" min="0" placeholder="Default 0" />
                                 </div>
                                 <small class="text-muted">Default 0. Can be given numerically optional.</small>

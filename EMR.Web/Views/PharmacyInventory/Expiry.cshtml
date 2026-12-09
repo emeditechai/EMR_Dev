@@ -12,7 +12,7 @@
     <form method="get" class="card-body py-2 ph-toolbar border-bottom d-flex flex-wrap gap-2 align-items-center">
         <span class="small fw-semibold">Show expiring within</span>
         <select name="days" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">@foreach (var d in new[] { 0, 30, 60, 90, 180 }) { <option value="@d" selected="@(d == days)">@(d == 0 ? "already expired" : d + " days")</option> }</select>
-        <span class="small text-muted">Value at cost <b>₹ @Model.Sum(m => m.CostValue).ToString("N2")</b></span>
+        <span class="small text-muted">Value at cost <b>@EmrCurrency.Format(Model.Sum(m => m.CostValue))</b></span>
         <div class="ms-auto d-flex gap-2">
             <a asp-controller="PhPurchaseReturns" asp-action="Form" asp-permission="PHARMACY.PURCHASERETURN:SAVE" class="btn btn-sm btn-outline-primary"><i class="bi bi-box-arrow-up me-1"></i>Return to supplier</a>
             <a asp-action="Form" asp-permission="PHARMACY.WRITEOFF:SAVE" class="btn btn-sm btn-danger"><i class="bi bi-trash3 me-1"></i>Write off / destroy</a>
@@ -23,7 +23,7 @@
         <tbody>@for (var i = 0; i < Model.Count; i++) { var r = Model[i];
             <tr class="@(r.DaysToExpiry <= 0 ? "table-danger" : r.DaysToExpiry <= 30 ? "table-warning" : "")"><td class="text-muted small">@(i + 1)</td><td class="fw-semibold">@r.FormShort @r.ItemName</td><td class="font-monospace small">@r.BatchNo</td>
                 <td>@r.ExpiryDate.ToString("MMM-yyyy")</td><td class="text-end">@(r.DaysToExpiry <= 0 ? "expired" : r.DaysToExpiry.ToString())</td><td class="text-end">@r.Stock.ToString("0.##") @r.SaleUom</td>
-                <td class="text-end fw-semibold">@r.CostValue.ToString("N2")</td><td class="small">@r.SupplierName</td><td>@r.RackNo</td></tr> }</tbody>
+                <td class="text-end fw-semibold">@EmrCurrency.Number(r.CostValue)</td><td class="small">@r.SupplierName</td><td>@r.RackNo</td></tr> }</tbody>
     </table>
     @if (Model.Count == 0) { <div class="text-center text-muted py-5"><i class="bi bi-emoji-smile fs-2 d-block mb-2"></i>Nothing expiring in this window.</div> }</div>
 </div>

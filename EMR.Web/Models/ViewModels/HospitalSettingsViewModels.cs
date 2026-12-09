@@ -454,10 +454,10 @@ public class HospitalSettingsViewModel
     [Display(Name = "Loyalty Points")]
     public bool PharmacyLoyaltyEnabled { get; set; } = false;
 
-    [Display(Name = "Points Earned per ₹100")]
+    [Display(Name = "Points Earned per 100")]
     public decimal PharmacyLoyaltyEarnPer100 { get; set; } = 1m;
 
-    [Display(Name = "Value of 1 Point (₹)")]
+    [Display(Name = "Value of 1 Point")]
     public decimal PharmacyLoyaltyPointValue { get; set; } = 1m;
 
     [Display(Name = "Min. Points to Redeem")]
@@ -481,7 +481,7 @@ public class HospitalSettingsViewModel
     [Display(Name = "Earn On")]
     public string PharmacyLoyaltyEarnBasis { get; set; } = "NET";
 
-    [Display(Name = "Min. Bill to Earn (₹)")]
+    [Display(Name = "Min. Bill to Earn")]
     public decimal PharmacyLoyaltyMinBillToEarn { get; set; } = 0m;
 
     [Display(Name = "Max. Points per Bill")]
@@ -493,7 +493,7 @@ public class HospitalSettingsViewModel
     [Display(Name = "Points Usable After (Days)")]
     public int PharmacyLoyaltyLockInDays { get; set; } = 0;
 
-    [Display(Name = "Min. Bill to Use Points (₹)")]
+    [Display(Name = "Min. Bill to Use Points")]
     public decimal PharmacyLoyaltyMinBillToRedeem { get; set; } = 0m;
 
     [Display(Name = "OTP on WhatsApp to Use Points")]

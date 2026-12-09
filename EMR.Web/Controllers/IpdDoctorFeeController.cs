@@ -70,7 +70,7 @@ public class IpdDoctorFeeController(IpdApiClient api, IAuditLogService auditLogS
 
     [HttpPost, ValidateAntiForgeryToken]
     public Task<IActionResult> Save([FromBody] FeeBody b) =>
-        Write(() => api.PostAsync("/doctor-fees", b), "IPD.DoctorFeeSave", $"IPD visit charge {(b.FeeId is null ? "added" : "edited")}: doctor {b.DoctorId}, {b.VisitType}, ₹{b.Rate:N2} from {b.EffectiveFrom:dd-MMM-yyyy}");
+        Write(() => api.PostAsync("/doctor-fees", b), "IPD.DoctorFeeSave", $"IPD visit charge {(b.FeeId is null ? "added" : "edited")}: doctor {b.DoctorId}, {b.VisitType}, " + EMR.Common.EmrCurrency.Symbol + "{EMR.Common.EmrCurrency.Number(b.Rate)} from {b.EffectiveFrom:dd-MMM-yyyy}");
 
     [HttpPost, ValidateAntiForgeryToken]
     public Task<IActionResult> Remove(int id) =>

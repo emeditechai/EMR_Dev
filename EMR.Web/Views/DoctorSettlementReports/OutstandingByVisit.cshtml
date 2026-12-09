@@ -55,7 +55,7 @@
         <div class="col-md-6">
             <div class="card border-0 shadow-sm rounded-3 p-3 bg-white border-start border-4 border-danger">
                 <div class="text-muted small fw-semibold">TOTAL OUTSTANDING BALANCE</div>
-                <div class="fs-4 fw-bold text-danger mt-1">₹@Model.TotalOutstanding.ToString("N2")</div>
+                <div class="fs-4 fw-bold text-danger mt-1">@EmrCurrency.Format(Model.TotalOutstanding)</div>
             </div>
         </div>
         <div class="col-md-6">
@@ -97,9 +97,9 @@
                                     <td class="fw-semibold text-dark">@r.Patient</td>
                                     <td>@r.Doctor</td>
                                     <td class="font-monospace">@(r.Bill ?? "—")</td>
-                                    <td class="text-end">₹@r.NetAmount.ToString("N2")</td>
-                                    <td class="text-end text-success">₹@r.Paid.ToString("N2")</td>
-                                    <td class="text-end text-danger fw-bold">₹@r.Outstanding.ToString("N2")</td>
+                                    <td class="text-end">@EmrCurrency.Format(r.NetAmount)</td>
+                                    <td class="text-end text-success">@EmrCurrency.Format(r.Paid)</td>
+                                    <td class="text-end text-danger fw-bold">@EmrCurrency.Format(r.Outstanding)</td>
                                     <td><span class="badge bg-light text-dark border">@r.DaysOld days</span></td>
                                     <td>
                                         <span class="badge @(r.DaysOld > 30 ? "bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25" : "bg-warning bg-opacity-10 text-dark border border-warning border-opacity-25")">

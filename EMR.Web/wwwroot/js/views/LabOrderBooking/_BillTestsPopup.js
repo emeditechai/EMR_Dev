@@ -1,7 +1,7 @@
 // moved from Views/LabOrderBooking/_BillTestsPopup.cshtml (inline <script>) - EMR.Web string-literal limit (CS8103)
 (function () {
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const money = n => '₹' + (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = n => '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + (Number(n) || 0).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
 
     async function show(orderId, billNo) {
         const modalEl = document.getElementById('billTestsModal');

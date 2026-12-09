@@ -52,7 +52,7 @@
         <div class="card border-0 shadow-sm">
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0" id="obTable">
-                    <thead class="bg-light"><tr><th class="ps-4">Ledger</th><th>Group</th><th class="text-end" style="width:170px;">Debit (₹)</th><th class="text-end pe-4" style="width:170px;">Credit (₹)</th></tr></thead>
+                    <thead class="bg-light"><tr><th class="ps-4">Ledger</th><th>Group</th><th class="text-end" style="width:170px;">Debit (@(EmrCurrency.Symbol))</th><th class="text-end pe-4" style="width:170px;">Credit (@(EmrCurrency.Symbol))</th></tr></thead>
                     <tbody>
                         @foreach (var grp in Model.Lines.Where(l => l.LedgerName != "Opening Balance Difference").GroupBy(l => l.GroupType))
                         {

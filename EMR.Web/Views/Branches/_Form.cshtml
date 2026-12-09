@@ -1,4 +1,16 @@
 @model EMR.Web.Models.ViewModels.BranchFormViewModel
+@inject EMR.Web.Data.IDbConnectionFactory BranchCurrencyDb
+@using Dapper
+@{
+    // SQLScripts/2624: the active currencies, one per country (its default), for the branch's own currency
+    IEnumerable<(int CurrencyId, string CurrencyCode, string CurrencyName, string Symbol, string CountryName)> BranchCurrencies;
+    using (var con = BranchCurrencyDb.CreateConnection())
+        BranchCurrencies = con.ExecuteScalar<int>("SELECT CASE WHEN COL_LENGTH('dbo.Branchmaster', 'CurrencyId') IS NULL THEN 0 ELSE 1 END") == 1
+            ? con.Query<(int, string, string, string, string)>(@"SELECT x.CurrencyId, x.CurrencyCode, x.CurrencyName, x.Symbol, m.CountryName
+                  FROM dbo.CurrencyMaster x JOIN dbo.CountryMaster m ON m.CountryId = x.CountryId
+                  WHERE x.IsActive = 1 ORDER BY x.CurrencyCode, m.CountryName")
+            : Enumerable.Empty<(int, string, string, string, string)>();
+}
 
 <div class="row g-3">
     <div class="col-md-12">
@@ -41,6 +53,19 @@
             <ul class="geo-dropdown list-group shadow-sm" id="dd_Country"
                 style="position:absolute;left:0;right:0;top:100%;z-index:1050;display:none;max-height:220px;overflow-y:auto"></ul>
         </div>
+    </div>
+
+    @* ── Currency (SQLScripts/2624): the branch's own currency; empty = the company's ── *@
+    <div class="col-md-4">
+        <label asp-for="CurrencyId" class="form-label"></label>
+        <select asp-for="CurrencyId" class="form-select">
+            <option value="">Company's currency</option>
+            @foreach (var x in BranchCurrencies)
+            {
+                <option value="@x.CurrencyId" selected="@(Model.CurrencyId == x.CurrencyId)">@x.CurrencyCode - @x.CurrencyName (@x.Symbol) · @x.CountryName</option>
+            }
+        </select>
+        <small class="text-muted">Amounts and new bills of this branch use this currency.</small>
     </div>
 
     @* ── State ── *@

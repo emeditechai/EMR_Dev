@@ -93,10 +93,10 @@
                 if (r.rateType === 'Percentage') {
                     agreedValueHtml = `<span class="badge bg-info bg-opacity-10 text-info border border-info fw-bold fs-7">${r.discountPercent || 0}% OFF</span>`;
                 } else if (r.rateType === 'Rate') {
-                    agreedValueHtml = `<span class="fw-bold text-success fs-7">₹${(r.rate || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>`;
+                    agreedValueHtml = `<span class="fw-bold text-success fs-7">${(window.emrMoneyText ?? (v => '\u20B9' + v))((r.rate || 0).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2) }))}</span>`;
                 } else {
                     agreedValueHtml = `
-                        <div class="fw-bold text-success fs-7">₹${(r.rate || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
+                        <div class="fw-bold text-success fs-7">${(window.emrMoneyText ?? (v => '\u20B9' + v))((r.rate || 0).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2) }))}</div>
                         <small class="text-info fw-semibold">(${r.discountPercent || 0}% Disc)</small>`;
                 }
 
@@ -111,7 +111,7 @@
                             <span class="badge bg-light text-dark border font-monospace extra-small">${r.itemCode || '—'}</span>
                         </td>
                         <td>
-                            <span class="text-muted small">₹${(r.standardBaseRate || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                            <span class="text-muted small">${(window.emrMoneyText ?? (v => '\u20B9' + v))((r.standardBaseRate || 0).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2) }))}</span>
                         </td>
                         <td>
                             <span class="badge ${rateTypeBadgeClass}">${r.rateType}</span>
@@ -240,14 +240,14 @@
             const items = masterItemsCache[head] || [];
             if (items.length === 0) {
                 select.innerHTML = '<option value="">No items found for this head</option>';
-                document.getElementById('baseRateDisplay').innerText = '₹0.00';
+                document.getElementById('baseRateDisplay').innerText = '' + (window.emrCurrency?.symbol ?? '\u20B9') + '0.00';
                 return;
             }
 
             let optHtml = '<option value="">-- Select Service Item --</option>';
             items.forEach(it => {
                 const sel = (preSelectId && it.referenceMaster_ID === preSelectId) ? 'selected' : '';
-                optHtml += `<option value="${it.referenceMaster_ID}" data-rate="${it.baseRate}" ${sel}>${it.itemCode ? '[' + it.itemCode + '] ' : ''}${it.itemName} (₹${it.baseRate.toLocaleString('en-IN')})</option>`;
+                optHtml += `<option value="${it.referenceMaster_ID}" data-rate="${it.baseRate}" ${sel}>${it.itemCode ? '[' + it.itemCode + '] ' : ''}${it.itemName} (${(window.emrMoneyText ?? (v => '\u20B9' + v))(it.baseRate.toLocaleString('en-IN'))})</option>`;
             });
             select.innerHTML = optHtml;
 
@@ -258,7 +258,7 @@
             const select = document.getElementById('formReferenceMasterId');
             const selectedOpt = select.options[select.selectedIndex];
             const baseRate = selectedOpt ? parseFloat(selectedOpt.getAttribute('data-rate') || '0') : 0;
-            document.getElementById('baseRateDisplay').innerText = `₹${baseRate.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+            document.getElementById('baseRateDisplay').innerText = `${(window.emrMoneyText ?? (v => '\u20B9' + v))(baseRate.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2) }))}`;
         }
 
         // 8. Rate Type Change (Percentage vs Rate vs Both)

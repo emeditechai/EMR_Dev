@@ -17,8 +17,8 @@
 @foreach (var r in Model.Rows)
 {
     n++;
-    <tr><td>@n</td><td>@r.S("HeadName")</td><td>@r.S("ItemName")</td><td class="r">@r.M("Qty").ToString("0.##")</td><td class="r">@r.M("Rate").ToString("N2")</td>
-        <td class="r">@r.M("Gross").ToString("N2")</td><td class="r">@r.M("GstAmount").ToString("N2") (@r.M("GstPercent").ToString("0.##")%)</td><td class="r b">@r.M("Net").ToString("N2")</td></tr>
+    <tr><td>@n</td><td>@r.S("HeadName")</td><td>@r.S("ItemName")</td><td class="r">@r.M("Qty").ToString("0.##")</td><td class="r">@EmrCurrency.Number(r.M("Rate"))</td>
+        <td class="r">@EmrCurrency.Number(r.M("Gross"))</td><td class="r">@EmrCurrency.Number(r.M("GstAmount")) (@r.M("GstPercent").ToString("0.##")%)</td><td class="r b">@EmrCurrency.Number(r.M("Net"))</td></tr>
 }
 </tbody></table>
 <table class="grid" style="margin-top:8px;width:55%;margin-left:auto"><tbody>

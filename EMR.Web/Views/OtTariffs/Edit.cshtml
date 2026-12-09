@@ -51,21 +51,21 @@
                                     <div class="col-md-4">
                                         <label asp-for="OtUsageRate" class="form-label fw-semibold small"></label>
                                         <div class="input-group input-group-sm">
-                                            <span class="input-group-text"><i class="bi bi-currency-rupee"></i></span>
+                                            <span class="input-group-text"><i class="bi @(EmrCurrency.IconClass)"></i></span>
                                             <input asp-for="OtUsageRate" class="form-control fee-input" type="number" step="0.01" min="0" />
                                         </div>
                                     </div>
                                     <div class="col-md-4">
                                         <label asp-for="NursingCharges" class="form-label fw-semibold small"></label>
                                         <div class="input-group input-group-sm">
-                                            <span class="input-group-text"><i class="bi bi-currency-rupee"></i></span>
+                                            <span class="input-group-text"><i class="bi @(EmrCurrency.IconClass)"></i></span>
                                             <input asp-for="NursingCharges" class="form-control fee-input" type="number" step="0.01" min="0" />
                                         </div>
                                     </div>
                                     <div class="col-md-4">
                                         <label asp-for="EquipmentCharges" class="form-label fw-semibold small"></label>
                                         <div class="input-group input-group-sm">
-                                            <span class="input-group-text"><i class="bi bi-currency-rupee"></i></span>
+                                            <span class="input-group-text"><i class="bi @(EmrCurrency.IconClass)"></i></span>
                                             <input asp-for="EquipmentCharges" class="form-control fee-input" type="number" step="0.01" min="0" />
                                         </div>
                                     </div>
@@ -73,21 +73,21 @@
                                     <div class="col-md-4">
                                         <label asp-for="RecoveryCharges" class="form-label fw-semibold small"></label>
                                         <div class="input-group input-group-sm">
-                                            <span class="input-group-text"><i class="bi bi-currency-rupee"></i></span>
+                                            <span class="input-group-text"><i class="bi @(EmrCurrency.IconClass)"></i></span>
                                             <input asp-for="RecoveryCharges" class="form-control fee-input" type="number" step="0.01" min="0" />
                                         </div>
                                     </div>
                                     <div class="col-md-4">
                                         <label asp-for="ConsumableCharges" class="form-label fw-semibold small"></label>
                                         <div class="input-group input-group-sm">
-                                            <span class="input-group-text"><i class="bi bi-currency-rupee"></i></span>
+                                            <span class="input-group-text"><i class="bi @(EmrCurrency.IconClass)"></i></span>
                                             <input asp-for="ConsumableCharges" class="form-control fee-input" type="number" step="0.01" min="0" />
                                         </div>
                                     </div>
                                     <div class="col-md-4">
                                         <label asp-for="SpecialEquipmentCharges" class="form-label fw-semibold small"></label>
                                         <div class="input-group input-group-sm">
-                                            <span class="input-group-text"><i class="bi bi-currency-rupee"></i></span>
+                                            <span class="input-group-text"><i class="bi @(EmrCurrency.IconClass)"></i></span>
                                             <input asp-for="SpecialEquipmentCharges" class="form-control fee-input" type="number" step="0.01" min="0" />
                                         </div>
                                     </div>
@@ -99,7 +99,7 @@
                                                 <span class="fw-bold text-dark">Total OT Tariff Rate:</span>
                                                 <small class="text-muted d-block">Sum of OT usage, nursing, standard equipment, recovery, consumables & special equipment</small>
                                             </div>
-                                            <div class="fs-4 fw-bold text-success font-monospace" id="totalRateDisplay">₹0.00</div>
+                                            <div class="fs-4 fw-bold text-success font-monospace" id="totalRateDisplay">@(EmrCurrency.Symbol)0.00</div>
                                         </div>
                                     </div>
                                 </div>

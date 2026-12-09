@@ -29,7 +29,7 @@ public class OpdVisitHistoryService(IDbConnectionFactory connectionFactory) : IO
     }
 
     private static string When(DateTime? d) => d?.ToString("dd MMM yyyy, hh:mm tt", CultureInfo.InvariantCulture) ?? "";
-    private static string Money(decimal? v) => "₹" + (v ?? 0).ToString("#,##0.00", CultureInfo.GetCultureInfo("en-IN"));
+    private static string Money(decimal? v) => EMR.Common.EmrCurrency.Format((v ?? 0));
 
     public async Task<OpdVisitWorkflow> WorkflowAsync(int opdServiceId)
     {

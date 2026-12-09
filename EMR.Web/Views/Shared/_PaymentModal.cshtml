@@ -153,7 +153,7 @@
                             <tbody id="pmDeptRows"></tbody>
                             <tfoot><tr>
                                 <td colspan="4" class="text-end fw-semibold">Total discount</td>
-                                <td class="text-end fw-bold text-danger amt" id="pmDeptTotal">₹0.00</td><td></td>
+                                <td class="text-end fw-bold text-danger amt" id="pmDeptTotal">@(EmrCurrency.Symbol)0.00</td><td></td>
                             </tr></tfoot>
                         </table>
                     </div>
@@ -203,7 +203,7 @@
                                         <tfoot>
                                             <tr>
                                                 <td id="pmSubTotalLabel" class="text-end">Sub Total</td>
-                                                <td class="text-end amt" id="pmSubTotal">₹0.00</td>
+                                                <td class="text-end amt" id="pmSubTotal">@(EmrCurrency.Symbol)0.00</td>
                                             </tr>
                                         </tfoot>
                                     </table>
@@ -218,14 +218,14 @@
                                         <input type="radio" class="btn-check" name="pmDiscType" id="pmDiscTypeP" value="P" autocomplete="off" disabled="@(!pmCanDiscount)">
                                         <label class="btn btn-outline-secondary" for="pmDiscTypeP">%</label>
                                         <input type="radio" class="btn-check" name="pmDiscType" id="pmDiscTypeF" value="F" autocomplete="off" disabled="@(!pmCanDiscount)">
-                                        <label class="btn btn-outline-secondary" for="pmDiscTypeF">₹ Fixed</label>
+                                        <label class="btn btn-outline-secondary" for="pmDiscTypeF">@(EmrCurrency.Symbol) Fixed</label>
                                     </div>
                                     <div class="input-group input-group-sm" style="width:120px">
                                         <input type="number" id="pmDiscValue" class="form-control" disabled="@(!pmCanDiscount)"
                                                min="0" step="0.01" placeholder="0" autocomplete="off" />
                                         <span class="input-group-text" id="pmDiscSymbol">%</span>
                                     </div>
-                                    <span class="ms-auto small text-muted">Discount <strong class="text-danger amt" id="pmDiscAmt">₹0.00</strong></span>
+                                    <span class="ms-auto small text-muted">Discount <strong class="text-danger amt" id="pmDiscAmt">@(EmrCurrency.Symbol)0.00</strong></span>
                                 </div>
                                 @if (pmCanDiscount)
                                 {
@@ -236,7 +236,7 @@
                                         <button type="button" class="btn btn-outline-secondary" data-pct="20">20%</button>
                                         <button type="button" class="btn btn-outline-danger" data-pct="0" title="Remove the discount"><i class="bi bi-x"></i> Clear</button>
                                     </div>
-                                    <!-- B2C LAB: a % or ₹ per department (and one for packages) instead of one discount for the bill -->
+                                    <!-- B2C LAB: a % or @(EmrCurrency.Symbol) per department (and one for packages) instead of one discount for the bill -->
                                     <div class="mt-2 d-none" id="pmDeptDiscWrap">
                                         <button type="button" class="btn btn-sm btn-outline-primary" id="pmDeptDiscBtn">
                                             <i class="bi bi-diagram-3 me-1"></i>Department-wise discount
@@ -245,8 +245,8 @@
                                     <div class="mt-2 d-none" id="pmDeptDiscSummary"></div>
                                 }
                                 <div class="mt-2 small d-none" id="pmDiscEligibilityRow">
-                                    <span class="text-muted">Eligible for discount: <strong class="text-dark amt" id="pmDiscEligibleAmt">₹0.00</strong>
-                                        <span class="text-secondary" id="pmDiscNonEligibleAmt">(Non-discountable: ₹0.00)</span></span>
+                                    <span class="text-muted">Eligible for discount: <strong class="text-dark amt" id="pmDiscEligibleAmt">@(EmrCurrency.Symbol)0.00</strong>
+                                        <span class="text-secondary" id="pmDiscNonEligibleAmt">(Non-discountable: @(EmrCurrency.Symbol)0.00)</span></span>
                                 </div>
                                 <div id="pmDiscWarning" class="mt-1 small text-danger fw-semibold d-none"></div>
 
@@ -274,12 +274,12 @@
 
                             <!-- Totals -->
                             <div class="pm-card pm-totals">
-                                <div class="row-t"><span>Sub total</span><span class="amt" id="pmTotSub">₹0.00</span></div>
-                                <div class="row-t d-none" id="pmTotDiscRow"><span>Discount</span><span class="amt text-danger" id="pmTotDisc">−₹0.00</span></div>
-                                <div class="row-t d-none" id="pmMemDiscRow"><span id="pmMemDiscLabel">Membership discount</span><span class="amt text-danger" id="pmMemDisc">−₹0.00</span></div>
-                                <div class="row-t d-none" id="pmTaxRow"><span>GST</span><span class="amt" id="pmTotalTax">₹0.00</span></div>
-                                <div class="row-t d-none" id="pmRoundOffRow"><span>Round off</span><span class="amt" id="pmRoundOffAmt">₹0.00</span></div>
-                                <div class="row-t row-net"><span class="fw-bold text-dark">Net payable</span><span class="pm-net amt" id="pmNetAmount">₹0.00</span></div>
+                                <div class="row-t"><span>Sub total</span><span class="amt" id="pmTotSub">@(EmrCurrency.Symbol)0.00</span></div>
+                                <div class="row-t d-none" id="pmTotDiscRow"><span>Discount</span><span class="amt text-danger" id="pmTotDisc">−@(EmrCurrency.Symbol)0.00</span></div>
+                                <div class="row-t d-none" id="pmMemDiscRow"><span id="pmMemDiscLabel">Membership discount</span><span class="amt text-danger" id="pmMemDisc">−@(EmrCurrency.Symbol)0.00</span></div>
+                                <div class="row-t d-none" id="pmTaxRow"><span>GST</span><span class="amt" id="pmTotalTax">@(EmrCurrency.Symbol)0.00</span></div>
+                                <div class="row-t d-none" id="pmRoundOffRow"><span>Round off</span><span class="amt" id="pmRoundOffAmt">@(EmrCurrency.Symbol)0.00</span></div>
+                                <div class="row-t row-net"><span class="fw-bold text-dark">Net payable</span><span class="pm-net amt" id="pmNetAmount">@(EmrCurrency.Symbol)0.00</span></div>
                             </div>
                         </div>
 
@@ -288,7 +288,7 @@
                             <div class="pm-due-card mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                                 <div>
                                     <div class="pm-sec mb-1">Amount due now</div>
-                                    <div class="pm-due-amt amt" id="pmDueNow">₹0.00</div>
+                                    <div class="pm-due-amt amt" id="pmDueNow">@(EmrCurrency.Symbol)0.00</div>
                                 </div>
                                 <div id="pmExistingPaySection" class="d-none text-end small">
                                     <div class="text-muted">Already paid <strong class="text-success amt" id="pmAlreadyPaid"></strong></div>
@@ -314,7 +314,7 @@
                                     <div class="input-group input-group-sm">
                                         <span class="input-group-text">Redeem</span>
                                         <input type="number" min="1" step="1" class="form-control" id="pmMemPoints" placeholder="points" autocomplete="off" />
-                                        <span class="input-group-text amt" id="pmMemPointsRs">= ₹0.00</span>
+                                        <span class="input-group-text amt" id="pmMemPointsRs">= @(EmrCurrency.Symbol)0.00</span>
                                         <button class="btn btn-outline-primary" type="button" id="pmMemSendOtp"><i class="bi bi-shield-lock me-1"></i>Send OTP</button>
                                     </div>
                                     <div class="small text-muted mt-1" id="pmMemHint"></div>
@@ -341,7 +341,7 @@
                                 <div class="mt-2" id="pmStatus"></div>
                                 <div class="d-flex justify-content-between align-items-center mt-2 small text-muted">
                                     <span>Total entering now</span>
-                                    <span class="fw-bold text-primary amt fs-6" id="pmEnteringTotal">₹0.00</span>
+                                    <span class="fw-bold text-primary amt fs-6" id="pmEnteringTotal">@(EmrCurrency.Symbol)0.00</span>
                                 </div>
                             </div>
                             <div id="pmNothingToPay" class="alert alert-success py-2 small d-none mb-0"><i class="bi bi-check-circle me-1"></i>Nothing to collect on this bill.</div>
@@ -797,13 +797,13 @@ document.addEventListener('DOMContentLoaded', function () {
             (real(_summary.opdBillNo) ? `<span class="pm-chip" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534"><i class="bi bi-receipt"></i>Bill ${esc(_summary.opdBillNo)}</span>` : '') +
             (real(_summary.tokenNo) ? `<span class="pm-chip" style="background:#fffbeb;border-color:#fde68a;color:#92400e"><i class="bi bi-ticket-perforated"></i>Token ${esc(_summary.tokenNo)}</span>` : '');
 
-        document.getElementById('pmSubTotal').textContent = '₹' + fmtIN(_summary.subTotal);
-        document.getElementById('pmTotSub').textContent = '₹' + fmtIN(_summary.subTotal);
+        document.getElementById('pmSubTotal').textContent = '@(EmrCurrency.Symbol)' + fmtIN(_summary.subTotal);
+        document.getElementById('pmTotSub').textContent = '@(EmrCurrency.Symbol)' + fmtIN(_summary.subTotal);
 
         // Existing payment info
         if (_summary.hasExistingPayment) {
-            document.getElementById('pmAlreadyPaid').textContent = '₹' + fmtIN(_summary.totalPaid);
-            document.getElementById('pmBalanceDue').textContent  = '₹' + fmtIN(_summary.balanceDue);
+            document.getElementById('pmAlreadyPaid').textContent = '@(EmrCurrency.Symbol)' + fmtIN(_summary.totalPaid);
+            document.getElementById('pmBalanceDue').textContent  = '@(EmrCurrency.Symbol)' + fmtIN(_summary.balanceDue);
             document.getElementById('pmExistingPaySection').classList.remove('d-none');
         } else {
             document.getElementById('pmExistingPaySection').classList.add('d-none');
@@ -862,14 +862,14 @@ document.addEventListener('DOMContentLoaded', function () {
         const who = _summary.existingDiscountReason
             ? ` &middot; ${esc(_summary.existingDiscountReason)}${_summary.existingDiscountApprovedByName ? ', approved by ' + esc(_summary.existingDiscountApprovedByName) : ''}`
             : '';
-        box.innerHTML = `<i class="bi bi-lock-fill me-1"></i>A discount of <strong>₹${fmtIN(given)}</strong> was already given on this bill${who}. `
+        box.innerHTML = `<i class="bi bi-lock-fill me-1"></i>A discount of <strong>${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(given))}</strong> was already given on this bill${who}. `
                       + `A bill can be discounted only once.`;
         box.classList.remove('d-none');
     }
 
     // ─── Department-wise discount (B2C LAB) ────────────────────────────────────
-    // Each discount head - a department on the bill, or Packages - takes its own % (default) or ₹. A % discounts each
-    // eligible test by round(price × % / 100, 2); a ₹ amount is spread over the head's eligible tests in proportion to
+    // Each discount head - a department on the bill, or Packages - takes its own % (default) or @(EmrCurrency.Symbol). A % discounts each
+    // eligible test by round(price × % / 100, 2); a @(EmrCurrency.Symbol) amount is spread over the head's eligible tests in proportion to
     // price, the last test taking the remainder. The server recalculates the same way from the saved bill.
     var _deptHeads = null;   // { isB2B, heads:[{key,name,isPackages,tests,eligibleAmount,nonEligibleAmount}], lines:[...] }
     var _deptDisc = null;    // applied: { rows:[{key,name,type,value,amount}], total, per:[amount by line] }
@@ -924,7 +924,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (memNum(_mem.PointsBalance) < 1) return 'No points to redeem yet.';
         const billNet = _summary?.hasExistingPayment && memNum(_summary.netAmount) > 0 ? memNum(_summary.netAmount) : getBillNet();
         const minBill = memNum(_mem.MinRedeemBillAmount);
-        if (minBill > 0 && billNet + 0.001 < minBill) return `Points can be redeemed on bills of ₹${fmtIN(minBill)} or more.`;
+        if (minBill > 0 && billNet + 0.001 < minBill) return `Points can be redeemed on bills of ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(minBill))} or more.`;
         if (getBillNet() <= 0) return 'Nothing is due on this bill.';
         if (memMaxPoints() < 1) return 'This bill cannot take any points.';
         return null;
@@ -939,7 +939,7 @@ document.addEventListener('DOMContentLoaded', function () {
             + (vt && !isNaN(vt) ? ` &middot; <span class="text-muted">valid till ${vt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>` : '')
             + (_mem.PrimaryName ? `<div class="text-muted">Card holder: ${esc(_mem.PrimaryName)}${_mem.PrimaryPhoneMasked ? ' (' + esc(_mem.PrimaryPhoneMasked) + ')' : ''}</div>` : '');
         document.getElementById('pmMemBal').textContent = `${Math.floor(memNum(_mem.PointsBalance)).toLocaleString('en-IN')} pts`;
-        document.getElementById('pmMemBalRs').textContent = `worth ₹${fmtIN(memNum(_mem.PointsValue))}`;
+        document.getElementById('pmMemBalRs').textContent = `worth ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(memNum(_mem.PointsValue)))}`;
         // points expire on their own date (Points Expire After, set on the plan); the next lot is shown
         const nx = _mem.NextExpiryDate ? new Date(_mem.NextExpiryDate) : null;
         if (nx && !isNaN(nx) && memNum(_mem.NextExpiryPoints) > 0)
@@ -969,14 +969,14 @@ document.addEventListener('DOMContentLoaded', function () {
             if (sendBtn) sendBtn.disabled = !!_memRedeem || !(pts >= 1 && pts <= max);
             const over = pts > max;
             hint.className = 'small mt-1 ' + (over ? 'text-danger' : 'text-muted');
-            hint.innerHTML = `Up to <a href="#" class="pm-mem-max">${max.toLocaleString('en-IN')} points</a> (₹${fmtIN(max * pv)}) on this bill`
-                + ` &middot; 1 point = ₹${fmtIN(pv)}` + (memNum(_mem.MaxRedeemPercent) > 0 ? ` &middot; max ${memNum(_mem.MaxRedeemPercent)}% of the bill` : '')
+            hint.innerHTML = `Up to <a href="#" class="pm-mem-max">${max.toLocaleString('en-IN')} points</a> (${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(max * pv))}) on this bill`
+                + ` &middot; 1 point = ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(pv))}` + (memNum(_mem.MaxRedeemPercent) > 0 ? ` &middot; max ${memNum(_mem.MaxRedeemPercent)}% of the bill` : '')
                 + (over ? ' &middot; <b>too many points</b>' : '');
             hint.querySelector('.pm-mem-max')?.addEventListener('click', function (e) {
                 e.preventDefault(); if (_memRedeem || !ptsEl) return; ptsEl.value = max; renderMemHint();
             });
         }
-        document.getElementById('pmMemPointsRs').textContent = '= ₹' + fmtIN((_memRedeem ? _memRedeem.points : pts) * pv);
+        document.getElementById('pmMemPointsRs').textContent = '= @(EmrCurrency.Symbol)' + fmtIN((_memRedeem ? _memRedeem.points : pts) * pv);
         box?.classList.toggle('d-none', false);
 
         // earning: the plan's earn % of the money paid (not of the points), when the bill is fully paid
@@ -1176,7 +1176,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (_deptDisc) {
             wrap.classList.add('d-none');
             sum.innerHTML = `<div class="pm-dept-sum"><span class="fw-semibold"><i class="bi bi-diagram-3 me-1"></i>Department-wise:</span>` +
-                _deptDisc.rows.map(r => `<span class="pm-dept-chip">${esc(r.name)} ${r.type === 'P' ? Number(r.value) + '%' : '₹' + fmtIN(r.value)} · −₹${fmtIN(r.amount)}</span>`).join('') +
+                _deptDisc.rows.map(r => `<span class="pm-dept-chip">${esc(r.name)} ${r.type === 'P' ? Number(r.value) + '%' : '@(EmrCurrency.Symbol)' + fmtIN(r.value)} · −${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(r.amount))}</span>`).join('') +
                 `<span class="ms-auto d-flex gap-1"><button type="button" class="btn btn-sm btn-outline-primary py-0" id="pmDeptEdit"><i class="bi bi-pencil me-1"></i>Edit</button>` +
                 `<button type="button" class="btn btn-sm btn-outline-danger py-0" id="pmDeptRemove"><i class="bi bi-x me-1"></i>Remove</button></span></div>`;
             sum.classList.remove('d-none');
@@ -1207,13 +1207,13 @@ document.addEventListener('DOMContentLoaded', function () {
             const off = !(r.eligible > 0);
             return `<tr data-i="${i}">
                 <td><div class="fw-semibold">${r.key === 'PKG' ? '<i class="bi bi-box-seam me-1 text-secondary"></i>' : ''}${esc(r.name)}</div>
-                    <div class="pm-dept-nd">${r.tests} item${r.tests === 1 ? '' : 's'}${r.nonEligible > 0 ? ' · ₹' + fmtIN(r.nonEligible) + ' not discountable' : ''}</div></td>
-                <td class="text-end amt">₹${fmtIN(r.eligible)}</td>
+                    <div class="pm-dept-nd">${r.tests} item${r.tests === 1 ? '' : 's'}${r.nonEligible > 0 ? ' · @(EmrCurrency.Symbol)' + fmtIN(r.nonEligible) + ' not discountable' : ''}</div></td>
+                <td class="text-end amt">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(r.eligible))}</td>
                 <td class="text-center"><div class="btn-group pm-dept-type" role="group">
                     <button type="button" class="btn ${r.type === 'P' ? 'btn-secondary' : 'btn-outline-secondary'}" data-type="P" ${off ? 'disabled' : ''}>%</button>
-                    <button type="button" class="btn ${r.type === 'F' ? 'btn-secondary' : 'btn-outline-secondary'}" data-type="F" ${off ? 'disabled' : ''}>₹</button></div></td>
+                    <button type="button" class="btn ${r.type === 'F' ? 'btn-secondary' : 'btn-outline-secondary'}" data-type="F" ${off ? 'disabled' : ''}>@(EmrCurrency.Symbol)</button></div></td>
                 <td><input type="number" class="form-control form-control-sm pm-dept-val" min="0" step="0.01" ${r.type === 'P' ? 'max="100"' : ''}
-                           value="${r.value === '' ? '' : r.value}" placeholder="${off ? 'not discountable' : (r.type === 'P' ? '%' : '₹')}" ${off ? 'disabled' : ''} /></td>
+                           value="${r.value === '' ? '' : r.value}" placeholder="${off ? 'not discountable' : (r.type === 'P' ? '%' : '@(EmrCurrency.Symbol)')}" ${off ? 'disabled' : ''} /></td>
                 <td class="text-end amt text-danger pm-dept-amt">—</td>
                 <td class="text-end amt fw-semibold pm-dept-net">—</td></tr>`;
         }).join('');
@@ -1229,13 +1229,13 @@ document.addEventListener('DOMContentLoaded', function () {
             total = round2(total + amt);
             const tr = document.querySelector(`#pmDeptRows tr[data-i="${i}"]`);
             if (!tr) return;
-            tr.querySelector('.pm-dept-amt').textContent = amt > 0 ? '−₹' + fmtIN(amt) : '—';
-            tr.querySelector('.pm-dept-net').textContent = '₹' + fmtIN(r.eligible + r.nonEligible - amt);
+            tr.querySelector('.pm-dept-amt').textContent = amt > 0 ? '−@(EmrCurrency.Symbol)' + fmtIN(amt) : '—';
+            tr.querySelector('.pm-dept-net').textContent = '@(EmrCurrency.Symbol)' + fmtIN(r.eligible + r.nonEligible - amt);
             const v = parseFloat(r.value) || 0;
             if (r.type === 'P' && v > 100) bad = `${r.name}: a % discount cannot be more than 100%.`;
-            if (r.type === 'F' && v > r.eligible + 0.001) bad = bad || `${r.name}: at most ₹${fmtIN(r.eligible)} can be discounted.`;
+            if (r.type === 'F' && v > r.eligible + 0.001) bad = bad || `${r.name}: at most ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(r.eligible))} can be discounted.`;
         });
-        document.getElementById('pmDeptTotal').textContent = '₹' + fmtIN(total);
+        document.getElementById('pmDeptTotal').textContent = '@(EmrCurrency.Symbol)' + fmtIN(total);
         const msg = document.getElementById('pmDeptMsg');
         msg.textContent = bad; msg.classList.toggle('d-none', !bad);
         return total;
@@ -1271,7 +1271,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function recalcDiscount() {
         const type  = document.querySelector('input[name="pmDiscType"]:checked')?.value;
         const discSym = document.getElementById('pmDiscSymbol');
-        if (discSym) discSym.textContent = type === 'F' ? '₹' : '%';
+        if (discSym) discSym.textContent = type === 'F' ? '@(EmrCurrency.Symbol)' : '%';
 
         const raw   = parseFloat(document.getElementById('pmDiscValue').value) || 0;
         const base  = _summary.hasExistingPayment ? _summary.balanceDue : _summary.subTotal;
@@ -1309,8 +1309,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (rowEligible) {
             rowEligible.classList.toggle('d-none', !hasRestrictions);
             if (hasRestrictions) {
-                if (elEligible) elEligible.textContent = '₹' + fmtIN(discountableBase);
-                if (elNonEligible) elNonEligible.textContent = `(Non-discountable: ₹${fmtIN(nonDiscountableBase)})`;
+                if (elEligible) elEligible.textContent = '@(EmrCurrency.Symbol)' + fmtIN(discountableBase);
+                if (elNonEligible) elNonEligible.textContent = `(Non-discountable: ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(nonDiscountableBase))})`;
             }
         }
 
@@ -1323,15 +1323,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 discAmt = Math.min(effectiveBase, effectiveBase * raw / 100);
                 setWarn('');
             } else if (type === 'F') {
-                setWarn(raw > effectiveBase ? `Max discountable is ₹${fmtIN(effectiveBase)}.` : '');
+                setWarn(raw > effectiveBase ? `Max discountable is ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(effectiveBase))}.` : '');
                 discAmt = Math.min(effectiveBase, raw);
             }
         }
         if (_deptDisc) { discAmt = _deptDisc.total; setWarn(''); }   // department-wise replaces the overall discount
         discAmt = parseFloat(discAmt.toFixed(2));
         _discAmt = discAmt;
-        document.getElementById('pmDiscAmt').textContent = '₹' + fmtIN(discAmt);
-        document.getElementById('pmTotDisc').textContent = '−₹' + fmtIN(discAmt);
+        document.getElementById('pmDiscAmt').textContent = '@(EmrCurrency.Symbol)' + fmtIN(discAmt);
+        document.getElementById('pmTotDisc').textContent = '−@(EmrCurrency.Symbol)' + fmtIN(discAmt);
         document.getElementById('pmTotDiscRow').classList.toggle('d-none', !(discAmt > 0));
         document.querySelectorAll('#pmDiscQuick button[data-pct]').forEach(b => {
             const pct = parseFloat(b.dataset.pct) || 0;
@@ -1397,7 +1397,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         let totalTax = totalCgst + totalSgst;
         let elTax = document.getElementById('pmTotalTax');
-        if (elTax) elTax.textContent = '₹' + fmtIN(totalTax);
+        if (elTax) elTax.textContent = '@(EmrCurrency.Symbol)' + fmtIN(totalTax);
         document.getElementById('pmTaxRow').classList.toggle('d-none', !(totalTax > 0));
 
         // membership benefit (new bill): its own row; a saved bill's balance already has it
@@ -1405,7 +1405,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const memRow = document.getElementById('pmMemDiscRow');
         if (memRow) {
             memRow.classList.toggle('d-none', !(memTotal > 0));
-            document.getElementById('pmMemDisc').textContent = '−₹' + fmtIN(memTotal);
+            document.getElementById('pmMemDisc').textContent = '−@(EmrCurrency.Symbol)' + fmtIN(memTotal);
             document.getElementById('pmMemDiscLabel').textContent = 'Membership discount' + (_memBen?.cardNo ? ` (${_memBen.cardNo})` : '')
                 + (_memBen && _memBen.miscDiscount > 0 ? ' · free home collection' : '');
         }
@@ -1420,7 +1420,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let roundOffEl = document.getElementById('pmRoundOffAmt');
         if (roundOffRow && roundOffEl) {
             roundOffRow.classList.toggle('d-none', roundOff === 0);
-            roundOffEl.textContent = roundOff === 0 ? '₹0.00' : (roundOff > 0 ? '+₹' : '−₹') + fmtIN(Math.abs(roundOff));
+            roundOffEl.textContent = roundOff === 0 ? '@(EmrCurrency.Symbol)0.00' : (roundOff > 0 ? '+@(EmrCurrency.Symbol)' : '−@(EmrCurrency.Symbol)') + fmtIN(Math.abs(roundOff));
         }
 
         updateNetAmount(roundedNet);
@@ -1444,20 +1444,20 @@ document.addEventListener('DOMContentLoaded', function () {
             return `<tr>
                 <td><div class="fw-semibold text-dark">${esc(item.itemName)}</div>
                     <div class="text-muted" style="font-size:.7rem">${esc(item.serviceType ?? '')}${nd && hasRestrictions ? ' <span class="pm-badge-nd ms-1"><i class="bi bi-slash-circle me-1"></i>No discount</span>' : ''}${item.membershipRule ? ` <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-1"><i class="bi bi-award me-1"></i>${esc(item.membershipRule)}</span>` : ''}</div></td>
-                <td class="text-end amt">₹${fmtIN(item.originalAmount)}</td>` +
-                (showNet ? `<td class="text-end amt ${lineDisc > 0 ? 'text-danger' : 'text-muted'}">${lineDisc > 0 ? '−₹' + fmtIN(lineDisc) : '—'}</td>` : '') +
-                (hasGst ? `<td class="text-end amt text-muted">${(item.cgstAmount || 0) > 0 ? '₹' + fmtIN(item.cgstAmount) : '—'}</td>
-                           <td class="text-end amt text-muted">${(item.sgstAmount || 0) > 0 ? '₹' + fmtIN(item.sgstAmount) : '—'}</td>` : '') +
-                (showNet ? `<td class="text-end amt fw-semibold">₹${fmtIN(item.netLineAmount ?? item.originalAmount)}</td>` : '') +
+                <td class="text-end amt">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(item.originalAmount))}</td>` +
+                (showNet ? `<td class="text-end amt ${lineDisc > 0 ? 'text-danger' : 'text-muted'}">${lineDisc > 0 ? '−@(EmrCurrency.Symbol)' + fmtIN(lineDisc) : '—'}</td>` : '') +
+                (hasGst ? `<td class="text-end amt text-muted">${(item.cgstAmount || 0) > 0 ? '@(EmrCurrency.Symbol)' + fmtIN(item.cgstAmount) : '—'}</td>
+                           <td class="text-end amt text-muted">${(item.sgstAmount || 0) > 0 ? '@(EmrCurrency.Symbol)' + fmtIN(item.sgstAmount) : '—'}</td>` : '') +
+                (showNet ? `<td class="text-end amt fw-semibold">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(item.netLineAmount ?? item.originalAmount))}</td>` : '') +
                 `</tr>`;
         }).join('');
     }
 
     function updateNetAmount(net) {
-        document.getElementById('pmNetAmount').textContent = '₹' + fmtIN(net);
+        document.getElementById('pmNetAmount').textContent = '@(EmrCurrency.Symbol)' + fmtIN(net);
         renderMemHint();
         net = getNetAmount();   // what is collected in money (membership points pay the rest)
-        document.getElementById('pmDueNow').textContent = '₹' + fmtIN(net);
+        document.getElementById('pmDueNow').textContent = '@(EmrCurrency.Symbol)' + fmtIN(net);
 
         // Hide payment controls if nothing to pay
         const section = document.getElementById('pmPaymentMethodsSection');
@@ -1524,7 +1524,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="col-7">
               <div class="pm-lbl">Amount</div>
               <div class="input-group">
-                <span class="input-group-text">₹</span>
+                <span class="input-group-text">@(EmrCurrency.Symbol)</span>
                 <input type="number" class="form-control pm-paid-amount pm-amount-input" min="0" step="0.01" placeholder="0.00" data-idx="${idx}" />
               </div>
             </div>
@@ -1535,7 +1535,7 @@ document.addEventListener('DOMContentLoaded', function () {
           <div class="row g-2 mt-1 pm-cash-box" data-idx="${idx}" style="display:none">
             <div class="col-7">
               <div class="pm-lbl">Cash received <span class="text-muted text-lowercase fw-normal">(optional)</span></div>
-              <div class="input-group input-group-sm"><span class="input-group-text">₹</span>
+              <div class="input-group input-group-sm"><span class="input-group-text">@(EmrCurrency.Symbol)</span>
                 <input type="number" class="form-control pm-cash-received" min="0" step="0.01" placeholder="e.g. 500" /></div>
             </div>
             <div class="col-5 d-flex align-items-end"><div class="pm-change w-100 text-end"></div></div>
@@ -1604,8 +1604,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (isNaN(rec) || rec <= 0) { out.innerHTML = ''; return; }
         const change = rec - amt;
         out.innerHTML = change >= 0
-            ? `<span class="text-muted">Change to return</span><div class="fw-bold text-success fs-6 amt">₹${fmtIN(change)}</div>`
-            : `<span class="text-danger fw-semibold">₹${fmtIN(-change)} short</span>`;
+            ? `<span class="text-muted">Change to return</span><div class="fw-bold text-success fs-6 amt">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(change))}</div>`
+            : `<span class="text-danger fw-semibold">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(-change))} short</span>`;
     }
 
     function renderConditionalFields(select, idx) {
@@ -1646,7 +1646,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const net = getNetAmount();
         const totalEl = document.getElementById('pmEnteringTotal');
         if (totalEl) {
-            totalEl.textContent = '₹' + fmtIN(total);
+            totalEl.textContent = '@(EmrCurrency.Symbol)' + fmtIN(total);
             totalEl.classList.toggle('text-danger', total > net + 0.001);
             totalEl.classList.toggle('text-primary', !(total > net + 0.001));
         }
@@ -1655,22 +1655,22 @@ document.addEventListener('DOMContentLoaded', function () {
         const st = document.getElementById('pmStatus');
         if (st) {
             let cls, html;
-            if (total > net + 0.001) { cls = 'over'; html = `<i class="bi bi-exclamation-octagon-fill"></i>₹${fmtIN(total - net)} more than the payable ₹${fmtIN(net)}`; }
+            if (total > net + 0.001) { cls = 'over'; html = `<i class="bi bi-exclamation-octagon-fill"></i>${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(total - net))} more than the payable ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(net))}`; }
             else if (net > 0 && Math.abs(total - net) <= 0.001) { cls = 'full'; html = '<i class="bi bi-check-circle-fill"></i>Fully paid'; }
-            else if (total > 0) { cls = 'partial'; html = `<i class="bi bi-hourglass-split"></i>Partial payment &middot; balance ₹${fmtIN(net - total)} stays due`; }
+            else if (total > 0) { cls = 'partial'; html = `<i class="bi bi-hourglass-split"></i>Partial payment &middot; balance ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(net - total))} stays due`; }
             else { cls = 'none'; html = '<i class="bi bi-info-circle"></i>Enter an amount, or use Pay later'; }
             st.innerHTML = `<div class="pm-status ${cls}">${html}</div>`;
         }
 
         // the main button says what will happen
         const label = document.getElementById('pmCollectLabel');
-        if (label) label.textContent = net > 0 ? (total > 0 ? `Collect ₹${fmtIN(total)}` : 'Collect payment') : 'Save';
+        if (label) label.textContent = net > 0 ? (total > 0 ? `Collect ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(total))}` : 'Collect payment') : 'Save';
 
         const saveBtn = document.getElementById('btnSavePayment');
         if (saveBtn && !_isSubmitting) {
             if (total > net + 0.001) {
                 saveBtn.disabled = true;
-                saveBtn.title = 'Paid amount cannot exceed payable amount of ₹' + fmtIN(net);
+                saveBtn.title = 'Paid amount cannot exceed payable amount of @(EmrCurrency.Symbol)' + fmtIN(net);
             } else {
                 saveBtn.disabled = false;
                 saveBtn.removeAttribute('title');
@@ -1735,7 +1735,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 const totalEntering = payments.reduce((sum, p) => sum + (parseFloat(p.paidAmount) || 0), 0);
                 if (totalEntering > net + 0.001) {
-                    showError(`Total paid amount (₹${fmtIN(totalEntering)}) cannot exceed the payable amount of ₹${fmtIN(net)}.`);
+                    showError(`Total paid amount (${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(totalEntering))}) cannot exceed the payable amount of ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmtIN(net))}.`);
                     return;
                 }
             }
@@ -1885,7 +1885,7 @@ document.addEventListener('DOMContentLoaded', function () {
                            <div class="text-muted small">Receipt No</div>
                            <div class="fw-bold font-monospace fs-5 text-primary">${esc(data.receiptNo)}</div>
                            <div class="small mt-1 ${balance > 0 ? 'text-danger' : 'text-success'}">
-                               ${balance > 0 ? 'Balance still due: ₹' + fmtIN(balance) : 'Bill fully paid'}
+                               ${balance > 0 ? 'Balance still due: @(EmrCurrency.Symbol)' + fmtIN(balance) : 'Bill fully paid'}
                            </div>
                        </div>`,
                 showCancelButton: true,
@@ -1920,7 +1920,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
     function fmt(n)  { return (parseFloat(n) || 0).toFixed(2); }                       // values written into inputs
-    function fmtIN(n) { return (parseFloat(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }  // display
+    function fmtIN(n) { return (parseFloat(n) || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) }); }  // display
     function esc(s)  { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }
 
     function resetDialog() {
@@ -1931,7 +1931,7 @@ document.addEventListener('DOMContentLoaded', function () {
         pmFooter.style.display = 'none';
         document.getElementById('pmMethodRows').innerHTML = '';
         document.getElementById('pmDiscValue').value = '';
-        document.getElementById('pmDiscAmt').textContent = '₹0.00';
+        document.getElementById('pmDiscAmt').textContent = '@(EmrCurrency.Symbol)0.00';
         document.querySelectorAll('input[name="pmDiscType"]').forEach(function (r) { r.checked = r.value === 'P'; });
         // fresh approval box for this bill
         _approvalBoxReady = false;

@@ -686,7 +686,7 @@
                                 <th>Test / Profile Name</th>
                                 <th>Sample / Method</th>
                                 <th style="width: 130px;">TAT</th>
-                                <th style="width: 130px;" class="text-end">MRP (₹)</th>
+                                <th style="width: 130px;" class="text-end">MRP (@(EmrCurrency.Symbol))</th>
                                 <th style="width: 80px;" class="text-center">Urgent</th>
                                 <th style="width: 60px;" class="text-center">Action</th>
                             </tr>
@@ -704,7 +704,7 @@
                     <div class="d-flex align-items-center gap-2">
                         <span class="fw-bold text-secondary text-uppercase small" style="letter-spacing:0.5px;">Test Total:</span>
                         <div class="bg-success-subtle border border-success-subtle rounded-3 px-3 py-1">
-                            <span class="fs-5 fw-bold text-success font-monospace" id="lblTotalAmount">₹ 0.00</span>
+                            <span class="fs-5 fw-bold text-success font-monospace" id="lblTotalAmount">@(EmrCurrency.Symbol) 0.00</span>
                         </div>
                     </div>
                 </div>
@@ -1146,7 +1146,7 @@
 
                 var sampleHtml = sample ? `<span class="badge bg-info-subtle text-info border border-info-subtle ms-2" style="font-size:0.7rem;vertical-align:middle;padding:0.2rem 0.5rem;border-radius:4px;"><i class="bi bi-droplet me-1"></i>${sample}</span>` : '';
                 var tatHtml = tat ? `<span class="badge bg-light text-secondary border ms-2" style="font-size:0.72rem;"><i class="bi bi-clock me-1"></i>${tat} hrs</span>` : '';
-                var priceHtml = `<span class="fw-bold font-monospace text-success ms-auto ps-3" style="font-size:0.95rem;">₹${price.toFixed(2)}</span>`;
+                var priceHtml = `<span class="fw-bold font-monospace text-success ms-auto ps-3" style="font-size:0.95rem;">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(price)}</span>`;
 
                 return $(`
                     <div class="d-flex align-items-center justify-content-between w-100 py-0.5">
@@ -1233,7 +1233,7 @@
                             var valStr = `${itemType}_${item.investigationId}`;
                             
                             var opt = new Option(
-                                `${item.testCode} - ${item.testName}${textProfileLabel}${textPackageLabel}${textSingleLabel}${textOutsourcedStr}${textSampleStr} [TAT: ${item.tatHours} hrs] - ₹ ${item.mrp.toFixed(2)}`,
+                                `${item.testCode} - ${item.testName}${textProfileLabel}${textPackageLabel}${textSingleLabel}${textOutsourcedStr}${textSampleStr} [TAT: ${item.tatHours} hrs] - @(EmrCurrency.Symbol) ${item.mrp.toFixed(2)}`,
                                 valStr
                             );
                             $(opt).attr('data-price', item.mrp);
@@ -1312,7 +1312,7 @@
                     Swal.fire({
                         icon: 'warning',
                         title: 'Price not set',
-                        html: `<b>${$('<div>').text(name || code).html()}</b> has a price of ₹0.00 and cannot be added to the bill.<br><span class="small text-muted">Set its rate in the rate card / Investigation Master first.</span>`,
+                        html: `<b>${$('<div>').text(name || code).html()}</b> has a price of @(EmrCurrency.Symbol)0.00 and cannot be added to the bill.<br><span class="small text-muted">Set its rate in the rate card / Investigation Master first.</span>`,
                         confirmButtonColor: '#0d6efd'
                     });
                     $ddlInv.val('').trigger('change.select2');
@@ -1589,11 +1589,11 @@
             function updateBillTotal() {
                 var tests = lineItems.reduce(function (sum, item) { return sum + (parseFloat(item.price) || 0); }, 0);
                 var misc = window.LabMisc ? window.LabMisc.total() : 0;
-                var fmt = function (n) { return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
-                $('#btnSaveTotal').text(tests + misc > 0 ? ` · ₹${fmt(tests + misc)}` : '');
+                var fmt = function (n) { return n.toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) }); };
+                $('#btnSaveTotal').text(tests + misc > 0 ? ` · ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(tests + misc))}` : '');
                 $('#billTotalBreakup').html(tests + misc > 0
-                    ? `Bill Total <b class="text-dark fs-6 font-monospace">₹${fmt(tests + misc)}</b>` +
-                      (misc > 0 ? ` <span class="ms-1">(Tests ₹${fmt(tests)} + Misc ₹${fmt(misc)}${window.LabMisc.gstTotal() > 0 ? ' incl. GST ₹' + fmt(window.LabMisc.gstTotal()) : ''})</span>` : '')
+                    ? `Bill Total <b class="text-dark fs-6 font-monospace">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(tests + misc))}</b>` +
+                      (misc > 0 ? ` <span class="ms-1">(Tests ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(tests))} + Misc ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(misc))}${window.LabMisc.gstTotal() > 0 ? ' incl. GST @(EmrCurrency.Symbol)' + fmt(window.LabMisc.gstTotal()) : ''})</span>` : '')
                     : '');
             }
 
@@ -1647,7 +1647,7 @@
                                     <small class="text-muted">${item.method || '-'}</small>
                                 </td>
                                 <td><span class="badge bg-light text-secondary border small"><i class="bi bi-clock me-1"></i>${item.tatHours ? item.tatHours + ' hrs' : '-'}</span></td>
-                                <td class="text-end font-monospace fw-bold text-success fs-6">₹${item.price.toFixed(2)}</td>
+                                <td class="text-end font-monospace fw-bold text-success fs-6">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(item.price)}</td>
                                 <td class="text-center">
                                     <div class="form-check d-flex justify-content-center m-0">
                                         <input class="form-check-input chk-urgent" type="checkbox" data-key="${item.itemKey}" ${item.isUrgent ? 'checked' : ''} title="Mark as Urgent">
@@ -1664,7 +1664,7 @@
                 }
 
                 $('#badgeSelectedCount').text(`${lineItems.length} Test${lineItems.length === 1 ? '' : 's'} Selected`);
-                $('#lblTotalAmount').text(`₹ ${total.toFixed(2)}`);   // tests only; the bill total is on the Save button
+                $('#lblTotalAmount').text(`@(EmrCurrency.Symbol) ${total.toFixed(2)}`);   // tests only; the bill total is on the Save button
                 updateBillTotal();
                 $('#lineItemsJson').val(JSON.stringify(lineItems.map(x => ({
                     investigationId: x.investigationId,
@@ -1760,7 +1760,7 @@
                                         <td class="fw-semibold text-primary font-monospace small">${t.testCode}</td>
                                         <td class="fw-semibold text-dark">${t.testName} ${badgeProf}</td>
                                         <td class="small text-muted">${t.categoryName || '-'}</td>
-                                        <td class="text-end font-monospace small">₹${(t.mrp || 0).toFixed(2)}</td>
+                                        <td class="text-end font-monospace small">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((t.mrp || 0))}</td>
                                     </tr>
                                 `;
                             });
@@ -2986,12 +2986,12 @@
                 const c = d && d.data;
                 if (seq !== memberBadgeSeq || !c || !(c.CardId > 0)) return;
                 const pts = Math.floor(Number(c.PointsBalance) || 0).toLocaleString('en-IN');
-                const rs = (Number(c.PointsValue) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const rs = (Number(c.PointsValue) || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
                 const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
                 el.innerHTML = `<i class="bi bi-award me-1"></i><span class="font-monospace">${esc(c.CardNo)}</span>`
-                    + ` &middot; ${pts} pts &middot; ₹${rs}`;
+                    + ` &middot; ${pts} pts &middot; ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(rs)}`;
                 el.title = `Membership card ${c.CardNo}${c.PlanName ? ' (' + c.PlanName + ')' : ''}`
-                    + (c.PrimaryName ? ` · card holder ${c.PrimaryName}` : '') + ` · ${pts} points available, worth ₹${rs}`;
+                    + (c.PrimaryName ? ` · card holder ${c.PrimaryName}` : '') + ` · ${pts} points available, worth ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(rs)}`;
                 el.classList.remove('d-none');
             } catch (e) { /* no badge */ }
         }

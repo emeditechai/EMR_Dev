@@ -148,7 +148,7 @@
                         <div class="col-6 col-md-2"><label class="form-label small fw-semibold" for="adjPct">Percentage (%)</label>
                             <input type="number" id="adjPct" class="form-control text-end" min="0" max="500" step="0.01" value="0" /></div>
                         <div class="col-6 col-md-2"><label class="form-label small fw-semibold" for="adjRound">Round to</label>
-                            <select id="adjRound" class="form-select"><option value="0.01">Paise (0.01)</option><option value="1" selected>₹1</option><option value="5">₹5</option><option value="10">₹10</option></select></div>
+                            <select id="adjRound" class="form-select"><option value="0.01">@(EmrCurrency.Current.MinorUnit ?? "Cents") (0.01)</option><option value="1" selected>@(EmrCurrency.Symbol)1</option><option value="5">@(EmrCurrency.Symbol)5</option><option value="10">@(EmrCurrency.Symbol)10</option></select></div>
                         <div class="col-6 col-md-3"><div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="adjOnAdd" checked /><label class="form-check-label small" for="adjOnAdd">Apply to items as they are added</label></div></div>
                         <div class="col-12 col-md-3"><button type="button" id="btnAdjustRates" class="btn btn-primary w-100"><i class="bi bi-arrow-repeat me-1"></i>Apply to rows shown below</button></div>
                         <div class="col-12 small text-muted" id="adjHint">IPD Rate = Default MRP + 0%. "Rows shown" follows the grid search and type filter.</div>
@@ -206,8 +206,8 @@
                             <th style="width: 90px;">Type</th>
                             <th style="width: 110px;">Code</th>
                             <th>Item Name</th>
-                            <th style="width: 120px;" class="text-end">Default MRP (₹)</th>
-                            <th style="width: 150px;" class="text-end">@(rk == "IPD" ? "IPD Rate (₹)" : "Branch Rate (₹)")</th>
+                            <th style="width: 120px;" class="text-end">Default MRP (@(EmrCurrency.Symbol))</th>
+                            <th style="width: 150px;" class="text-end">@(rk == "IPD" ? "IPD Rate (" + EMR.Common.EmrCurrency.Symbol + ")" : "Branch Rate (" + EMR.Common.EmrCurrency.Symbol + ")")</th>
                             <th style="width: 100px;" class="text-center">Disc. Allowed</th>
                             <th style="width: 70px;" class="text-center">Active</th>
                             <th style="width: 60px;" class="text-center">Action</th>
@@ -592,7 +592,7 @@
     }
     function adjHint() {
         var p = parseFloat($('#adjPct').val()) || 0;
-        $('#adjHint').text('IPD Rate = Default MRP ' + ($('#adjDir').val() === 'DOWN' ? '- ' : '+ ') + p + '%' + (p ? ' (e.g. ₹1,000 → ₹' + ipdRate(1000, true).toFixed(2) + ')' : '') + '. "Rows shown" follows the grid search and type filter.');
+        $('#adjHint').text('IPD Rate = Default MRP ' + ($('#adjDir').val() === 'DOWN' ? '- ' : '+ ') + p + '%' + (p ? ' (e.g. @(EmrCurrency.Symbol)1,000 → ' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(ipdRate(1000, true)) + ')' : '') + '. "Rows shown" follows the grid search and type filter.');
     }
     $(document).on('input change', '#adjPct, #adjDir, #adjRound', adjHint);
     $(document).on('click', '#btnAdjustRates', function () {
@@ -678,10 +678,10 @@
                         <td><span class="badge ${typeBadge}">${type}</span></td>
                         <td class="fw-semibold text-dark">${code}</td>
                         <td class="fw-medium">${name}</td>
-                        <td class="text-end text-muted">₹${defaultRate.toFixed(2)}</td>
+                        <td class="text-end text-muted">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(defaultRate)}</td>
                         <td class="text-end">
                             <div class="input-group input-group-sm justify-content-end" style="max-width: 130px; margin-left: auto;">
-                                <span class="input-group-text bg-light">₹</span>
+                                <span class="input-group-text bg-light">@(EmrCurrency.Symbol)</span>
                                 <input type="number" step="0.01" class="form-control form-control-sm text-end inp-rate fw-bold text-primary" value="${rate.toFixed(2)}" />
                             </div>
                         </td>

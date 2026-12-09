@@ -86,8 +86,8 @@ public class AuditNotificationService(IServiceScopeFactory scopeFactory, IDbConn
         public string? ItemNames { get; set; }
     }
 
-    private static readonly CultureInfo In = CultureInfo.GetCultureInfo("en-IN");
-    private static string Rs(decimal v) => "₹" + v.ToString("#,##0.00", In);
+    private static CultureInfo In => CultureInfo.GetCultureInfo(EMR.Common.EmrCurrency.Culture);   // the company currency\'s number format
+    private static string Rs(decimal v) => EMR.Common.EmrCurrency.Format(v);
 
     public void Queue(AuditNotice notice) => Background(svc => svc.SendNowAsync(notice), notice.EventCode);
 

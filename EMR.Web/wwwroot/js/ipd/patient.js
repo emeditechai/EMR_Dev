@@ -27,7 +27,7 @@
     function advRow() {
         const modes = (L.paymentModes || []).map(m => `<option value="${E(m.MethodCode)}">${E(m.MethodName)}</option>`).join('');
         const d = document.createElement('div'); d.className = 'row g-2 mb-2 adv-row align-items-end';
-        d.innerHTML = `<div class="col-4"><label class="form-label small">Mode</label><select class="form-select pm">${modes}</select></div><div class="col-3"><label class="form-label small">Amount (₹)</label><input type="number" min="0" step="0.01" class="form-control pa" /></div>
+        d.innerHTML = `<div class="col-4"><label class="form-label small">Mode</label><select class="form-select pm">${modes}</select></div><div class="col-3"><label class="form-label small">Amount (${(window.emrCurrency?.symbol ?? '\u20B9')})</label><input type="number" min="0" step="0.01" class="form-control pa" /></div>
             <div class="col-4"><label class="form-label small">Reference</label><input class="form-control pr" maxlength="100" /></div><div class="col-1"><button type="button" class="btn btn-outline-danger w-100 pdel"><i class="bi bi-trash"></i></button></div>`;
         document.getElementById('advRows').appendChild(d);
         d.querySelector('.pa').addEventListener('input', advTotal);

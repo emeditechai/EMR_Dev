@@ -393,7 +393,7 @@ public sealed partial class PatientAppController(
 
         var name = patient.FullName;
         await AuditAsync(con, "LAB Billing", "LAB.OrderBooked",
-            $"Lab Order Bill {order.BillNo} booked from the patient app for {name} ({patient.PatientCode}). Total Items: {priced.Count}. Total: ₹{total:F2}{(memDiscount > 0 ? $" (membership card {benefit!.CardNo}: ₹{memDiscount:F2} off at payment)" : "")}. {(home ? "Home collection" : "Lab visit")} on {bookingAt:dd MMM yyyy hh:mm tt}.",
+            $"Lab Order Bill {order.BillNo} booked from the patient app for {name} ({patient.PatientCode}). Total Items: {priced.Count}. Total: {EMR.Common.EmrCurrency.Symbol}{total:F2}{(memDiscount > 0 ? $" (membership card {benefit!.CardNo}: {EMR.Common.EmrCurrency.Symbol}{memDiscount:F2} off at payment)" : "")}. {(home ? "Home collection" : "Lab visit")} on {bookingAt:dd MMM yyyy hh:mm tt}.",
             menu.BranchId, companyId, "LAB", order.BillNo, order.LabOrderId, patient.PatientCode,
             new { order.LabOrderId, order.BillNo, order.BookingNo, order.TokenNo, TotalAmount = total, ItemCount = priced.Count,
                   Items = priced.Select(x => new { InvestigationId = x.Item.Id, Price = x.Item.Rate, Type = x.IsPackage ? "P" : "I" }),

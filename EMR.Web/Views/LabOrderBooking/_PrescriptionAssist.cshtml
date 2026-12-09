@@ -81,7 +81,7 @@ $(function () {   // after the page's own ready handler, which defines addInvest
     const fileInput = document.getElementById('rxFile');
     let file = null, suggestions = [];
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const money = n => '₹ ' + (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = n => '@(EmrCurrency.Symbol) ' + (Number(n) || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
     const show = (id, on) => document.getElementById(id).classList.toggle('d-none', !on);
 
     function reset() {

@@ -6,7 +6,7 @@
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
     const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
-    const money = v => r2(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = v => r2(v).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
     const qtyFmt = v => (Math.round(v * 1000) / 1000).toLocaleString('en-IN');
     const monthVal = d => d ? String(d).substring(0, 7) : '';
     const fmtMonth = d => d ? new Date(d).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '';
@@ -64,9 +64,9 @@
             if (grnLike) {
                 if (l.ExpiryDate && new Date(l.ExpiryDate) < minExpiry) w.push(`Short expiry: less than ${cfg.minShelfDays} days`);
                 const cost = num(l.Rate) * (1 - num(l.DiscPercent) / 100) * (1 + num(l.GstPercent) / 100);
-                if (num(l.Mrp) > 0 && cost > num(l.Mrp)) w.push(`Cost with GST ₹${cost.toFixed(2)} is above MRP`);
+                if (num(l.Mrp) > 0 && cost > num(l.Mrp)) w.push(`Cost with GST ${(window.emrMoney ?? (v => '\u20B9' + Number(v).toFixed(2)))(cost)} is above MRP`);
                 if (l.PoDtlId && num(l.Qty) > num(l.PendingQty)) w.push(`More than pending on order (${qtyFmt(num(l.PendingQty))})`);
-                if (num(l.LastMrp) > 0 && num(l.Mrp) > 0 && num(l.Mrp) !== num(l.LastMrp)) w.push(`MRP changed from last purchase (₹${money(num(l.LastMrp))})`);
+                if (num(l.LastMrp) > 0 && num(l.Mrp) > 0 && num(l.Mrp) !== num(l.LastMrp)) w.push(`MRP changed from last purchase (${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(num(l.LastMrp)))})`);
             }
             if (kind === 'return' && num(l.Qty) > num(l.Stock)) w.push('More than stock');
             return w;
@@ -99,7 +99,7 @@
                     if (grnLike && num(l.Mrp) > 0 && num(l.Qty) > 0) {   // margin on MRP, both before GST, free goods spread
                         const landed = num(l.TaxableAmount) / (num(l.Qty) + num(l.FreeQty)), mrpEx = num(l.Mrp) / (1 + num(l.GstPercent) / 100);
                         const pct = (mrpEx - landed) / mrpEx * 100;
-                        m = `<div class="small ${pct < 10 ? 'text-danger' : 'text-success'}" title="Landed cost ₹${landed.toFixed(2)} / pack before GST">Margin ${pct.toFixed(1)}%</div>`;
+                        m = `<div class="small ${pct < 10 ? 'text-danger' : 'text-success'}" title="Landed cost ${(window.emrMoney ?? (v => '\u20B9' + Number(v).toFixed(2)))(landed)} / pack before GST">Margin ${pct.toFixed(1)}%</div>`;
                     }
                     return `<b>${money(num(l.TaxableAmount) + num(l.GstAmount))}</b>${m}`;
                 }
@@ -145,13 +145,13 @@
             set('tSgst', inter() ? '—' : money(gst - r2(gst / 2)));
             set('tIgst', inter() ? money(gst) : '—');
             set('tRound', money(net - exact));
-            set('tNet', '₹ ' + money(net));
+            set('tNet', '' + (window.emrCurrency?.symbol ?? '\u20B9') + ' ' + money(net));
             set('tLines', `${lines.length} item(s)`);
             if (billBox && billAuto && editable) billBox.value = lines.length ? net.toFixed(2) : '';
             if ($('InvoiceAmount') && $('tDiff')) {
                 const diff = r2(num($('InvoiceAmount').value) - net);
                 $('tDiff').innerHTML = Math.abs(diff) <= 1 ? '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Matches the supplier bill</span>'
-                    : `<span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i>Differs from the bill by ₹${money(diff)}</span>`;
+                    : `<span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i>Differs from the bill by ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(diff))}</span>`;
             }
         }
 
@@ -309,9 +309,9 @@
                 }
                 list.innerHTML = results.map((r, k) => kind === 'return'
                     ? `<a href="#" class="list-group-item list-group-item-action py-1 ${k === active ? 'active' : ''}" data-k="${k}"><div class="d-flex justify-content-between"><span class="fw-semibold">${r.formShort ? esc(r.formShort) + ' ' : ''}${esc(r.itemName)}</span><span class="small">Stock ${qtyFmt(r.stock)} ${esc(r.saleUom)}</span></div>
-                       <div class="small ${k === active ? '' : 'text-muted'}">Batch ${esc(r.batchNo)} · Exp ${fmtMonth(r.expiryDate)} · MRP ₹${money(r.mrp)} · ${esc(r.supplierName || '')}</div></a>`
+                       <div class="small ${k === active ? '' : 'text-muted'}">Batch ${esc(r.batchNo)} · Exp ${fmtMonth(r.expiryDate)} · MRP ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(r.mrp))} · ${esc(r.supplierName || '')}</div></a>`
                     : `<a href="#" class="list-group-item list-group-item-action py-1 ${k === active ? 'active' : ''}" data-k="${k}"><div class="d-flex justify-content-between"><span class="fw-semibold">${r.formShort ? esc(r.formShort) + ' ' : ''}${esc(r.itemName)} <span class="badge sch sch-${esc(r.scheduleCode)}">${esc(r.scheduleCode)}</span></span><span class="small">Stock ${qtyFmt(r.stock)} ${esc(r.saleUom)}</span></div>
-                       <div class="small ${k === active ? '' : 'text-muted'}">${esc(r.genericName || '')} · ${esc(r.manufacturerName || '')} · 1 ${esc(r.purchaseUom)} = ${r.conversionQty} ${esc(r.saleUom)}${r.lastRate ? ` · last rate ₹${money(r.lastRate)} (${esc(r.lastSupplier || '')})` : ''}</div></a>`).join('');
+                       <div class="small ${k === active ? '' : 'text-muted'}">${esc(r.genericName || '')} · ${esc(r.manufacturerName || '')} · 1 ${esc(r.purchaseUom)} = ${r.conversionQty} ${esc(r.saleUom)}${r.lastRate ? ` · last rate ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(r.lastRate))} (${esc(r.lastSupplier || '')})` : ''}</div></a>`).join('');
                 list.classList.remove('d-none'); place();
                 const a = list.querySelector('.active'); a && a.scrollIntoView({ block: 'nearest' });
             }

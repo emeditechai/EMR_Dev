@@ -13,8 +13,8 @@
     <hr /><div style="display:flex;justify-content:space-between"><b>CREDIT NOTE (SALE RETURN)</b><span>@Model.ReturnNo · @Model.ReturnDate.ToString("dd-MMM-yyyy HH:mm")</span></div>
     <div>Against bill <b>@Model.SaleNo</b> · @Model.CustomerName @(bill?.Mobile) · Reason: @Model.ReasonName</div><br />
     <table><thead><tr><th>Item</th><th>Batch</th><th class="r">Qty</th><th class="r">GST%</th><th class="r">Taxable</th><th class="r">Amount</th></tr></thead>
-        <tbody>@foreach (var l in lines) { <tr><td>@l.FormShort @l.ItemName</td><td>@l.BatchNo</td><td class="r">@l.Qty.ToString("0.##") @l.SaleUom</td><td class="r">@l.GstPercent.ToString("0.##")</td><td class="r">@l.TaxableAmount.ToString("N2")</td><td class="r">@l.Amount.ToString("N2")</td></tr> }</tbody></table>
-    <p class="r"><b>Credit value ₹ @Model.NetAmount.ToString("N2")</b><br />@(Model.AdjustedAmount > 0 ? $"Set off against the bill's due: ₹ {Model.AdjustedAmount:N2}" : "")<br />@(Model.RefundAmount > 0 ? $"Refunded by {Model.RefundMode}: ₹ {Model.RefundAmount:N2}" : "")</p>
+        <tbody>@foreach (var l in lines) { <tr><td>@l.FormShort @l.ItemName</td><td>@l.BatchNo</td><td class="r">@l.Qty.ToString("0.##") @l.SaleUom</td><td class="r">@l.GstPercent.ToString("0.##")</td><td class="r">@EmrCurrency.Number(l.TaxableAmount)</td><td class="r">@EmrCurrency.Number(l.Amount)</td></tr> }</tbody></table>
+    <p class="r"><b>Credit value @EmrCurrency.Format(Model.NetAmount)</b><br />@(Model.AdjustedAmount > 0 ? $"Set off against the bill's due: {EMR.Common.EmrCurrency.Format(Model.AdjustedAmount)}" : "")<br />@(Model.RefundAmount > 0 ? $"Refunded by {Model.RefundMode}: {EMR.Common.EmrCurrency.Format(Model.RefundAmount)}" : "")</p>
     <div>@PharmacyPurchaseService.AmountInWords(Model.NetAmount)</div>
     <br /><div style="display:flex;justify-content:space-between"><span>Received by (customer)</span><span>Pharmacist: @Model.CreatedByName</span></div>
 </div></body></html>

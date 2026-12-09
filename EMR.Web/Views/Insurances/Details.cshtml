@@ -187,10 +187,10 @@
                                         <span class="badge bg-light text-dark border font-monospace extra-small">@t.ItemCode</span>
                                     </td>
                                     <td>
-                                        <span class="text-muted small">₹@t.StandardBaseRate.ToString("N2")</span>
+                                        <span class="text-muted small">@EmrCurrency.Format(t.StandardBaseRate)</span>
                                     </td>
                                     <td>
-                                        <span class="fw-bold text-success">₹@t.Rate.ToString("N2")</span>
+                                        <span class="fw-bold text-success">@EmrCurrency.Format(t.Rate)</span>
                                     </td>
                                     <td>
                                         @if (t.DeductionRuleType.Contains("Percentage") || t.DeductionRuleType.Contains("Co-Pay"))
@@ -203,7 +203,7 @@
                                         }
                                         else if (t.DeductionValue > 0)
                                         {
-                                            <span class="badge bg-info bg-opacity-10 text-dark border font-monospace">@t.DeductionRuleType: ₹@t.DeductionValue.ToString("N2")</span>
+                                            <span class="badge bg-info bg-opacity-10 text-dark border font-monospace">@t.DeductionRuleType: @EmrCurrency.Format(t.DeductionValue)</span>
                                         }
                                         else
                                         {

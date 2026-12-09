@@ -50,7 +50,7 @@
                 <td class="text-end pe-3 text-nowrap">${P.OPEN_VIAL && x.Qty > 0 ? `<button class="btn btn-sm btn-outline-secondary act-open" data-store="${x.StoreId}" data-lot="${x.LotId}" data-opened="${x.OpenedOn ? 1 : 0}" title="${x.OpenedOn ? 'Clear opened date' : 'Mark opened'}"><i class="bi ${x.OpenedOn ? 'bi-eraser' : 'bi-unlock'}"></i></button>` : ''}
                     <button class="btn btn-sm btn-outline-primary act-led" data-item="${x.ItemId}" data-lot="${x.LotId}" data-store="${x.StoreId}" title="Movements"><i class="bi bi-journal-text"></i></button></td></tr>`; }).join('');
         }
-        foot.innerHTML = `<tr class="fw-bold"><td class="ps-3" colspan="${v === 'ITEM' ? 7 : 7}">${rows.length} row(s)</td><td class="qs-num">₹${QC.num(total)}</td><td colspan="2"></td></tr>`;
+        foot.innerHTML = `<tr class="fw-bold"><td class="ps-3" colspan="${v === 'ITEM' ? 7 : 7}">${rows.length} row(s)</td><td class="qs-num">${(window.emrMoneyText ?? (v => '\u20B9' + v))(QC.num(total))}</td><td colspan="2"></td></tr>`;
     }
 
     const led = new bootstrap.Modal(document.getElementById('ledModal'));

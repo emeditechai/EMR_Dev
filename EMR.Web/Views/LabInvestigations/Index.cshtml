@@ -144,7 +144,7 @@
                             <th>Category / Sub-Category</th>
                             <th>Sample / Method</th>
                             <th class="text-center">Reporting</th>
-                            <th class="text-end">MRP (₹)</th>
+                            <th class="text-end">MRP (@(EmrCurrency.Symbol))</th>
                             <th class="text-center">NABL</th>
                             <th class="text-center">Status</th>
                             <th class="text-end pe-4" style="width: 140px;">Actions</th>
@@ -228,7 +228,7 @@
                                         }
                                     </td>
                                     <td class="text-end fw-bold text-dark">
-                                        ₹@item.MRP.ToString("N2")
+                                        @EmrCurrency.Format(item.MRP)
                                     </td>
                                     <td class="text-center">
                                         @if (item.NABL_Accredited)

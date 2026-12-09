@@ -14,7 +14,7 @@
 <script src="~/js/lab-report.js" asp-append-version="true"></script>
 <script>
 (function () {
-    const pct = (v) => v === null || v === undefined ? '' : `${Number(v) > 0 ? '+' : ''}${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 1 })}%`;
+    const pct = (v) => v === null || v === undefined ? '' : `${Number(v) > 0 ? '+' : ''}${Number(v).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 1 })}%`;
     const growth = (v) => v === null || v === undefined ? '<span class="text-muted">no earlier data</span>'
         : `<span class="${Number(v) >= 0 ? 'text-success' : 'text-danger'} fw-semibold"><i class="bi ${Number(v) >= 0 ? 'bi-arrow-up-right' : 'bi-arrow-down-right'}"></i> ${pct(v)}</span> vs previous period`;
     const hourText = (hNo) => hNo === null || hNo === undefined ? '—' : `${String(hNo).padStart(2, '0')}:00–${String(hNo).padStart(2, '0')}:59`;
@@ -79,7 +79,7 @@
                 responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
                 plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => c.dataset.label === 'Revenue' ? ' Revenue ' + h.money(c.parsed.y) : ' Bills ' + c.parsed.y } } },
                 scales: {
-                    y: { beginAtZero: true, ticks: { callback: (v) => '₹' + Number(v).toLocaleString('en-IN') } },
+                    y: { beginAtZero: true, ticks: { callback: (v) => '@(EmrCurrency.Symbol)' + Number(v).toLocaleString('@(EmrCurrency.Culture)') } },
                     y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, ticks: { precision: 0 } },
                     x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 16 } }
                 }
@@ -100,7 +100,7 @@
             { label: 'Revenue', color: '#1d4ed8', value: (s, h) => h.money(s.Revenue), sub: (s) => growth(s.RevenueGrowthPct) },
             { label: 'Bills', color: '#0f766e', value: (s, h) => h.num(s.Bills), sub: (s) => growth(s.BillsGrowthPct) },
             { label: 'Patients', color: '#7c3aed', value: (s, h) => h.num(s.Patients), sub: (s) => growth(s.PatientsGrowthPct) },
-            { label: 'Per day', color: '#b45309', value: (s, h) => h.money(s.AvgDailyRevenue), sub: (s, h) => `${Number(s.AvgDailyBills || 0).toLocaleString('en-IN')} bills a day · average bill ${h.money(s.AvgBillValue)}` },
+            { label: 'Per day', color: '#b45309', value: (s, h) => h.money(s.AvgDailyRevenue), sub: (s, h) => `${Number(s.AvgDailyBills || 0).toLocaleString('@(EmrCurrency.Culture)')} bills a day · average bill ${h.money(s.AvgBillValue)}` },
             { label: 'Busiest', color: '#be123c', value: (s, h) => `<span class="fs-6">${h.esc(s.BusiestWeekday || '—')}</span>`, sub: (s, h) => `${hourText(s.BusiestHour)} · peak day ${s.PeakDay ? h.fmtD(s.PeakDay) + ' ' + h.money(s.PeakDayRevenue) : '—'}` }
         ],
         groups: [
@@ -120,7 +120,7 @@
             { field: 'Collected', label: 'Received', money: true },
             { field: 'AvgBillValue', label: 'Average bill', num: true, total: 'none', fmt: (v, h) => v === null || v === undefined ? '—' : h.money(v) },
             { field: 'GrowthPct', label: 'vs previous month', num: true, total: 'none', fmt: (v) => v === null || v === undefined ? '—' : `<span class="${Number(v) >= 0 ? 'text-success' : 'text-danger'}">${pct(v)}</span>` },
-            { field: 'BillsPerDay', label: 'Bills a day', num: true, total: 'none', fmt: (v) => v === null || v === undefined ? '—' : Number(v).toLocaleString('en-IN', { maximumFractionDigits: 1 }) }
+            { field: 'BillsPerDay', label: 'Bills a day', num: true, total: 'none', fmt: (v) => v === null || v === undefined ? '—' : Number(v).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 1 }) }
         ],
         shareOf: 'Revenue',
         cols: [

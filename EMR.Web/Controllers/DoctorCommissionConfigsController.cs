@@ -131,7 +131,7 @@ public class DoctorCommissionConfigsController(
             await auditLogService.LogAsync("MasterData", isNew ? "DoctorCommissionConfigs.Create" : "DoctorCommissionConfigs.Edit",
                 $"{(isNew ? "Created" : "Updated")} doctor commission profile #{id}: "
                 + string.Join(" · ", model.Lines.Select(l => $"{l.RevenueType}{(l.RevenueType == "Service" ? $" ({(l.ServiceIds.Count == 0 ? "all services" : l.ServiceIds.Count + " service(s)")})" : "")} "
-                    + (l.CalculationType == "Fixed Amount" ? $"₹{l.DoctorShare:0.##} flat" : $"{l.DoctorShare:0.##}% of {l.CommissionBasis}")))
+                    + (l.CalculationType == "Fixed Amount" ? $"{EMR.Common.EmrCurrency.Symbol}{l.DoctorShare:0.##} flat" : $"{l.DoctorShare:0.##}% of {l.CommissionBasis}")))
                 + $" (active: {model.IsActive})",
                 branchId: model.BranchId ?? User.GetCurrentBranchId());
             TempData["SuccessMessage"] = isNew ? "Doctor commission profile created." : "Doctor commission profile updated.";

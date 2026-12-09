@@ -47,7 +47,7 @@
                         <tr><td class="@(l.CreditAmount > 0 ? "ps-4" : "fw-semibold")">@l.LedgerName</td><td class="num">@(l.DebitAmount != 0 ? l.DebitAmount.ToString("N2") : "")</td><td class="num">@(l.CreditAmount != 0 ? l.CreditAmount.ToString("N2") : "")</td></tr>
                     }
                 </tbody>
-                <tfoot><tr><td>Total</td><td class="num">@Model.Sum(l => l.DebitAmount).ToString("N2")</td><td class="num">@Model.Sum(l => l.CreditAmount).ToString("N2")</td></tr></tfoot>
+                <tfoot><tr><td>Total</td><td class="num">@EmrCurrency.Number(Model.Sum(l => l.DebitAmount))</td><td class="num">@EmrCurrency.Number(Model.Sum(l => l.CreditAmount))</td></tr></tfoot>
             </table>
         </div>
     </div>

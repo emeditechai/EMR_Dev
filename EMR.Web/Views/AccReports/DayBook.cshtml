@@ -11,7 +11,7 @@
     <partial name="_Filter" model="Model" />
 
     <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white py-2 small acc-noprint">@vouchers.Count voucher(s) | Debit <strong>₹@Model.DayBook.Sum(r => r.DebitAmount).ToString("N2")</strong> | Credit <strong>₹@Model.DayBook.Sum(r => r.CreditAmount).ToString("N2")</strong></div>
+        <div class="card-header bg-white py-2 small acc-noprint">@vouchers.Count voucher(s) | Debit <strong>@EmrCurrency.Format(Model.DayBook.Sum(r => r.DebitAmount))</strong> | Credit <strong>@EmrCurrency.Format(Model.DayBook.Sum(r => r.CreditAmount))</strong></div>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
                 <thead><tr><th class="ps-3">Date</th><th>Voucher No.</th><th>Type</th><th>Ledger</th><th class="num">Debit</th><th class="num">Credit</th><th>Narration</th><th>Branch</th><th class="pe-3">Entered By</th></tr></thead>
@@ -47,7 +47,7 @@
                         }
                     }
                 </tbody>
-                <tfoot><tr><td class="ps-3" colspan="4">Total</td><td class="num">@Model.DayBook.Sum(r => r.DebitAmount).ToString("N2")</td><td class="num">@Model.DayBook.Sum(r => r.CreditAmount).ToString("N2")</td><td colspan="3"></td></tr></tfoot>
+                <tfoot><tr><td class="ps-3" colspan="4">Total</td><td class="num">@EmrCurrency.Number(Model.DayBook.Sum(r => r.DebitAmount))</td><td class="num">@EmrCurrency.Number(Model.DayBook.Sum(r => r.CreditAmount))</td><td colspan="3"></td></tr></tfoot>
             </table>
         </div>
     </div>

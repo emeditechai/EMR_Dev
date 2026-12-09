@@ -17,8 +17,8 @@
     <table><thead><tr><th>#</th><th>Item</th><th>Batch</th><th>Expiry</th><th class="r">Qty</th><th class="r">Cost / unit</th><th class="r">Value</th>@if (d.Kind == "TRANSFER") { <th class="r">Received</th> }</tr></thead>
     <tbody>@{ var n = 0; decimal tot = 0; }
     @foreach (var l in d.Lines.Where(l => d.Kind != "TRANSFER" || l.DispatchQty > 0)) { var q = d.Kind == "TRANSFER" ? l.DispatchQty : l.Qty; tot += q * l.UnitCost;
-        <tr><td>@(++n)</td><td>@l.FormShort @l.ItemName</td><td>@l.BatchNo</td><td>@l.ExpiryDate?.ToString("MM/yy")</td><td class="r">@q.ToString("0.##") @l.SaleUom</td><td class="r">@l.UnitCost.ToString("0.00")</td><td class="r">@((q * l.UnitCost).ToString("N2"))</td>@if (d.Kind == "TRANSFER") { <td class="r">@l.ReceivedQty?.ToString("0.##")</td> }</tr> }
-    <tr><td colspan="6" class="r"><b>Total at cost</b></td><td class="r"><b>@tot.ToString("N2")</b></td>@if (d.Kind == "TRANSFER") { <td></td> }</tr></tbody></table>
+        <tr><td>@(++n)</td><td>@l.FormShort @l.ItemName</td><td>@l.BatchNo</td><td>@l.ExpiryDate?.ToString("MM/yy")</td><td class="r">@q.ToString("0.##") @l.SaleUom</td><td class="r">@l.UnitCost.ToString("0.00")</td><td class="r">@EmrCurrency.Number(q * l.UnitCost)</td>@if (d.Kind == "TRANSFER") { <td class="r">@l.ReceivedQty?.ToString("0.##")</td> }</tr> }
+    <tr><td colspan="6" class="r"><b>Total at cost</b></td><td class="r"><b>@EmrCurrency.Number(tot)</b></td>@if (d.Kind == "TRANSFER") { <td></td> }</tr></tbody></table>
     @if (d.Kind == "WRITEOFF") { <p><b>Destruction:</b> @d.DisposalMethod @(d.DisposalAgency != null ? "by " + d.DisposalAgency : "") on @d.DisposalDate?.ToString("dd-MMM-yyyy") · certificate @d.CertificateNo<br />Witnesses: @d.Witness1 @(d.Witness2 != null ? ", " + d.Witness2 : "")</p> }
     <br /><div style="display:flex;justify-content:space-between"><span>Prepared by: @d.CreatedByName</span><span>@(d.ApprovedByName != null ? "Approved by: " + d.ApprovedByName : "")</span><span>@(d.Kind == "TRANSFER" ? "Received by: ____________" : "Pharmacist: " + h.Pharmacist)</span></div>
 </div></body></html>

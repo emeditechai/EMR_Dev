@@ -587,7 +587,7 @@
                 const paid = r.paymentStatus === 'P' || r.balanceDue <= 0;
                 const payHtml = paid
                     ? '<span class="badge badge-ds bg-success-subtle text-success border-success-subtle fs-9">Paid</span>'
-                    : '<span class="badge badge-ds bg-danger-subtle text-danger border-danger-subtle fs-9" title="Balance due">Due ₹' + Number(r.balanceDue).toFixed(2) + '</span>';
+                    : '<span class="badge badge-ds bg-danger-subtle text-danger border-danger-subtle fs-9" title="Balance due">Due ' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(r.balanceDue)) + '</span>';
                 // B2B is settled with the franchise/company, not per-patient - show the partner's Credit
                 // Facility Type here instead of a due amount (same mapping as the Report Entry page).
                 const cftCls = r.creditFacilityType === 1 ? 'bg-info-subtle text-info border-info-subtle'
@@ -642,7 +642,7 @@
                     printItems = '<li><span class="dropdown-item-text fs-9 text-success"><i class="bi bi-shield-check me-1"></i>Due print approved by ' + esc(dp.actionedBy || '') + '</span></li>' + printItems;
                 // 2466: Collect Payment - a B2C bill with a balance due (B2B is settled with the franchise / company)
                 const payItem = canCollectPayment && !paid && !isB2B
-                    ? item('btn-collect-payment', ' data-id="' + r.labOrderId + '"', 'bi-cash-coin text-success', 'Collect Payment', 'Collect the due of ₹' + Number(r.balanceDue).toFixed(2) + ' on ' + (r.billNo || 'this bill'))
+                    ? item('btn-collect-payment', ' data-id="' + r.labOrderId + '"', 'bi-cash-coin text-success', 'Collect Payment', 'Collect the due of ' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(r.balanceDue)) + ' on ' + (r.billNo || 'this bill'))
                     : '';
                 const billItem = item('btn-print-bill', ' data-id="' + r.labOrderId + '"', 'bi-receipt', 'Bill', 'Print the bill for ' + (r.billNo || 'this order'));
                 // Send Report: the final report only (every test approved) and only once the bill has no due
@@ -977,7 +977,7 @@
             }
 
             function dueAlert(billNo, due, labOrderId) {
-                const amount = due != null ? '₹' + Number(due).toFixed(2) : '';
+                const amount = due != null ? '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(due)) : '';
                 const canPay = canCollectPayment && labOrderId > 0;   // 2466: collect the due straight from here
                 Swal.fire({
                     icon: 'error',
@@ -1012,7 +1012,7 @@
                 const id = $(this).data('id'), bill = $(this).data('bill'), due = $(this).data('due');
                 const ask = await Swal.fire({
                     icon: 'question', title: 'Send for approval?',
-                    html: '<div class="fs-8">Ask an approver to allow printing the report of <b class="font-monospace">' + esc(bill) + '</b> with a due of <b class="text-danger">₹' + esc(due) + '</b>.</div>',
+                    html: '<div class="fs-8">Ask an approver to allow printing the report of <b class="font-monospace">' + esc(bill) + '</b> with a due of <b class="text-danger">@(EmrCurrency.Symbol)' + esc(due) + '</b>.</div>',
                     input: 'textarea', inputLabel: 'Reason', inputPlaceholder: 'e.g. Patient will pay at the next visit',
                     inputValidator: v => (!v || v.trim().length < 5) ? 'Give a reason (at least 5 characters).' : undefined,
                     showCancelButton: true, confirmButtonText: '<i class="bi bi-send-fill me-1"></i>Send for approval', confirmButtonColor: '#0d6efd', reverseButtons: true

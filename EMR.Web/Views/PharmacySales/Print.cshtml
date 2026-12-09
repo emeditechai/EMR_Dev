@@ -49,12 +49,12 @@
         @if (b.DiscountAmount != 0) { <tr><td>Discount</td><td class="r">-@N(b.DiscountAmount)</td></tr> }
         <tr><td>Taxable · CGST @N(b.CgstAmount) · SGST @N(b.SgstAmount)</td><td class="r">@N(b.TaxableAmount)</td></tr>
         @if (b.RoundOff != 0) { <tr><td>Round off</td><td class="r">@N(b.RoundOff)</td></tr> }
-        <tr class="net"><td>NET ₹</td><td class="r">@N(b.NetAmount)</td></tr>
+        <tr class="net"><td>NET @(EmrCurrency.Symbol)</td><td class="r">@N(b.NetAmount)</td></tr>
     </table>
     <div class="muted">@PharmacyPurchaseService.AmountInWords(b.NetAmount)</div>
-    @if (b.MrpAmount > b.NetAmount) { <div><b>You saved ₹ @N(b.MrpAmount - b.NetAmount)</b></div> }
+    @if (b.MrpAmount > b.NetAmount) { <div><b>You saved @(EmrCurrency.Symbol) @N(b.MrpAmount - b.NetAmount)</b></div> }
     <div>@string.Join(" · ", b.Payments.Select(p => $"{p.MethodName} {N(p.Amount)}"))</div>
-    @if (b.BalanceDue > 0) { <div><b>Due on credit ₹ @N(b.BalanceDue)</b></div> }
+    @if (b.BalanceDue > 0) { <div><b>Due on credit @(EmrCurrency.Symbol) @N(b.BalanceDue)</b></div> }
     @if (b.Lines.Any(l => l.ScheduleCode is "H" or "H1" or "X" or "NDPS")) { <div class="warn">Schedule drugs: to be taken only as prescribed by a Registered Medical Practitioner.</div> }
     <div class="line"></div>
     <div class="@(thermal ? "c" : "")" style="font-size:.85em">Pharmacist: @h.Pharmacist<br />Thank you. Get well soon!<br /><span class="muted">Returns as per pharmacy policy, with this bill.</span></div>

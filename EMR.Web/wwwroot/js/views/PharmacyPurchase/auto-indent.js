@@ -9,7 +9,7 @@
     if (!cfg) return;
     const $id = id => document.getElementById(id);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const n = (v, d = 2) => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: d });
+    const n = (v, d = 2) => Number(v || 0).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { maximumFractionDigits: d });
     const num = v => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
     const token = () => document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
     const toast = (icon, title) => window.Swal ? Swal.fire({ toast: true, position: 'top-end', icon, title, timer: 3500, showConfirmButton: false }) : alert(title);

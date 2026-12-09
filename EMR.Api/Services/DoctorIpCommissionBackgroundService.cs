@@ -97,7 +97,7 @@ public class DoctorIpCommissionBackgroundService(
 
             await service.FinishRunAsync(runId.Value, schedules.Count, items, commission, failed,
                 message is { Length: > 500 } ? message[..500] : message);
-            logger.LogInformation("Doctor IP Commission: branch {BranchId} scheduled run done - {Schedules} doctor period(s) due, {Items} item(s), commission {Commission:N2}, {Failed} failure(s).",
+            logger.LogInformation("Doctor IP Commission: branch {BranchId} scheduled run done - {Schedules} doctor period(s) due, {Items} item(s), commission {EMR.Common.EmrCurrency.Number(Commission)}, {Failed} failure(s).",
                 branch.Branch_ID, schedules.Count, items, commission, failed);
         }
     }

@@ -52,7 +52,7 @@
         <div class="stat-card stat-purple">
             <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
             <div>
-                <div class="stat-value">₹@totalCreditExposure.ToString("N0")</div>
+                <div class="stat-value">@(EmrCurrency.Symbol)@totalCreditExposure.ToString("N0")</div>
                 <div class="stat-label">Total Credit Limit</div>
             </div>
         </div>
@@ -187,7 +187,7 @@
                     <td>
                         @if (item.Credit_Limit.HasValue && item.Credit_Limit.Value > 0)
                         {
-                            <span class="fw-semibold text-success">₹@item.Credit_Limit.Value.ToString("N2")</span>
+                            <span class="fw-semibold text-success">@EmrCurrency.Format(item.Credit_Limit.Value)</span>
                         }
                         else
                         {
@@ -326,7 +326,7 @@
                                         <option value="">-- Loading items... --</option>
                                     </select>
                                     <small class="text-muted extra-small" id="selectedBaseRateNote">
-                                        Standard Rate: <span class="fw-bold text-dark" id="baseRateDisplay">₹0.00</span>
+                                        Standard Rate: <span class="fw-bold text-dark" id="baseRateDisplay">@(EmrCurrency.Symbol)0.00</span>
                                     </small>
                                 </div>
 
@@ -337,8 +337,8 @@
                                     </label>
                                     <select id="formRateType" class="form-select form-select-sm" onchange="onRateTypeChange()" required>
                                         <option value="Percentage" selected>Percentage (Discount %)</option>
-                                        <option value="Rate">Rate (Fixed Contracted ₹)</option>
-                                        <option value="Both">Both (Contracted ₹ & Discount %)</option>
+                                        <option value="Rate">Rate (Fixed Contracted @(EmrCurrency.Symbol))</option>
+                                        <option value="Both">Both (Contracted @(EmrCurrency.Symbol) & Discount %)</option>
                                     </select>
                                     <small class="text-muted extra-small">Determines billing discount/fixed rate</small>
                                 </div>
@@ -346,10 +346,10 @@
                                 <!-- 4. Contracted Rate Input (Visible if Rate or Both) -->
                                 <div class="col-md-3" id="colRateInput">
                                     <label class="form-label fw-bold small text-dark">
-                                        Contracted Rate (₹) <span class="text-danger">*</span>
+                                        Contracted Rate (@(EmrCurrency.Symbol)) <span class="text-danger">*</span>
                                     </label>
                                     <div class="input-group input-group-sm">
-                                        <span class="input-group-text bg-light fw-bold">₹</span>
+                                        <span class="input-group-text bg-light fw-bold">@(EmrCurrency.Symbol)</span>
                                         <input type="number" id="formRate" class="form-control" placeholder="0.00" step="0.01" min="0" />
                                     </div>
                                     <small class="text-muted extra-small">Special agreed amount</small>
@@ -417,7 +417,7 @@
                     </div>
                     <div class="col-auto">
                         <span class="badge bg-white text-dark border px-3 py-2 shadow-sm fs-7">
-                            Fixed Rate Rules (₹): <strong class="text-success ms-1" id="statFixedRates">0</strong>
+                            Fixed Rate Rules (@(EmrCurrency.Symbol)): <strong class="text-success ms-1" id="statFixedRates">0</strong>
                         </span>
                     </div>
                     <div class="col-auto">

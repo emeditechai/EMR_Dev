@@ -101,7 +101,7 @@
                                                 }
                                             </select>
                                         </td>
-                                        <td><div class="input-group"><span class="input-group-text">₹</span><input name="Lines[@i].Amount" type="number" step="0.01" min="0.01" class="form-control text-end pe-amount" value="@(Model.Lines[i].Amount > 0 ? Model.Lines[i].Amount.ToString("0.00") : "")" /></div></td>
+                                        <td><div class="input-group"><span class="input-group-text">@(EmrCurrency.Symbol)</span><input name="Lines[@i].Amount" type="number" step="0.01" min="0.01" class="form-control text-end pe-amount" value="@(Model.Lines[i].Amount > 0 ? Model.Lines[i].Amount.ToString("0.00") : "")" /></div></td>
                                         @if (gst)
                                         {
                                             <td><input name="Lines[@i].GstAmount" type="number" step="0.01" min="0" class="form-control text-end pe-gst" value="@(Model.Lines[i].GstAmount > 0 ? Model.Lines[i].GstAmount.ToString("0.00") : "")" placeholder="0.00" /></td>
@@ -112,7 +112,7 @@
                                 }
                             </tbody>
                             <tfoot class="bg-light">
-                                <tr><td class="ps-3 text-end fw-semibold">Total</td><td class="text-end font-monospace fw-bold fs-5" id="peTotal">₹0.00</td><td colspan="@(gst ? 3 : 2)" class="small text-muted" id="peHint"></td></tr>
+                                <tr><td class="ps-3 text-end fw-semibold">Total</td><td class="text-end font-monospace fw-bold fs-5" id="peTotal">@(EmrCurrency.Symbol)0.00</td><td colspan="@(gst ? 3 : 2)" class="small text-muted" id="peHint"></td></tr>
                             </tfoot>
                         </table>
                     </div>
@@ -160,9 +160,9 @@
                         <div><i class="bi bi-check2-circle me-1 text-success"></i>
                             @if (userMode) { <span>User-wise: on approval it is posted from your cash (Dr expense, Cr Cash Account) in your name.</span> <br /> }
                             @if (!s.PettyApprovalRequired) { <span>Posts to the ledger as soon as it is saved.</span> }
-                            else { <span>Up to <strong>₹@s.PettyAutoApproveLimit.ToString("N2")</strong> is approved on save; above it waits for an approver.</span> }
+                            else { <span>Up to <strong>@EmrCurrency.Format(s.PettyAutoApproveLimit)</strong> is approved on save; above it waits for an approver.</span> }
                         </div>
-                        <div class="mt-1"><i class="bi bi-slash-circle me-1"></i>Maximum per voucher <strong>₹@s.PettyMaxPerVoucher.ToString("N2")</strong>.</div>
+                        <div class="mt-1"><i class="bi bi-slash-circle me-1"></i>Maximum per voucher <strong>@EmrCurrency.Format(s.PettyMaxPerVoucher)</strong>.</div>
                         <div class="mt-1"><i class="bi bi-calendar-event me-1"></i>Back-dating allowed for @s.BackDateDays day(s).</div>
                         @if (gst)
                         {
@@ -183,7 +183,7 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             var $ = function (id) { return document.getElementById(id); };
-            var inr = function (n) { return '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+            var inr = function (n) { return '@(EmrCurrency.Symbol)' + Number(n).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) }); };
             var body = $('peLines'), available = null;
             var autoLimit = @s.PettyAutoApproveLimit.ToString("0.00"), maxVoucher = @s.PettyMaxPerVoucher.ToString("0.00"),
                 approval = @(s.PettyApprovalRequired ? "true" : "false"), overdraw = @(s.AllowPettyOverdraw ? "true" : "false"),

@@ -65,7 +65,7 @@ public class LabPhleboCashController(IDbConnectionFactory db, IAuditLogService a
         }
 
         await auditLogService.LogAsync("Phlebotomist Cash Deposit", "Deposit",
-            $"Phlebotomist #{phlebotomistId}: ₹{amount:N2} deposited{(string.IsNullOrWhiteSpace(reference) ? "" : $" ({reference.Trim()})")}", User.GetUserId(), branchId.Value);
+            $"Phlebotomist #{phlebotomistId}: {EMR.Common.EmrCurrency.Format(amount)} deposited{(string.IsNullOrWhiteSpace(reference) ? "" : $" ({reference.Trim()})")}", User.GetUserId(), branchId.Value);
         return Json(new { success = true, message = "Deposit recorded.", cashHeld });
     }
 

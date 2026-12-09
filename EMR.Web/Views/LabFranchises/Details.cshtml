@@ -178,7 +178,7 @@
                         </div>
                         <div class="col-md-4">
                             <div class="text-muted small fw-semibold">Credit Limit</div>
-                            <div class="fw-bold text-success fs-5">₹@Model.Credit_Limit.ToString("N2")</div>
+                            <div class="fw-bold text-success fs-5">@EmrCurrency.Format(Model.Credit_Limit)</div>
                         </div>
 
                         <div class="col-md-4">
@@ -196,7 +196,7 @@
 
                         <div class="col-md-4">
                             <div class="text-muted small fw-semibold">Security Deposit Amount</div>
-                            <div class="fw-bold text-dark">@(Model.Security_Deposit_Amount.HasValue ? $"₹{Model.Security_Deposit_Amount.Value:N2}" : "N/A")</div>
+                            <div class="fw-bold text-dark">@(Model.Security_Deposit_Amount.HasValue ? $"{EMR.Common.EmrCurrency.Format(Model.Security_Deposit_Amount.Value)}" : "N/A")</div>
                         </div>
                         <div class="col-md-4">
                             <div class="text-muted small fw-semibold">Security Deposit Received On</div>
@@ -204,7 +204,7 @@
                         </div>
                         <div class="col-md-4">
                             <div class="text-muted small fw-semibold">Temporary Limit Increase</div>
-                            <div class="fw-bold text-primary">₹@Model.Temporary_Limit_Increase.ToString("N2")</div>
+                            <div class="fw-bold text-primary">@EmrCurrency.Format(Model.Temporary_Limit_Increase)</div>
                         </div>
 
                         <div class="col-md-4">

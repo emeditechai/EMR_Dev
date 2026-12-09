@@ -14,7 +14,7 @@
 (function () {
     // LR-23 (SQLScripts/2267): revenue per line = its share of the bill's net, B2B at the partner rate; cost = BOM material
     // (actual runs + estimate for tests not run yet), both exactly as the Owner MIS. Collection kits are per bill, not per test.
-    const pct = (v) => v === null || v === undefined ? '' : `${Number(v) > 0 ? '+' : ''}${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 1 })}%`;
+    const pct = (v) => v === null || v === undefined ? '' : `${Number(v) > 0 ? '+' : ''}${Number(v).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 1 })}%`;
     const growth = (v) => v === null || v === undefined ? '<span class="text-muted">no earlier data</span>'
         : `<span class="${Number(v) >= 0 ? 'text-success' : 'text-danger'} fw-semibold"><i class="bi ${Number(v) >= 0 ? 'bi-arrow-up-right' : 'bi-arrow-down-right'}"></i> ${pct(v)}</span> vs previous period`;
     const KIND = { Test: 'bg-secondary-subtle text-secondary-emphasis', Profile: 'bg-info-subtle text-info-emphasis', Package: 'bg-warning-subtle text-warning-emphasis' };
@@ -45,7 +45,7 @@
             <div class="row g-2 mb-2">
                 <div class="col-12 col-xl-6"><div class="lr-card p-3 h-100">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="fw-bold fs-7"><i class="bi bi-currency-rupee me-1 text-success"></i>Top ${byRev.length} by revenue</span>
+                        <span class="fw-bold fs-7"><i class="bi @(EmrCurrency.IconClass) me-1 text-success"></i>Top ${byRev.length} by revenue</span>
                         <span class="text-muted fs-9">${h.money(data.summary?.Top20Revenue)} · ${data.summary?.Revenue ? (Number(data.summary.Top20Revenue) * 100 / Number(data.summary.Revenue)).toFixed(1) : 0}% of revenue</span></div>
                     <div style="position:relative;height:${hgt}px;"><canvas id="trRev"></canvas></div></div></div>
                 <div class="col-12 col-xl-6"><div class="lr-card p-3 h-100">
@@ -55,9 +55,9 @@
                     <div style="position:relative;height:${hgt}px;"><canvas id="trCnt"></canvas></div></div></div>
             </div>`);
         charts.push(bars('trRev', byRev, t => Number(t.Revenue) || 0, 'Revenue', 'rgba(15,118,110,.8)',
-            (v, axis) => axis ? '₹' + Number(v).toLocaleString('en-IN', { notation: 'compact' }) : h.money(v)));
+            (v, axis) => axis ? '@(EmrCurrency.Symbol)' + Number(v).toLocaleString('@(EmrCurrency.Culture)', { notation: 'compact' }) : h.money(v)));
         charts.push(bars('trCnt', byCnt, t => Number(t.Tests) || 0, 'Count', 'rgba(29,78,216,.75)',
-            (v) => Number(v).toLocaleString('en-IN')));
+            (v) => Number(v).toLocaleString('@(EmrCurrency.Culture)')));
     }
 
     LabReport.init({
@@ -82,13 +82,13 @@
               sub: (s, h) => `${s.TopByRevenue ? h.money(s.TopByRevenueAmount) + ' revenue' : ''}${s.TopByCount ? ` · most billed: ${h.esc(s.TopByCount)} (${h.num(s.TopByCountTests)})` : ''}` },
             { label: 'Gross profit', color: '#15803d',
               value: (s, h) => h.money(s.Profit),
-              sub: (s, h) => `${s.MarginPct === null || s.MarginPct === undefined ? '' : Number(s.MarginPct).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + '% margin · '}BOM cost ${h.money(s.MaterialCost)}`
+              sub: (s, h) => `${s.MarginPct === null || s.MarginPct === undefined ? '' : Number(s.MarginPct).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 1 }) + '% margin · '}BOM cost ${h.money(s.MaterialCost)}`
                   + (Number(s.MaterialPending) ? ` (${h.money(s.MaterialPending)} estimated for ${h.num(s.PendingTests)} tests not run yet)` : '')
                   + (Number(s.NoBomTests) ? ` · <span class="text-danger">${h.num(s.NoBomTests)} without BOM</span>` : '')
                   + (Number(s.OutsourcedTests) ? ` · ${h.num(s.OutsourcedTests)} outsourced` : '')
                   + '<div class="text-muted">Collection kits are a per-bill cost: see the Owner MIS.</div>' },
             { label: 'Leading department', color: '#be123c', value: (s, h) => `<span class="fs-6">${h.esc(s.TopDepartment || '—')}</span>`,
-              sub: (s) => s.TopDepartmentSharePct === null || s.TopDepartmentSharePct === undefined ? '' : `${Number(s.TopDepartmentSharePct).toLocaleString('en-IN', { maximumFractionDigits: 1 })}% of revenue` }
+              sub: (s) => s.TopDepartmentSharePct === null || s.TopDepartmentSharePct === undefined ? '' : `${Number(s.TopDepartmentSharePct).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 1 })}% of revenue` }
         ],
         groups: [
             { key: 'byTest', label: 'Test, profile or package', rowField: 'ItemKey', byId: true,
@@ -106,7 +106,7 @@
             { field: 'Revenue', label: 'Revenue', money: true },
             { field: 'MaterialCost', label: 'BOM cost', money: true },
             { field: 'Profit', label: 'Gross profit', money: true },
-            { field: 'MarginPct', label: 'Margin', num: true, total: 'none', fmt: (v, h) => v === null || v === undefined ? '—' : `<span class="${Number(v) < 0 ? 'text-danger' : (Number(v) < 30 ? 'text-warning-emphasis' : 'text-success')}">${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 1 })}%</span>` },
+            { field: 'MarginPct', label: 'Margin', num: true, total: 'none', fmt: (v, h) => v === null || v === undefined ? '—' : `<span class="${Number(v) < 0 ? 'text-danger' : (Number(v) < 30 ? 'text-warning-emphasis' : 'text-success')}">${Number(v).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 1 })}%</span>` },
             { field: 'NoBomTests', label: 'No BOM', num: true, fmt: (v, h) => Number(v) ? `<span class="text-danger">${h.num(v)}</span>` : '—' },
             { field: 'AvgRevenue', label: 'Per test', num: true, total: 'none', fmt: (v, h) => v === null || v === undefined ? '—' : h.money(v) },
             { field: 'PrevRevenue', label: 'Previous period', money: true },

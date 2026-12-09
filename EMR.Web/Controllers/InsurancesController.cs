@@ -19,7 +19,7 @@ public class InsurancesController(
     private static readonly List<string> InsuranceTypes = ["Insurance Company", "TPA"];
     private static readonly List<string> NetworkCategories = ["Cashless", "Reimbursement", "Both"];
     private static readonly List<string> EntitlementTypes = ["Room", "Package", "Procedure", "HospitalService", "NonPayableItem"];
-    private static readonly List<string> DeductionRuleTypes = ["Standard Tariff", "Fixed Deduction (₹)", "Percentage Co-Pay (%)", "Proportional Capping (%)", "Non-Payable (100% Deducted)", "Agreed Tariff Cap (₹)"];
+    private static readonly List<string> DeductionRuleTypes = ["Standard Tariff", "Fixed Deduction (" + EMR.Common.EmrCurrency.Symbol + ")", "Percentage Co-Pay (%)", "Proportional Capping (%)", "Non-Payable (100% Deducted)", "Agreed Tariff Cap (" + EMR.Common.EmrCurrency.Symbol + ")"];
 
     [HttpGet]
     public async Task<IActionResult> Index(

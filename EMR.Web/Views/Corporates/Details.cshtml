@@ -109,7 +109,7 @@
                         <div class="p-3 bg-light rounded-3 border">
                             <label class="text-muted small fw-semibold d-block">Configured Credit Limit</label>
                             <div class="fs-4 fw-bold text-success">
-                                @(Model.Credit_Limit.HasValue && Model.Credit_Limit.Value > 0 ? $"₹{Model.Credit_Limit.Value:N2}" : "No Credit Limit")
+                                @(Model.Credit_Limit.HasValue && Model.Credit_Limit.Value > 0 ? $"{EMR.Common.EmrCurrency.Format(Model.Credit_Limit.Value)}" : "No Credit Limit")
                             </div>
                         </div>
                     </div>
@@ -184,7 +184,7 @@
                                         <span class="badge bg-light text-dark border font-monospace small">@r.ItemCode</span>
                                     </td>
                                     <td>
-                                        <span class="text-muted small">₹@r.StandardBaseRate.ToString("N2")</span>
+                                        <span class="text-muted small">@EmrCurrency.Format(r.StandardBaseRate)</span>
                                     </td>
                                     <td><span class="badge @rTypeBadge">@r.RateType</span></td>
                                     <td>
@@ -194,11 +194,11 @@
                                         }
                                         else if (r.RateType == "Rate")
                                         {
-                                            <span class="fw-bold text-success">₹@(r.Rate?.ToString("N2") ?? "0.00")</span>
+                                            <span class="fw-bold text-success">@(EmrCurrency.Symbol)@(r.Rate?.ToString("N2") ?? "0.00")</span>
                                         }
                                         else
                                         {
-                                            <div class="fw-bold text-success">₹@(r.Rate?.ToString("N2") ?? "0.00")</div>
+                                            <div class="fw-bold text-success">@(EmrCurrency.Symbol)@(r.Rate?.ToString("N2") ?? "0.00")</div>
                                             <small class="text-info fw-semibold">(@r.DiscountPercent% Disc)</small>
                                         }
                                     </td>

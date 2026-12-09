@@ -144,7 +144,7 @@
                 <td><div class="small fw-semibold">${esc(v.BillNo)}</div><div class="small text-muted">${v.Tests} test(s)${v.ParentVisitId ? ' · Re-collection' : ''}</div></td>
                 <td class="hd-phlebo">${esc(v.PhlebotomistName)}</td>
                 <td><span class="badge ${BADGE[v.Grp]}">${esc(LABEL[v.Status] || v.Status)}</span>${v.OutcomeReason ? `<div class="hd-reason">${esc(v.OutcomeReason)}</div>` : ''}${v.NeedsReview ? '<div class="small text-warning-emphasis">Needs review</div>' : ''}</td>
-                <td class="text-end">₹${Number(v.BalanceDue).toLocaleString('en-IN')}</td>
+                <td class="text-end">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(Number(v.BalanceDue).toLocaleString('@(EmrCurrency.Culture)'))}</td>
                 <td class="text-end text-nowrap">
                     ${v.CanChange ? `<button type="button" class="btn ${v.Status === 'UNASSIGNED' ? 'btn-primary' : 'btn-outline-primary'} btn-sm hd-do" data-do="assign">${v.Status === 'UNASSIGNED' ? 'Assign' : 'Reassign'}</button>` : ''}
                     ${v.CanReschedule ? `<button type="button" class="btn btn-outline-secondary btn-sm hd-do" data-do="reschedule">${v.Status === 'CLOSED' ? 'Reopen' : 'Reschedule'}</button>` : ''}

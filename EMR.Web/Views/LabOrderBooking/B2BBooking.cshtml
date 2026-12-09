@@ -192,7 +192,7 @@
                                 <div class="col-12">
                                     <div class="d-flex align-items-baseline gap-1">
                                         <span class="text-muted small">Wallet Balance:</span>
-                                        <span class="fs-6 fw-bold text-success font-monospace" id="lblWalletBalance">₹ 0.00</span>
+                                        <span class="fs-6 fw-bold text-success font-monospace" id="lblWalletBalance">@(EmrCurrency.Symbol) 0.00</span>
                                     </div>
                                     <div class="form-check form-switch mt-1">
                                         <input class="form-check-input" type="checkbox" id="chkDeductWallet" checked onchange="onWalletDeductToggle(this)" disabled="@(User.IsFranchiseUser() ? "disabled" : null)">
@@ -208,15 +208,15 @@
                             <div id="sectionPostpaidCredit" class="row g-2 mb-1" style="display:none;">
                                 <div class="col-4">
                                     <span class="text-muted d-block" style="font-size:0.7rem;">Credit Limit</span>
-                                    <span class="fw-bold text-dark font-monospace small" id="lblCreditLimit">₹ 0.00</span>
+                                    <span class="fw-bold text-dark font-monospace small" id="lblCreditLimit">@(EmrCurrency.Symbol) 0.00</span>
                                 </div>
                                 <div class="col-4">
                                     <span class="text-muted d-block" style="font-size:0.7rem;">Outstanding</span>
-                                    <span class="fw-bold text-danger font-monospace small" id="lblCurrentOutstanding">₹ 0.00</span>
+                                    <span class="fw-bold text-danger font-monospace small" id="lblCurrentOutstanding">@(EmrCurrency.Symbol) 0.00</span>
                                 </div>
                                 <div class="col-4">
                                     <span class="text-muted d-block" style="font-size:0.7rem;">Available</span>
-                                    <span class="fw-bold text-success font-monospace small" id="lblAvailableCredit">₹ 0.00</span>
+                                    <span class="fw-bold text-success font-monospace small" id="lblAvailableCredit">@(EmrCurrency.Symbol) 0.00</span>
                                 </div>
                                 <div class="col-6 mt-1">
                                     <span class="badge bg-light text-secondary border" style="font-size:0.7rem;" id="badgeCreditDays">
@@ -734,8 +734,8 @@
                             <th>Test / Profile</th>
                             <th style="width:150px;">Sample</th>
                             <th style="width:80px;">TAT</th>
-                            <th style="width:110px;" class="num">MRP (₹)</th>
-                            <th style="width:120px;" class="num col-b2b">B2B Rate (₹)</th>
+                            <th style="width:110px;" class="num">MRP (@(EmrCurrency.Symbol))</th>
+                            <th style="width:120px;" class="num col-b2b">B2B Rate (@(EmrCurrency.Symbol))</th>
                             <th style="width:70px;" class="text-center">Urgent</th>
                             <th style="width:56px;" class="text-center"></th>
                         </tr>
@@ -754,12 +754,12 @@
             @* ── Totals: card footer ── *@
             <div class="card-footer bg-white py-2 px-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div class="text-muted small">
-                    <i class="bi bi-tag text-primary me-1"></i>Standard MRP total: <strong id="lblStandardTotal" class="font-monospace text-dark">₹ 0.00</strong>
+                    <i class="bi bi-tag text-primary me-1"></i>Standard MRP total: <strong id="lblStandardTotal" class="font-monospace text-dark">@(EmrCurrency.Symbol) 0.00</strong>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="fw-bold text-secondary text-uppercase small" style="letter-spacing:.5px;">B2B Test Total:</span>
                     <div class="bg-success-subtle border border-success-subtle rounded-3 px-3 py-1">
-                        <span class="fs-5 fw-bold text-success font-monospace" id="lblB2BTotalAmount">₹ 0.00</span>
+                        <span class="fs-5 fw-bold text-success font-monospace" id="lblB2BTotalAmount">@(EmrCurrency.Symbol) 0.00</span>
                     </div>
                 </div>
             </div>
@@ -815,7 +815,7 @@
                     </div>
                     <div class="alert alert-success py-2 px-3 mb-0 text-center flex-fill" style="min-width:110px;">
                         <p class="text-muted small mb-0 fw-semibold" style="font-size:.7rem">B2B TOTAL</p>
-                        <h5 class="fw-bold text-success mb-0 font-monospace" id="lblSuccessB2BTotal">₹ 0.00</h5>
+                        <h5 class="fw-bold text-success mb-0 font-monospace" id="lblSuccessB2BTotal">@(EmrCurrency.Symbol) 0.00</h5>
                     </div>
                 </div>
                 <div class="mb-3 text-center">
@@ -1089,8 +1089,8 @@
                     var tatHtml = tat ? `<span class="badge bg-light text-secondary border ms-2" style="font-size:0.72rem;"><i class="bi bi-clock me-1"></i>${tat} hrs</span>` : '';
                     
                     var priceBadge = `<span class="ms-auto ps-3 text-end">
-                        <span class="text-muted text-decoration-line-through small me-1">MRP ₹${price.toFixed(2)}</span>
-                        <span class="fw-bold font-monospace text-primary" style="font-size:0.92rem;">B2B ₹${b2bRate.toFixed(2)}</span>
+                        <span class="text-muted text-decoration-line-through small me-1">MRP ${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(price)}</span>
+                        <span class="fw-bold font-monospace text-primary" style="font-size:0.92rem;">B2B ${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(b2bRate)}</span>
                     </span>`;
 
                     return $(`
@@ -1237,7 +1237,7 @@
                     Swal.fire({
                         icon: 'warning',
                         title: 'Rate not set',
-                        html: `<b>${$('<div>').text(name || code).html()}</b> has a rate of ₹0.00 and cannot be added to the bill.<br><span class="small text-muted">Set its B2B rate / MRP first.</span>`,
+                        html: `<b>${$('<div>').text(name || code).html()}</b> has a rate of @(EmrCurrency.Symbol)0.00 and cannot be added to the bill.<br><span class="small text-muted">Set its B2B rate / MRP first.</span>`,
                         confirmButtonColor: '#0d6efd'
                     });
                     $(this).val('').trigger('change.select2');
@@ -1863,7 +1863,7 @@
                             Swal.fire({
                                 icon: 'warning',
                                 title: 'Using Temporary Credit Limit',
-                                html: `Credit Limit: <b>₹${baseLimit.toFixed(2)}</b> + Temporary Increase: <b>₹${credit.tempLimitIncrease.toFixed(2)}</b> (valid till ${validTill})<br>Current Outstanding: <b>₹${credit.currentOutstanding.toFixed(2)}</b><br>This Bill Total: <b>₹${currentB2BTotal.toFixed(2)}</b><br><br><span class="text-warning-emphasis">This bill goes <b>₹${(afterBill - baseLimit).toFixed(2)}</b> over the regular credit limit and uses the temporary increase.<br>Temporary credit left after this bill: <b>₹${(credit.creditLimit - afterBill).toFixed(2)}</b>.</span>`,
+                                html: `Credit Limit: <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(baseLimit)}</b> + Temporary Increase: <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(credit.tempLimitIncrease)}</b> (valid till ${validTill})<br>Current Outstanding: <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(credit.currentOutstanding)}</b><br>This Bill Total: <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(currentB2BTotal)}</b><br><br><span class="text-warning-emphasis">This bill goes <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((afterBill - baseLimit))}</b> over the regular credit limit and uses the temporary increase.<br>Temporary credit left after this bill: <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((credit.creditLimit - afterBill))}</b>.</span>`,
                                 showCancelButton: true,
                                 confirmButtonText: 'Continue billing',
                                 cancelButtonText: 'Back to booking',
@@ -1882,7 +1882,7 @@
                             Swal.fire({
                                 icon: 'error',
                                 title: 'Credit Limit Exceeded',
-                                html: `Credit Limit: <b>₹${credit.creditLimit.toFixed(2)}</b>${credit.tempLimitActive ? ` (₹${baseLimit.toFixed(2)} + temporary ₹${credit.tempLimitIncrease.toFixed(2)})` : ''}<br>Current Outstanding: <b>₹${credit.currentOutstanding.toFixed(2)}</b><br>This Bill Total: <b>₹${currentB2BTotal.toFixed(2)}</b><br><br><span class="text-danger">Exceeds partner credit limit by <b>₹${over.toFixed(2)}</b>.<br>Order booking on credit is blocked until outstanding bills are settled.</span>`,
+                                html: `Credit Limit: <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(credit.creditLimit)}</b>${credit.tempLimitActive ? ` (${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(baseLimit)} + temporary ${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(credit.tempLimitIncrease)})` : ''}<br>Current Outstanding: <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(credit.currentOutstanding)}</b><br>This Bill Total: <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(currentB2BTotal)}</b><br><br><span class="text-danger">Exceeds partner credit limit by <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(over)}</b>.<br>Order booking on credit is blocked until outstanding bills are settled.</span>`,
                                 confirmButtonColor: '#dc3545',
                                 showCloseButton: true
                             });
@@ -1908,14 +1908,14 @@
                                 var deficit = currentB2BTotal - credit.walletBalance;
                                 if (walletOnly) {
                                     Swal.fire({ icon: 'error', title: 'Insufficient Wallet Balance',
-                                        html: `Available Wallet: <b>₹${credit.walletBalance.toFixed(2)}</b><br>Bill Amount: <b>₹${currentB2BTotal.toFixed(2)}</b> (Deficit: <b>₹${deficit.toFixed(2)}</b>)<br><br>${walletTopUpHint} and save again.`,
+                                        html: `Available Wallet: <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(credit.walletBalance)}</b><br>Bill Amount: <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(currentB2BTotal)}</b> (Deficit: <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(deficit)}</b>)<br><br>${walletTopUpHint} and save again.`,
                                         confirmButtonText: 'Back to booking', confirmButtonColor: '#6c757d', showCloseButton: true });
                                     return;
                                 }
                                 Swal.fire({
                                     icon: 'warning',
                                     title: 'Insufficient Wallet Balance',
-                                    html: `Available Wallet: <b>₹${credit.walletBalance.toFixed(2)}</b><br>Bill Amount: <b>₹${currentB2BTotal.toFixed(2)}</b> (Deficit: <b>₹${deficit.toFixed(2)}</b>)<br><br>${walletTopUpHint} and save again, or switch to Spot Payment.`,
+                                    html: `Available Wallet: <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(credit.walletBalance)}</b><br>Bill Amount: <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(currentB2BTotal)}</b> (Deficit: <b>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(deficit)}</b>)<br><br>${walletTopUpHint} and save again, or switch to Spot Payment.`,
                                     showCloseButton: true,          // ✕ button — closes popup, no action (user can edit the form)
                                     showCancelButton: true,
                                     confirmButtonText: '<i class="bi bi-cash-coin me-1"></i>Spot Payment',
@@ -2376,7 +2376,7 @@
                 `);
                 $('#sectionPrepaidWallet').show();
                 $('#sectionPostpaidCredit').hide();
-                $('#lblWalletBalance').text(`₹ ${credit.walletBalance.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`);
+                $('#lblWalletBalance').text(`@(EmrCurrency.Symbol) ${credit.walletBalance.toLocaleString('@(EmrCurrency.Culture)', {minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals)})}`);
 
                 // Only default to checked on initial partner selection, NEVER override user's choice during re-fetch
                 if (isInitial || walletOnly || $('#hdnDeductFromWallet').val() === '') {
@@ -2391,9 +2391,9 @@
                 `);
                 $('#sectionPrepaidWallet').hide();
                 $('#sectionPostpaidCredit').show();
-                $('#lblCreditLimit').text(credit.creditLimit > 0 ? `₹ ${credit.creditLimit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}` : 'No Limit');
-                $('#lblCurrentOutstanding').text(`₹ ${credit.currentOutstanding.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`);
-                $('#lblAvailableCredit').text(credit.creditLimit > 0 ? `₹ ${credit.availableCredit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}` : 'Unlimited');
+                $('#lblCreditLimit').text(credit.creditLimit > 0 ? `@(EmrCurrency.Symbol) ${credit.creditLimit.toLocaleString('@(EmrCurrency.Culture)', {minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals)})}` : 'No Limit');
+                $('#lblCurrentOutstanding').text(`@(EmrCurrency.Symbol) ${credit.currentOutstanding.toLocaleString('@(EmrCurrency.Culture)', {minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals)})}`);
+                $('#lblAvailableCredit').text(credit.creditLimit > 0 ? `@(EmrCurrency.Symbol) ${credit.availableCredit.toLocaleString('@(EmrCurrency.Culture)', {minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals)})}` : 'Unlimited');
                 $('#badgeCreditDays').html(`<i class="bi bi-calendar-event me-1"></i>Credit: ${credit.creditDays > 0 ? credit.creditDays + ' Days' : 'Immediate'}`);
                 $('#badgeBillingCycle').html(`<i class="bi bi-arrow-repeat me-1"></i>Cycle: ${credit.billingCycle || 'On-Demand'}`);
                 $('#hdnDeductFromWallet').val('false');
@@ -2441,20 +2441,20 @@
                 var baseLim = partnerCreditData.baseCreditLimit || partnerCreditData.creditLimit;
                 if (partnerCreditData.tempLimitActive && totalWithBill > baseLim && totalWithBill <= partnerCreditData.creditLimit) {
                     alertEl.removeClass('d-none alert-danger alert-info').addClass('alert-warning')
-                        .html(`<i class="bi bi-exclamation-triangle-fill me-1"></i><strong>Temporary credit in use:</strong> Outstanding (₹${partnerCreditData.currentOutstanding.toFixed(2)}) + This Bill (₹${b2bTotal.toFixed(2)}) is over the credit limit (₹${baseLim.toFixed(2)}) and within the temporary increase of ₹${partnerCreditData.tempLimitIncrease.toFixed(2)}. Temporary credit left after this bill: <strong>₹${(partnerCreditData.creditLimit - totalWithBill).toFixed(2)}</strong>.`);
+                        .html(`<i class="bi bi-exclamation-triangle-fill me-1"></i><strong>Temporary credit in use:</strong> Outstanding (${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(partnerCreditData.currentOutstanding)}) + This Bill (${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(b2bTotal)}) is over the credit limit (${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(baseLim)}) and within the temporary increase of ${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(partnerCreditData.tempLimitIncrease)}. Temporary credit left after this bill: <strong>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((partnerCreditData.creditLimit - totalWithBill))}</strong>.`);
                     $('#btnSaveB2BSubmit').prop('disabled', false);
                     return;
                 }
                 if (totalWithBill > partnerCreditData.creditLimit) {
                     var over = totalWithBill - partnerCreditData.creditLimit;
                     alertEl.removeClass('d-none alert-warning alert-info').addClass('alert-danger')
-                        .html(`<i class="bi bi-slash-circle-fill me-1"></i><strong>Credit Limit Exceeded:</strong> Current Outstanding (₹${partnerCreditData.currentOutstanding.toFixed(2)}) + This Bill (₹${b2bTotal.toFixed(2)}) exceeds limit (₹${partnerCreditData.creditLimit.toFixed(2)}) by <strong class="text-danger">₹${over.toFixed(2)}</strong>. Booking on credit is blocked.`);
+                        .html(`<i class="bi bi-slash-circle-fill me-1"></i><strong>Credit Limit Exceeded:</strong> Current Outstanding (${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(partnerCreditData.currentOutstanding)}) + This Bill (${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(b2bTotal)}) exceeds limit (${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(partnerCreditData.creditLimit)}) by <strong class="text-danger">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(over)}</strong>. Booking on credit is blocked.`);
                     $('#btnSaveB2BSubmit').prop('disabled', true);
                     return;
                 } else if (totalWithBill > (partnerCreditData.creditLimit * 0.85)) {
                     var remaining = partnerCreditData.creditLimit - totalWithBill;
                     alertEl.removeClass('d-none alert-danger alert-info').addClass('alert-warning')
-                        .html(`<i class="bi bi-exclamation-triangle-fill me-1"></i><strong>Notice:</strong> 85%+ credit limit utilized. Available credit remaining after this bill: <strong>₹${remaining.toFixed(2)}</strong>.`);
+                        .html(`<i class="bi bi-exclamation-triangle-fill me-1"></i><strong>Notice:</strong> 85%+ credit limit utilized. Available credit remaining after this bill: <strong>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(remaining)}</strong>.`);
                     $('#btnSaveB2BSubmit').prop('disabled', false);
                     return;
                 }
@@ -2468,17 +2468,17 @@
                         var shortfall = b2bTotal - partnerCreditData.walletBalance;
                         if (walletOnly) {
                             alertEl.removeClass('d-none alert-info alert-warning').addClass('alert-danger')
-                                .html(`<i class="bi bi-wallet2 me-1"></i><strong>Insufficient Wallet Balance:</strong> Shortfall of <strong>₹${shortfall.toFixed(2)}</strong>. ${walletTopUpHint} before booking.`);
+                                .html(`<i class="bi bi-wallet2 me-1"></i><strong>Insufficient Wallet Balance:</strong> Shortfall of <strong>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(shortfall)}</strong>. ${walletTopUpHint} before booking.`);
                             $('#btnSaveB2BSubmit').prop('disabled', true);
                             return;
                         }
                         alertEl.removeClass('d-none alert-danger alert-info').addClass('alert-warning')
-                            .html(`<i class="bi bi-wallet2 me-1"></i><strong>Insufficient Wallet Balance:</strong> Shortfall of <strong>₹${shortfall.toFixed(2)}</strong>. ${walletTopUpHint}, or uncheck to collect spot payment.`);
+                            .html(`<i class="bi bi-wallet2 me-1"></i><strong>Insufficient Wallet Balance:</strong> Shortfall of <strong>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(shortfall)}</strong>. ${walletTopUpHint}, or uncheck to collect spot payment.`);
                         $('#btnSaveB2BSubmit').prop('disabled', false);
                         return;
                     } else {
                         alertEl.removeClass('d-none alert-danger alert-warning').addClass('alert-info')
-                            .html(`<i class="bi bi-check-circle-fill me-1 text-success"></i>Bill of <strong>₹${b2bTotal.toFixed(2)}</strong> will be automatically deducted from franchise wallet upon booking.`);
+                            .html(`<i class="bi bi-check-circle-fill me-1 text-success"></i>Bill of <strong>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(b2bTotal)}</strong> will be automatically deducted from franchise wallet upon booking.`);
                         $('#btnSaveB2BSubmit').prop('disabled', false);
                         return;
                     }
@@ -3381,21 +3381,21 @@
             window.LabMisc && window.LabMisc.onChange(function () { renderTable(); });
         });
 
-        function b2bFmt(n) { return (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+        function b2bFmt(n) { return (Number(n) || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) }); }
         // Save button text with the bill total (restored with it after validation / a cancelled payment)
         function b2bSaveLabel() {
             var t = parseFloat($('#B2BTotal').val()) || 0;
-            return '<i class="bi bi-check2-circle me-1"></i>Save &amp; Book B2B Order' + (t > 0 ? ' · ₹' + b2bFmt(t) : '');
+            return '<i class="bi bi-check2-circle me-1"></i>Save &amp; Book B2B Order' + (t > 0 ? ' · @(EmrCurrency.Symbol)' + b2bFmt(t) : '');
         }
         function updateB2BBillTotal(tests, misc) {
             var bill = (tests || 0) + (misc || 0);
             $('#billTotalBreakup').html(bill > 0
-                ? 'Bill Total <b class="text-dark fs-6 font-monospace">₹' + b2bFmt(bill) + '</b>' +
-                  (misc > 0 ? ' <span class="ms-1">(Tests ₹' + b2bFmt(tests) + ' + Misc ₹' + b2bFmt(misc) + (window.LabMisc && window.LabMisc.gstTotal() > 0 ? ' incl. GST ₹' + b2bFmt(window.LabMisc.gstTotal()) : '') + ')</span>' : '')
+                ? 'Bill Total <b class="text-dark fs-6 font-monospace">@(EmrCurrency.Symbol)' + b2bFmt(bill) + '</b>' +
+                  (misc > 0 ? ' <span class="ms-1">(Tests @(EmrCurrency.Symbol)' + b2bFmt(tests) + ' + Misc @(EmrCurrency.Symbol)' + b2bFmt(misc) + (window.LabMisc && window.LabMisc.gstTotal() > 0 ? ' incl. GST @(EmrCurrency.Symbol)' + b2bFmt(window.LabMisc.gstTotal()) : '') + ')</span>' : '')
                 : '');
             var $btn = $('#btnSaveB2BSubmit');
             if ($btn.find('.spinner-border').length === 0)   // not while it is saving
-                $btn.html('<i class="bi bi-check2-circle me-1"></i>Save &amp; Book B2B Order' + (bill > 0 ? ' · ₹' + b2bFmt(bill) : ''));
+                $btn.html('<i class="bi bi-check2-circle me-1"></i>Save &amp; Book B2B Order' + (bill > 0 ? ' · @(EmrCurrency.Symbol)' + b2bFmt(bill) : ''));
         }
 
         function renderTable() {
@@ -3411,9 +3411,9 @@
                             <span class="small text-secondary">A laboratory bill requires at least one test. Search and select tests, profiles or packages above.</span>
                         </td>
                     </tr>`);
-                $('#lblStandardTotal').text('₹ 0.00');
+                $('#lblStandardTotal').text('@(EmrCurrency.Symbol) 0.00');
                 var miscOnly = window.LabMisc ? window.LabMisc.total() : 0;   // misc charges with GST
-                $('#lblB2BTotalAmount').text('₹ 0.00');
+                $('#lblB2BTotalAmount').text('@(EmrCurrency.Symbol) 0.00');
                 $('#B2BTotal').val(miscOnly.toFixed(2));
                 updateB2BBillTotal(0, miscOnly);
                 $('#badgeSelectedCount').text('0 Tests Selected');
@@ -3464,10 +3464,10 @@
                 $tbody.append(rowHtml);
             });
 
-            $('#lblStandardTotal').text('₹ ' + standardTotal.toFixed(2));
+            $('#lblStandardTotal').text('@(EmrCurrency.Symbol) ' + standardTotal.toFixed(2));
             // tests at B2B rate on the card; B2BTotal (credit / wallet checks, the bill) = tests + misc charges with GST
             var b2bMiscTotal = window.LabMisc ? window.LabMisc.total() : 0;
-            $('#lblB2BTotalAmount').text('₹ ' + b2bTotal.toFixed(2));
+            $('#lblB2BTotalAmount').text('@(EmrCurrency.Symbol) ' + b2bTotal.toFixed(2));
             updateB2BBillTotal(b2bTotal, b2bMiscTotal);
             b2bTotal += b2bMiscTotal;
             $('#B2BTotal').val(b2bTotal.toFixed(2));

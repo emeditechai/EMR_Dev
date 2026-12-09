@@ -14,7 +14,7 @@ async function loadLive() {
         const d = await Ipd.get(base + 'LiveData?id=' + id + (projectTo.value ? '&projectTo=' + encodeURIComponent(projectTo.value) : ''));
         const t = (d.totals || [])[0] || {}, hd = (d.header || [])[0] || {};
         asOf.textContent = 'Live as of ' + Ipd.dt(hd.AsOf || new Date());
-        warn.innerHTML = (t.NoTariff ? '<div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle-fill me-1"></i>A bed day has no rate for this tariff category: set it in Master &gt; IPD &gt; Bed/Room Tariff (it shows as ₹0 now).</div>' : '')
+        warn.innerHTML = (t.NoTariff ? '<div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle-fill me-1"></i>A bed day has no rate for this tariff category: set it in Master &gt; IPD &gt; Bed/Room Tariff (it shows as ' + (window.emrCurrency?.symbol ?? '\u20B9') + '0 now).</div>' : '')
             + (t.UsedFallback ? '<div class="alert alert-info py-2 small">Some bed days use the default tariff category\'s rate (Hospital Settings &gt; IPD), as the patient\'s category has none.</div>' : '');
         tiles.innerHTML = tile('Bill if discharged now', Ipd.money(t.BillNow), (t.BedDays || 0) + ' bed day(s)', 'accent') + tile('Advance held', Ipd.money(t.NetAdvance), 'received ' + Ipd.money(t.AdvanceTotal) + ' · refunded ' + Ipd.money(t.RefundTotal), 'good')
             + tile(t.RefundDue > 0 ? 'Refundable' : 'Balance due', Ipd.money(t.RefundDue > 0 ? t.RefundDue : t.BalanceDue), t.DepositAlert ? '<span class="text-danger fw-semibold"><i class="bi bi-bell-fill"></i> Collect deposit</span>' : '', t.DepositAlert || t.BalanceDue > 0 ? 'bad' : 'good')

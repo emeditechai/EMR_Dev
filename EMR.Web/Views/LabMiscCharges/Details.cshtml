@@ -40,7 +40,7 @@
                         </div>
                         <div class="col-md-4">
                             <label class="text-muted small fw-semibold text-uppercase d-block mb-1">Amount</label>
-                            <span class="fw-bold fs-5 font-monospace">₹@Model.Amount.ToString("N2")</span>
+                            <span class="fw-bold fs-5 font-monospace">@EmrCurrency.Format(Model.Amount)</span>
                         </div>
                         <div class="col-md-4">
                             <label class="text-muted small fw-semibold text-uppercase d-block mb-1">Status</label>
@@ -66,7 +66,7 @@
                             @if (Model.Is_GST_Required)
                             {
                                 <span class="fw-bold">@Model.GST_Percentage?.ToString("0.##")%</span>
-                                <div class="text-muted small">₹@gstAmount.ToString("N2") on ₹@Model.Amount.ToString("N2")</div>
+                                <div class="text-muted small">@EmrCurrency.Format(gstAmount) on @EmrCurrency.Format(Model.Amount)</div>
                             }
                             else
                             {

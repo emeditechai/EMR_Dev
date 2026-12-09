@@ -32,7 +32,7 @@ else
 {
     <div class="sec-h">Summary</div>
     <table class="grid"><thead><tr><th>Head</th><th class="r">Gross</th><th class="r">Discount</th><th class="r">GST</th><th class="r">Net</th></tr></thead><tbody>
-    @foreach (var r in heads) { <tr><td>@r.S("HeadName")</td><td class="r">@r.M("Gross").ToString("N2")</td><td class="r">@r.M("Discount").ToString("N2")</td><td class="r">@r.M("Gst").ToString("N2")</td><td class="r b">@r.M("Net").ToString("N2")</td></tr> }
+    @foreach (var r in heads) { <tr><td>@r.S("HeadName")</td><td class="r">@EmrCurrency.Number(r.M("Gross"))</td><td class="r">@EmrCurrency.Number(r.M("Discount"))</td><td class="r">@EmrCurrency.Number(r.M("Gst"))</td><td class="r b">@EmrCurrency.Number(r.M("Net"))</td></tr> }
     @if (heads.Count == 0) { <tr><td colspan="5">No charges yet.</td></tr> }
     </tbody></table>
 
@@ -45,11 +45,11 @@ else
         <table class="grid"><thead><tr><th>Date</th><th>Item</th><th>Details</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">GST</th><th class="r">Amount</th></tr></thead><tbody>
         @foreach (var g in groups)
         {
-            <tr><td colspan="6" class="b" style="background:#f9fafb">@g.Key</td><td class="r b" style="background:#f9fafb">@g.Sum(x => x.M("Net")).ToString("N2")</td></tr>
+            <tr><td colspan="6" class="b" style="background:#f9fafb">@g.Key</td><td class="r b" style="background:#f9fafb">@EmrCurrency.Number(g.Sum(x => x.M("Net")))</td></tr>
             foreach (var l in g)
             {
                 <tr><td>@l.Dt("ChargeAt", "dd-MMM-yy")</td><td>@l.S("ItemName")@(l.S("Status") == "ACCRUED" ? " *" : "")</td><td>@l.S("Detail") @l.S("DoctorName")</td><td class="r">@l.M("Qty").ToString("0.##")</td>
-                    <td class="r">@l.M("Rate").ToString("N2")</td><td class="r">@(l.M("GstAmount") > 0 ? l.M("GstAmount").ToString("N2") : "")</td><td class="r">@l.M("Net").ToString("N2")</td></tr>
+                    <td class="r">@EmrCurrency.Number(l.M("Rate"))</td><td class="r">@(l.M("GstAmount") > 0 ? l.M("GstAmount").ToString("N2") : "")</td><td class="r">@EmrCurrency.Number(l.M("Net"))</td></tr>
             }
         }
         </tbody></table>

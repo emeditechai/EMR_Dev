@@ -7,9 +7,9 @@
     // Styles: css/pharmacy-sales-dashboard.css · charts and row clicks: js/pharmacy/sales-dashboard.js
     ViewData["Title"] = "Pharmacy Sales Dashboard";
     var d = Model;
-    var inr = System.Globalization.CultureInfo.GetCultureInfo("en-IN");
-    string N(decimal v) => "₹ " + v.ToString("N0", inr);
-    string N2(decimal v) => "₹ " + v.ToString("N2", inr);
+    var inr = System.Globalization.CultureInfo.GetCultureInfo(EmrCurrency.Culture);
+    string N(decimal v) => "" + EMR.Common.EmrCurrency.Symbol + " " + v.ToString("N0", inr);
+    string N2(decimal v) => "" + EMR.Common.EmrCurrency.Symbol + " " + v.ToString("N2", inr);
     string Css(string ch) => ch switch { "DIRECT" => "c-direct", "IPD" => "c-ipd", _ => "c-pos" };
     string ChName(string ch) => ch switch { "DIRECT" => "Direct", "IPD" => "IPD", _ => "POS" };
     string Delta(decimal? v) => v is null ? "" : $"<span class=\"{(v >= 0 ? "up" : "down")}\"><i class=\"bi {(v >= 0 ? "bi-arrow-up-right" : "bi-arrow-down-right")}\"></i> {Math.Abs(v.Value):0}%</span>";

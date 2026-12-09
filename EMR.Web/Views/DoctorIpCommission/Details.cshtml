@@ -38,10 +38,10 @@
                     <div class="small text-muted">@h.Computed_By_Name (@(h.Source == "AUTO" ? "scheduled" : "manual"))</div>
                 </div>
                 <div class="col-md-3"><div class="text-muted small text-uppercase fw-semibold">Orders / Tests</div><div class="fw-semibold">@h.Total_Orders / @h.Total_Items</div></div>
-                <div class="col-md-2"><div class="text-muted small text-uppercase fw-semibold">Billed (₹)</div><div class="fw-semibold">@h.Total_Billed_Amount.ToString("N2")</div></div>
-                <div class="col-md-3"><div class="text-muted small text-uppercase fw-semibold">Commission (₹)</div><div class="fw-bold fs-5 text-primary">@h.Total_Commission.ToString("N2")</div></div>
-                <div class="col-md-4"><div class="text-muted small text-uppercase fw-semibold">Commission paid (₹)</div>
-                    <div class="fw-semibold"><span class="text-success">@paidAmt.ToString("N2") paid</span> <span class="text-muted">·</span> <span class="text-warning-emphasis">@((h.Total_Commission - paidAmt).ToString("N2")) not paid</span></div>
+                <div class="col-md-2"><div class="text-muted small text-uppercase fw-semibold">Billed (@(EmrCurrency.Symbol))</div><div class="fw-semibold">@EmrCurrency.Number(h.Total_Billed_Amount)</div></div>
+                <div class="col-md-3"><div class="text-muted small text-uppercase fw-semibold">Commission (@(EmrCurrency.Symbol))</div><div class="fw-bold fs-5 text-primary">@EmrCurrency.Number(h.Total_Commission)</div></div>
+                <div class="col-md-4"><div class="text-muted small text-uppercase fw-semibold">Commission paid (@(EmrCurrency.Symbol))</div>
+                    <div class="fw-semibold"><span class="text-success">@EmrCurrency.Number(paidAmt) paid</span> <span class="text-muted">·</span> <span class="text-warning-emphasis">@EmrCurrency.Number(h.Total_Commission - paidAmt) not paid</span></div>
                     <div class="small text-muted">@bills.Count(b => b.Paid) of @bills.Count bill(s) paid</div>
                 </div>
             </div>
@@ -63,7 +63,7 @@
                     <tr>
                         <th class="ps-3" style="width:36px"><input type="checkbox" class="form-check-input" id="chkAll" title="Select all bills" /></th>
                         <th>Bill No</th><th>Order Date</th><th>Patient</th><th>Type</th><th>Test / Profile / Package</th>
-                        <th class="text-end">Billed (₹)</th><th class="text-end">Commission %</th><th class="text-end">Commission (₹)</th><th class="pe-3">Commission paid</th>
+                        <th class="text-end">Billed (@(EmrCurrency.Symbol))</th><th class="text-end">Commission %</th><th class="text-end">Commission (@(EmrCurrency.Symbol))</th><th class="pe-3">Commission paid</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -83,9 +83,9 @@
                                 }
                                 <td>@d.Item_Type</td>
                                 <td><span class="font-monospace small text-muted me-1">@d.Test_Code</span>@d.Test_Name</td>
-                                <td class="text-end">@d.Billed_Amount.ToString("N2")</td>
+                                <td class="text-end">@EmrCurrency.Number(d.Billed_Amount)</td>
                                 <td class="text-end">@d.Commission_Rate.ToString("0.##")</td>
-                                <td class="text-end fw-semibold">@d.Commission_Amount.ToString("N2")</td>
+                                <td class="text-end fw-semibold">@EmrCurrency.Number(d.Commission_Amount)</td>
                                 @if (k == 0)
                                 {
                                     <td rowspan="@span" class="pe-3">
@@ -98,7 +98,7 @@
                                         else
                                         {
                                             <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Not paid</span>
-                                            <div class="small text-muted">₹@b.Commission.ToString("N2")</div>
+                                            <div class="small text-muted">@EmrCurrency.Format(b.Commission)</div>
                                         }
                                     </td>
                                 }
@@ -107,10 +107,10 @@
                     }
                     <tr class="table-light fw-bold">
                         <td colspan="6" class="ps-3">Total</td>
-                        <td class="text-end">@Model.Details.Sum(d => d.Billed_Amount).ToString("N2")</td>
+                        <td class="text-end">@EmrCurrency.Number(Model.Details.Sum(d => d.Billed_Amount))</td>
                         <td></td>
-                        <td class="text-end">@Model.Details.Sum(d => d.Commission_Amount).ToString("N2")</td>
-                        <td class="pe-3 small">₹@paidAmt.ToString("N2") paid</td>
+                        <td class="text-end">@EmrCurrency.Number(Model.Details.Sum(d => d.Commission_Amount))</td>
+                        <td class="pe-3 small">@EmrCurrency.Format(paidAmt) paid</td>
                     </tr>
                 </tbody>
             </table>

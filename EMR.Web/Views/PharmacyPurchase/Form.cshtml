@@ -99,8 +99,8 @@
                 <div class="col-12 order-last"><div class="alert alert-info py-1 px-2 mb-0"><i class="bi bi-lightning-charge-fill me-1"></i><b>GRN not required</b> (Hospital Settings &gt; MED): enter the supplier's bill with batch, expiry and MRP here; approving the order adds the stock.</div></div>
                 <div class="col-lg-2 col-md-3"><label class="form-label req" for="InvoiceNo">Supplier bill no.</label><input id="InvoiceNo" class="form-control text-uppercase" maxlength="40" value="@d.InvoiceNo" required disabled="@ro" /></div>
                 <div class="col-lg-2 col-md-3"><label class="form-label req" for="InvoiceDate">Bill date</label><input type="date" id="InvoiceDate" class="form-control" value="@D(d.InvoiceDate)" max="@D(DateTime.Today)" required disabled="@ro" /></div>
-                <div class="col-lg-2 col-md-3"><label class="form-label req" for="InvoiceAmount">Bill amount (₹)</label><input type="number" step="0.01" min="0" id="InvoiceAmount" class="form-control fw-semibold" value="@(d.InvoiceAmount == 0 ? "" : d.InvoiceAmount.ToString("0.00"))" required disabled="@ro" /></div>
-                <div class="col-lg-2 col-md-3"><label class="form-label" for="OtherCharges">Freight / other (₹)</label><input type="number" step="0.01" min="0" id="OtherCharges" class="form-control" value="@d.OtherCharges.ToString("0.00")" disabled="@ro" /></div>
+                <div class="col-lg-2 col-md-3"><label class="form-label req" for="InvoiceAmount">Bill amount (@(EmrCurrency.Symbol))</label><input type="number" step="0.01" min="0" id="InvoiceAmount" class="form-control fw-semibold" value="@(d.InvoiceAmount == 0 ? "" : d.InvoiceAmount.ToString("0.00"))" required disabled="@ro" /></div>
+                <div class="col-lg-2 col-md-3"><label class="form-label" for="OtherCharges">Freight / other (@(EmrCurrency.Symbol))</label><input type="number" step="0.01" min="0" id="OtherCharges" class="form-control" value="@d.OtherCharges.ToString("0.00")" disabled="@ro" /></div>
             }
             @if (k == "grn")
             {
@@ -118,8 +118,8 @@
                 </div>
                 <div class="col-md-2"><label class="form-label req" for="InvoiceNo">Supplier bill no.</label><input id="InvoiceNo" class="form-control text-uppercase" maxlength="40" value="@d.InvoiceNo" required disabled="@ro" /></div>
                 <div class="col-md-2"><label class="form-label req" for="InvoiceDate">Bill date</label><input type="date" id="InvoiceDate" class="form-control" value="@D(d.InvoiceDate)" max="@D(DateTime.Today)" required disabled="@ro" /></div>
-                <div class="col-md-2"><label class="form-label req" for="InvoiceAmount">Bill amount (₹)</label><input type="number" step="0.01" min="0" id="InvoiceAmount" class="form-control fw-semibold" value="@(d.InvoiceAmount == 0 ? "" : d.InvoiceAmount.ToString("0.00"))" required disabled="@ro" /></div>
-                <div class="col-md-2"><label class="form-label" for="OtherCharges">Freight / other (₹)</label><input type="number" step="0.01" min="0" id="OtherCharges" class="form-control" value="@d.OtherCharges.ToString("0.00")" disabled="@ro" /></div>
+                <div class="col-md-2"><label class="form-label req" for="InvoiceAmount">Bill amount (@(EmrCurrency.Symbol))</label><input type="number" step="0.01" min="0" id="InvoiceAmount" class="form-control fw-semibold" value="@(d.InvoiceAmount == 0 ? "" : d.InvoiceAmount.ToString("0.00"))" required disabled="@ro" /></div>
+                <div class="col-md-2"><label class="form-label" for="OtherCharges">Freight / other (@(EmrCurrency.Symbol))</label><input type="number" step="0.01" min="0" id="OtherCharges" class="form-control" value="@d.OtherCharges.ToString("0.00")" disabled="@ro" /></div>
             }
             @if (k == "return")
             {
@@ -166,7 +166,7 @@
         <div class="phd-tot">
             <span>Taxable <b id="tTaxable"></b></span>
             <span>CGST <b id="tCgst"></b></span><span>SGST <b id="tSgst"></b></span><span>IGST <b id="tIgst"></b></span>
-            @if (k == "grn" || Model.Direct) { <span>Freight <b>@d.OtherCharges.ToString("N2")</b></span> }
+            @if (k == "grn" || Model.Direct) { <span>Freight <b>@EmrCurrency.Number(d.OtherCharges)</b></span> }
             @if (k != "po" || Model.Direct) { <span>Round off <b id="tRound"></b></span> }
             @if (k == "grn" || Model.Direct) { <span id="tDiff"></span> }
             @if (k == "grn" && d.DueDate != null) { <span>Due <b>@d.DueDate.Value.ToString("dd-MMM-yyyy")</b></span> }

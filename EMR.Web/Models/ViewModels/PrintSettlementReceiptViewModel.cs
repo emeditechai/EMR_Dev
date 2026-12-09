@@ -50,7 +50,7 @@ namespace EMR.Web.Models.ViewModels
         public List<B2BSettledBillLineDto> Bills { get; set; } = new();
 
         // ── Computed ──────────────────────────────────────────────────────────
-        public string AmountInWords => ConvertToWords(TotalAmount);
+        public string AmountInWords => EMR.Common.EmrCurrency.InWords(TotalAmount, withUnit: false);   // company currency (MULTI_CURRENCY_PLAN.md)
 
         private static string ConvertToWords(decimal amount)
         {

@@ -45,7 +45,7 @@ public class PettyCashController(IAccountsService accounts, IAuditLogService aud
         {
             var id = await accounts.SaveCounterAsync(form, CompanyId, UserId);
             await audit.LogAsync(form.CounterId == 0 ? "Create Petty Cash Counter" : "Update Petty Cash Counter", "Accounts.PettyCounter",
-                $"Counter #{id} '{form.CounterName?.Trim()}', float {form.FloatAmount:N2}{(form.IsActive ? "" : " (inactive)")}", UserId, form.BranchId);
+                $"Counter #{id} '{form.CounterName?.Trim()}', float {EMR.Common.EmrCurrency.Number(form.FloatAmount)}{(form.IsActive ? "" : " (inactive)")}", UserId, form.BranchId);
             return BackToList(form.CounterId == 0 ? "Petty cash counter added. Issue its float to start using it." : "Petty cash counter updated.", action: nameof(Counters));
         }
         catch (Exception ex)
@@ -65,8 +65,8 @@ public class PettyCashController(IAccountsService accounts, IAuditLogService aud
         {
             var voucherNo = await accounts.SaveFloatAsync(form, UserId);
             var what = form.Kind switch { "ISSUE" => "Float issued", "REPLENISH" => "Counter replenished", _ => "Cash returned" };
-            await audit.LogAsync("Petty Cash Float", "Accounts.PettyFloat", $"{what}: {form.Amount:N2} for counter #{form.CounterId}, voucher {voucherNo}", UserId, OwnBranchId);
-            return BackToList($"{what}: ₹{form.Amount:N2}. Voucher {voucherNo}.", action: nameof(Counters));
+            await audit.LogAsync("Petty Cash Float", "Accounts.PettyFloat", $"{what}: {EMR.Common.EmrCurrency.Number(form.Amount)} for counter #{form.CounterId}, voucher {voucherNo}", UserId, OwnBranchId);
+            return BackToList($"{what}: {EMR.Common.EmrCurrency.Format(form.Amount)}. Voucher {voucherNo}.", action: nameof(Counters));
         }
         catch (Exception ex)
         {
@@ -147,8 +147,8 @@ public class PettyCashController(IAccountsService accounts, IAuditLogService aud
         {
             var (book, diff) = await accounts.SaveClosingAsync(form, UserId);
             await audit.LogAsync("Petty Cash Closing", "Accounts.PettyClosing",
-                $"Counter #{form.CounterId} closed for {form.ClosingDate:dd-MMM-yyyy}: book {book:N2}, counted {form.CountedCash:N2}, difference {diff:N2}", UserId, OwnBranchId);
-            var note = diff == 0 ? "Cash tallies with the books." : diff < 0 ? $"Shortage of ₹{-diff:N2} posted." : $"Excess of ₹{diff:N2} posted.";
+                $"Counter #{form.CounterId} closed for {form.ClosingDate:dd-MMM-yyyy}: book {EMR.Common.EmrCurrency.Number(book)}, counted {form.CountedCash:N2}, difference {EMR.Common.EmrCurrency.Number(diff)}", UserId, OwnBranchId);
+            var note = diff == 0 ? "Cash tallies with the books." : diff < 0 ? $"Shortage of {EMR.Common.EmrCurrency.Format(-diff)} posted." : $"Excess of {EMR.Common.EmrCurrency.Format(diff)} posted.";
             return BackToList($"Counter closed for {form.ClosingDate:dd-MMM-yyyy}. {note}", action: nameof(Closing));
         }
         catch (Exception ex)

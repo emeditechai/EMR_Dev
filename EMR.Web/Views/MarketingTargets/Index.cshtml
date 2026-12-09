@@ -11,7 +11,7 @@
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
     <div>
         <h1 class="h3 fw-bold mb-0"><i class="bi bi-bullseye me-2 text-danger"></i>Marketing Executive Sales Target</h1>
-        <small class="text-muted">Sales (₹) and doctor-visit targets of the LAB marketing executives for <b>@(User.FindFirst("BranchName")?.Value ?? "this branch")</b>, by financial year · used by Reports &gt; LAB &gt; Marketing Executive Business</small>
+        <small class="text-muted">Sales (@(EmrCurrency.Symbol)) and doctor-visit targets of the LAB marketing executives for <b>@(User.FindFirst("BranchName")?.Value ?? "this branch")</b>, by financial year · used by Reports &gt; LAB &gt; Marketing Executive Business</small>
     </div>
     <div class="d-flex gap-2 align-items-center">
         <label class="small fw-semibold" for="mtFy">Financial year</label>
@@ -51,12 +51,12 @@
                     <input type="radio" class="btn-check" name="mtF" id="fH" value="HALFYEARLY"><label class="btn btn-outline-primary" for="fH">Half-yearly</label>
                     <input type="radio" class="btn-check" name="mtF" id="fY" value="YEARLY"><label class="btn btn-outline-primary" for="fY">Yearly</label>
                 </div></div>
-            <div class="mt-edit"><label class="form-label small fw-semibold" for="mtFillS">Fill every period: sales ₹</label><input id="mtFillS" type="number" min="0" step="any" class="form-control form-control-sm" style="width:140px" /></div>
+            <div class="mt-edit"><label class="form-label small fw-semibold" for="mtFillS">Fill every period: sales @(EmrCurrency.Symbol)</label><input id="mtFillS" type="number" min="0" step="any" class="form-control form-control-sm" style="width:140px" /></div>
             <div class="mt-edit"><label class="form-label small fw-semibold" for="mtFillV">doctor visits</label><input id="mtFillV" type="number" min="0" step="1" class="form-control form-control-sm" style="width:110px" /></div>
             <div class="mt-edit"><button type="button" class="btn btn-sm btn-outline-secondary" id="mtFill"><i class="bi bi-arrow-down-square me-1"></i>Fill</button></div>
         </div>
         <div class="table-responsive"><table class="table table-sm align-middle mb-0" id="mtBuckets">
-            <thead class="table-light"><tr><th>Period</th><th>Dates</th><th class="mt-num">Sales target (₹)</th><th class="mt-num">Doctor visits</th><th class="mt-num">Sales done</th><th>Sales achieved</th><th class="mt-num">Visits done</th></tr></thead>
+            <thead class="table-light"><tr><th>Period</th><th>Dates</th><th class="mt-num">Sales target (@(EmrCurrency.Symbol))</th><th class="mt-num">Doctor visits</th><th class="mt-num">Sales done</th><th>Sales achieved</th><th class="mt-num">Visits done</th></tr></thead>
             <tbody></tbody><tfoot class="table-light fw-bold"></tfoot>
         </table></div>
         <div class="mt-3"><label class="form-label small fw-semibold" for="mtRemarks">Remarks</label><input id="mtRemarks" class="form-control form-control-sm" maxlength="500" /></div>

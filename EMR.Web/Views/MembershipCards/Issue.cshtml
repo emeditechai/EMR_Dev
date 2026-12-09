@@ -233,7 +233,7 @@
 
             function esc(s) { return $('<span>').text(s == null ? '' : s).html(); }
             function plan() { var id = parseInt($('#PlanId').val() || '0', 10); return plans.filter(function (p) { return p.planId === id; })[0] || null; }
-            function money(n) { return '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+            function money(n) { return '@(EmrCurrency.Symbol)' + Number(n).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) }); }
             function meta(p) {
                 var parts = [p.patientCode];
                 if (p.phoneNumber) parts.push(p.phoneNumber);

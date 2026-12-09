@@ -173,6 +173,7 @@ public class BranchesController(
 
                 dbContext.BranchMasters.Add(branch);
                 await dbContext.SaveChangesAsync();
+                await SaveBranchCurrencyAsync(branch.BranchId, model.CurrencyId);
 
                 settingsSource = await CreateHospitalSettingsForBranchAsync(branch);
                 await dbContext.SaveChangesAsync();
@@ -221,6 +222,7 @@ public class BranchesController(
             CompanyOptions = await GetActiveCompanyOptionsAsync(),
             BranchName = branch.BranchName,
             BranchCode = branch.BranchCode,
+            CurrencyId = await BranchCurrencyIdAsync(branch.BranchId),
             Country = branch.Country,
             State = branch.State,
             City = branch.City,
@@ -280,6 +282,7 @@ public class BranchesController(
         try
         {
             await dbContext.SaveChangesAsync();
+            await SaveBranchCurrencyAsync(branch.BranchId, model.CurrencyId);
         }
         catch (DbUpdateException ex) when (IsHeadOfficeUniqueViolation(ex))
         {
@@ -294,6 +297,19 @@ public class BranchesController(
     }
 
     /// <summary>Only one Head Office branch per company (the database index enforces the same rule).</summary>
+    /// <summary>SQLScripts/2624: the branch's own currency (empty = the company's); amounts and new bills use it at once.</summary>
+    private async Task SaveBranchCurrencyAsync(int branchId, int? currencyId)
+    {
+        await dbContext.Database.ExecuteSqlInterpolatedAsync($@"UPDATE b SET CurrencyId = {(currencyId is > 0 ? currencyId : null)},
+                   CountryId = COALESCE((SELECT TOP 1 m.CountryId FROM dbo.CountryMaster m
+                                         WHERE UPPER(LTRIM(RTRIM(b.Country))) IN (UPPER(m.CountryName), UPPER(m.CountryCode))), b.CountryId)
+               FROM dbo.Branchmaster b WHERE b.BranchID = {branchId}");
+        EMR.Common.EmrCurrency.Reset();
+    }
+
+    private async Task<int?> BranchCurrencyIdAsync(int branchId) =>
+        await dbContext.Database.SqlQuery<int?>($"SELECT CurrencyId AS Value FROM dbo.Branchmaster WHERE BranchID = {branchId}").FirstOrDefaultAsync();
+
     private async Task ValidateSingleHeadOfficeAsync(BranchFormViewModel model, int companyId, int? excludeBranchId)
     {
         if (!model.IsHOBranch) return;

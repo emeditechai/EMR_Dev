@@ -115,7 +115,7 @@ public static class PharmacyReportDefs
             DateMode: "none", SearchHint: "Customer, mobile"),
 
         new("HourlyPattern", "hourly-pattern", "S12", "Hourly Sales Pattern", "Hour of the day × weekday, to plan counter staffing", "Sales",
-            ["user", "option"], [("", "Number of bills"), ("VALUE", "Sales value (₹)")],
+            ["user", "option"], [("", "Number of bills"), ("VALUE", "Sales value (" + EMR.Common.EmrCurrency.Symbol + ")")],
             [new("Bills", "Bills", "int"), new("Value", "Sales value"), new("BusiestHour", "Busiest hour", "text"), new("BusiestDay", "Busiest day", "text")],
             [new("HourLabel", "Hour"), new("Mon", "Mon", "num", true), new("Tue", "Tue", "num", true), new("Wed", "Wed", "num", true), new("Thu", "Thu", "num", true),
              new("Fri", "Fri", "num", true), new("Sat", "Sat", "num", true), new("Sun", "Sun", "num", true), new("Total", "Total", "num", true)]),

@@ -98,7 +98,7 @@ public class FranchiseTopUpController(
         var narration = (request.Narration ?? string.Empty).Trim();
         if (request.FranchiseId <= 0) return Json(new { success = false, message = "Select a franchise." });
         if (request.Amount <= 0) return Json(new { success = false, message = "Enter a top-up amount greater than zero." });
-        if (request.Amount > MaxAmount) return Json(new { success = false, message = "Top-up amount cannot be more than ₹99,99,999.99 in one receipt." });
+        if (request.Amount > MaxAmount) return Json(new { success = false, message = "Top-up amount cannot be more than " + EMR.Common.EmrCurrency.Symbol + "99,99,999.99 in one receipt." });
         if (decimal.Round(request.Amount, 2) != request.Amount) return Json(new { success = false, message = "Top-up amount can have at most two decimals." });
         if (request.PaymentMethodId <= 0) return Json(new { success = false, message = "Select the payment mode." });
         if (reference.Length > 100) return Json(new { success = false, message = "Reference can be at most 100 characters." });
@@ -137,7 +137,7 @@ public class FranchiseTopUpController(
             await auditLogService.LogActivityAsync(
                 eventType: "Franchise Wallet Top-Up",
                 actionName: "UTILITY.FranchiseTopUp",
-                description: $"Wallet top-up of ₹{request.Amount:F2} for Franchise #{request.FranchiseId}. Receipt: {result.ReceiptNo}. New balance: ₹{result.NewBalance:F2}.",
+                description: $"Wallet top-up of {EMR.Common.EmrCurrency.Symbol}{request.Amount:F2} for Franchise #{request.FranchiseId}. Receipt: {result.ReceiptNo}. New balance: {EMR.Common.EmrCurrency.Symbol}{result.NewBalance:F2}.",
                 userId: User.GetUserId(),
                 branchId: branchId,
                 moduleCode: "LAB",
@@ -209,7 +209,7 @@ public class FranchiseTopUpController(
         }
 
         var period = f.Date == t.Date ? f.ToString("dd MMM yyyy") : $"{f:dd MMM yyyy} – {t:dd MMM yyyy}";
-        var ic = CultureInfo.GetCultureInfo("en-IN");
+        var ic = CultureInfo.GetCultureInfo(EMR.Common.EmrCurrency.Culture);
         using var wb = new XLWorkbook();
         var amber = XLColor.FromHtml("#0F766E");
 

@@ -79,7 +79,7 @@ public class ProcedureTariffFormViewModel
     [Display(Name = "Nursing Charges")]
     public decimal NursingCharges { get; set; } = 0;
 
-    [Display(Name = "Total Tariff / Rate (₹)")]
+    [Display(Name = "Total Tariff / Rate")]
     public decimal TotalRate { get; set; } = 0;
 
     [Required(ErrorMessage = "Effective From Date is required")]

@@ -66,7 +66,7 @@
                 <div class="col-md-3">
                     <div class="p-3 bg-light rounded-3">
                         <small class="text-muted text-uppercase fw-bold d-block mb-1">MRP Price</small>
-                        <span class="fw-bold text-success fs-5">₹@Model.Header.MRP.ToString("N2")</span>
+                        <span class="fw-bold text-success fs-5">@EmrCurrency.Format(Model.Header.MRP)</span>
                     </div>
                 </div>
                 <div class="col-md-3">
@@ -177,7 +177,7 @@
                                         </span>
                                     </td>
                                     <td class="text-end pe-4 fw-semibold text-dark">
-                                        ₹@d.TestMRP.ToString("N2")
+                                        @EmrCurrency.Format(d.TestMRP)
                                     </td>
                                 </tr>
                             }

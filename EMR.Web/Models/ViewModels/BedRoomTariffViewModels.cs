@@ -69,28 +69,28 @@ public class BedRoomTariffFormViewModel : IValidatableObject
     public DateTime? EffectiveTo { get; set; }
 
     [Range(0, 9999999.99, ErrorMessage = "Room charge cannot be negative.")]
-    [Display(Name = "Room Charge (₹)")]
+    [Display(Name = "Room Charge")]
     public decimal RoomCharge { get; set; } = 0;
 
     [Range(0, 9999999.99, ErrorMessage = "Bed charge cannot be negative.")]
-    [Display(Name = "Bed Charge (₹)")]
+    [Display(Name = "Bed Charge")]
     public decimal BedCharge { get; set; } = 0;
 
     [Range(0, 9999999.99, ErrorMessage = "Nursing charge cannot be negative.")]
-    [Display(Name = "Nursing Charge (₹)")]
+    [Display(Name = "Nursing Charge")]
     public decimal NursingCharge { get; set; } = 0;
 
     /// <summary>RMO (Resident Medical Officer) charge per day (SQLScripts/2485).</summary>
     [Range(0, 9999999.99, ErrorMessage = "RMO charge cannot be negative.")]
-    [Display(Name = "RMO Charge (₹)")]
+    [Display(Name = "RMO Charge")]
     public decimal RmoCharge { get; set; } = 0;
 
     [Range(0, 9999999.99, ErrorMessage = "Attendant charge cannot be negative.")]
-    [Display(Name = "Attendant Charge (₹)")]
+    [Display(Name = "Attendant Charge")]
     public decimal AttendantCharge { get; set; } = 0;
 
-    [Range(0, 9999999.99, ErrorMessage = "Isolation Charge (₹)")]
-    [Display(Name = "Isolation Charge (₹)")]
+    [Range(0, 9999999.99, ErrorMessage = "Isolation Charge")]
+    [Display(Name = "Isolation Charge")]
     public decimal IsolationCharge { get; set; } = 0;
 
     [Range(0, 100, ErrorMessage = "GST % must be between 0 and 100.")]

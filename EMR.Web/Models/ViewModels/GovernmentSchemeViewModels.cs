@@ -97,7 +97,7 @@ public class GovernmentSchemeFormViewModel
     public bool IsActive { get; set; } = true;
 
     // Visual Form Helper Fields for Indian Government Health Standard Configuration
-    [Display(Name = "Annual Family Coverage Limit (₹)")]
+    [Display(Name = "Annual Family Coverage Limit")]
     public decimal AnnualCoverageLimit { get; set; } = 500000;
 
     [Display(Name = "Pre-Authorization Mandatory")]

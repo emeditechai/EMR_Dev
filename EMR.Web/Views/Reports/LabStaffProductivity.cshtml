@@ -12,7 +12,7 @@
 <script>
 (function () {
     const UNIT = { BILL: 'bill', RECEIPT: 'receipt', SAMPLE: 'specimen(s)', ENTERED: 'result(s)', VALIDATED: 'result(s)', APPROVED: 'result(s) signed', PRINTED: 'print(s)', RECOLLECT: 'specimen(s)', UNAUTHORIZED: 'result(s)' };
-    const rate = (v) => v === null || v === undefined ? '—' : `${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 1 })}%`;
+    const rate = (v) => v === null || v === undefined ? '—' : `${Number(v).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 1 })}%`;
     const n = (v, h) => Number(v) ? h.num(v) : '<span class="text-muted">—</span>';
     LabReport.init({
         report: 'staff-productivity', title: 'Staff Productivity', defaultRange: 'month',

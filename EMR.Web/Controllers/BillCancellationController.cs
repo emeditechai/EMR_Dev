@@ -140,7 +140,7 @@ public class BillCancellationController(
                 await auditLogService.LogActivityAsync(
                     eventType: "Bill Cancellation",
                     actionName: $"{modCode}.BillCancelled",
-                    description: $"Cancelled {result.CancellationType} {modCode} Bill (Ref #{request.ModuleRefId}) → Cancellation No: {result.CancellationNo}, Amount: ₹{result.CancelledAmount:F2}, Reason: {request.Reason}.",
+                    description: $"Cancelled {result.CancellationType} {modCode} Bill (Ref #{request.ModuleRefId}) → Cancellation No: {result.CancellationNo}, Amount: {EMR.Common.EmrCurrency.Symbol}{result.CancelledAmount:F2}, Reason: {request.Reason}.",
                     userId: userId,
                     branchId: branchId,
                     moduleCode: modCode,
@@ -186,7 +186,7 @@ public class BillCancellationController(
                 await auditLogService.LogActivityAsync(
                     eventType: "Bill Refund",
                     actionName: $"{modCode}.BillRefunded",
-                    description: $"Processed refund for {modCode} Bill (Ref #{request.ModuleRefId}): ₹{result.RefundAmount:F2} via {result.RefundMode ?? request.RefundMode}. Notes: {request.Notes ?? "Standard Refund"}.",
+                    description: $"Processed refund for {modCode} Bill (Ref #{request.ModuleRefId}): {EMR.Common.EmrCurrency.Symbol}{result.RefundAmount:F2} via {result.RefundMode ?? request.RefundMode}. Notes: {request.Notes ?? "Standard Refund"}.",
                     userId: userId,
                     branchId: User.GetCurrentBranchId(),
                     moduleCode: modCode,

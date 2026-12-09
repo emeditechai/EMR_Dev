@@ -132,7 +132,7 @@ public static class PatientPdfDocuments
             Box(r, right);
         });
 
-    private static string Rs(decimal v) => v.ToString("N2");
+    private static string Rs(decimal v) => EmrCurrency.Number(v);
 
     private static void BillBody(ColumnDescriptor col, PdfBill bill)
     {
@@ -201,7 +201,7 @@ public static class PatientPdfDocuments
                     tot.Item().BorderBottom(a.Strong ? 0 : 0.3f).BorderColor(Line).PaddingVertical(2).Row(x =>
                     {
                         var label = x.RelativeItem().Text(a.Label);
-                        var value = x.AutoItem().Text($"Rs. {Rs(a.Amount)}");
+                        var value = x.AutoItem().Text(EmrCurrency.PdfFormat(a.Amount));
                         if (a.Strong) { label.Bold(); value.Bold(); }
                     });
             });

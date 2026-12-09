@@ -39,10 +39,10 @@
                         <tbody>
                             @foreach (var l in Model.Lines)
                             {
-                                <tr><td class="fw-semibold">@l.HeadName</td><td class="text-muted">@l.Remarks</td>@if (gst > 0) { <td class="text-end font-monospace text-muted">@(l.GstAmount > 0 ? "₹" + l.GstAmount.ToString("N2") : "-")</td> }<td class="text-end font-monospace">₹@l.Amount.ToString("N2")</td></tr>
+                                <tr><td class="fw-semibold">@l.HeadName</td><td class="text-muted">@l.Remarks</td>@if (gst > 0) { <td class="text-end font-monospace text-muted">@(l.GstAmount > 0 ? EMR.Common.EmrCurrency.Format(l.GstAmount) : "-")</td> }<td class="text-end font-monospace">@EmrCurrency.Format(l.Amount)</td></tr>
                             }
                         </tbody>
-                        <tfoot><tr class="bg-light"><td colspan="2" class="text-end fw-semibold">Total</td>@if (gst > 0) { <td class="text-end font-monospace">₹@gst.ToString("N2")</td> }<td class="text-end font-monospace fw-bold fs-5">₹@Model.TotalAmount.ToString("N2")</td></tr></tfoot>
+                        <tfoot><tr class="bg-light"><td colspan="2" class="text-end fw-semibold">Total</td>@if (gst > 0) { <td class="text-end font-monospace">@EmrCurrency.Format(gst)</td> }<td class="text-end font-monospace fw-bold fs-5">@EmrCurrency.Format(Model.TotalAmount)</td></tr></tfoot>
                     </table>
                 </div>
             </div>
@@ -84,7 +84,7 @@
                         {
                             <form asp-action="Approve" asp-encrypted-id="@Model.ExpenseId" method="post" class="d-grid mb-2">
                                 @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-success" onclick="return confirm('Approve and post this expense of ₹@Model.TotalAmount.ToString("N2")?');"><i class="bi bi-check2-circle me-1"></i>Approve and Post</button>
+                                <button type="submit" class="btn btn-success" onclick="return confirm('Approve and post this expense of @EmrCurrency.Format(Model.TotalAmount)?');"><i class="bi bi-check2-circle me-1"></i>Approve and Post</button>
                             </form>
                             <form asp-action="Reject" asp-encrypted-id="@Model.ExpenseId" method="post">
                                 @Html.AntiForgeryToken()

@@ -721,7 +721,7 @@ public class AccVoucherPrintViewModel
     public List<AccVoucherLineDto> Lines { get; set; } = [];
     public string? BackUrl { get; set; }
 
-    public string AmountInWords => Words(TotalAmount);
+    public string AmountInWords => EMR.Common.EmrCurrency.InWords(TotalAmount);   // company currency (MULTI_CURRENCY_PLAN.md)
 
     private static string Words(decimal amount)
     {

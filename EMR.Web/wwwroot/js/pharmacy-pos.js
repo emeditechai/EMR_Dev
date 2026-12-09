@@ -5,7 +5,7 @@
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
     const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
-    const money = v => r2(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = v => r2(v).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
     const q3 = v => (Math.round(v * 1000) / 1000).toLocaleString('en-IN');
     const mon = d => d ? new Date(d).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }) : '';
     const $ = id => document.getElementById(id);
@@ -52,7 +52,7 @@
                 if (sel) {
                     box.innerHTML = `<label class="form-label">${kind === 'PATIENT' ? 'Patient' : 'Credit customer'}</label><div class="pos-chip"><div class="text-truncate"><i class="bi ${kind === 'PATIENT' ? 'bi-person-vcard' : 'bi-wallet2'} me-1" style="color:var(--pos-accent)"></i><b>${esc(sel.name)}</b>
                         <span class="small text-muted ms-1">${kind === 'PATIENT' ? 'UHID ' + esc(sel.uhid) + ' · ' : ''}${esc(sel.mobile || '')}</span>
-                        ${kind === 'CUSTOMER' ? `<span class="small ms-2 ${sel.credit ? 'text-success' : 'text-muted'}">${sel.credit ? `credit limit ₹${money(sel.creditLimit)} · due ₹${money(sel.outstanding)}` : 'no credit'}</span>` : ''}
+                        ${kind === 'CUSTOMER' ? `<span class="small ms-2 ${sel.credit ? 'text-success' : 'text-muted'}">${sel.credit ? `credit limit ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(sel.creditLimit))} · due ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(sel.outstanding))}` : 'no credit'}</span>` : ''}
                         ${kind === 'CUSTOMER' && sel.type === 'STAFF' ? '<span class="badge bg-info-subtle text-info-emphasis ms-1">staff price</span>' : ''}</div>
                         <button type="button" class="btn btn-sm btn-link p-0" id="custChange">Change</button></div>`;
                     $('custChange').onclick = () => { if (kind === 'PATIENT') patient = null; else customer = null; renderCustomer(); refreshPrices(); };
@@ -61,7 +61,7 @@
                         placeholder="${kind === 'PATIENT' ? 'UHID, mobile or name (F4)' : 'Name or mobile (F4)'}">
                         <div id="custList" class="pos-drop simple d-none"></div></div>`;
                     picker($('custSearch'), $('custList'), q => getJson((kind === 'PATIENT' ? cfg.urls.patients : cfg.urls.customers) + '?q=' + encodeURIComponent(q)),
-                        r => `<div><div class="nm">${esc(r.name)}</div><div class="sub">${kind === 'PATIENT' ? 'UHID ' + esc(r.uhid) + (r.lastDoctor ? ' · last seen by ' + esc(r.lastDoctor) : '') : (r.credit ? 'credit ₹' + money(r.creditLimit) + ' · due ₹' + money(r.outstanding) : 'no credit')}</div></div>
+                        r => `<div><div class="nm">${esc(r.name)}</div><div class="sub">${kind === 'PATIENT' ? 'UHID ' + esc(r.uhid) + (r.lastDoctor ? ' · last seen by ' + esc(r.lastDoctor) : '') : (r.credit ? 'credit ' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + money(r.creditLimit) + ' · due ' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + money(r.outstanding) : 'no credit')}</div></div>
                               <span class="sub num">${esc(r.mobile || '')}</span>`,
                         r => {
                             if (kind === 'PATIENT') { patient = r; if (r.lastDoctor && !$('docName').value) { $('docName').value = r.lastDoctor; doctorId = r.lastDoctorId; } }
@@ -132,7 +132,7 @@
                 const can = loyalty.Points >= loyalty.MinRedeem && loyalty.Points > 0;
                 const extra = [loyalty.Pending > 0 ? `${q3(loyalty.Pending)} pending` : '', loyalty.ExpiringSoon > 0 ? `<span class="text-danger">${q3(loyalty.ExpiringSoon)} expire by ${new Date(loyalty.NextExpiry).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</span>` : ''].filter(Boolean).join(' · ');
                 $('loyOtpBox').classList.toggle('d-none', !(can && loyalty.RedeemOtp));
-                $('loyInfo').innerHTML = `<i class="bi bi-wallet2 me-1"></i>Wallet <b>${q3(loyalty.Points)}</b> pts = ₹${money(loyalty.Points * loyalty.PointValue)}${can ? ` · up to ${num(loyalty.MaxRedeemPercent)}% of bill` : loyalty.Points > 0 ? ` · usable from ${loyalty.MinRedeem}` : ''}${extra ? '<br>' + extra : ''}<br><span class="text-success">This bill earns ${num(loyalty.EarnPercent)}%${loyalty.MinBillToEarn > 0 ? ` (bill ≥ ₹${money(loyalty.MinBillToEarn)})` : ''}</span>`;
+                $('loyInfo').innerHTML = `<i class="bi bi-wallet2 me-1"></i>Wallet <b>${q3(loyalty.Points)}</b> pts = ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(loyalty.Points * loyalty.PointValue))}${can ? ` · up to ${num(loyalty.MaxRedeemPercent)}% of bill` : loyalty.Points > 0 ? ` · usable from ${loyalty.MinRedeem}` : ''}${extra ? '<br>' + extra : ''}<br><span class="text-success">This bill earns ${num(loyalty.EarnPercent)}%${loyalty.MinBillToEarn > 0 ? ` (bill ≥ ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(loyalty.MinBillToEarn))})` : ''}</span>`;
                 $('loyRedeem').disabled = !can; $('loyRedeem').max = loyalty.Points;
             }
             // OPD prescriptions of the patient
@@ -295,7 +295,7 @@
                 <span class="sub">${esc(r.genericName || '')}<div>${esc(r.manufacturerName || '')}</div></span>
                 <span class="sub">${esc(r.packSize || (r.conversionQty > 1 ? r.conversionQty + ' ' + r.saleUom : r.saleUom))}</span>
                 <span class="text-end num"><b class="${r.stock > 0 ? 'text-success' : 'text-danger'}">${r.stock > 0 ? q3(r.stock) + ' ' + esc(r.saleUom) : 'Nil'}</b>${r.stock > 0 ? packs : (r.genericId ? '<div class="sub"><u data-subs="' + r.genericId + '">substitutes</u></div>' : '')}</span>
-                <span class="text-end num">${r.packMrp ? '₹' + money(r.packMrp) : '—'}</span>
+                <span class="text-end num">${r.packMrp ? '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + money(r.packMrp) : '—'}</span>
                 <span class="sub">${r.nearestExpiry ? mon(r.nearestExpiry) : ''}</span>
                 <span class="sub">${esc(r.rackNo || '')}</span>`;
         }
@@ -347,7 +347,7 @@
                 html: `<div class="text-start small text-muted mb-2">Same generic: <b>${esc(it.genericName || '')}</b>${it.strength ? ' · ' + esc(it.strength) : ''}. Pick a substitute (tell the customer):</div>
                        <div class="list-group text-start">${subs.slice(0, 8).map((x, k) => `<button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" data-sub="${k}">
                          <span><b>${esc(x.itemName)}</b> <span class="small text-muted">${esc(x.strength || '')} · ${esc(x.manufacturerName || '')}</span>${x.strength && it.strength && x.strength !== it.strength ? ' <span class="badge bg-warning-subtle text-warning-emphasis">different strength</span>' : ''}</span>
-                         <span class="small num">${q3(x.stock)} ${esc(x.saleUom)} · ${x.packMrp ? '₹' + money(x.packMrp) : ''}</span></button>`).join('')}</div>`,
+                         <span class="small num">${q3(x.stock)} ${esc(x.saleUom)} · ${x.packMrp ? '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + money(x.packMrp) : ''}</span></button>`).join('')}</div>`,
                 didOpen: el => el.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => { Swal.close(); addItem(subs[b.dataset.sub]); }))
             });
             return r;
@@ -400,7 +400,7 @@
                         <div class="it-sub">${esc(it.genericName || '')}${it.rackNo ? ' · rack ' + esc(it.rackNo) : ''} · stock <span class="${short ? 'text-danger fw-bold' : ''}">${q3(stockUnits)}</span>
                         ${cfg.settings.RefillReminderEnabled ? ` · <label class="mb-0" title="Days this medicine lasts - a WhatsApp refill reminder is sent before it runs out">lasts <input class="form-control form-control-sm d-inline-block num py-0 px-1" data-f="days" type="number" min="0" max="365" value="${l.days || ''}" style="width:52px;height:22px"> days</label>` : ''}</div></td>
                     <td><select class="form-select" data-f="batch" style="min-width:160px"><option value="">Auto (first expiry)</option>
-                        ${l.batches.map(b => `<option value="${b.batchId}" ${l.batchId === b.batchId ? 'selected' : ''}>${esc(b.batchNo)} · ${mon(b.expiryDate)} · ₹${money(b.packMrp)} · ${q3(b.stock)}</option>`).join('')}</select></td>
+                        ${l.batches.map(b => `<option value="${b.batchId}" ${l.batchId === b.batchId ? 'selected' : ''}>${esc(b.batchNo)} · ${mon(b.expiryDate)} · ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(b.packMrp))} · ${q3(b.stock)}</option>`).join('')}</select></td>
                     <td><div class="qty"><input class="form-control num" data-f="qty" type="number" min="0" step="1" value="${l.qtyIn}">
                         ${conv > 1 ? `<select class="form-select" data-f="mode" ${it.allowLooseSale ? '' : 'disabled'}><option value="P" ${l.mode === 'P' ? 'selected' : ''}>${esc(it.purchaseUom)}</option><option value="U" ${l.mode === 'U' ? 'selected' : ''}>${esc(it.saleUom)}</option></select>`
                                    : `<span class="unit">${esc(it.saleUom)}</span>`}</div>
@@ -446,15 +446,15 @@
             let red = redeemValue();
             if (loyalty && red > 0) {
                 const cap = r2(amt * num(loyalty.MaxRedeemPercent) / 100);
-                if (red > cap) { red = cap; $('loyRedeem').classList.add('is-invalid'); $('loyRedeem').title = `Up to ₹${money(cap)} (${num(loyalty.MaxRedeemPercent)}% of the bill)`; }
+                if (red > cap) { red = cap; $('loyRedeem').classList.add('is-invalid'); $('loyRedeem').title = `Up to ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(cap))} (${num(loyalty.MaxRedeemPercent)}% of the bill)`; }
                 else { $('loyRedeem').classList.remove('is-invalid'); $('loyRedeem').title = ''; }
                 if (amt > 0) { const f = (amt - red) / amt; tax = r2(tax * f); gst = r2(gst * f); }
                 amt = r2(amt - red);
             }
             net = cfg.settings.RoundOffBill ? Math.round(amt) : r2(amt);
-            $('tNet').textContent = '₹ ' + money(net); $('tMrp').textContent = money(mrp); $('tDisc').textContent = money(mrp - amt);
+            $('tNet').textContent = '' + (window.emrCurrency?.symbol ?? '\u20B9') + ' ' + money(net); $('tMrp').textContent = money(mrp); $('tDisc').textContent = money(mrp - amt);
             $('tTax').textContent = money(tax); $('tGst').textContent = money(gst); $('tRound').textContent = money(net - amt);
-            $('tItems').textContent = `${lines.length} item${lines.length === 1 ? '' : 's'}`; $('tSave').textContent = mrp - net > 0.5 ? `You save ₹${money(mrp - net)}` : '';
+            $('tItems').textContent = `${lines.length} item${lines.length === 1 ? '' : 's'}`; $('tSave').textContent = mrp - net > 0.5 ? `You save ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(mrp - net))}` : '';
             $('fItems').textContent = lines.length; $('fUnits').textContent = q3(lines.reduce((s, l) => s + units(l), 0));
             $('fMrp').textContent = money(mrp); $('fSave').textContent = money(Math.max(0, mrp - net));
             payTotals();
@@ -473,7 +473,7 @@
             $('tPaid').textContent = money(paid); $('tDue').textContent = money(due);
             $('dueLbl').textContent = due > 0 && kind === 'CUSTOMER' && customer?.credit ? 'On credit' : 'Balance';
             $('tDue').className = due > 0 ? 'text-danger' : '';
-            $('changeRow').classList.toggle('d-none', change <= 0); $('tChange').textContent = '₹ ' + money(change);
+            $('changeRow').classList.toggle('d-none', change <= 0); $('tChange').textContent = '' + (window.emrCurrency?.symbol ?? '\u20B9') + ' ' + money(change);
         }
         function addPay(m) {
             if (cfg.settings.SplitPaymentEnabled === false && pays.length && !pays.some(x => x.method === m)) {
@@ -552,14 +552,14 @@
             const fmt = $('printFmt').value;
             if (fmt) window.open(`${cfg.urls.print}?id=${res.saleId}&format=${fmt}`, '_blank', 'width=900,height=900');
             showLast(res, fmt);
-            Swal.fire({ icon: 'success', title: `Bill ${res.saleNo}`, html: `Net ₹${money(res.netAmount)}${res.change > 0 ? `<div class="fs-4 fw-bold text-success mt-2">Return change ₹${money(res.change)}</div>` : ''}${res.balanceDue > 0 ? `<div class="text-danger mt-1">On credit ₹${money(res.balanceDue)}</div>` : ''}${res.pointsRedeemed > 0 ? `<div class="small mt-1">${q3(res.pointsRedeemed)} points used</div>` : ''}${res.loyaltyDiscount > 0 ? `<div class="small text-success mt-1">Member discount ₹${money(res.loyaltyDiscount)}</div>` : ''}${res.pointsEarned > 0 ? `<div class="small text-success mt-1"><i class="bi bi-wallet2 me-1"></i>${q3(res.pointsEarned)} points credited to the wallet</div>` : ''}`,
+            Swal.fire({ icon: 'success', title: `Bill ${res.saleNo}`, html: `Net ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(res.netAmount))}${res.change > 0 ? `<div class="fs-4 fw-bold text-success mt-2">Return change ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(res.change))}</div>` : ''}${res.balanceDue > 0 ? `<div class="text-danger mt-1">On credit ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(res.balanceDue))}</div>` : ''}${res.pointsRedeemed > 0 ? `<div class="small mt-1">${q3(res.pointsRedeemed)} points used</div>` : ''}${res.loyaltyDiscount > 0 ? `<div class="small text-success mt-1">Member discount ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(res.loyaltyDiscount))}</div>` : ''}${res.pointsEarned > 0 ? `<div class="small text-success mt-1"><i class="bi bi-wallet2 me-1"></i>${q3(res.pointsEarned)} points credited to the wallet</div>` : ''}`,
                 confirmButtonText: 'New bill', showDenyButton: true, denyButtonText: 'Open bill' })
                 .then(r => { if (r.isDenied) location.href = `${cfg.urls.bill}?id=${res.saleId}`; });
             reset();
         }
         function showLast(res, fmt) {
             const box = $('lastBill'); if (!box) return;
-            box.innerHTML = `<i class="bi bi-clock-history me-1"></i>Last bill <b>${esc(res.saleNo)}</b> · ₹${money(res.netAmount)}${res.change > 0 ? ` · change ₹${money(res.change)}` : ''}
+            box.innerHTML = `<i class="bi bi-clock-history me-1"></i>Last bill <b>${esc(res.saleNo)}</b> · ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(res.netAmount))}${res.change > 0 ? ` · change ${(window.emrMoneyText ?? (v => '\u20B9' + v))(money(res.change))}` : ''}
                 <span class="float-end"><a href="${cfg.urls.print}?id=${res.saleId}&format=${encodeURIComponent(fmt || '80MM')}" target="_blank"><i class="bi bi-printer me-1"></i>Reprint</a>
                 · <a href="${cfg.urls.bill}?id=${res.saleId}">Open</a></span>`;
             box.classList.remove('d-none');

@@ -82,7 +82,7 @@ public sealed class PatientDocumentService(
         var detail = await data.GetDetailAsync(labOrderId);
         if (detail == null) return new(null, null, "The report is not available yet.");
         if (detail.BalanceDue > 0)
-            return new(null, null, $"Your report will be available once the bill is paid (due Rs. {detail.BalanceDue:N2}).");
+            return new(null, null, $"Your report will be available once the bill is paid (due {EMR.Common.EmrCurrency.Format(detail.BalanceDue)}).");
 
         var patient = await db.CreateConnection().QueryFirstOrDefaultAsync<(int? CompanyId, int _)?>("SELECT CompanyId, 0 FROM dbo.PatientMaster WHERE PatientId = @Id", new { Id = patientId });
         var user = new ClaimsPrincipal(new ClaimsIdentity(new[]
@@ -136,7 +136,7 @@ public sealed class PatientDocumentService(
         var detail = await data.GetDetailAsync(labOrderId, null, ImageType);
         if (detail == null) return new(null, null, "The report is not available yet.");
         if (detail.BalanceDue > 0)
-            return new(null, null, $"Your report will be available once the bill is paid (due Rs. {detail.BalanceDue:N2}).");
+            return new(null, null, $"Your report will be available once the bill is paid (due {EMR.Common.EmrCurrency.Format(detail.BalanceDue)}).");
 
         // as LabImageReporting/PatientPrint: the bill's Image tests (or the one asked for), approved only
         var items = (detail.Items ?? new())

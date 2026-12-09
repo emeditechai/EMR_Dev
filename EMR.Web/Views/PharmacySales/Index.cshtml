@@ -18,7 +18,7 @@
             @foreach (var (v, t) in new[] { ("POSTED", "Saved"), ("DUE", "Saved with balance due"), ("HOLD", "Held"), ("CANCELLED", "Cancelled"), ("ALL", "All") }) { <option value="@v" selected="@(v == status)">@t</option> }
         </select>
         <div class="input-group input-group-sm" style="width:auto"><span class="input-group-text bg-white">From</span><input type="date" name="from" value="@from?.ToString("yyyy-MM-dd")" class="form-control" data-auto /><span class="input-group-text bg-white">To</span><input type="date" name="to" value="@to?.ToString("yyyy-MM-dd")" class="form-control" data-auto /></div>
-        <span class="small text-muted">@Model.Count shown · ₹ @posted.Sum(m => m.NetAmount).ToString("N2")</span>
+        <span class="small text-muted">@Model.Count shown · @EmrCurrency.Format(posted.Sum(m => m.NetAmount))</span>
         <div class="ms-auto d-flex gap-2"><button type="button" class="btn btn-sm btn-outline-success" id="phExport"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
             <a asp-action="Pos" asp-permission="PHARMACY.POS:SAVE" class="btn btn-sm btn-primary"><i class="bi bi-upc-scan me-1"></i>New sale</a></div>
     </form>
@@ -30,8 +30,8 @@
             var r = Model[i];
             <tr class="@(r.Status == "CANCELLED" ? "inactive" : "")" data-href="@(r.Status == "HOLD" ? Url.ActionEncrypted("Pos", new { recall = r.SaleId }) : Url.ActionEncrypted("Bill", new { id = r.SaleId }))">
                 <td class="text-muted small">@(i + 1)</td><td class="font-monospace small fw-semibold">@(r.SaleNo ?? "Held: " + r.HoldLabel)</td><td class="text-nowrap small">@r.SaleDate.ToString("dd-MMM HH:mm")</td>
-                <td>@r.CustomerName</td><td>@r.Mobile</td><td class="small">@r.DoctorName</td><td class="text-end">@r.Lines</td><td class="text-end fw-semibold">@r.NetAmount.ToString("N2")</td>
-                <td class="text-end">@r.PaidAmount.ToString("N2")</td><td class="text-end">@(r.ReturnedAmount > 0 ? r.ReturnedAmount.ToString("N2") : "—")</td>
+                <td>@r.CustomerName</td><td>@r.Mobile</td><td class="small">@r.DoctorName</td><td class="text-end">@r.Lines</td><td class="text-end fw-semibold">@EmrCurrency.Number(r.NetAmount)</td>
+                <td class="text-end">@EmrCurrency.Number(r.PaidAmount)</td><td class="text-end">@(r.ReturnedAmount > 0 ? r.ReturnedAmount.ToString("N2") : "—")</td>
                 <td class="text-end @(r.BalanceDue > 0 ? "text-danger fw-semibold" : "")">@(r.BalanceDue > 0 ? r.BalanceDue.ToString("N2") : "—")</td><td class="small">@r.CreatedByName</td><td>@Html.Raw(Badge(r.Status))</td></tr>
         }
         </tbody></table>

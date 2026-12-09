@@ -69,7 +69,7 @@ public class LabMiscChargesController(
             var newId = await miscChargeApiClient.CreateAsync(req);
 
             await auditLogService.LogAsync("Create Lab Misc Charge", "Create",
-                $"Created Misc Charge #{newId} '{model.Charge_Name}' ({model.Charge_Type}) ₹{model.Amount:N2}", User.GetUserId(), User.GetCurrentBranchId() ?? 1);
+                $"Created Misc Charge #{newId} '{model.Charge_Name}' ({model.Charge_Type}) {EMR.Common.EmrCurrency.Format(model.Amount)}", User.GetUserId(), User.GetCurrentBranchId() ?? 1);
 
             TempData["SuccessMessage"] = "Misc Charge created successfully.";
             return RedirectToAction(nameof(Index));
@@ -138,7 +138,7 @@ public class LabMiscChargesController(
             await miscChargeApiClient.UpdateAsync(ToRequest(model));
 
             await auditLogService.LogAsync("Update Lab Misc Charge", "Edit",
-                $"Updated Misc Charge #{model.Misc_Charge_ID} '{model.Charge_Name}' ({model.Charge_Type}) ₹{model.Amount:N2}", User.GetUserId(), User.GetCurrentBranchId() ?? 1);
+                $"Updated Misc Charge #{model.Misc_Charge_ID} '{model.Charge_Name}' ({model.Charge_Type}) {EMR.Common.EmrCurrency.Format(model.Amount)}", User.GetUserId(), User.GetCurrentBranchId() ?? 1);
 
             TempData["SuccessMessage"] = "Misc Charge updated successfully.";
             return RedirectToAction(nameof(Index));

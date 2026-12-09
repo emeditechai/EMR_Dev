@@ -21,7 +21,7 @@
     <a asp-action="Sheet" asp-encrypted-route-id="@d.Id" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer me-1"></i>Count sheet (blind)</a>
     @if (counting && !d.BlindCount) { <a asp-action="Form" asp-encrypted-route-id="@d.Id" asp-encrypted-route-variance="@(!showSystem)" class="btn btn-sm btn-outline-secondary">@(showSystem ? "Hide system stock" : "Show variance")</a> }
     <input id="q" class="form-control form-control-sm" style="max-width:260px" placeholder="Find item / batch / rack" />
-    @if (showSystem) { <span class="ms-auto small">Difference at cost <b class="@(diffValue < 0 ? "text-danger" : "text-success")">₹ @diffValue.ToString("N2")</b></span> }
+    @if (showSystem) { <span class="ms-auto small">Difference at cost <b class="@(diffValue < 0 ? "text-danger" : "text-success")">@EmrCurrency.Format(diffValue)</b></span> }
 </div>
 <form method="post" asp-action="SaveCounts" asp-encrypted-route-id="@d.Id" id="cntForm">
 @Html.AntiForgeryToken()
@@ -32,7 +32,7 @@
             @if (showSystem) { <td class="text-end">@l.SystemQty.ToString("0.##")</td> }
             <td class="text-end">@if (counting) { <input type="number" min="0" step="1" name="count[@l.LineId]" value="@l.CountedQty?.ToString("0.###")" class="form-control form-control-sm text-end ms-auto" style="width:100px" /> } else { @l.CountedQty?.ToString("0.##") } <span class="small text-muted">@l.SaleUom</span></td>
             @if (d.Lines.Any(x => x.RecountRequired)) { <td class="text-end small text-muted">@(l.RecountRequired ? (counting && d.BlindCount && l.RecountedDate == null ? "hidden" : l.FirstCountQty?.ToString("0.##")) : "")</td> }
-            @if (showSystem) { <td class="text-end fw-semibold">@diff?.ToString("+0.##;-0.##;0")</td><td class="text-end">@(((diff ?? 0) * l.UnitCost).ToString("N2"))</td> }</tr> }</tbody>
+            @if (showSystem) { <td class="text-end fw-semibold">@diff?.ToString("+0.##;-0.##;0")</td><td class="text-end">@EmrCurrency.Number((diff ?? 0) * l.UnitCost)</td> }</tr> }</tbody>
 </table></div></div>
 </form>
 <div class="d-flex flex-wrap gap-2 justify-content-end">

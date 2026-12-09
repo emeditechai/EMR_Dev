@@ -325,7 +325,7 @@
                                 <th style="width:36px;"></th>
                                 <th>Test / Service</th>
                                 <th>Dept / Category</th>
-                                <th style="text-align:right;">Amount (₹)</th>
+                                <th style="text-align:right;">Amount (@(EmrCurrency.Symbol))</th>
                                 <th style="text-align:center;">Status</th>
                             </tr>
                         </thead>
@@ -336,17 +336,17 @@
                 <div class="cr-actions-box" id="crCancelActions">
                     <div class="cr-total-row">
                         <span class="cr-total-label">Selected Items Subtotal</span>
-                        <span class="cr-total-value text-danger" id="crSelectedSubtotal">₹0.00</span>
+                        <span class="cr-total-value text-danger" id="crSelectedSubtotal">@(EmrCurrency.Symbol)0.00</span>
                     </div>
                     <div class="cr-total-row">
                         <div>
                             <span class="cr-total-label">Discount Reversal <span class="text-muted">(proportional)</span></span>
                         </div>
-                        <span class="cr-total-value text-success" id="crDiscountAdjusted">₹0.00</span>
+                        <span class="cr-total-value text-success" id="crDiscountAdjusted">@(EmrCurrency.Symbol)0.00</span>
                     </div>
                     <div class="cr-total-row" style="border-top: 2px solid #dee2e6; padding-top: 10px; margin-top: 4px;">
                         <span class="cr-total-label fw-bold">Net Cancellation Amount</span>
-                        <span class="cr-total-value text-danger fs-5" id="crNetCancel">₹0.00</span>
+                        <span class="cr-total-value text-danger fs-5" id="crNetCancel">@(EmrCurrency.Symbol)0.00</span>
                     </div>
 
                     <div class="mb-3 mt-3">
@@ -383,10 +383,10 @@
                         </div>
                         <div class="mb-3">
                             <label for="crRefundAmount" class="form-label fw-semibold small">
-                                Refund Amount (₹) <span class="text-danger">*</span>
+                                Refund Amount (@(EmrCurrency.Symbol)) <span class="text-danger">*</span>
                             </label>
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text">₹</span>
+                                <span class="input-group-text">@(EmrCurrency.Symbol)</span>
                                 <input type="number" id="crRefundAmount" class="form-control"
                                        min="1" step="1" placeholder="Enter refund amount">
                             </div>
@@ -512,7 +512,7 @@
                 <div class="cr-result-bill"><i class="bi bi-receipt me-1 text-danger"></i>${b.billNo || 'N/A'}</div>
                 <div class="cr-result-patient"><i class="bi bi-person-fill me-1 text-muted"></i>${b.patientName} &nbsp;&middot;&nbsp; ${b.patientCode}</div>
                 <div class="cr-result-meta">
-                    <span class="cr-result-amount">₹${fmt(b.totalAmount)}</span>
+                    <span class="cr-result-amount">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(b.totalAmount))}</span>
                     ${badge}${cancelBadge}
                     <span class="text-muted" style="font-size:.75rem;">${fmtDate(b.billDate)}</span>
                 </div>
@@ -562,11 +562,11 @@
             <div class="cr-info-field"><label>Code</label><span>${bill.patientCode}</span></div>
             <div class="cr-info-field"><label>Mobile</label><span>${bill.phoneNumber || '—'}</span></div>
             <div class="cr-info-field"><label>Date</label><span>${fmtDate(bill.billDate)}</span></div>
-            <div class="cr-info-field"><label>Gross</label><span class="text-danger">₹${fmt(bill.totalAmount)}</span></div>
-            <div class="cr-info-field"><label>Discount</label><span class="text-success">₹${fmt(bill.totalDiscountAmount)}</span></div>
-            <div class="cr-info-field"><label>Net Amt</label><span>₹${fmt(bill.netAmount)}</span></div>
-            <div class="cr-info-field"><label>Paid</label><span class="text-success">₹${fmt(bill.totalPaid)}</span></div>
-            <div class="cr-info-field"><label>Balance</label><span class="text-danger">₹${fmt(bill.balanceDue)}</span></div>
+            <div class="cr-info-field"><label>Gross</label><span class="text-danger">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(bill.totalAmount))}</span></div>
+            <div class="cr-info-field"><label>Discount</label><span class="text-success">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(bill.totalDiscountAmount))}</span></div>
+            <div class="cr-info-field"><label>Net Amt</label><span>${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(bill.netAmount))}</span></div>
+            <div class="cr-info-field"><label>Paid</label><span class="text-success">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(bill.totalPaid))}</span></div>
+            <div class="cr-info-field"><label>Balance</label><span class="text-danger">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(bill.balanceDue))}</span></div>
             <div class="cr-info-field"><label>Status</label><span>${psLabel}</span></div>`;
 
         const tbody = document.getElementById('crItemsBody');
@@ -595,9 +595,9 @@
                 </td>
                 <td><div class="item-sub">${dept || '—'}</div></td>
                 <td class="item-amount">
-                    <div>₹${fmt(item.originalAmount)}</div>
+                    <div>${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(item.originalAmount))}</div>
                     ${disc > 0 
-                        ? `<div class="text-success small fw-semibold" style="font-size:.72rem;">Disc: -₹${fmt(disc)}</div><div class="text-muted small" style="font-size:.72rem;">Net: ₹${fmt(net)}</div>` 
+                        ? `<div class="text-success small fw-semibold" style="font-size:.72rem;">Disc: -${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(disc))}</div><div class="text-muted small" style="font-size:.72rem;">Net: ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(net))}</div>` 
                         : (item.originalAmount > 0 && bill.totalDiscountAmount > 0 
                             ? `<span class="badge bg-light text-secondary border" style="font-size:.65rem;">No Disc</span>` 
                             : '')}
@@ -707,9 +707,9 @@
         discAdj = Math.min(discAdj, totalDiscount);
         const netCancel = Math.max(0, subTotal - discAdj);
 
-        document.getElementById('crSelectedSubtotal').textContent = '₹' + fmt(subTotal);
-        document.getElementById('crDiscountAdjusted').textContent = '₹' + fmt(discAdj);
-        document.getElementById('crNetCancel').textContent        = '₹' + fmt(netCancel);
+        document.getElementById('crSelectedSubtotal').textContent = '@(EmrCurrency.Symbol)' + fmt(subTotal);
+        document.getElementById('crDiscountAdjusted').textContent = '@(EmrCurrency.Symbol)' + fmt(discAdj);
+        document.getElementById('crNetCancel').textContent        = '@(EmrCurrency.Symbol)' + fmt(netCancel);
 
         const btn  = document.getElementById('btnSubmitCancel');
         const hint = document.getElementById('crCancelHint');
@@ -769,9 +769,9 @@
                     ${warnHtml}
                     <p class='mb-2'>You are about to cancel <strong>${items.length} item(s)</strong>.</p>
                     <table class='table table-sm table-bordered mb-0'>
-                        <tr><td class='text-muted'>Items Subtotal</td><td class='fw-bold text-end'>₹${fmt(subTotal)}</td></tr>
-                        <tr><td class='text-muted'>Discount Reversed</td><td class='fw-bold text-success text-end'>₹${fmt(discAdj)}</td></tr>
-                        <tr class='table-danger'><td class='fw-bold'>Net Cancellation</td><td class='fw-bold text-end'>₹${fmt(subTotal - discAdj)}</td></tr>
+                        <tr><td class='text-muted'>Items Subtotal</td><td class='fw-bold text-end'>${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(subTotal))}</td></tr>
+                        <tr><td class='text-muted'>Discount Reversed</td><td class='fw-bold text-success text-end'>${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(discAdj))}</td></tr>
+                        <tr class='table-danger'><td class='fw-bold'>Net Cancellation</td><td class='fw-bold text-end'>${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(subTotal - discAdj))}</td></tr>
                     </table>
                    </div>`,
             icon: 'warning',
@@ -812,7 +812,7 @@
                 }
                 return;
             }
-            showToast(`Cancellation successful! Ref: ${json.cancellationNo} — ₹${fmt(json.cancelledAmount)}`, 'success');
+            showToast(`Cancellation successful! Ref: ${json.cancellationNo} — ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(json.cancelledAmount))}`, 'success');
             document.getElementById('crCancelReason').value = '';
             await loadDetail(currentBill.moduleRefId);
             switchTab('refund');
@@ -845,7 +845,7 @@
                 // 2377: refundable on this cancellation = its net, rounded to the rupee, less what was already refunded on it
                 const netCanc = Math.round(Math.max(0, (c.cancelledAmount || 0) - (c.discountAdjusted || 0)));
                 const leftCanc = Math.max(0, netCanc - refunds.filter(r => r.cancellationId === c.cancellationId).reduce((s, r) => s + (r.refundAmount || 0), 0));
-                return `<option value="${c.cancellationId}" data-amount="${leftCanc}">${c.cancellationNo} — Refundable ₹${fmt(leftCanc)} (${fmtDate(c.cancellationDate)})</option>`;
+                return `<option value="${c.cancellationId}" data-amount="${leftCanc}">${c.cancellationNo} — Refundable ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(leftCanc))} (${fmtDate(c.cancellationDate)})</option>`;
             }).join('');
 
             // Standard rule (B2C, B2B, OPD): received = paid - refunds already given (the bill's TotalPaid is already
@@ -863,12 +863,12 @@
             document.getElementById('crRefundAmount').step = 1;
             document.getElementById('crRefundAmount').value = refundable > 0 ? refundable : '';
             document.getElementById('crRefundSummaryNotice').innerHTML =
-                `<strong>Refund Summary:</strong> Paid: ₹${fmt(totalPaid)} &nbsp;|&nbsp; ` +
-                `Already Refunded: ₹${fmt(alreadyRefunded)} &nbsp;|&nbsp; Bill now: ₹${fmt(billNow)} &nbsp;|&nbsp; ` +
+                `<strong>Refund Summary:</strong> Paid: ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(totalPaid))} &nbsp;|&nbsp; ` +
+                `Already Refunded: ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(alreadyRefunded))} &nbsp;|&nbsp; Bill now: ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(billNow))} &nbsp;|&nbsp; ` +
                 (refundable > 0
-                    ? `<strong class="text-success">Refundable: ₹${fmt(refundable)}</strong>` +
-                      (refundRoundOff !== 0 ? ` <span class="text-muted small">(₹${fmt(rawRefundable)}, round off ${refundRoundOff > 0 ? '+' : '−'}₹${fmt(Math.abs(refundRoundOff))})</span>` : '')
-                    : `<strong class="${dueNow > 0 ? 'text-danger' : 'text-muted'}">${dueNow > 0 ? `Nothing to refund - ₹${fmt(dueNow)} still due` : 'Nothing to refund'}</strong>`);
+                    ? `<strong class="text-success">Refundable: ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(refundable))}</strong>` +
+                      (refundRoundOff !== 0 ? ` <span class="text-muted small">(${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(rawRefundable))}, round off ${refundRoundOff > 0 ? '+' : '−'}${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(Math.abs(refundRoundOff)))})</span>` : '')
+                    : `<strong class="${dueNow > 0 ? 'text-danger' : 'text-muted'}">${dueNow > 0 ? `Nothing to refund - ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(dueNow))} still due` : 'Nothing to refund'}</strong>`);
             document.getElementById('btnSubmitRefund').disabled = refundable <= 0;
         } catch(e) { console.warn(e); }
     }
@@ -887,11 +887,11 @@
         if (amount !== Math.round(amount)) { showToast('Refund amount must be in whole rupees (round off applies).', 'error'); return; }
 
         const maxRefundable = parseFloat(document.getElementById('crRefundAmount').max) || 0;
-        if (amount > maxRefundable) { showToast(`Refund amount cannot exceed total refundable amount (₹${fmt(maxRefundable)}).`, 'error'); return; }
+        if (amount > maxRefundable) { showToast(`Refund amount cannot exceed total refundable amount (${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(maxRefundable))}).`, 'error'); return; }
 
         const selOption = document.getElementById('crCancellationSelect').selectedOptions[0];
         const cancAmount = selOption ? parseFloat(selOption.dataset.amount) : 0;
-        if (amount > cancAmount) { showToast(`Refund amount cannot exceed what is refundable on the selected cancellation (₹${fmt(cancAmount)}).`, 'error'); return; }
+        if (amount > cancAmount) { showToast(`Refund amount cannot exceed what is refundable on the selected cancellation (${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(cancAmount))}).`, 'error'); return; }
 
         if (!mode)                { showToast('Select a refund mode.', 'error'); return; }
         const confirmRefund = await Swal.fire({
@@ -899,7 +899,7 @@
             html: `<div class='text-start'>
                     <p class='mb-2'>Process the following refund?</p>
                     <table class='table table-sm table-bordered mb-0'>
-                        <tr><td class='text-muted'>Refund Amount</td><td class='fw-bold text-success text-end'>₹${fmt(amount)}</td></tr>
+                        <tr><td class='text-muted'>Refund Amount</td><td class='fw-bold text-success text-end'>${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(amount))}</td></tr>
                         <tr><td class='text-muted'>Refund Mode</td><td class='fw-bold text-end'>${mode}</td></tr>
                         ${ref ? `<tr><td class='text-muted'>Ref No</td><td class='text-end'>${ref}</td></tr>` : ''}
                     </table>
@@ -926,7 +926,7 @@
             });
             const json = await res.json();
             if (!json.success) { showToast(json.error, 'error'); return; }
-            showToast(`Refund of ₹${fmt(json.refundAmount)} processed via ${json.refundMode}!`, 'success');
+            showToast(`Refund of ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(json.refundAmount))} processed via ${json.refundMode}!`, 'success');
             document.getElementById('crRefundAmount').value = '';
             document.getElementById('crRefundRef').value    = '';
             document.getElementById('crRefundNotes').value  = '';
@@ -978,10 +978,10 @@
                                 ${c.reason ? `<div class="cr-tl-sub"><i class="bi bi-chat-left me-1"></i>${c.reason}</div>` : ''}
                                 ${c.cancelledBy ? `<div class="cr-tl-sub">By: ${c.cancelledBy}</div>` : ''}
                             </div>
-                            <span class="cr-tl-amount">-₹${fmt(c.cancelledAmount - (c.discountAdjusted || 0))}</span>
+                            <span class="cr-tl-amount">-${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(c.cancelledAmount - (c.discountAdjusted || 0)))}</span>
                         </div>
                         <div class="cr-tl-sub mt-1">
-                            Gross: ₹${fmt(c.cancelledAmount)}${c.discountAdjusted > 0 ? ` &middot; <span class="text-success"><i class="bi bi-tag me-1"></i>Disc reversed: ₹${fmt(c.discountAdjusted)}</span>` : ''}
+                            Gross: ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(c.cancelledAmount))}${c.discountAdjusted > 0 ? ` &middot; <span class="text-success"><i class="bi bi-tag me-1"></i>Disc reversed: ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(c.discountAdjusted))}</span>` : ''}
                         </div>
                     </div>
                 </div>`;
@@ -998,7 +998,7 @@
                                 ${r.notes ? `<div class="cr-tl-sub">${r.notes}</div>` : ''}
                                 ${r.refundedBy ? `<div class="cr-tl-sub">By: ${r.refundedBy}</div>` : ''}
                             </div>
-                            <span class="cr-tl-amount refund">+₹${fmt(r.refundAmount)}</span>
+                            <span class="cr-tl-amount refund">+${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(r.refundAmount))}</span>
                         </div>
                     </div>
                 </div>`;
@@ -1017,7 +1017,7 @@
     function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
     // ─── Utilities ───────────────────────────────────────────────
-    function fmt(n) { return parseFloat(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function fmt(n) { return parseFloat(n || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) }); }
     function fmtDate(d) {
         if (!d) return '—';
         return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });

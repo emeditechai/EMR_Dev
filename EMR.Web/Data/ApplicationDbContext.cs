@@ -127,6 +127,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        // SQLScripts/2624: DoctorDisbursal has an insert trigger (bill currency) - EF must not use OUTPUT on it
+        modelBuilder.Entity<DoctorDisbursal>().ToTable(t => t.HasTrigger("trg_DoctorDisbursal_CurrencyCode"));
 
         modelBuilder.Entity<CompanyMaster>(entity =>
         {
@@ -563,7 +565,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         modelBuilder.Entity<PaymentHeader>(entity =>
         {
-            entity.ToTable("PaymentHeader");
+            entity.ToTable("PaymentHeader", t => t.HasTrigger("trg_PaymentHeader_CurrencyCode"));   // SQLScripts/2624: no OUTPUT on a table with a trigger
             entity.HasKey(x => x.PaymentHeaderId);
             entity.Property(x => x.PaymentStatus).HasMaxLength(1);
             entity.Property(x => x.HeaderDiscountType).HasMaxLength(1);

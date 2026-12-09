@@ -95,7 +95,7 @@ public class FundsController(BankFundApiClient api, IActionPermissionGuard permi
         }
         var body = new { b.FundId, BranchId = User.GetCurrentBranchId(), b.FundCode, b.FundName, b.FundType, b.BankId, b.OpeningBalance, b.OpeningDate, b.Remarks, b.IsActive };
         return await Write(() => api.PostAsync("api/funds", body), b.FundId is > 0 ? "Fund.Edit" : "Fund.Add",
-            _ => $"Fund {(b.FundId is > 0 ? "edited" : "added")}: {b.FundName} ({b.FundCode}, {b.FundType}), opening ₹{b.OpeningBalance:N2}");
+            _ => $"Fund {(b.FundId is > 0 ? "edited" : "added")}: {b.FundName} ({b.FundCode}, {b.FundType}), opening " + EMR.Common.EmrCurrency.Symbol + "{EMR.Common.EmrCurrency.Number(b.OpeningBalance)}");
     }
 
     public sealed class TopUpBody
@@ -111,7 +111,7 @@ public class FundsController(BankFundApiClient api, IActionPermissionGuard permi
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> TopUp([FromBody] TopUpBody b) =>
         !await permissionGuard.AllowsAsync(HttpContext, Page, "TOPUP") ? Fail(PermissionFilter.DeniedMessage) : await Write(() => api.PostAsync($"api/funds/{b.FundId}/topup", new { b.FundId, BranchId = User.GetCurrentBranchId(), b.Amount, b.TxnDate, b.PaymentMode, b.ReferenceNo, b.Remarks }),
-            "Fund.TopUp", row => $"Fund #{b.FundId} topped up ₹{b.Amount:N2} by {b.PaymentMode}{(string.IsNullOrWhiteSpace(b.ReferenceNo) ? "" : " (" + b.ReferenceNo + ")")}; balance {row.M("Balance").Rs()}");
+            "Fund.TopUp", row => $"Fund #{b.FundId} topped up {EMR.Common.EmrCurrency.Format(b.Amount)} by {b.PaymentMode}{(string.IsNullOrWhiteSpace(b.ReferenceNo) ? "" : " (" + b.ReferenceNo + ")")}; balance {row.M("Balance").Rs()}");
 
     public sealed class StatusBody { public int Id { get; set; } public bool IsActive { get; set; } }
 

@@ -188,7 +188,7 @@
         box.classList.toggle('d-none', !isSettle);
         if (!isSettle) { box.innerHTML = ''; return; }
         if (!st) { box.innerHTML = '<div class="text-muted small">The bills of this settlement could not be loaded now.</div>'; return; }
-        const m = n => (Number(n) < 0 ? '-₹' : '₹') + Math.abs(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const m = n => (Number(n) < 0 ? '-@(EmrCurrency.Symbol)' : '@(EmrCurrency.Symbol)') + Math.abs(Number(n) || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
         const d = v => v ? new Date(v).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
         const lines = st.lines || [], items = st.items || {};
         const TYPE = { Consultation: 'bg-primary-subtle text-primary', Service: 'bg-warning-subtle text-dark', Registration: 'bg-secondary-subtle text-secondary' };

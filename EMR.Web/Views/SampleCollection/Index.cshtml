@@ -280,7 +280,7 @@
                                             </div>
                                             <div class="d-flex align-items-center gap-1 mt-1">
                                                 <span class="custom-badge @payBadge fs-9">@payText</span>
-                                                <span class="fs-9 text-muted fw-bold">₹@h.TotalAmount.ToString("N0")</span>
+                                                <span class="fs-9 text-muted fw-bold">@(EmrCurrency.Symbol)@h.TotalAmount.ToString("N0")</span>
                                             </div>
                                         </td>
 
@@ -2338,7 +2338,7 @@
                                 <div class="text-muted fs-9 text-truncate" style="max-width: 110px;" title="Bill: ${escapeHtml(h.billNo)}">${escapeHtml(h.billNo)}</div>
                                 <div class="d-flex align-items-center gap-1 mt-1">
                                     <span class="custom-badge ${payBadge} fs-9">${payText}</span>
-                                    <span class="fs-9 text-muted fw-bold">₹${Number(h.totalAmount || 0).toLocaleString()}</span>
+                                    <span class="fs-9 text-muted fw-bold">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(Number(h.totalAmount || 0).toLocaleString())}</span>
                                 </div>
                             </td>
                             <td>

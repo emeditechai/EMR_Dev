@@ -225,8 +225,8 @@
                             <th style="width: 110px;">Code</th>
                             <th>Item Name</th>
                             <th style="width: 140px;" class="govt-scheme-only">Scheme Code <span class="text-danger">*</span></th>
-                            <th style="width: 120px;" class="text-end">Default MRP (₹)</th>
-                            <th style="width: 150px;" class="text-end">Corporate Rate (₹)</th>
+                            <th style="width: 120px;" class="text-end">Default MRP (@(EmrCurrency.Symbol))</th>
+                            <th style="width: 150px;" class="text-end">Corporate Rate (@(EmrCurrency.Symbol))</th>
                             <th style="width: 70px;" class="text-center">Active</th>
                             <th style="width: 60px;" class="text-center">Action</th>
                         </tr>
@@ -704,10 +704,10 @@
                         <td class="govt-scheme-only"${isScheme ? '' : ' style="display:none;"'}>
                             <input type="text" maxlength="30" class="form-control form-control-sm inp-scheme-code font-monospace${isScheme && !schemeCode && item.Status ? ' is-invalid' : ''}" value="${$('<div>').text(schemeCode).html()}" placeholder="Code" />
                         </td>
-                        <td class="text-end text-muted">₹${defaultRate.toFixed(2)}</td>
+                        <td class="text-end text-muted">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(defaultRate)}</td>
                         <td class="text-end">
                             <div class="input-group input-group-sm justify-content-end" style="max-width: 130px; margin-left: auto;">
-                                <span class="input-group-text bg-light">₹</span>
+                                <span class="input-group-text bg-light">@(EmrCurrency.Symbol)</span>
                                 <input type="number" step="0.01" class="form-control form-control-sm text-end inp-rate fw-bold text-primary" value="${rate.toFixed(2)}" />
                             </div>
                         </td>

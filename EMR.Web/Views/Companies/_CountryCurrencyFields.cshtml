@@ -1,0 +1,65 @@
+@model EMR.Web.Models.ViewModels.CompanyFormViewModel
+@inject EMR.Web.Data.IDbConnectionFactory Db
+@using Dapper
+@* MULTI_CURRENCY_PLAN.md (SQLScripts/2624): the company's country from the Country Master (its name is saved, as before) and
+   its currency - the currencies of that country, the country's default chosen when the country changes. *@
+@{
+    IEnumerable<(int CountryId, string CountryCode, string CountryName)> countries;
+    IEnumerable<(int CurrencyId, int CountryId, string CurrencyCode, string CurrencyName, string Symbol, bool IsDefault)> currencies;
+    using (var con = Db.CreateConnection())
+    {
+        countries = con.Query<(int, string, string)>("SELECT CountryId, CountryCode, CountryName FROM dbo.CountryMaster WHERE IsActive = 1 ORDER BY CountryName");
+        currencies = OBJECT_EXISTS(con)
+            ? con.Query<(int, int, string, string, string, bool)>("SELECT CurrencyId, CountryId, CurrencyCode, CurrencyName, Symbol, IsDefaultForCountry FROM dbo.CurrencyMaster WHERE IsActive = 1 ORDER BY CurrencyCode")
+            : Enumerable.Empty<(int, int, string, string, string, bool)>();
+    }
+    static bool OBJECT_EXISTS(System.Data.IDbConnection c) => c.ExecuteScalar<int>("SELECT CASE WHEN OBJECT_ID(N'dbo.CurrencyMaster', N'U') IS NULL THEN 0 ELSE 1 END") == 1;
+    var current = (Model.Country ?? "").Trim();
+    var selectedCountry = countries.FirstOrDefault(c => string.Equals(c.CountryName, current, StringComparison.OrdinalIgnoreCase)
+                                                     || string.Equals(c.CountryCode, current, StringComparison.OrdinalIgnoreCase));
+}
+<div class="col-md-3">
+    <label asp-for="Country" class="form-label fw-semibold">Country</label>
+    <select asp-for="Country" class="form-select" id="coCountry">
+        <option value="">-- Select country --</option>
+        @if (!string.IsNullOrEmpty(current) && selectedCountry.CountryId == 0)
+        {
+            <option value="@current" selected>@current</option>
+        }
+        @foreach (var c in countries)
+        {
+            <option value="@c.CountryName" data-id="@c.CountryId" selected="@(c.CountryId == selectedCountry.CountryId && c.CountryId != 0)">@c.CountryName</option>
+        }
+    </select>
+</div>
+<div class="col-md-3">
+    <label asp-for="CurrencyId" class="form-label fw-semibold">Currency</label>
+    <select asp-for="CurrencyId" class="form-select" id="coCurrency">
+        <option value="">Country's default</option>
+        @foreach (var x in currencies)
+        {
+            <option value="@x.CurrencyId" data-country="@x.CountryId" data-default="@(x.IsDefault ? "1" : "0")"
+                    selected="@(Model.CurrencyId == x.CurrencyId)">@x.CurrencyCode - @x.CurrencyName (@x.Symbol)</option>
+        }
+    </select>
+    <small class="text-muted">Amounts, bills and messages use this currency.</small>
+</div>
+<script>
+    (function () {
+        var country = document.getElementById('coCountry'), currency = document.getElementById('coCurrency');
+        if (!country || !currency) return;
+        function filter(pickDefault) {
+            var id = country.selectedOptions[0] ? country.selectedOptions[0].getAttribute('data-id') : null, def = null;
+            Array.from(currency.options).forEach(function (o) {
+                if (!o.value) return;
+                var mine = o.getAttribute('data-country') === id;
+                o.hidden = !mine; o.disabled = !mine;
+                if (mine && o.getAttribute('data-default') === '1') def = o;
+            });
+            var cur = currency.selectedOptions[0];
+            if (pickDefault || (cur && cur.disabled)) currency.value = def ? def.value : '';
+        }
+        country.addEventListener('change', function () { filter(true); });
+        filter(false);
+    })();
+</script>

@@ -125,8 +125,8 @@
                 { type: 'bar', label: 'Revenue', data: ageGroups.map(g => Number(g.Revenue) || 0), backgroundColor: 'rgba(124,58,237,.75)', borderRadius: 3, yAxisID: 'y' },
                 { type: 'line', label: 'Per patient', data: ageGroups.map(g => Number(g.RevenuePerPatient) || 0), borderColor: C.REV, backgroundColor: C.REV, tension: .3, pointRadius: 3, yAxisID: 'y1' }] },
             options: { ...base, interaction: { mode: 'index', intersect: false },
-                scales: { x: noGrid, y: { beginAtZero: true, ticks: { font: { size: 10 }, callback: v => '₹' + Number(v).toLocaleString('en-IN') } },
-                          y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, callback: v => '₹' + Number(v).toLocaleString('en-IN') } } },
+                scales: { x: noGrid, y: { beginAtZero: true, ticks: { font: { size: 10 }, callback: v => '@(EmrCurrency.Symbol)' + Number(v).toLocaleString('@(EmrCurrency.Culture)') } },
+                          y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, callback: v => '@(EmrCurrency.Symbol)' + Number(v).toLocaleString('@(EmrCurrency.Culture)') } } },
                 plugins: { legend, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label} ${h.money(c.parsed.y)}` } } } } });
         // 9. catchment
         if (areas.length)
@@ -150,9 +150,9 @@
         ],
         kpis: [
             { label: 'Patients', color: '#7c3aed', value: (s, h) => h.num(s.Patients), sub: (s, h) => `${h.num(s.NewPatients)} new · ${h.num(s.Returning)} returning` },
-            { label: 'Returning', color: '#15803d', value: (s) => s.ReturningPct === null || s.ReturningPct === undefined ? '—' : `${Number(s.ReturningPct).toLocaleString('en-IN', { maximumFractionDigits: 1 })}%`,
-              sub: (s) => s.AvgDaysBetweenVisits ? `came back after ${Number(s.AvgDaysBetweenVisits).toLocaleString('en-IN', { maximumFractionDigits: 1 })} days on average` : 'had an OPD visit here before the period' },
-            { label: 'Visits per patient', color: '#0369a1', value: (s) => s.AvgVisits ? Number(s.AvgVisits).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '—',
+            { label: 'Returning', color: '#15803d', value: (s) => s.ReturningPct === null || s.ReturningPct === undefined ? '—' : `${Number(s.ReturningPct).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 1 })}%`,
+              sub: (s) => s.AvgDaysBetweenVisits ? `came back after ${Number(s.AvgDaysBetweenVisits).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: 1 })} days on average` : 'had an OPD visit here before the period' },
+            { label: 'Visits per patient', color: '#0369a1', value: (s) => s.AvgVisits ? Number(s.AvgVisits).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: @(EmrCurrency.Decimals) }) : '—',
               sub: (s, h) => `${h.num(s.Visits)} visit(s) · ${h.num(s.RepeatInPeriod)} came more than once` },
             { label: 'Revenue per patient', color: '#b45309', value: (s, h) => h.money(s.RevenuePerPatient), sub: (s, h) => `${h.money(s.Revenue)} · most seen ${h.esc(s.TopSpeciality || '—')}` },
             { label: 'Mix', color: '#be185d', value: (s, h) => `<span class="fs-6">${h.num(s.Male)} M · ${h.num(s.Female)} F</span>`,
@@ -170,7 +170,7 @@
             { field: 'NewPatients', label: 'New', num: true, fmt: (v, h) => h.num(v) },
             { field: 'Returning', label: 'Returning', num: true, fmt: (v, h) => h.num(v) },
             { field: 'Visits', label: 'Visits', num: true, fmt: (v, h) => h.num(v) },
-            { field: 'AvgVisits', label: 'Visits per patient', num: true, total: 'none', fmt: (v) => v === null || v === undefined ? '—' : Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 }) },
+            { field: 'AvgVisits', label: 'Visits per patient', num: true, total: 'none', fmt: (v) => v === null || v === undefined ? '—' : Number(v).toLocaleString('@(EmrCurrency.Culture)', { maximumFractionDigits: @(EmrCurrency.Decimals) }) },
             { field: 'BookedVisits', label: 'Booked visits', num: true, fmt: (v, h) => h.num(v) },
             { field: 'Revenue', label: 'Revenue', money: true },
             { field: 'RevenuePerPatient', label: 'Per patient', num: true, total: 'none', fmt: (v, h) => h.money(v) },

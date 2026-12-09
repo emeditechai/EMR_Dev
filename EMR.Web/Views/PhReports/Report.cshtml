@@ -164,7 +164,7 @@
     <div class="modal fade" id="g2bModal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
         <div class="modal-header"><h5 class="modal-title"><i class="bi bi-arrow-left-right me-2"></i>Purchases vs GSTR-2B</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
         <div class="modal-body" id="g2bBody"></div>
-        <div class="modal-footer"><span class="small text-muted me-auto">Matched by supplier GSTIN and invoice number; amounts within ₹1 are a match.</span>
+        <div class="modal-footer"><span class="small text-muted me-auto">Matched by supplier GSTIN and invoice number; amounts within @(EmrCurrency.Symbol)1 are a match.</span>
             <button class="btn btn-outline-success btn-sm" id="g2bXls"><i class="bi bi-file-earmark-excel me-1"></i>Download</button></div>
     </div></div></div>
 }
@@ -180,16 +180,16 @@
     let page = 1, totalRows = 0;
     const pageSize = () => +document.getElementById('pgSize').value;
 
-    const inr = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const int = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
-    const qty = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+    const inr = new Intl.NumberFormat('@(EmrCurrency.Culture)', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const int = new Intl.NumberFormat('@(EmrCurrency.Culture)', { maximumFractionDigits: 0 });
+    const qty = new Intl.NumberFormat('@(EmrCurrency.Culture)', { maximumFractionDigits: 2 });
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const isNum = f => ['money', 'int', 'qty', 'num', 'pct'].includes(f);
     const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     function fmt(v, f) {
         if (v === null || v === undefined || v === '') return '';
         switch (f) {
-            case 'money': return '₹' + inr.format(v);
+            case 'money': return '@(EmrCurrency.Symbol)' + inr.format(v);
             case 'int': return int.format(v);
             case 'qty': case 'num': return qty.format(v);
             case 'pct': return qty.format(v) + '%';

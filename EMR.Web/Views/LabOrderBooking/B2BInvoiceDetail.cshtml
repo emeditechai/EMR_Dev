@@ -214,7 +214,7 @@
                         <th style="width:170px;">Patient</th>
                         <th>Investigation</th>
                         <th style="width:110px;">Code / Dept</th>
-                        <th style="width:105px;" class="num">Amount (₹)</th>
+                        <th style="width:105px;" class="num">Amount (@(EmrCurrency.Symbol))</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -247,14 +247,14 @@
                                         }
                                         <td>@test.TestName @if (test.ItemType == "P") { <span class="tag">PROFILE</span> }</td>
                                         <td><span class="mono">@(test.TestCode ?? "—")</span><div style="color:var(--soft);font-size:10.5px;">@(test.DepartmentName ?? "")</div></td>
-                                        <td class="num">@test.B2BRate.ToString("N2")</td>
+                                        <td class="num">@EmrCurrency.Number(test.B2BRate)</td>
                                     </tr>
                                 }
                                 if (tests.Count > 1)
                                 {
                                     <tr class="ord-sub">
                                         <td colspan="5" class="num">Bill @order.BillNo total</td>
-                                        <td class="num">@order.B2BTotal.ToString("N2")</td>
+                                        <td class="num">@EmrCurrency.Number(order.B2BTotal)</td>
                                     </tr>
                                 }
                             }
@@ -266,20 +266,20 @@
                                     <td><b>@order.PatientName</b><div style="color:var(--soft);font-size:10.5px;" class="mono">@(order.PatientCode ?? "")</div></td>
                                     <td>@(order.TestNames ?? "Investigation")</td>
                                     <td>—</td>
-                                    <td class="num">@((order.B2BTotal > 0 ? order.B2BTotal : order.Amount).ToString("N2"))</td>
+                                    <td class="num">@EmrCurrency.Number(order.B2BTotal > 0 ? order.B2BTotal : order.Amount)</td>
                                 </tr>
                             }
                         }
                         <tr class="grp-sub">
                             <td colspan="5" class="num">Subtotal for @group.Key.ToString("dd MMM yyyy")</td>
-                            <td class="num">@groupTotal.ToString("N2")</td>
+                            <td class="num">@EmrCurrency.Number(groupTotal)</td>
                         </tr>
                     }
                 </tbody>
                 <tfoot>
                     <tr>
                         <td colspan="5" class="num">Total (@items.Count orders, @testCount tests)</td>
-                        <td class="num">@Model.TotalAmount.ToString("N2")</td>
+                        <td class="num">@EmrCurrency.Number(Model.TotalAmount)</td>
                     </tr>
                 </tfoot>
             </table>
@@ -315,7 +315,7 @@
                         <div class="pay-qr">
                             <img src="@payQr.ImageDataUri" alt="UPI payment QR for invoice @Model.InvoiceNo" />
                             <div class="pay-qr-t">Scan &amp; pay with any UPI app</div>
-                            @if (payQr.Amount is decimal qa) { <div class="pay-qr-a">₹ @qa.ToString("N2")</div> }
+                            @if (payQr.Amount is decimal qa) { <div class="pay-qr-a">@EmrCurrency.Format(qa)</div> }
                             <div class="pay-qr-s mono">@payQr.UpiId</div>
                             @if (!string.IsNullOrWhiteSpace(payQr.Caption)) { <div class="pay-qr-s">@payQr.Caption</div> }
                         </div>
@@ -336,16 +336,16 @@
                 }
             </div>
             <table class="totals">
-                <tr><td>Gross amount</td><td>₹ @Model.TotalAmount.ToString("N2")</td></tr>
+                <tr><td>Gross amount</td><td>@EmrCurrency.Format(Model.TotalAmount)</td></tr>
                 @if (Model.DiscountAmount > 0)
                 {
-                    <tr><td>Less: discount</td><td>− ₹ @Model.DiscountAmount.ToString("N2")</td></tr>
-                    <tr><td>Taxable value</td><td>₹ @taxable.ToString("N2")</td></tr>
+                    <tr><td>Less: discount</td><td>− @EmrCurrency.Format(Model.DiscountAmount)</td></tr>
+                    <tr><td>Taxable value</td><td>@EmrCurrency.Format(taxable)</td></tr>
                 }
-                <tr><td>GST</td><td>@(Model.TaxAmount > 0 ? "₹ " + Model.TaxAmount.ToString("N2") : "Nil")</td></tr>
-                <tr class="net"><td>Invoice total</td><td>₹ @Model.NetAmount.ToString("N2")</td></tr>
-                <tr><td>Amount received</td><td>₹ @Model.PaidAmount.ToString("N2")</td></tr>
-                <tr class="bal"><td>Balance due</td><td style="color:@(balance > 0 ? "#991b1b" : "#166534")">₹ @balance.ToString("N2")</td></tr>
+                <tr><td>GST</td><td>@(Model.TaxAmount > 0 ? "" + EMR.Common.EmrCurrency.Symbol + " " + Model.TaxAmount.ToString("N2") : "Nil")</td></tr>
+                <tr class="net"><td>Invoice total</td><td>@EmrCurrency.Format(Model.NetAmount)</td></tr>
+                <tr><td>Amount received</td><td>@EmrCurrency.Format(Model.PaidAmount)</td></tr>
+                <tr class="bal"><td>Balance due</td><td style="color:@(balance > 0 ? "#991b1b" : "#166534")">@EmrCurrency.Format(balance)</td></tr>
             </table>
         </div>
 

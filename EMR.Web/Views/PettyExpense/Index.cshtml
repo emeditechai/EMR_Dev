@@ -53,7 +53,7 @@
                                 <tr class="@(h.Status == "C" ? "text-muted" : "")">
                                     <td class="ps-3 small">@h.CreatedDate.ToString("HH:mm")</td>
                                     <td>@(given ? "Given to " + h.ToName : "Received from " + h.FromName)</td>
-                                    <td class="text-end font-monospace @(h.Status == "C" ? "" : given ? "text-danger" : "text-success")">@(given ? "− " : "+ ")₹@h.Amount.ToString("N2")</td>
+                                    <td class="text-end font-monospace @(h.Status == "C" ? "" : given ? "text-danger" : "text-success")">@(given ? "− " : "+ ")@EmrCurrency.Format(h.Amount)</td>
                                     <td class="small font-monospace">@h.FromVoucherNo / @h.ToVoucherNo</td>
                                     <td class="small">@h.Remarks</td>
                                     <td>@if (h.Status == "C") { <span class="badge bg-secondary" title="@h.CancelReason">Cancelled</span> } else { <span class="badge bg-success-subtle text-success border border-success-subtle">Done</span> }</td>
@@ -111,7 +111,7 @@
         </div>
         <script>
             document.addEventListener('DOMContentLoaded', function () {
-                var inr = function (n) { return '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+                var inr = function (n) { return '@(EmrCurrency.Symbol)' + Number(n).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) }); };
                 fetch('@Url.Action("MyCash")', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (c) {
                     if (!c.success) return;
                     document.getElementById('mcCollected').textContent = inr(c.collected);
@@ -143,11 +143,11 @@
                                 <div class="fw-semibold">@c.CounterName <span class="text-muted small fw-normal">@c.BranchName</span></div>
                                 @if (c.IsLow) { <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Low</span> }
                             </div>
-                            <div class="fs-4 fw-bold font-monospace @(c.IsLow ? "text-danger" : "text-success")">₹@c.Balance.ToString("N2")</div>
+                            <div class="fs-4 fw-bold font-monospace @(c.IsLow ? "text-danger" : "text-success")">@EmrCurrency.Format(c.Balance)</div>
                             <div class="progress my-1" style="height:5px;"><div class="progress-bar @(c.IsLow ? "bg-danger" : "bg-success")" style="width:@(pct)%"></div></div>
                             <div class="d-flex justify-content-between text-muted small">
-                                <span>of float ₹@c.FloatAmount.ToString("N0")</span>
-                                <span>@(c.PendingAmount > 0 ? $"₹{c.PendingAmount:N2} waiting" : $"₹{c.ToReplenish:N2} to replenish")</span>
+                                <span>of float @(EmrCurrency.Symbol)@c.FloatAmount.ToString("N0")</span>
+                                <span>@(c.PendingAmount > 0 ? $"{EMR.Common.EmrCurrency.Format(c.PendingAmount)} waiting" : $"{EMR.Common.EmrCurrency.Format(c.ToReplenish)} to replenish")</span>
                             </div>
                         </div>
                     </div>
@@ -209,11 +209,11 @@
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white d-flex flex-wrap gap-3 small py-2">
             <span>@Model.Expenses.Count voucher(s)</span>
-            <span class="text-success">Approved <strong>₹@approved.Sum(e => e.TotalAmount).ToString("N2")</strong></span>
+            <span class="text-success">Approved <strong>@EmrCurrency.Format(approved.Sum(e => e.TotalAmount))</strong></span>
             @if (waiting.Count > 0)
             {
                 <a asp-action="Index" asp-encrypted-route-fromDate="@Model.FromDate.ToString("yyyy-MM-dd")" asp-encrypted-route-toDate="@Model.ToDate.ToString("yyyy-MM-dd")" asp-encrypted-route-status="@AccStatus.Submitted" class="text-warning-emphasis text-decoration-none">
-                    <i class="bi bi-hourglass-split"></i> @waiting.Count waiting approval <strong>₹@waiting.Sum(e => e.TotalAmount).ToString("N2")</strong>
+                    <i class="bi bi-hourglass-split"></i> @waiting.Count waiting approval <strong>@EmrCurrency.Format(waiting.Sum(e => e.TotalAmount))</strong>
                 </a>
             }
         </div>
@@ -238,7 +238,7 @@
                             <td>@if (Model.UserMode) { @e.BranchName } else { @e.CounterText <span class="text-muted small">@e.BranchName</span> }</td>
                             <td>@(e.PayeeName ?? "-")</td>
                             <td class="small text-truncate" style="max-width:260px;" title="@e.Heads">@e.Heads</td>
-                            <td class="text-end font-monospace fw-semibold">₹@e.TotalAmount.ToString("N2")</td>
+                            <td class="text-end font-monospace fw-semibold">@EmrCurrency.Format(e.TotalAmount)</td>
                             <td class="text-center"><span class="badge @AccStatus.Badge(e.Status) rounded-pill px-3">@AccStatus.Name(e.Status)</span></td>
                             <td class="small">@e.CreatedByName</td>
                             <td class="text-end pe-4">

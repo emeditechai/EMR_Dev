@@ -92,7 +92,7 @@
                                 </td>
                                 <td class="text-end">@c.MemberCount</td>
                                 <td data-order="@c.ValidTo.ToString("yyyyMMdd")">@c.ValidFrom.ToString("dd MMM yyyy") - @(c.IsLifetime ? "Lifetime" : c.ValidTo.ToString("dd MMM yyyy"))</td>
-                                <td class="text-end">₹@c.FeeAmount.ToString("N2")</td>
+                                <td class="text-end">@EmrCurrency.Format(c.FeeAmount)</td>
                                 <td class="font-monospace small">@(c.ReceiptNo ?? "-")</td>
                                 <td>
                                     <i class="bi bi-whatsapp @(c.WhatsAppSentOn.HasValue ? "text-success" : "text-muted opacity-25")" title="@(c.WhatsAppSentOn.HasValue ? "WhatsApp sent " + c.WhatsAppSentOn.Value.ToString("dd MMM yyyy HH:mm") : "Not sent on WhatsApp")"></i>

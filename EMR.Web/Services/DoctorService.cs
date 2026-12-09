@@ -43,7 +43,7 @@ public class DoctorService(IDbConnectionFactory db) : IDoctorService
             OUTER APPLY
             (
                 SELECT STUFF((
-                    SELECT N', ' + s.ItemName + N' (₹' + CAST(CAST(s.ItemCharges AS DECIMAL(18,0)) AS NVARCHAR) + N')'
+                    SELECT N', ' + s.ItemName + N' (' + @currencySymbol + CAST(CAST(s.ItemCharges AS DECIMAL(18,0)) AS NVARCHAR) + N')'
                     FROM DoctorConsultingFeeMap m
                     INNER JOIN ServiceMaster s ON s.ServiceId = m.ServiceId
                     WHERE m.DoctorId = d.DoctorId
@@ -61,7 +61,7 @@ public class DoctorService(IDbConnectionFactory db) : IDoctorService
                       AND dbm.BranchId = @branchId
                       AND dbm.IsActive = 1
                )
-            ORDER BY d.FullName", new { branchId });
+            ORDER BY d.FullName", new { branchId, currencySymbol = EMR.Common.EmrCurrency.Symbol });
     }
 
     public async Task<DoctorMaster?> GetByIdAsync(int id)

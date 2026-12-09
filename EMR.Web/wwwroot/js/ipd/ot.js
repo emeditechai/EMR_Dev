@@ -385,8 +385,8 @@
         try { rows = await Ipd.get(base + 'ChargePreview?bookingId=' + b.OtBookingId); } catch (e) { return Ipd.error(e.message); }
         const pkg = rows.length && rows[0].InPackage;
         modal('otChgModal', `<i class="bi bi-cash-stack me-1 text-success"></i>Post OT charges · ${E(b.BookingNo)}`,
-            `<div class="small text-muted mb-2">${E(b.ProcedureName)} · rates from Procedure Tariff, Anaesthesia Rate and OT Tariff of the patient's tariff category.${pkg ? ' <b class="text-primary">The package covers OT: lines post at ₹0.</b>' : ''}</div>
-             <table class="table table-sm ot-lines"><thead><tr><th style="width:30px"></th><th>Charge</th><th>Doctor</th><th>Source</th><th class="text-end">Rate (₹)</th></tr></thead><tbody>
+            `<div class="small text-muted mb-2">${E(b.ProcedureName)} · rates from Procedure Tariff, Anaesthesia Rate and OT Tariff of the patient's tariff category.${pkg ? ' <b class="text-primary">The package covers OT: lines post at ' + (window.emrCurrency?.symbol ?? '\u20B9') + '0.</b>' : ''}</div>
+             <table class="table table-sm ot-lines"><thead><tr><th style="width:30px"></th><th>Charge</th><th>Doctor</th><th>Source</th><th class="text-end">Rate (${(window.emrCurrency?.symbol ?? '\u20B9')})</th></tr></thead><tbody>
              ${rows.map(r => `<tr><td><input type="checkbox" class="form-check-input" data-code="${r.Code}" ${r.Rate > 0 ? 'checked' : ''} /></td><td>${E(r.Name)}${r.UsedFallback ? ' <span class="badge text-bg-warning">default category</span>' : ''}</td>
                 <td>${E(r.DoctorName || '')}</td><td class="small text-muted">${E(r.Source)}</td>
                 <td class="text-end"><input type="number" class="form-control form-control-sm text-end ms-auto" min="0" step="0.01" data-rate="${r.Code}" data-master="${r.Rate}" value="${Number(r.Rate).toFixed(2)}" ${C.can.rate ? '' : 'readonly'} /></td></tr>`).join('')}

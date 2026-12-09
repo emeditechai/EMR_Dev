@@ -65,7 +65,7 @@ public sealed class PatientDocumentService(
         var detail = await labReportingApiClient.GetDetailAsync(labOrderId);
         if (detail == null) return new(null, null, "The report is not available yet.");
         if (detail.BalanceDue > 0)
-            return new(null, null, $"Your report will be available once the bill is paid (due Rs. {detail.BalanceDue:N2}).");
+            return new(null, null, $"Your report will be available once the bill is paid (due {EMR.Common.EmrCurrency.Format(detail.BalanceDue)}).");
 
         var patient = await dbContext.PatientMasters.Where(p => p.PatientId == patientId).Select(p => new { p.CompanyId }).FirstOrDefaultAsync();
         var user = new ClaimsPrincipal(new ClaimsIdentity(new[]

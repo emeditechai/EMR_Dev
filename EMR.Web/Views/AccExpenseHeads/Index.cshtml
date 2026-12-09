@@ -32,8 +32,8 @@
                         <tr>
                             <td class="ps-4 fw-semibold">@h.HeadName</td>
                             <td>@h.LedgerName</td>
-                            <td class="text-end font-monospace">@(h.MaxPerVoucher.HasValue ? "₹" + h.MaxPerVoucher.Value.ToString("N2") : "Company limit")</td>
-                            <td class="text-end font-monospace">@(h.BillRequiredAbove.HasValue ? "₹" + h.BillRequiredAbove.Value.ToString("N2") : "-")</td>
+                            <td class="text-end font-monospace">@(h.MaxPerVoucher.HasValue ? EMR.Common.EmrCurrency.Format(h.MaxPerVoucher.Value) : "Company limit")</td>
+                            <td class="text-end font-monospace">@(h.BillRequiredAbove.HasValue ? EMR.Common.EmrCurrency.Format(h.BillRequiredAbove.Value) : "-")</td>
                             <td class="text-center">
                                 @if (h.IsActive) { <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3">Active</span> }
                                 else { <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3">Inactive</span> }
@@ -74,11 +74,11 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Limit per Voucher</label>
-                        <div class="input-group"><span class="input-group-text">₹</span><input name="MaxPerVoucher" id="hdMax" type="number" step="0.01" min="0.01" class="form-control" placeholder="Company limit" /></div>
+                        <div class="input-group"><span class="input-group-text">@(EmrCurrency.Symbol)</span><input name="MaxPerVoucher" id="hdMax" type="number" step="0.01" min="0.01" class="form-control" placeholder="Company limit" /></div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Bill No. Required Above</label>
-                        <div class="input-group"><span class="input-group-text">₹</span><input name="BillRequiredAbove" id="hdBill" type="number" step="0.01" min="0" class="form-control" placeholder="Never" /></div>
+                        <div class="input-group"><span class="input-group-text">@(EmrCurrency.Symbol)</span><input name="BillRequiredAbove" id="hdBill" type="number" step="0.01" min="0" class="form-control" placeholder="Never" /></div>
                     </div>
                     <div class="col-12">
                         <div class="form-check form-switch">

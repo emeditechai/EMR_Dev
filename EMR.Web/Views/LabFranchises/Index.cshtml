@@ -88,7 +88,7 @@
                         </div>
                         <div>
                             <div class="text-muted small fw-semibold">Total Credit Limits</div>
-                            <div class="fs-4 fw-bold text-dark">₹@Model.Franchises.Sum(x => x.Credit_Limit).ToString("N0")</div>
+                            <div class="fs-4 fw-bold text-dark">@(EmrCurrency.Symbol)@Model.Franchises.Sum(x => x.Credit_Limit).ToString("N0")</div>
                         </div>
                     </div>
                 </div>
@@ -199,10 +199,10 @@
                                         </span>
                                     </td>
                                     <td class="text-end fw-bold text-dark">
-                                        ₹@item.Credit_Limit.ToString("N2")
+                                        @EmrCurrency.Format(item.Credit_Limit)
                                         @if (item.Temporary_Limit_Increase > 0)
                                         {
-                                            <div class="small text-success">+₹@item.Temporary_Limit_Increase.ToString("N0") (Temp)</div>
+                                            <div class="small text-success">+@(EmrCurrency.Symbol)@item.Temporary_Limit_Increase.ToString("N0") (Temp)</div>
                                         }
                                     </td>
                                     <td class="text-center">

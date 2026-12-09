@@ -7,7 +7,7 @@
     const pre = v => E(v).replace(/\n/g, '<br>');
     const dt = v => v ? new Date(v).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
     const dd = v => v ? new Date(v).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
-    const rs = v => '₹' + Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const rs = v => '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + Number(v || 0).toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
     const one = r => (r || [])[0] || null;
     const s = one(P.summary), d = one(P.discharge), l = one(P.lama), r = one(P.death), bill = one(P.bill), fu = P.followUps || [];
     const TYPE = { NORMAL: 'Normal', LAMA: 'LAMA', DAMA: 'DAMA', ABSCONDED: 'Absconded', TRANSFER: 'Transfer to another hospital', DEATH: 'Death' };

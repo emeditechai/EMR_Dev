@@ -318,7 +318,7 @@ public static partial class HelpData
 
     // ── answering ────────────────────────────────────────────────────────────────────────────────────────────
 
-    private static string Money(decimal v) => "₹" + v.ToString("N2", CultureInfo.GetCultureInfo("en-IN"));
+    private static string Money(decimal v) => EMR.Common.EmrCurrency.Format(v);
     private static string Date(DateTime? v) => v is null ? "—" : v.Value.ToString("dd MMM yyyy HH:mm");
     private static string PayStatus(string? s, decimal due, bool active) =>
         !active ? "Cancelled" : s switch { "P" => "Paid", "R" => "Refunded", _ => due > 0 ? "Due" : "Paid" };

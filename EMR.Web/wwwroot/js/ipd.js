@@ -2,7 +2,7 @@
 (function () {
     'use strict';
     const token = () => document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
-    const inr = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const inr = new Intl.NumberFormat((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     async function readJson(r) {
         let body = null;
@@ -36,7 +36,7 @@
             const r = await fetch(url, { method: 'POST', body: formData, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
             return await readJson(r) || { success: false, error: 'No answer from the server.' };
         },
-        money(v) { return '₹' + inr.format(Number(v) || 0); },
+        money(v) { return '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + inr.format(Number(v) || 0); },
         num(v) { return inr.format(Number(v) || 0); },
         esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); },
         dt(v) {

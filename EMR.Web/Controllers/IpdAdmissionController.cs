@@ -549,7 +549,7 @@ public class IpdAdmissionController(
     [ValidateAntiForgeryToken]
     public Task<IActionResult> RefundAdvance(int id, [FromBody] RefundBody b) =>
         WriteJson(() => api.PostAsync($"/admissions/{id}/refund", new { b.Amount, Method = b.Method ?? "", b.RefNo, b.Reason }),
-            r => auditLogService.LogActivityAsync(eventType: "IPD Billing", actionName: "IPD.Refund", description: $"Advance refund {r.S("DocNo")} ₹{b.Amount:N2} on admission {id}: {b.Reason}",
+            r => auditLogService.LogActivityAsync(eventType: "IPD Billing", actionName: "IPD.Refund", description: $"Advance refund {r.S("DocNo")} " + EMR.Common.EmrCurrency.Symbol + "{EMR.Common.EmrCurrency.Number(b.Amount)} on admission {id}: {b.Reason}",
                 userId: User.GetUserId(), branchId: User.GetCurrentBranchId(), moduleCode: "IPD", referenceNo: r.S("DocNo"), referenceId: id));
 
     [HttpPost]

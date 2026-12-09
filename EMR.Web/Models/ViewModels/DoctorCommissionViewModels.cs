@@ -197,7 +197,7 @@ public class DoctorCommissionConfigFormViewModel
 
     [Required(ErrorMessage = "Doctor Share is required.")]
     [Range(0, 1000000, ErrorMessage = "Doctor Share must be greater than or equal to 0.")]
-    [Display(Name = "Doctor Share (% or Flat ₹)")]
+    [Display(Name = "Doctor Share (% or Flat Amount)")]
     public decimal DoctorShare { get; set; } = 70.00m;
 
     [Display(Name = "Procedure Specific Override (Optional)")]

@@ -72,15 +72,15 @@
         $('kLines').innerHTML = lines.length ? lines.map((l, i) => `<tr>
             <td><span class="font-monospace small text-muted me-1">${QC.esc(l.ItemCode)}</span>${QC.esc(l.ItemName)}</td>
             <td><input type="number" class="form-control form-control-sm ln-qty" data-i="${i}" min="0" step="0.0001" value="${l.Qty}" ${canEdit ? '' : 'disabled'} /></td>
-            <td class="small">${QC.esc(l.ConsumptionUnit)}</td><td class="text-end">${l.UnitCost == null ? '—' : '₹' + QC.num(l.UnitCost, 4)}</td>
-            <td class="text-end">₹${QC.num((+l.Qty || 0) * (l.UnitCost || 0))}</td>
+            <td class="small">${QC.esc(l.ConsumptionUnit)}</td><td class="text-end">${l.UnitCost == null ? '—' : '@(EmrCurrency.Symbol)' + QC.num(l.UnitCost, 4)}</td>
+            <td class="text-end">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(QC.num((+l.Qty || 0) * (l.UnitCost || 0)))}</td>
             <td class="text-end">${canEdit ? `<button class="btn btn-sm btn-link text-danger ln-del" data-i="${i}"><i class="bi bi-trash"></i></button>` : ''}</td></tr>`).join('')
             : '<tr><td colspan="6" class="text-center text-muted py-3">No items in this kit.</td></tr>';
         renderFoot();
     }
     function renderFoot() {
         const t = lines.reduce((s, l) => s + (+l.Qty || 0) * (l.UnitCost || 0), 0);
-        $('kFoot').innerHTML = lines.length ? `<tr class="table-light"><td colspan="4" class="text-end">Kit cost per sample</td><td class="text-end">₹${QC.num(t)}</td><td></td></tr>` : '';
+        $('kFoot').innerHTML = lines.length ? `<tr class="table-light"><td colspan="4" class="text-end">Kit cost per sample</td><td class="text-end">${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(QC.num(t))}</td><td></td></tr>` : '';
     }
     async function openKit(id) {
         const t = types.find(x => x.SampleTypeId === id);
@@ -102,7 +102,7 @@
     $('kLines').addEventListener('input', e => {
         if (!e.target.classList.contains('ln-qty')) return;
         const i = +e.target.dataset.i; lines[i].Qty = e.target.value;
-        e.target.closest('tr').children[4].textContent = '₹' + QC.num((+lines[i].Qty || 0) * (lines[i].UnitCost || 0)); renderFoot();
+        e.target.closest('tr').children[4].textContent = '@(EmrCurrency.Symbol)' + QC.num((+lines[i].Qty || 0) * (lines[i].UnitCost || 0)); renderFoot();
     });
     $('kLines').addEventListener('click', e => { const d = e.target.closest('.ln-del'); if (d) { lines.splice(+d.dataset.i, 1); renderLines(); } });
     $('btnSave').addEventListener('click', async function () {

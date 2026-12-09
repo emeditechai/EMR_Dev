@@ -200,12 +200,7 @@ namespace EMR.Web.Models.DTOs
             get
             {
                 var amount = NetAmount > 0 ? NetAmount : TotalAmount;
-                if (amount <= 0) return "Rupees Zero Only";
-                long rupees = (long)Math.Truncate(amount);
-                int paise = (int)Math.Round((amount - rupees) * 100);
-                var result = "Rupees " + RupeesToWords(rupees);
-                if (paise > 0) result += $" and {TwoDigitWords(paise)} Paise";
-                return result + " Only";
+                return EMR.Common.EmrCurrency.InWords(amount <= 0 ? 0 : amount);   // company currency (MULTI_CURRENCY_PLAN.md)
             }
         }
 

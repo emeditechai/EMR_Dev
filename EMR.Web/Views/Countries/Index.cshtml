@@ -1,4 +1,17 @@
 @model IEnumerable<EMR.Web.Models.Entities.CountryMaster>
+@inject EMR.Web.Data.IDbConnectionFactory CountryCurrencyDb
+@using Dapper
+@{
+    // SQLScripts/2624: each country's default currency (CurrencyMaster), shown with its name and symbol
+    var curByCountry = new Dictionary<int, (string Code, string Name, string Symbol)>();
+    using (var con = CountryCurrencyDb.CreateConnection())
+    {
+        if (con.ExecuteScalar<int>("SELECT CASE WHEN OBJECT_ID(N'dbo.CurrencyMaster', N'U') IS NULL THEN 0 ELSE 1 END") == 1)
+            foreach (var r in con.Query<(int CountryId, string Code, string Name, string Symbol)>(
+                         "SELECT CountryId, CurrencyCode, CurrencyName, Symbol FROM dbo.CurrencyMaster WHERE IsActive = 1 AND IsDefaultForCountry = 1"))
+                curByCountry[r.CountryId] = (r.Code, r.Name, r.Symbol);
+    }
+}
 @{
     ViewData["Title"] = "Country Master";
     var total    = Model.Count();
@@ -66,7 +79,14 @@
                     <td class="text-muted small">@(i++)</td>
                     <td><code>@item.CountryCode</code></td>
                     <td class="fw-semibold">@item.CountryName</td>
-                    <td>@item.Currency</td>
+                    <td>
+                        @if (curByCountry.TryGetValue(item.CountryId, out var cur))
+                        {
+                            <span class="fw-semibold">@cur.Code</span> <span class="text-muted small">@cur.Name</span>
+                            <span class="badge bg-light text-dark border ms-1">@cur.Symbol</span>
+                        }
+                        else { @item.Currency }
+                    </td>
                     <td>
                         @if (item.IsActive)
                         {

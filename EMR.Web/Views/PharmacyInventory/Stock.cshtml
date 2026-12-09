@@ -15,7 +15,7 @@
     var costValue = Model.Sum(m => m.CostValue);
     var mrpValue = Model.Sum(m => m.MrpValue);
     var stats = new List<KeyValuePair<string, int>> { new("Batches", Model.Count), new("Items", Model.Select(m => m.ItemId).Distinct().Count()), new("Expired", expired.Count) };
-    string Rs(decimal v) => "₹" + v.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("en-IN"));
+    string Rs(decimal v) => EMR.Common.EmrCurrency.Format(v);
     string Qty(decimal v) => v.ToString("0.##");
     string Href(string f) => Url.ActionEncrypted("Index", new { search, filter = f, categoryId, storeId = sStore })!;
     var chips = new[] { ("instock", "In stock", "bi-box-seam"), ("near", "Expiring ≤ 90 days", "bi-hourglass-split"), ("expired", "Expired", "bi-x-octagon"), ("zero", "Zero stock", "bi-dash-circle"), ("all", "All batches", "bi-list-ul") };
@@ -93,18 +93,18 @@
                     <div>@if (r.DaysToExpiry <= 0) { <span class="se-exp bg-danger text-white">expired</span> }
                          else if (r.DaysToExpiry <= 90) { <span class="se-exp bg-warning-subtle text-warning-emphasis border border-warning-subtle">in @r.DaysToExpiry d</span> }
                          else if (r.DaysToExpiry <= 180) { <span class="se-exp bg-light text-secondary border">in @(r.DaysToExpiry / 30) mo</span> }</div></td>
-                <td class="num">@r.Mrp.ToString("N2")</td>
+                <td class="num">@EmrCurrency.Number(r.Mrp)</td>
                 <td class="num text-nowrap"><span class="fw-bold @(r.Stock <= 0 ? "text-muted" : "")">@Qty(r.Stock) @r.SaleUom</span>@if (r.ConversionQty > 1) { <div class="small text-muted">@Qty(r.Stock / r.ConversionQty) @r.PurchaseUom</div> }</td>
                 <td class="num">@r.LandedCost.ToString("0.00##")</td>
-                <td class="num">@r.CostValue.ToString("N2")</td>
-                <td class="num">@r.MrpValue.ToString("N2")</td>
+                <td class="num">@EmrCurrency.Number(r.CostValue)</td>
+                <td class="num">@EmrCurrency.Number(r.MrpValue)</td>
                 <td class="small">@r.SupplierName</td>
             </tr>
         }
         </tbody>
         @if (Model.Count > 0)
         {
-            <tfoot class="fw-bold"><tr><td colspan="7" class="text-end">Total (@Model.Count batch(es))</td><td class="num">@costValue.ToString("N2")</td><td class="num">@mrpValue.ToString("N2")</td><td></td></tr></tfoot>
+            <tfoot class="fw-bold"><tr><td colspan="7" class="text-end">Total (@Model.Count batch(es))</td><td class="num">@EmrCurrency.Number(costValue)</td><td class="num">@EmrCurrency.Number(mrpValue)</td><td></td></tr></tfoot>
         }
     </table>
     @if (Model.Count == 0)
@@ -139,7 +139,7 @@
     const DOC = { GRN: 'Goods receipt', PRET: 'Purchase return', SALE: 'Sale', SRET: 'Sale return', SCAN: 'Sale cancelled', TRFO: 'Transfer out', TRFI: 'Transfer in', ISO: 'Issue out', ISI: 'Issue in', ADJ: 'Adjustment', WOF: 'Write-off', PCNT: 'Physical count', OPEN: 'Opening' };
     const form = document.getElementById('phFilter'), search = document.getElementById('phSearch'), tbody = document.querySelector('#phTable tbody');
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-    const fmt = v => Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmt = v => Number(v || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
     form.querySelectorAll('[data-auto]').forEach(s => s.addEventListener('change', () => form.submit()));
     let t; search.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => form.submit(), 450); });
     if (search.value) { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }
@@ -189,7 +189,7 @@
     const panel = new bootstrap.Offcanvas(document.getElementById('ledgerPanel'));
     rows.forEach(tr => tr.addEventListener('click', async () => {
         document.getElementById('ledgerTitle').textContent = tr.dataset.name;
-        document.getElementById('ledgerSum').innerHTML = `<span>Stock <b>${esc(tr.cells[5].querySelector('span').textContent)}</b></span><span>Value <b>₹${fmt(tr.dataset.kCv)}</b></span><span>Expiry <b>${esc(tr.cells[3].firstChild.textContent.trim())}</b></span>`;
+        document.getElementById('ledgerSum').innerHTML = `<span>Stock <b>${esc(tr.cells[5].querySelector('span').textContent)}</b></span><span>Value <b>${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(fmt(tr.dataset.kCv))}</b></span><span>Expiry <b>${esc(tr.cells[3].firstChild.textContent.trim())}</b></span>`;
         document.getElementById('ledgerRows').innerHTML = '<tr><td colspan="8" class="text-center text-muted py-3">Loading…</td></tr>';
         panel.show();
         const data = await fetch('@Url.Action("Ledger")?itemId=' + tr.dataset.item + '&batchId=' + tr.dataset.batch).then(r => r.json()).catch(() => null);

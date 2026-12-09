@@ -217,7 +217,7 @@ $('#AdmittingDoctorId').on('change', function () {
         const div = document.createElement('div');
         div.className = 'row g-2 mb-2 pay-row align-items-end';
         div.innerHTML = `<div class="col-5 col-md-3"><label class="form-label">Mode</label><select class="form-select pm">${modes}</select></div>
-            <div class="col-7 col-md-3"><label class="form-label">Amount (₹)</label><input type="number" min="0" step="0.01" class="form-control pa num" /></div>
+            <div class="col-7 col-md-3"><label class="form-label">Amount (${(window.emrCurrency?.symbol ?? '\u20B9')})</label><input type="number" min="0" step="0.01" class="form-control pa num" /></div>
             <div class="col-10 col-md-5"><label class="form-label">Reference (UPI / card / cheque no.)</label><input class="form-control pr" maxlength="100" placeholder="Not needed for cash" /></div>
             <div class="col-2 col-md-1"><button type="button" class="btn btn-outline-danger w-100 pdel" title="Remove"><i class="bi bi-trash"></i></button></div>`;
         document.getElementById('payRows').appendChild(div);

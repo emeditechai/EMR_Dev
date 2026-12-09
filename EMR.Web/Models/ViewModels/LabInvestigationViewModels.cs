@@ -129,7 +129,7 @@ public class LabInvestigationFormViewModel
 
     [Required(ErrorMessage = "MRP is required.")]
     [Range(0, 1000000, ErrorMessage = "MRP must be a valid non-negative amount.")]
-    [Display(Name = "MRP (₹)")]
+    [Display(Name = "MRP")]
     public decimal MRP { get; set; }
 
     [Display(Name = "Status")]

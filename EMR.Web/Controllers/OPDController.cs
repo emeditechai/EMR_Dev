@@ -564,7 +564,7 @@ public class OPDController(
             await auditLogService.LogActivityAsync(
                 eventType: "OPD Billing",
                 actionName: "OPD.BillGenerated",
-                description: $"OPD Bill {billNo} generated for patient {patientFullName} ({patientCode}). Services: {serviceNames}. Total: ₹{totalAmount:F2}. {tokenStr}",
+                description: $"OPD Bill {billNo} generated for patient {patientFullName} ({patientCode}). Services: {serviceNames}. Total: {EMR.Common.EmrCurrency.Symbol}{totalAmount:F2}. {tokenStr}",
                 userId: User.GetUserId(),
                 branchId: branchId,
                 moduleCode: "OPD",
@@ -656,7 +656,7 @@ public class OPDController(
             await auditLogService.LogActivityAsync(
                 eventType: "OPD Billing",
                 actionName: action,
-                description: $"OPD {(isNewVisit ? "Visit Bill" : "Bill updated")} {billNo} for patient {patientFullName} ({patient.PatientCode}). Services: {serviceNames}. Total: ₹{visitTotalAmount:F2}. {tokenStr}",
+                description: $"OPD {(isNewVisit ? "Visit Bill" : "Bill updated")} {billNo} for patient {patientFullName} ({patient.PatientCode}). Services: {serviceNames}. Total: " + EMR.Common.EmrCurrency.Symbol + "{visitTotalAmount:F2}. {tokenStr}",
                 userId: User.GetUserId(),
                 branchId: branchId,
                 moduleCode: "OPD",
@@ -933,7 +933,7 @@ public class OPDController(
                 await auditLogService.LogActivityAsync(
                     eventType: "OPD Billing",
                     actionName: "OPD.BillGenerated",
-                    description: $"OPD Bill {billNo} generated for patient {pFullName} ({patientCode}). Services: {sNames}. Total: ₹{lineItems?.Sum(x => x.ServiceCharges) ?? 0:F2}. {tStr}",
+                    description: $"OPD Bill {billNo} generated for patient {pFullName} ({patientCode}). Services: {sNames}. Total: {EMR.Common.EmrCurrency.Symbol}{lineItems?.Sum(x => x.ServiceCharges) ?? 0:F2}. {tStr}",
                     userId: User.GetUserId(),
                     branchId: branchId,
                     moduleCode: "OPD",
@@ -979,7 +979,7 @@ public class OPDController(
                 await auditLogService.LogActivityAsync(
                     eventType: "OPD Billing",
                     actionName: "OPD.NewVisitBill",
-                    description: $"OPD Visit Bill {billNo} for patient {pFullName} ({patientCode}). Services: {sNames}. Total: ₹{lineItems?.Sum(x => x.ServiceCharges) ?? 0:F2}. {tStr}",
+                    description: $"OPD Visit Bill {billNo} for patient {pFullName} ({patientCode}). Services: {sNames}. Total: {EMR.Common.EmrCurrency.Symbol}{lineItems?.Sum(x => x.ServiceCharges) ?? 0:F2}. {tStr}",
                     userId: User.GetUserId(),
                     branchId: branchId,
                     moduleCode: "OPD",
@@ -1052,7 +1052,7 @@ public class OPDController(
                         await auditLogService.LogActivityAsync(
                             eventType: "Payment Collection",
                             actionName: "OPD.PaymentReceived",
-                            description: $"Payment of ₹{paidAmt:F2} collected for OPD Bill {billNo} (Receipt: {receiptNo}). Status: {statusStr}. Balance Due: ₹{paymentResult.BalanceDue:F2}.{tGen}",
+                            description: $"Payment of {EMR.Common.EmrCurrency.Symbol}{paidAmt:F2} collected for OPD Bill {billNo} (Receipt: {receiptNo}). Status: {statusStr}. Balance Due: {EMR.Common.EmrCurrency.Symbol}{paymentResult.BalanceDue:F2}.{tGen}",
                             userId: User.GetUserId(),
                             branchId: branchId,
                             moduleCode: "OPD",
@@ -2776,7 +2776,7 @@ public class OPDController(
             await auditLogService.LogActivityAsync(
                 eventType: eventType,
                 actionName: actionName,
-                description: $"Payment of ₹{paidAmt:F2} collected for {modCode} Bill (Ref #{request.ModuleRefId}). Receipt: {receiptRef}. Status: {statusStr}. Balance Due: ₹{result.BalanceDue:F2}.{tokenStr}",
+                description: $"Payment of {EMR.Common.EmrCurrency.Symbol}{paidAmt:F2} collected for {modCode} Bill (Ref #{request.ModuleRefId}). Receipt: {receiptRef}. Status: {statusStr}. Balance Due: {EMR.Common.EmrCurrency.Symbol}{result.BalanceDue:F2}.{tokenStr}",
                 userId: userId,
                 branchId: branchId,
                 moduleCode: modCode,

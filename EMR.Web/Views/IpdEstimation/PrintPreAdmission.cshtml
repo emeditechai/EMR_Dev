@@ -16,7 +16,7 @@
 </table>
 <div class="sec-h">Estimated charges</div>
 <table class="grid"><thead><tr><th>#</th><th>Head</th><th>Item</th><th class="r">Qty / days</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>
-@foreach (var l in Model.Rows) { <tr><td>@l.I("Seq")</td><td>@(string.IsNullOrWhiteSpace(l.S("HeadName")) ? l.S("Head") : l.S("HeadName"))</td><td>@l.S("ItemName") <span style="color:#6b7280">@l.S("Remarks")</span></td><td class="r">@l.M("Qty").ToString("0.##")</td><td class="r">@l.M("Rate").ToString("N2")</td><td class="r">@l.M("Amount").ToString("N2")</td></tr> }
+@foreach (var l in Model.Rows) { <tr><td>@l.I("Seq")</td><td>@(string.IsNullOrWhiteSpace(l.S("HeadName")) ? l.S("Head") : l.S("HeadName"))</td><td>@l.S("ItemName") <span style="color:#6b7280">@l.S("Remarks")</span></td><td class="r">@l.M("Qty").ToString("0.##")</td><td class="r">@EmrCurrency.Number(l.M("Rate"))</td><td class="r">@EmrCurrency.Number(l.M("Amount"))</td></tr> }
 </tbody><tfoot><tr><td colspan="5" class="r b">Estimated total</td><td class="r b">@e.M("TotalAmount").Rs()</td></tr></tfoot></table>
 @if (!string.IsNullOrWhiteSpace(e.S("Remarks"))) { <div class="note">@e.S("Remarks")</div> }
 <div class="note">This is an estimate of the expected cost based on the information available today and the hospital's current tariff. The actual bill depends on the treatment given, the length of stay, investigations, medicines and any complication, and may be higher or lower. Medicines, consumables and investigations not listed are charged as used.</div>

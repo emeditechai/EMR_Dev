@@ -696,9 +696,9 @@
                 <th style="width:90px;">Test Code</th>
                 <th>Test Name</th>
                 <th style="width:90px;">Sample Type</th>
-                <th style="width:65px;" class="num">MRP (₹)</th>
-                <th style="width:70px;" class="num">Discount (₹)</th>
-                <th style="width:65px;" class="num">Total (₹)</th>
+                <th style="width:65px;" class="num">MRP (@(EmrCurrency.Symbol))</th>
+                <th style="width:70px;" class="num">Discount (@(EmrCurrency.Symbol))</th>
+                <th style="width:65px;" class="num">Total (@(EmrCurrency.Symbol))</th>
             </tr>
         </thead>
         <tbody>
@@ -711,8 +711,8 @@
                     <td>@item.TestCode</td>
                     <td>@item.TestName</td>
                     <td>@(item.SampleType ?? "—")</td>
-                    <td class="num">@item.MRP.ToString("N2")</td>
-                    <td class="num">@item.DiscountAmount.ToString("N2")</td>
+                    <td class="num">@EmrCurrency.Number(item.MRP)</td>
+                    <td class="num">@EmrCurrency.Number(item.DiscountAmount)</td>
                     <td class="num">
                         @if (!item.IsActive)
                         {
@@ -720,7 +720,7 @@
                         }
                         else
                         {
-                            <strong>@item.Total.ToString("N2")</strong>
+                            <strong>@EmrCurrency.Number(item.Total)</strong>
                         }
                     </td>
                 </tr>
@@ -736,7 +736,7 @@
         if (Model.CancelledAmount > 0) sums.Add(("Less: Cancelled", "-" + Model.CancelledAmount.ToString("N2"), false));
         sums.Add(("Discount", Model.DiscountAmount.ToString("N2"), false));
         if (Model.MembershipDiscountAmount > 0) sums.Add(("Membership Disc." + (string.IsNullOrEmpty(Model.MembershipCardNo) ? "" : " (" + Model.MembershipCardNo + ")"), "-" + Model.MembershipDiscountAmount.ToString("N2"), false));
-        if (Model.MiscGstAmount > 0) sums.Add(($"GST on Misc (CGST {Model.MiscCgstAmount:N2} + SGST {Model.MiscSgstAmount:N2})", "+" + Model.MiscGstAmount.ToString("N2"), false));
+        if (Model.MiscGstAmount > 0) sums.Add(($"GST on Misc (CGST {EMR.Common.EmrCurrency.Number(Model.MiscCgstAmount)} + SGST {EMR.Common.EmrCurrency.Number(Model.MiscSgstAmount)})", "+" + Model.MiscGstAmount.ToString("N2"), false));
         if (Model.RoundOffAmount != 0) sums.Add(("Round Off", (Model.RoundOffAmount > 0 ? "+" : "") + Model.RoundOffAmount.ToString("N2"), false));
         sums.Add(("Grand Total", Model.GrandTotal.ToString("N2"), true));
         if (Model.RefundedAmount > 0)
@@ -744,7 +744,7 @@
             sums.Add(("Paid", (Model.ReceivedAmount + Model.RefundedAmount).ToString("N2"), false));
             sums.Add(("Less: Refunded", "-" + Model.RefundedAmount.ToString("N2"), false));
         }
-        sums.Add(("Received" + (Model.PointsRedeemedAmount > 0 ? $" (incl. {Model.PointsRedeemed:0} pts ₹{Model.PointsRedeemedAmount:N2})" : ""), Model.ReceivedAmount.ToString("N2"), false));
+        sums.Add(("Received" + (Model.PointsRedeemedAmount > 0 ? $" (incl. {Model.PointsRedeemed:0} pts {EMR.Common.EmrCurrency.Format(Model.PointsRedeemedAmount)})" : ""), Model.ReceivedAmount.ToString("N2"), false));
         sums.Add(("Balance", Model.Balance.ToString("N2"), true));
         @Html.Raw("<div class=\"a4h-keep\">")   @* the amounts and the words stay on one sheet *@
         <table class="sum-strip">
@@ -760,7 +760,7 @@
         {
             <div class="sum-words">
                 <strong>Membership Card :</strong> @Model.MembershipCardNo
-                @if (Model.PointsRedeemed > 0) { <span> &nbsp;|&nbsp; Points redeemed: @Model.PointsRedeemed.ToString("0") (₹@Model.PointsRedeemedAmount.ToString("N2"))</span> }
+                @if (Model.PointsRedeemed > 0) { <span> &nbsp;|&nbsp; Points redeemed: @Model.PointsRedeemed.ToString("0") (@EmrCurrency.Format(Model.PointsRedeemedAmount))</span> }
                 @if (Model.PointsEarned > 0) { <span> &nbsp;|&nbsp; Points earned on this bill: @Model.PointsEarned.ToString("0")</span> }
             </div>
         }
@@ -772,31 +772,31 @@
         <table>
             <tr>
                 <td class="s-lbl" style="width:55%;">Gross Amount :</td>
-                <td class="s-val">@Model.GrossAmount.ToString("N2")</td>
+                <td class="s-val">@EmrCurrency.Number(Model.GrossAmount)</td>
             </tr>
             @if (Model.CancelledAmount > 0)
             {
                 <tr>
                     <td class="s-lbl">Less: Cancelled Items :</td>
-                    <td class="s-val">-@Model.CancelledAmount.ToString("N2")</td>
+                    <td class="s-val">-@EmrCurrency.Number(Model.CancelledAmount)</td>
                 </tr>
             }
             <tr>
                 <td class="s-lbl">Discount :</td>
-                <td class="s-val">@Model.DiscountAmount.ToString("N2")</td>
+                <td class="s-val">@EmrCurrency.Number(Model.DiscountAmount)</td>
             </tr>
             @if (Model.MembershipDiscountAmount > 0)
             {
                 <tr>
                     <td class="s-lbl">Membership Discount@(string.IsNullOrEmpty(Model.MembershipCardNo) ? "" : " (" + Model.MembershipCardNo + ")") :</td>
-                    <td class="s-val">-@Model.MembershipDiscountAmount.ToString("N2")</td>
+                    <td class="s-val">-@EmrCurrency.Number(Model.MembershipDiscountAmount)</td>
                 </tr>
             }
             @if (Model.MiscGstAmount > 0)
             {
                 <tr>
-                    <td class="s-lbl">GST on Misc Charges (CGST @Model.MiscCgstAmount.ToString("N2") + SGST @Model.MiscSgstAmount.ToString("N2")) :</td>
-                    <td class="s-val">+@Model.MiscGstAmount.ToString("N2")</td>
+                    <td class="s-lbl">GST on Misc Charges (CGST @EmrCurrency.Number(Model.MiscCgstAmount) + SGST @EmrCurrency.Number(Model.MiscSgstAmount)) :</td>
+                    <td class="s-val">+@EmrCurrency.Number(Model.MiscGstAmount)</td>
                 </tr>
             }
             @if (Model.RoundOffAmount != 0)
@@ -808,33 +808,33 @@
             }
             <tr class="s-total">
                 <td class="s-lbl">Grand Total :</td>
-                <td class="s-val">@Model.GrandTotal.ToString("N2")</td>
+                <td class="s-val">@EmrCurrency.Number(Model.GrandTotal)</td>
             </tr>
             @if (Model.RefundedAmount > 0)
             {
                 <tr>
                     <td class="s-lbl">Paid :</td>
-                    <td class="s-val">@((Model.ReceivedAmount + Model.RefundedAmount).ToString("N2"))</td>
+                    <td class="s-val">@EmrCurrency.Number(Model.ReceivedAmount + Model.RefundedAmount)</td>
                 </tr>
                 <tr>
                     <td class="s-lbl">Less: Refunded :</td>
-                    <td class="s-val">-@Model.RefundedAmount.ToString("N2")</td>
+                    <td class="s-val">-@EmrCurrency.Number(Model.RefundedAmount)</td>
                 </tr>
             }
             <tr>
                 <td class="s-lbl">Received Amount :</td>
-                <td class="s-val">@Model.ReceivedAmount.ToString("N2")</td>
+                <td class="s-val">@EmrCurrency.Number(Model.ReceivedAmount)</td>
             </tr>
             @if (Model.PointsRedeemedAmount > 0)
             {
                 <tr>
                     <td class="s-lbl">&nbsp;&nbsp;incl. Membership Points (@Model.PointsRedeemed.ToString("0") pts) :</td>
-                    <td class="s-val">@Model.PointsRedeemedAmount.ToString("N2")</td>
+                    <td class="s-val">@EmrCurrency.Number(Model.PointsRedeemedAmount)</td>
                 </tr>
             }
             <tr>
                 <td class="s-lbl">Balance :</td>
-                <td class="s-val">@Model.Balance.ToString("N2")</td>
+                <td class="s-val">@EmrCurrency.Number(Model.Balance)</td>
             </tr>
         </table>
         <div class="amount-words">
@@ -844,7 +844,7 @@
         {
             <div class="amount-words">
                 <strong>Membership Card :</strong> @Model.MembershipCardNo
-                @if (Model.PointsRedeemed > 0) { <span> &nbsp;|&nbsp; Points redeemed: @Model.PointsRedeemed.ToString("0") (₹@Model.PointsRedeemedAmount.ToString("N2"))</span> }
+                @if (Model.PointsRedeemed > 0) { <span> &nbsp;|&nbsp; Points redeemed: @Model.PointsRedeemed.ToString("0") (@EmrCurrency.Format(Model.PointsRedeemedAmount))</span> }
                 @if (Model.PointsEarned > 0) { <span> &nbsp;|&nbsp; Points earned on this bill: @Model.PointsEarned.ToString("0")</span> }
             </div>
         }
@@ -864,7 +864,7 @@
                     <th style="width:12%;">Payment Mode</th>
                     <th>Mode Details</th>
                     <th style="width:14%;">Received By</th>
-                    <th class="num" style="width:12%;">Amount (₹)</th>
+                    <th class="num" style="width:12%;">Amount (@(EmrCurrency.Symbol))</th>
                 </tr>
             </thead>
             <tbody>
@@ -882,14 +882,14 @@
                     <td>@(p.MethodName ?? "—")</td>
                     <td>@(string.IsNullOrEmpty(p.ModeDetails) ? "—" : p.ModeDetails)</td>
                     <td>@(p.ReceivedByName ?? "—")</td>
-                    <td class="num">@p.PaidAmount.ToString("N2")</td>
+                    <td class="num">@EmrCurrency.Number(p.PaidAmount)</td>
                 </tr>
             }
             </tbody>
             <tfoot>
                 <tr class="total-row">
                     <td colspan="6" style="text-align:right; font-weight:bold;">Total Received</td>
-                    <td class="num" style="font-weight:bold;">@Model.Payments.Sum(x => x.PaidAmount).ToString("N2")</td>
+                    <td class="num" style="font-weight:bold;">@EmrCurrency.Number(Model.Payments.Sum(x => x.PaidAmount))</td>
                 </tr>
             </tfoot>
         </table>

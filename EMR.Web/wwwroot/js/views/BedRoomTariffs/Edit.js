@@ -53,10 +53,10 @@
                 const gstAmt = (base * (gst / 100.0));
                 const gross = base + gstAmt;
 
-                dispBase.textContent = '₹' + base.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                dispBase.textContent = '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + base.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
                 dispGstPercent.textContent = gst.toString();
-                dispGstAmount.textContent = '+₹' + gstAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                dispGross.textContent = '₹' + gross.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                dispGstAmount.textContent = '+' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + gstAmt.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
+                dispGross.textContent = '' + (window.emrCurrency?.symbol ?? '\u20B9') + '' + gross.toLocaleString((window.emrCurrency?.culture ?? 'en-IN'), { minimumFractionDigits: (window.emrCurrency?.decimals ?? 2), maximumFractionDigits: (window.emrCurrency?.decimals ?? 2) });
             }
 
             rateInputs.forEach(input => {

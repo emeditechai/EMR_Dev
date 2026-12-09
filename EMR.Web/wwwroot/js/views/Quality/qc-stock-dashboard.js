@@ -49,8 +49,8 @@
         const list = [];
         for (let i = 29; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const key = d.toISOString().slice(0, 10); list.push({ key, t: +(byDay[key]?.Tests || 0), q: +(byDay[key]?.QcUse || 0) }); }
         const max = Math.max(1, ...list.map(x => x.t + x.q));
-        document.getElementById('dbBars').innerHTML = list.map(x => `<div class="b" style="height:${(x.t + x.q) / max * 100}%" title="${x.key}: tests ₹${QC.num(x.t)}, QC use ₹${QC.num(x.q)}"><div class="q" style="height:${x.t + x.q ? x.q / (x.t + x.q) * 100 : 0}%"></div></div>`).join('');
-        document.getElementById('dbBarsAxis').innerHTML = `<span>${QC.date(list[0].key)}</span><span>max ₹${QC.num(max, 0)} a day</span><span>${QC.date(list[29].key)}</span>`;
+        document.getElementById('dbBars').innerHTML = list.map(x => `<div class="b" style="height:${(x.t + x.q) / max * 100}%" title="${x.key}: tests ${(window.emrMoneyText ?? (v => '\u20B9' + v))(QC.num(x.t))}, QC use ${(window.emrMoneyText ?? (v => '\u20B9' + v))(QC.num(x.q))}"><div class="q" style="height:${x.t + x.q ? x.q / (x.t + x.q) * 100 : 0}%"></div></div>`).join('');
+        document.getElementById('dbBarsAxis').innerHTML = `<span>${QC.date(list[0].key)}</span><span>max ${(window.emrMoneyText ?? (v => '\u20B9' + v))(QC.num(max, 0))} a day</span><span>${QC.date(list[29].key)}</span>`;
 
         const stores = s[4] || [];
         document.getElementById('dbStores').innerHTML = stores.map(x => `<tr><td class="small">${esc(x.StoreName)} <span class="text-muted">· ${esc(x.StoreType)}</span>${x.Started ? '' : ' <span class="badge bg-secondary-subtle text-secondary border">not started</span>'}</td>

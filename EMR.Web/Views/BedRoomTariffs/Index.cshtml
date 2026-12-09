@@ -46,9 +46,9 @@
     </div>
     <div class="col-12 col-sm-6 col-lg-4">
         <div class="stat-card stat-cyan">
-            <div class="stat-icon"><i class="bi bi-currency-rupee"></i></div>
+            <div class="stat-icon"><i class="bi @(EmrCurrency.IconClass)"></i></div>
             <div>
-                <div class="stat-value">₹@avgDaily.ToString("N2")</div>
+                <div class="stat-value">@EmrCurrency.Format(avgDaily)</div>
                 <div class="stat-label">Average Daily Gross Tariff</div>
             </div>
         </div>
@@ -176,17 +176,17 @@
                         }
                     </td>
                     <td class="text-end">
-                        <span class="fw-semibold font-monospace">₹@item.TotalBaseCharge.ToString("N2")</span>
-                        <div class="small text-muted" title="Room: ₹@item.RoomCharge, Bed: ₹@item.BedCharge, Nursing: ₹@item.NursingCharge, RMO: ₹@item.RmoCharge">
-                            R: ₹@item.RoomCharge.ToString("N0") | B: ₹@item.BedCharge.ToString("N0") | N: ₹@item.NursingCharge.ToString("N0") | RMO: ₹@item.RmoCharge.ToString("N0")
+                        <span class="fw-semibold font-monospace">@EmrCurrency.Format(item.TotalBaseCharge)</span>
+                        <div class="small text-muted" title="Room: @(EmrCurrency.Symbol)@item.RoomCharge, Bed: @(EmrCurrency.Symbol)@item.BedCharge, Nursing: @(EmrCurrency.Symbol)@item.NursingCharge, RMO: @(EmrCurrency.Symbol)@item.RmoCharge">
+                            R: @(EmrCurrency.Symbol)@item.RoomCharge.ToString("N0") | B: @(EmrCurrency.Symbol)@item.BedCharge.ToString("N0") | N: @(EmrCurrency.Symbol)@item.NursingCharge.ToString("N0") | RMO: @(EmrCurrency.Symbol)@item.RmoCharge.ToString("N0")
                         </div>
                     </td>
                     <td class="text-end font-monospace">
                         <span class="badge text-bg-light border">@item.GstPercentage%</span>
-                        <div class="text-muted small">+₹@item.TotalGstAmount.ToString("N2")</div>
+                        <div class="text-muted small">+@EmrCurrency.Format(item.TotalGstAmount)</div>
                     </td>
                     <td class="text-end font-monospace">
-                        <strong class="text-primary fs-6">₹@item.TotalGrossAmount.ToString("N2")</strong>
+                        <strong class="text-primary fs-6">@EmrCurrency.Format(item.TotalGrossAmount)</strong>
                     </td>
                     <td>
                         @if (item.IsActive)

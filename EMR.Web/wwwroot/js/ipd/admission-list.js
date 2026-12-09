@@ -57,7 +57,7 @@
             + tile('', 'DISCHARGE_ADVISED', 'Discharge advised', 'bi-box-arrow-right', '#7c3aed', t.DischargeAdvised, 'awaiting bill / discharge')
             + tile('DISCHARGE_DUE', 'OPEN', 'Discharge due', 'bi-calendar-event', '#d97706', t.DischargeDue, 'expected today or earlier')
             + tile('LOW_DEPOSIT', 'OPEN', 'Deposit alerts', 'bi-exclamation-triangle', '#dc2626', t.DepositAlerts, 'cash, advance running out')
-            + tile('DUE', 'OPEN', 'Balance due', 'bi-currency-rupee', '#b91c1c', Ipd.money(t.TotalDue).replace('.00', ''), 'total of in-hospital')
+            + tile('DUE', 'OPEN', 'Balance due', (window.emrCurrency?.icon ?? 'bi-currency-rupee'), '#b91c1c', Ipd.money(t.TotalDue).replace('.00', ''), 'total of in-hospital')
             + tile('ICU', 'OPEN', 'In ICU', 'bi-heart-pulse', '#ea580c', t.InIcu, 'ICU beds now')
             + tile('MLC', 'OPEN', 'Medico-legal', 'bi-shield-exclamation', '#991b1b', t.Mlc, 'MLC cases in hospital')
             + tile('', 'DISCHARGED', 'Discharged today', 'bi-door-open', '#16a34a', t.DischargedToday, 'left the hospital today');

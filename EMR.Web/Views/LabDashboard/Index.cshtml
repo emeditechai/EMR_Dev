@@ -464,7 +464,7 @@
                 <div>
                     <div class="kpi-value">@Model.Data.Summary.TotalOrdersToday</div>
                     <div class="kpi-subtext text-purple fw-semibold">
-                        <i class="bi bi-currency-rupee"></i>@Model.Data.Summary.TotalRevenueToday.ToString("N0") Billed
+                        <i class="bi @(EmrCurrency.IconClass)"></i>@Model.Data.Summary.TotalRevenueToday.ToString("N0") Billed
                     </div>
                 </div>
             </div>
@@ -571,7 +571,7 @@
         var maxHour = hours.Count > 0 ? hours.Max(h => h.OrderCount) : 0;
         var maxDept = depts.Count > 0 ? depts.Max(d => d.TestCount) : 0;
         var realisationPct = bill.GrossAmount > 0 ? (double)(bill.CollectedAmount * 100 / bill.GrossAmount) : 0;
-        string Money(decimal v) => "₹ " + v.ToString("N0");
+        string Money(decimal v) => "" + EMR.Common.EmrCurrency.Symbol + " " + v.ToString("N0");
         string Tat(decimal? m) => m is null or 0 ? "—" : (m >= 60 ? $"{Math.Floor(m.Value / 60)}h {Math.Round(m.Value % 60)}m" : $"{Math.Round(m.Value)}m");
     }
     <div class="row g-3 mb-4">
@@ -664,7 +664,7 @@
                         @foreach (var h in hours)
                         {
                             var pct = maxHour > 0 ? (int)Math.Round(h.OrderCount * 100.0 / maxHour) : 0;
-                            <div class="b" style="height:@(Math.Max(pct, 6))%" title="@h.HourOfDay.ToString("00"):00 — @h.OrderCount order(s), ₹@h.Amount.ToString("N0")"></div>
+                            <div class="b" style="height:@(Math.Max(pct, 6))%" title="@h.HourOfDay.ToString("00"):00 — @h.OrderCount order(s), @(EmrCurrency.Symbol)@h.Amount.ToString("N0")"></div>
                         }
                     </div>
                     <div class="an-spark-x">
@@ -846,7 +846,7 @@
                                     <span class="badge bg-indigo-subtle text-indigo px-2 py-1 fw-bold" style="background:#e0e7ff; color:#4338ca;">
                                         @test.OrderCount Orders
                                     </span>
-                                    <div class="small fw-semibold text-muted mt-1">₹@test.TotalRevenue.ToString("N0")</div>
+                                    <div class="small fw-semibold text-muted mt-1">@(EmrCurrency.Symbol)@test.TotalRevenue.ToString("N0")</div>
                                 </div>
                             </div>
                             rank++;
@@ -1043,7 +1043,7 @@
 
                                 <!-- Total Amount & Payment -->
                                 <td>
-                                    <div class="fw-bold text-dark">₹@order.TotalAmount.ToString("N2")</div>
+                                    <div class="fw-bold text-dark">@EmrCurrency.Format(order.TotalAmount)</div>
                                     @if (order.PaymentStatus == "P")
                                     {
                                         <span class="badge bg-success-subtle text-success" style="font-size: 0.72rem;">Paid</span>

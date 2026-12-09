@@ -8,14 +8,14 @@
         if (single != null)
         {
             <li class="nav-item">
-                <a class="nav-link" href="@single.Url" target="@single.Target"><i class="@(single.Icon ?? nav.Icon)"></i>@nav.Title</a>
+                <a class="nav-link" href="@single.Url" target="@single.Target"><i class="@EmrCurrency.MapIcon(single.Icon ?? nav.Icon)"></i>@nav.Title</a>
             </li>
             continue;
         }
         var navId = nav.Code.ToLowerInvariant() + "Menu";
         <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle" href="#" id="@navId" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="@nav.Icon"></i>@nav.Title
+                <i class="@EmrCurrency.MapIcon(nav.Icon)"></i>@nav.Title
             </a>
             @* more than 10 entries: the menu shows 10 and scrolls (sized in _Layout's script) *@
             <ul class="dropdown-menu dropdown-menu-@nav.Code.ToLowerInvariant()@(nav.Children!.Count > 10 ? " emr-menu-scroll" : "")" aria-labelledby="@navId">
@@ -37,7 +37,7 @@
             if (item.IsGroup)
             {
                 html.AppendHtml("<li class=\"dropdown-submenu\"><a class=\"dropdown-item dropdown-submenu-toggle\" href=\"#\">");
-                html.AppendHtml("<i class=\"").Append(item.Icon ?? string.Empty).AppendHtml("\"></i>").Append(item.Title);
+                html.AppendHtml("<i class=\"").Append(EmrCurrency.MapIcon(item.Icon) ?? string.Empty).AppendHtml("\"></i>").Append(item.Title);
                 html.AppendHtml("<i class=\"bi bi-chevron-right ms-auto submenu-arrow\"></i></a><ul class=\"dropdown-menu dropdown-submenu-menu\">");
                 html.AppendHtml(RenderChildren(item.Children!));
                 html.AppendHtml("</ul></li>");
@@ -46,7 +46,7 @@
             {
                 html.AppendHtml("<li><a class=\"dropdown-item\" href=\"").Append(item.Url ?? "#").AppendHtml("\"");
                 if (!string.IsNullOrEmpty(item.Target)) html.AppendHtml(" target=\"").Append(item.Target).AppendHtml("\"");
-                html.AppendHtml("><i class=\"").Append(item.Icon ?? string.Empty).AppendHtml("\"></i>").Append(item.Title).AppendHtml("</a></li>");
+                html.AppendHtml("><i class=\"").Append(EmrCurrency.MapIcon(item.Icon) ?? string.Empty).AppendHtml("\"></i>").Append(item.Title).AppendHtml("</a></li>");
             }
             previous = item;
         }

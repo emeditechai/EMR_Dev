@@ -37,8 +37,8 @@
 <div class="reg-section"><div class="reg-section-header"><div class="sec-icon amber"><i class="bi bi-list-ol"></i></div><div class="flex-grow-1"><h6 class="fw-bold mb-0">Estimate lines</h6><small class="text-muted">Add doctor visits, OT, investigations, medicines and other expected charges</small></div>
     <button type="button" class="btn btn-sm btn-outline-primary" id="btnAdd"><i class="bi bi-plus-lg me-1"></i>Add line</button></div>
     <div class="reg-section-body p-0"><div class="table-responsive"><table class="table ipd-table mb-0">
-        <thead><tr><th style="width:170px">Head</th><th>Item</th><th style="width:100px" class="text-end">Qty / days</th><th style="width:130px" class="text-end">Rate (₹)</th><th style="width:130px" class="text-end">Amount</th><th>Remarks</th><th></th></tr></thead>
-        <tbody id="lines"></tbody><tfoot><tr class="fw-bold"><td colspan="4" class="text-end">Estimated total</td><td class="text-end num" id="total">₹0.00</td><td colspan="2"></td></tr></tfoot></table></div></div></div>
+        <thead><tr><th style="width:170px">Head</th><th>Item</th><th style="width:100px" class="text-end">Qty / days</th><th style="width:130px" class="text-end">Rate (@(EmrCurrency.Symbol))</th><th style="width:130px" class="text-end">Amount</th><th>Remarks</th><th></th></tr></thead>
+        <tbody id="lines"></tbody><tfoot><tr class="fw-bold"><td colspan="4" class="text-end">Estimated total</td><td class="text-end num" id="total">@(EmrCurrency.Symbol)0.00</td><td colspan="2"></td></tr></tfoot></table></div></div></div>
 
 <div class="reg-section"><div class="reg-section-body"><label class="form-label" for="Remarks">Remarks (printed)</label><input id="Remarks" class="form-control" maxlength="1000" /></div></div>
 <div class="action-bar"><button type="button" class="btn btn-primary px-4" id="btnSave"><i class="bi bi-save me-1"></i>Save &amp; Print</button></div>

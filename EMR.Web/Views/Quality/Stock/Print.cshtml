@@ -8,7 +8,7 @@
     var money = new[] { "PO", "GRN", "PRET" }.Contains(type);
     var lot = new[] { "GRN", "OPN", "PRET", "ISS", "ADJ", "CNT" }.Contains(type);
     string Q(decimal v) => v.ToString("0.####");
-    string N(decimal v) => v.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("en-IN"));
+    string N(decimal v) => v.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo(EmrCurrency.Culture));
     string Lot(JsonElement l) => l.S("LotLabel") is { Length: > 0 } x && x != "NA" ? x : "—";
 }
 @* Quality & Compliance > Stock Management - printable stock document (SQLScripts/2498-2500) *@
@@ -117,7 +117,7 @@
 
     @if (type == "PIN" && h.M("NetAmount") > 0)
     {
-        <table class="tot"><tr class="b"><td>Estimated value (₹)</td><td class="num">@N(h.M("NetAmount"))</td></tr></table>
+        <table class="tot"><tr class="b"><td>Estimated value (@(EmrCurrency.Symbol))</td><td class="num">@N(h.M("NetAmount"))</td></tr></table>
     }
     @if (money)
     {
@@ -127,7 +127,7 @@
             else { <tr><td>CGST</td><td class="num">@N(Math.Round(h.M("GstAmount") / 2, 2))</td></tr><tr><td>SGST</td><td class="num">@N(h.M("GstAmount") - Math.Round(h.M("GstAmount") / 2, 2))</td></tr> }
             @if (h.M("OtherCharges") != 0) { <tr><td>Freight / other</td><td class="num">@N(h.M("OtherCharges"))</td></tr> }
             <tr><td>Round off</td><td class="num">@N(h.M("RoundOff"))</td></tr>
-            <tr class="b"><td>Net amount (₹)</td><td class="num">@N(h.M("NetAmount"))</td></tr>
+            <tr class="b"><td>Net amount (@(EmrCurrency.Symbol))</td><td class="num">@N(h.M("NetAmount"))</td></tr>
         </table>
     }
     @if (h.S("Terms").Length > 0) { <p><b>Terms:</b> @h.S("Terms")</p> }

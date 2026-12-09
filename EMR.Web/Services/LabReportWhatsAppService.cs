@@ -118,7 +118,7 @@ public class LabReportWhatsAppService(
                 return await FinishAsync(state, logId, "Failed", "Report details could not be loaded.", phone, claim.IsRevised, user, trigger);
             if (detail.BalanceDue > 0)
                 return await FinishAsync(state, logId, "Skipped",
-                    $"Outstanding due of Rs. {detail.BalanceDue:N2} - the report will be WhatsApp'd once the bill is fully paid.",
+                    $"Outstanding due of {EMR.Common.EmrCurrency.Format(detail.BalanceDue)} - the report will be WhatsApp'd once the bill is fully paid.",
                     phone, claim.IsRevised, user, trigger);
 
             // One PDF per report of the bill: the Lab Report and/or the Microbiology Report (Reporting Type Template).

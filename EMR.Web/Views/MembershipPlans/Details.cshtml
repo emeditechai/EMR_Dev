@@ -27,7 +27,7 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label text-muted small mb-1">Card Fee</label>
-                <div class="fw-medium">₹@Model.CardFee.ToString("N2")@(Model.GstPercent is > 0 ? $" + {Model.GstPercent.Value:0.##}% GST" : "")</div>
+                <div class="fw-medium">@EmrCurrency.Format(Model.CardFee)@(Model.GstPercent is > 0 ? $" + {Model.GstPercent.Value:0.##}% GST" : "")</div>
             </div>
             <div class="col-md-3">
                 <label class="form-label text-muted small mb-1">Validity</label>
@@ -54,7 +54,7 @@
                 <div class="fw-medium">
                     @if (Model.PointsEarnPercent > 0 || Model.WelcomePoints > 0)
                     {
-                        <span>Earn @Model.PointsEarnPercent.ToString("0.##")%, 1 point = ₹@Model.PointValue.ToString("0.##"), redeem up to @Model.MaxRedeemPercent.ToString("0.##")%@(Model.MinRedeemBillAmount > 0 ? $" on bills of ₹{Model.MinRedeemBillAmount:N0} or more" : ""), expire in @Model.PointsExpiryDays days</span>
+                        <span>Earn @Model.PointsEarnPercent.ToString("0.##")%, 1 point = @(EmrCurrency.Symbol)@Model.PointValue.ToString("0.##"), redeem up to @Model.MaxRedeemPercent.ToString("0.##")%@(Model.MinRedeemBillAmount > 0 ? $" on bills of {EMR.Common.EmrCurrency.Symbol}{Model.MinRedeemBillAmount:N0} or more" : ""), expire in @Model.PointsExpiryDays days</span>
                         @if (Model.WelcomePoints > 0)
                         {
                             <span>, @Model.WelcomePoints.ToString("0.##") welcome points</span>
@@ -95,7 +95,7 @@
                                     }
                                     else
                                     {
-                                        <span>₹@b.DiscountValue.ToString("N2")</span>
+                                        <span>@EmrCurrency.Format(b.DiscountValue)</span>
                                     }
                                 </td>
                             </tr>

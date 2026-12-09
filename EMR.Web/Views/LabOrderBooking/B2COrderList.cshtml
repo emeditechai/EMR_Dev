@@ -78,9 +78,9 @@
     </div>
     <div class="col-6 col-md-3">
         <div class="stat-card d-flex gap-3 align-items-center">
-            <div class="stat-icon" style="background:#e6f4ea;color:#137333"><i class="bi bi-currency-rupee"></i></div>
+            <div class="stat-icon" style="background:#e6f4ea;color:#137333"><i class="bi @(EmrCurrency.IconClass)"></i></div>
             <div>
-                <div class="stat-val text-success">₹@Model.Stats.TotalAmount.ToString("N2")</div>
+                <div class="stat-val text-success">@EmrCurrency.Format(Model.Stats.TotalAmount)</div>
                 <div class="text-muted small">Total Amount</div>
             </div>
         </div>
@@ -269,24 +269,24 @@
                                     @{ var miscOnBill = (adj?.MiscAmount ?? 0m) + (adj?.MiscGstAmount ?? 0m); }
                                     @if (partlyCancelled)
                                     {
-                                        <div>₹@((adj!.ActiveAmount + miscOnBill).ToString("N2"))</div>
-                                        <div class="text-muted fw-normal" style="font-size:.68rem;"><s>₹@o.TotalAmount.ToString("N2")</s> &middot; −₹@adj.CancelledAmount.ToString("N2") cancelled</div>
+                                        <div>@EmrCurrency.Format((adj!.ActiveAmount + miscOnBill))</div>
+                                        <div class="text-muted fw-normal" style="font-size:.68rem;"><s>@EmrCurrency.Format(o.TotalAmount)</s> &middot; −@EmrCurrency.Format(adj.CancelledAmount) cancelled</div>
                                     }
                                     else
                                     {
-                                        <text>₹@((o.TotalAmount + miscOnBill).ToString("N2"))</text>
+                                        <text>@EmrCurrency.Format((o.TotalAmount + miscOnBill))</text>
                                     }
                                     @if (miscOnBill > 0)
                                     {
-                                        <div class="text-muted fw-normal" style="font-size:.68rem;" title="Misc charges (with GST) on this bill">incl. misc ₹@miscOnBill.ToString("N2")</div>
+                                        <div class="text-muted fw-normal" style="font-size:.68rem;" title="Misc charges (with GST) on this bill">incl. misc @EmrCurrency.Format(miscOnBill)</div>
                                     }
                                     @if (o.IsActive && o.BalanceDue > 0)
                                     {
-                                        <div class="text-danger fw-semibold" style="font-size:.72rem;" title="Balance due">(Due ₹@o.BalanceDue.ToString("N2"))</div>
+                                        <div class="text-danger fw-semibold" style="font-size:.72rem;" title="Balance due">(Due @EmrCurrency.Format(o.BalanceDue))</div>
                                     }
                                     @if (adj is { RefundedAmount: > 0 })
                                     {
-                                        <div class="text-danger fw-normal" style="font-size:.68rem;">₹@adj.RefundedAmount.ToString("N2") refunded</div>
+                                        <div class="text-danger fw-normal" style="font-size:.68rem;">@EmrCurrency.Format(adj.RefundedAmount) refunded</div>
                                     }
                                     @if (adj is { HasPoints: true })
                                     {
@@ -700,8 +700,8 @@
                         <td class="text-end font-monospace">
                             ${it.isActive === false 
                                 ? '<span class="badge bg-danger">Cancelled</span>' 
-                                : `<div>₹${(it.price || 0).toFixed(2)}</div>
-                                   ${(it.discountAmount || 0) > 0 ? `<div class="text-success small" style="font-size:0.75rem;">Disc: -₹${(it.discountAmount).toFixed(2)}</div><div class="text-muted small" style="font-size:0.75rem;">Net: ₹${(it.netAmount || (it.price - it.discountAmount)).toFixed(2)}</div>` : ''}`
+                                : `<div>${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((it.price || 0))}</div>
+                                   ${(it.discountAmount || 0) > 0 ? `<div class="text-success small" style="font-size:0.75rem;">Disc: -${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((it.discountAmount))}</div><div class="text-muted small" style="font-size:0.75rem;">Net: ${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((it.netAmount || (it.price - it.discountAmount)))}</div>` : ''}`
                             }
                         </td>
                     </tr>
@@ -717,7 +717,7 @@
                     <td><span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">Refund · ${escHtml(r.mode || '—')}</span></td>
                     <td><span class="font-monospace">${escHtml(r.cancellationNo || '—')}</span></td>
                     <td class="small text-muted">${escHtml(r.transactionRef || '—')}</td>
-                    <td class="text-end font-monospace fw-bold text-danger">-₹${(r.amount || 0).toFixed(2)}</td>
+                    <td class="text-end font-monospace fw-bold text-danger">-${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((r.amount || 0))}</td>
                 </tr>`).join('');
             if ((d.payments && d.payments.length > 0) || refundRows) {
                 payHtml = `
@@ -741,7 +741,7 @@
                                             <td><span class="badge bg-light text-dark border">${p.methodName ?? '—'}</span></td>
                                             <td><span class="font-monospace">${p.receiptNo ?? '—'}</span></td>
                                             <td class="small text-muted">${p.transactionRef || p.chequeNo || p.upiRefNo || p.cardLast4 || '—'}</td>
-                                            <td class="text-end font-monospace fw-bold text-success">₹${(p.paidAmount || 0).toFixed(2)}</td>
+                                            <td class="text-end font-monospace fw-bold text-success">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((p.paidAmount || 0))}</td>
                                         </tr>
                                     `).join('')}
                                     ${refundRows}
@@ -754,7 +754,7 @@
 
             // tests cancelled after billing, cancellation notes and refunds (Services/LabBillAdjustments)
             const adj = d.adjustments || null;
-            const money2 = n => '₹' + (Number(n) || 0).toFixed(2);
+            const money2 = n => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))((Number(n) || 0));
             const fmtDT = s => s ? new Date(s).toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}) : '—';
             const cancelNotes = (adj?.cancellations || []).map(c => `${escHtml(c.cancellationNo || '')} · ${fmtDT(c.cancellationDate)} · ${money2(c.amount)}${c.reason ? ' · ' + escHtml(c.reason) : ''}`).join('<br>');
             const cancelledBanner = d.isActive === false
@@ -826,7 +826,7 @@
                                     <th>Category</th>
                                     <th>Sample</th>
                                     <th>TAT</th>
-                                    <th class="text-end">Price (₹)</th>
+                                    <th class="text-end">Price (@(EmrCurrency.Symbol))</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -840,7 +840,7 @@
                     <h6 class="fw-bold text-dark mb-2"><i class="bi bi-cash-coin me-2 text-primary"></i>Misc Charges (${adj.miscLines.length})</h6>
                     <div class="table-responsive">
                         <table class="table table-sm table-bordered align-middle">
-                            <thead class="table-light"><tr><th>#</th><th>Charge</th><th>Type</th><th class="text-end">Amount (₹)</th><th class="text-end">Discount</th><th class="text-end">GST</th><th class="text-end">Net (₹)</th></tr></thead>
+                            <thead class="table-light"><tr><th>#</th><th>Charge</th><th>Type</th><th class="text-end">Amount (@(EmrCurrency.Symbol))</th><th class="text-end">Discount</th><th class="text-end">GST</th><th class="text-end">Net (@(EmrCurrency.Symbol))</th></tr></thead>
                             <tbody>${adj.miscLines.map((m, i) => `<tr class="${m.isActive ? '' : 'text-decoration-line-through text-muted'}">
                                 <td>${i + 1}</td>
                                 <td class="fw-semibold">${escHtml(m.displayName)}${m.isActive ? '' : ' <span class="badge bg-danger ms-1">Cancelled</span>'}</td>
@@ -857,7 +857,7 @@
                     <div class="border rounded p-3 bg-light" style="min-width: 260px;">
                         <div class="d-flex justify-content-between mb-1 small">
                             <span class="text-muted">Sub Total:</span>
-                            <span class="fw-bold font-monospace">₹${(d.totalAmount || 0).toFixed(2)}</span>
+                            <span class="fw-bold font-monospace">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((d.totalAmount || 0))}</span>
                         </div>
                         ${adj && adj.miscAmount > 0 ? `
                             <div class="d-flex justify-content-between mb-1 small">
@@ -883,7 +883,7 @@
                         ${d.discountAmount > 0 ? `
                             <div class="d-flex justify-content-between mb-1 small text-danger">
                                 <span>Discount:</span>
-                                <span class="font-monospace">-₹${(d.discountAmount || 0).toFixed(2)}</span>
+                                <span class="font-monospace">-${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((d.discountAmount || 0))}</span>
                             </div>
                             <div class="mb-2 px-2 py-1 rounded border border-warning-subtle bg-warning-subtle" style="font-size:.74rem;">
                                 ${d.discountReason
@@ -895,7 +895,7 @@
                         ` : ''}
                         <div class="d-flex justify-content-between mb-1 small">
                             <span class="text-muted">Net Amount:</span>
-                            <span class="fw-bold font-monospace text-primary">₹${(d.netAmount || d.totalAmount || 0).toFixed(2)}</span>
+                            <span class="fw-bold font-monospace text-primary">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((d.netAmount || d.totalAmount || 0))}</span>
                         </div>
                         ${adj && adj.refundedAmount > 0 ? `
                             <div class="d-flex justify-content-between mb-1 small text-success">
@@ -908,7 +908,7 @@
                             </div>` : ''}
                         <div class="d-flex justify-content-between mb-1 small text-success">
                             <span>${adj && adj.refundedAmount > 0 ? 'Net Paid' : 'Paid Amount'}:</span>
-                            <span class="fw-bold font-monospace">₹${(d.totalPaid || 0).toFixed(2)}</span>
+                            <span class="fw-bold font-monospace">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((d.totalPaid || 0))}</span>
                         </div>
                         ${adj && adj.pointsRedeemedAmount > 0 ? `
                             <div class="d-flex justify-content-between mb-1 small" style="color:#b45309;">
@@ -917,7 +917,7 @@
                             </div>` : ''}
                         <div class="d-flex justify-content-between border-top pt-1 mt-1 fw-bold ${d.balanceDue > 0 ? 'text-danger' : 'text-success'}">
                             <span>Balance Due:</span>
-                            <span class="font-monospace">₹${(d.balanceDue || 0).toFixed(2)}</span>
+                            <span class="font-monospace">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))((d.balanceDue || 0))}</span>
                         </div>
                         ${adj && adj.membershipCardNo && (adj.pointsRedeemed > 0 || adj.pointsEarned > 0) ? `
                             <div class="small text-muted mt-2"><i class="bi bi-award me-1" style="color:#b45309;"></i>Membership Card

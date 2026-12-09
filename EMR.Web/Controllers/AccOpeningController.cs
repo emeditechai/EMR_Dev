@@ -60,12 +60,12 @@ public class AccOpeningController(IAccountsService accounts, IAuditLogService au
             var (voucherNo, difference) = await accounts.SaveOpeningAsync(CompanyId, form, UserId);
             await audit.LogAsync("Save Opening Balances", "Accounts.Opening",
                 $"Opening balances of branch #{form.BranchId} as of {form.AsOfDate:dd-MMM-yyyy}: {voucherNo ?? "cleared"}" +
-                (difference != 0 ? $", difference {difference:N2} posted to Opening Balance Difference" : ""), UserId, form.BranchId);
+                (difference != 0 ? $", difference {EMR.Common.EmrCurrency.Number(difference)} posted to Opening Balance Difference" : ""), UserId, form.BranchId);
             TempData[difference == 0 ? "SuccessMessage" : "ErrorMessage"] = voucherNo is null
                 ? "Opening balances cleared."
                 : difference == 0
                     ? $"Opening balances saved ({voucherNo}). Debits and credits agree."
-                    : $"Opening balances saved ({voucherNo}), but debits and credits differ by ₹{Math.Abs(difference):N2} - it is held in \"Opening Balance Difference\" until corrected.";
+                    : $"Opening balances saved ({voucherNo}), but debits and credits differ by {EMR.Common.EmrCurrency.Format(Math.Abs(difference))} - it is held in \"Opening Balance Difference\" until corrected.";
         }
         catch (Exception ex)
         {

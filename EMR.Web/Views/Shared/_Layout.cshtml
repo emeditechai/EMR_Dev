@@ -14,6 +14,14 @@
             .SelectMany(k => k.Value.Select(v => new KeyValuePair<string, string?>(k.Key, v)))).Value ?? string.Empty;
     }
     <script>window.emrQuery = new URLSearchParams(@Json.Serialize(emrQs));</script>
+    @* MULTI_CURRENCY_PLAN.md: the company's currency for page scripts - use window.emrCurrency.symbol / .culture, never "₹" / "en-IN" *@
+    @{ var emrCur = EMR.Common.EmrCurrency.Current; }
+    <script>
+        window.emrCurrency = @Json.Serialize(new { code = emrCur.Code, symbol = emrCur.Symbol, decimals = emrCur.Decimals, culture = emrCur.Culture, symbolAfter = emrCur.SymbolAfter, icon = EMR.Common.EmrCurrency.IconFor(emrCur.Code) });
+        // an already formatted amount with the symbol before / after it; emrMoney(n): the number in the currency's decimals and grouping too
+        window.emrMoneyText = function (s) { var c = window.emrCurrency; return c.symbolAfter ? s + ' ' + c.symbol : c.symbol + s; };
+        window.emrMoney = function (n) { var c = window.emrCurrency; return window.emrMoneyText((Number(n) || 0).toLocaleString(c.culture, { minimumFractionDigits: c.decimals, maximumFractionDigits: c.decimals })); };
+    </script>
     <emr-permission-script />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" asp-append-version="true" />

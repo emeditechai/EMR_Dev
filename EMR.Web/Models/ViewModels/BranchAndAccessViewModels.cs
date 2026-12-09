@@ -7,6 +7,10 @@ public class BranchFormViewModel
 {
     public int BranchId { get; set; }
 
+    /// <summary>SQLScripts/2624: the branch's own currency; empty = the company's currency.</summary>
+    [Display(Name = "Currency")]
+    public int? CurrencyId { get; set; }
+
     [Required(ErrorMessage = "Company is required")]
     [Display(Name = "Parent Organization / Company")]
     public int CompanyId { get; set; } = 1;

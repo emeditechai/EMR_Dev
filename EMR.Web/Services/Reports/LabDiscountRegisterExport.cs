@@ -17,7 +17,7 @@ public sealed record DiscountRegisterExportInfo(
 /// </summary>
 public static class LabDiscountRegisterExport
 {
-    private static readonly CultureInfo InCulture = CultureInfo.GetCultureInfo("en-IN");
+    private static CultureInfo InCulture => CultureInfo.GetCultureInfo(EMR.Common.EmrCurrency.Culture);   // the company currency\'s number format
 
     // ── shared wording (same as the Detail tab) ──
     public static string DiscountKind(DiscountRegisterBillRow b) => b.DiscountType switch
@@ -49,7 +49,7 @@ public static class LabDiscountRegisterExport
         return null;
     }
 
-    public static string Money(decimal v) => "₹" + v.ToString("#,##0.00", InCulture);
+    public static string Money(decimal v) => EMR.Common.EmrCurrency.PdfFormat(v);
     private static string Date(DateTime d) => d.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
     private static string Period(DiscountRegisterExportInfo i) => i.From.Date == i.To.Date ? Date(i.From) : $"{Date(i.From)} – {Date(i.To)}";
 
