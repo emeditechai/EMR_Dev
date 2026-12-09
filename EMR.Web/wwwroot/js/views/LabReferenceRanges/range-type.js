@@ -54,6 +54,18 @@ $(function () {
         $unit.prop('required', numeric);
         $unit.closest('[class*="col-md-"]').find('label .text-danger').toggle(numeric);
 
+        // Qualitative: one range for all ages and genders - no brackets, no "Common for all" choice
+        var $commonBanner = $('#chkCommonForAll').closest('.p-3.mb-4');
+        $commonBanner.toggle(t !== 2);
+        if (t === 2) {
+            $('#txtSingleAgeFrom').val('0'); $('#txtSingleAgeTo').val('150');
+            $('#ddlSingleAgeUnit').val('Years'); $('#ddlSingleGender').val('All'); $('#ddlSingleTrimester').val('Not Applicable');
+            $('#singleRangeSection, #multiRangeSection').hide();
+            $('#txtSingleAgeFrom, #txtSingleAgeTo').prop('required', false);
+        } else if (!$('#singleRangeSection').is(':visible') && !$('#multiRangeSection').is(':visible')) {
+            $('#chkCommonForAll').trigger('change');   // back from Qualitative: show the section of the current mode
+        }
+
         if (t !== 2) { $('.rr-qual').prop('checked', false); syncQualitative(); }
         if (t !== 3 || !common()) $('#txtImpression').val('');
         if (t !== 3) $('#gridImpression').val('');
@@ -72,6 +84,7 @@ $(function () {
         var t = type();
         syncQualitative();
         var msg = null;
+        if (t === 2 && !$('#chkCommonForAll').is(':checked')) $('#chkCommonForAll').prop('checked', true);   // saved as one range
         if (t === 2 && !$('#hfQualitativeValues').val()) msg = 'Select at least one expected value (Negative, Positive, Absent, Present).';
         if (t === 3 && common()) {
             var text = ($('#txtImpression').val() || '').trim();

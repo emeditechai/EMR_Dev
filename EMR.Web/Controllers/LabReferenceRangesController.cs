@@ -85,6 +85,8 @@ public class LabReferenceRangesController(
         var companyId = User.GetCompanyId();
         var branchId = User.GetCurrentBranchId() ?? 1;
 
+        ApplyQualitativeSingleRange(model);
+
         if (model.Is_Common_For_All)
         {
             ValidateRanges(model);
@@ -331,6 +333,8 @@ public class LabReferenceRangesController(
 
         if (id != model.RefRange_ID)
             return BadRequest();
+
+        ApplyQualitativeSingleRange(model);
 
         if (model.Is_Common_For_All)
         {
@@ -670,6 +674,24 @@ public class LabReferenceRangesController(
             else if (r.Impression_Text.Length > 50)
                 ModelState.AddModelError(string.Empty, $"Bracket {i + 1}: the impression can be at most 50 characters.");
         }
+    }
+
+    /// <summary>
+    /// SQLScripts/2616: a Qualitative range needs no age / gender brackets - it is saved as one range for all ages and
+    /// genders (0-150 Years, All, no trimester), replacing the test's other ranges as "Common for all" does.
+    /// </summary>
+    private void ApplyQualitativeSingleRange(LabReferenceRangeFormViewModel model)
+    {
+        if (model.ReferenceRangeType != 2) return;
+        model.Is_Common_For_All = true;
+        model.Age_From = 0;
+        model.Age_To = 150;
+        model.Age_Unit = "Years";
+        model.Gender = "All";
+        model.Pregnancy_Trimester = "Not Applicable";
+        model.RangeItemsJson = null;
+        foreach (var k in new[] { nameof(model.Age_From), nameof(model.Age_To), nameof(model.Age_Unit), nameof(model.Gender), nameof(model.Pregnancy_Trimester) })
+            ModelState.Remove(k);
     }
 
     private void ValidateRanges(LabReferenceRangeFormViewModel model)
