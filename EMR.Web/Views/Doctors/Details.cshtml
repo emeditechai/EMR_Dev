@@ -86,6 +86,35 @@
                         </div>
                     </div>
 
+                    @* SQLScripts/2622 *@
+                    <div class="col-sm-6 d-flex align-items-center">
+                        <div style="min-width: 120px;" class="text-secondary small fw-semibold">RMO:</div>
+                        <div>
+                            @if (Model.IsRMO)
+                            {
+                                <span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-2 small">Yes</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle py-0.5 px-2 small">No</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 d-flex align-items-center">
+                        <div style="min-width: 120px;" class="text-secondary small fw-semibold">Under Payroll:</div>
+                        <div>
+                            @if (Model.IsUnderPayroll)
+                            {
+                                <span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-2 small">Yes</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle py-0.5 px-2 small">No</span>
+                            }
+                        </div>
+                    </div>
+
                     <div class="col-sm-6 d-flex align-items-center">
                         <div style="min-width: 120px;" class="text-secondary small fw-semibold">Email ID:</div>
                         <div class="text-dark text-truncate small">@Model.EmailId</div>

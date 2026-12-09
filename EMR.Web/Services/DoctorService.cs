@@ -91,6 +91,7 @@ public class DoctorService(IDbConnectionFactory db) : IDoctorService
                 d.JoiningDate,
                 d.IsActive,
                 d.IsReferralDoctor,
+                d.IsRMO, d.IsUnderPayroll,     -- SQLScripts/2622
                 d.IsSuspended, d.SuspendReason, d.SuspendedAt, su.FullName AS SuspendedByName,
                 d.CreatedDate,
                 d.ModifiedDate,
@@ -189,13 +190,13 @@ public class DoctorService(IDbConnectionFactory db) : IDoctorService
                 INSERT INTO DoctorMaster
                 (
                     CompanyId, NamePrefix, FullName, Gender, DateOfBirth, EmailId, PhoneNumber, MedicalLicenseNo,
-                    PrimarySpecialityId, SecondarySpecialityId, JoiningDate, IsActive, IsReferralDoctor,
+                    PrimarySpecialityId, SecondarySpecialityId, JoiningDate, IsActive, IsReferralDoctor, IsRMO, IsUnderPayroll,
                     CreatedBranchId, LinkedUserId, CreatedBy, CreatedDate
                 )
                 VALUES
                 (
                     @CompanyId, @NamePrefix, @FullName, @Gender, @DateOfBirth, @EmailId, @PhoneNumber, @MedicalLicenseNo,
-                    @PrimarySpecialityId, @SecondarySpecialityId, @JoiningDate, @IsActive, @IsReferralDoctor,
+                    @PrimarySpecialityId, @SecondarySpecialityId, @JoiningDate, @IsActive, @IsReferralDoctor, @IsRMO, @IsUnderPayroll,
                     @CreatedBranchId, @LinkedUserId, @userId, GETDATE()
                 );
                 SELECT CAST(SCOPE_IDENTITY() AS INT);",
@@ -215,6 +216,8 @@ public class DoctorService(IDbConnectionFactory db) : IDoctorService
                     doctor.JoiningDate,
                     doctor.IsActive,
                     doctor.IsReferralDoctor,
+                    doctor.IsRMO,
+                    doctor.IsUnderPayroll,
                     doctor.CreatedBranchId,
                     doctor.LinkedUserId,
                     userId
@@ -274,6 +277,8 @@ public class DoctorService(IDbConnectionFactory db) : IDoctorService
                     JoiningDate           = @JoiningDate,
                     IsActive              = @IsActive,
                     IsReferralDoctor      = @IsReferralDoctor,
+                    IsRMO                 = @IsRMO,             -- SQLScripts/2622
+                    IsUnderPayroll        = @IsUnderPayroll,
                     IsSuspended           = @IsSuspended,     -- SQLScripts/2484: reason / who / when set by the controller
                     SuspendReason         = @SuspendReason,
                     SuspendedBy           = @SuspendedBy,
@@ -297,6 +302,8 @@ public class DoctorService(IDbConnectionFactory db) : IDoctorService
                     doctor.JoiningDate,
                     doctor.IsActive,
                     doctor.IsReferralDoctor,
+                    doctor.IsRMO,
+                    doctor.IsUnderPayroll,
                     doctor.IsSuspended,
                     doctor.SuspendReason,
                     doctor.SuspendedBy,

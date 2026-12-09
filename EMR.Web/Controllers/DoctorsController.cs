@@ -338,6 +338,7 @@ public class DoctorsController(
 
         await ApplyBranchAssignmentRules(model, currentBranchId.Value);
         ValidateForm(model);
+        await ApplyRmoRuleAsync(model);
         await ValidateMarketingExecutiveAsync(model, currentExecutiveId: null);
         if (model.IsLoginRequired)
             await ValidateLoginFieldsAsync(model, existingUserId: null);
@@ -363,6 +364,8 @@ public class DoctorsController(
             JoiningDate = model.JoiningDate,
             IsActive = true,
             IsReferralDoctor = model.IsReferralDoctor,
+            IsRMO = model.IsRMO,                      // SQLScripts/2622
+            IsUnderPayroll = model.IsUnderPayroll,
             CreatedBranchId = currentBranchId.Value,
             LinkedUserId = null
         };
@@ -410,6 +413,8 @@ public class DoctorsController(
             JoiningDate = doctor.JoiningDate,
             IsActive = doctor.IsActive,
             IsReferralDoctor = doctor.IsReferralDoctor,
+            IsRMO = doctor.IsRMO,                     // SQLScripts/2622
+            IsUnderPayroll = doctor.IsUnderPayroll,
             IsSuspended = doctor.IsSuspended,
             SuspendReason = doctor.SuspendReason,
             SuspendedAt = doctor.SuspendedAt,
@@ -470,6 +475,7 @@ public class DoctorsController(
 
         await ApplyBranchAssignmentRules(model, currentBranchId.Value);
         ValidateForm(model);
+        await ApplyRmoRuleAsync(model);
         // suspension (SQLScripts/2484): a reason is required - the popup asks for it, the server insists
         model.SuspendReason = string.IsNullOrWhiteSpace(model.SuspendReason) ? null : model.SuspendReason.Trim();
         if (model.IsSuspended && model.SuspendReason is null)
@@ -499,6 +505,8 @@ public class DoctorsController(
         doctor.JoiningDate = model.JoiningDate;
         doctor.IsActive = model.IsActive;
         doctor.IsReferralDoctor = model.IsReferralDoctor;
+        doctor.IsRMO = model.IsRMO;                   // SQLScripts/2622 (already cleared without an IPD department)
+        doctor.IsUnderPayroll = model.IsUnderPayroll;
 
         // ── Suspension (SQLScripts/2484): who / when set when the doctor is suspended; cleared when it is lifted ──
         var wasSuspended = doctor.IsSuspended;
@@ -592,6 +600,19 @@ public class DoctorsController(
         }
 
         return View(model);
+    }
+
+    /// <summary>
+    /// SQLScripts/2622: a doctor can be an RMO only with at least one IPD-type department selected - the form hides the
+    /// switch otherwise, and the server clears it whatever was posted.
+    /// </summary>
+    private async Task ApplyRmoRuleAsync(DoctorFormViewModel model)
+    {
+        if (!model.IsRMO) return;
+        var selected = (model.SelectedDepartmentIds ?? []).Distinct().ToList();
+        var hasIpd = selected.Count > 0 && await dbContext.DepartmentMasters
+            .AnyAsync(d => selected.Contains(d.DeptId) && d.DeptType.Trim().ToUpper() == "IPD");
+        if (!hasIpd) model.IsRMO = false;
     }
 
     private void ValidateForm(DoctorFormViewModel model)
@@ -886,6 +907,11 @@ public class DoctorsController(
         var departments = await departmentService.GetActiveAsync();
         model.DepartmentOptions = departments
             .Select(x => new SelectListItem($"{x.DeptName} ({x.DeptType})", x.DeptId.ToString()))
+            .ToList();
+        // SQLScripts/2622: Is RMO is offered only while one of these is selected
+        model.IpdDepartmentIds = departments
+            .Where(x => string.Equals(x.DeptType?.Trim(), "IPD", StringComparison.OrdinalIgnoreCase))
+            .Select(x => x.DeptId)
             .ToList();
 
         if (!isEdit)

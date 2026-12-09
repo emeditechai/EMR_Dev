@@ -101,7 +101,7 @@
 
             <div class="col-md-6">
                 <label class="form-label fw-semibold">Department <span class="text-danger">*</span></label>
-                <select asp-for="SelectedDepartmentIds" class="form-select" id="departmentMulti" multiple>
+                <select asp-for="SelectedDepartmentIds" class="form-select" id="departmentMulti" multiple data-ipd-ids="@string.Join(",", Model.IpdDepartmentIds)">
                     @foreach (var dept in Model.DepartmentOptions)
                     {
                         <option value="@dept.Value" selected="@(Model.SelectedDepartmentIds.Contains(int.Parse(dept.Value!)) ? "selected" : null)">@dept.Text</option>
@@ -141,6 +141,28 @@
                     <label asp-for="IsReferralDoctor" class="form-check-label fw-semibold">Is Referral Doctor</label>
                     <span class="badge ms-1 @(Model.IsReferralDoctor ? "bg-success-subtle text-success border border-success-subtle" : "bg-secondary-subtle text-secondary border border-secondary-subtle")" id="isReferralDoctorText">@(Model.IsReferralDoctor ? "Yes" : "No")</span>
                     <div class="form-text text-muted">Mark this doctor as a referral doctor. Default is No.</div>
+                </div>
+            </div>
+
+            @* ── SQLScripts/2622: Is RMO (only with an IPD-type department) / Is Under Payroll ── *@
+            @{
+                bool hasIpdDept = Model.SelectedDepartmentIds.Any(id => Model.IpdDepartmentIds.Contains(id));
+            }
+            <div class="col-md-6 @(hasIpdDept ? "" : "d-none")" id="rmoField">
+                <div class="form-check form-switch">
+                    <input asp-for="IsRMO" class="form-check-input" type="checkbox" role="switch" />
+                    <label asp-for="IsRMO" class="form-check-label fw-semibold">Is RMO</label>
+                    <span class="badge ms-1 @(Model.IsRMO ? "bg-success-subtle text-success border border-success-subtle" : "bg-secondary-subtle text-secondary border border-secondary-subtle")" id="isRMOText">@(Model.IsRMO ? "Yes" : "No")</span>
+                    <div class="form-text text-muted">Resident Medical Officer. Shown when an IPD department is selected. Default is No.</div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="form-check form-switch">
+                    <input asp-for="IsUnderPayroll" class="form-check-input" type="checkbox" role="switch" />
+                    <label asp-for="IsUnderPayroll" class="form-check-label fw-semibold">Is Under Payroll</label>
+                    <span class="badge ms-1 @(Model.IsUnderPayroll ? "bg-success-subtle text-success border border-success-subtle" : "bg-secondary-subtle text-secondary border border-secondary-subtle")" id="isUnderPayrollText">@(Model.IsUnderPayroll ? "Yes" : "No")</span>
+                    <div class="form-text text-muted">The doctor is on the hospital's payroll (salaried). Default is No.</div>
                 </div>
             </div>
 

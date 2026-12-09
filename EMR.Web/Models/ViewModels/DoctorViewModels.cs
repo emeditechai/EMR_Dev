@@ -72,6 +72,14 @@ public class DoctorFormViewModel
     [Display(Name = "Is Referral Doctor")]
     public bool IsReferralDoctor { get; set; }
 
+    /// <summary>SQLScripts/2622: Resident Medical Officer - offered only while an IPD-type department is selected.</summary>
+    [Display(Name = "Is RMO")]
+    public bool IsRMO { get; set; }
+
+    /// <summary>SQLScripts/2622: on the hospital's payroll (salaried).</summary>
+    [Display(Name = "Is Under Payroll")]
+    public bool IsUnderPayroll { get; set; }
+
     /// <summary>SQLScripts/2484: a suspended doctor needs a reason (asked in a popup, checked by the server).</summary>
     [Display(Name = "Is Suspended")]
     public bool IsSuspended { get; set; }
@@ -122,6 +130,8 @@ public class DoctorFormViewModel
     public List<SelectListItem> BranchOptions { get; set; } = [];
     public List<SelectListItem> SpecialityOptions { get; set; } = [];
     public List<SelectListItem> DepartmentOptions { get; set; } = [];
+    /// <summary>The IPD-type departments among DepartmentOptions (Is RMO is offered only with one of them selected).</summary>
+    public List<int> IpdDepartmentIds { get; set; } = [];
 }
 
 /// <summary>Master > Doctor Master list, one page of doctors from the server (SQLScripts/2315).</summary>
@@ -214,6 +224,8 @@ public class DoctorDetailsViewModel
     public DateTime? JoiningDate { get; set; }
     public bool IsActive { get; set; }
     public bool IsReferralDoctor { get; set; }
+    public bool IsRMO { get; set; }            // SQLScripts/2622
+    public bool IsUnderPayroll { get; set; }   // SQLScripts/2622
 
     // Suspension (SQLScripts/2484)
     public bool IsSuspended { get; set; }

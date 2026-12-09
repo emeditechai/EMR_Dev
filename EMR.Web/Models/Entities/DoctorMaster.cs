@@ -39,6 +39,12 @@ public class DoctorMaster
     /// <summary>Doctor Master "Is Referral Doctor" (default No).</summary>
     public bool IsReferralDoctor { get; set; }
 
+    /// <summary>SQLScripts/2622: Resident Medical Officer - only with an IPD-type department (else saved as No).</summary>
+    public bool IsRMO { get; set; }
+
+    /// <summary>SQLScripts/2622: on the hospital's payroll (salaried).</summary>
+    public bool IsUnderPayroll { get; set; }
+
     /// <summary>Doctor Master "Is Suspended" (SQLScripts/2484): a reason is required; who / when are recorded.</summary>
     public bool IsSuspended { get; set; }
     public string? SuspendReason { get; set; }

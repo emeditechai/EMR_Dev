@@ -86,3 +86,27 @@
         loginToggle.addEventListener('change', syncLoginPanel);
         // Panel visibility already set server-side via Razor class binding
     
+
+        // ── SQLScripts/2622: Is RMO (only while an IPD-type department is selected) / Is Under Payroll ──
+        (function () {
+            const badge = (sw, txt) => {
+                if (!sw || !txt) return;
+                txt.textContent = sw.checked ? 'Yes' : 'No';
+                txt.className = 'badge ms-1 ' + (sw.checked ? 'bg-success-subtle text-success border border-success-subtle'
+                                                           : 'bg-secondary-subtle text-secondary border border-secondary-subtle');
+            };
+            const rmo = document.getElementById('IsRMO'), rmoTxt = document.getElementById('isRMOText'),
+                  rmoField = document.getElementById('rmoField'), dept = document.getElementById('departmentMulti'),
+                  pay = document.getElementById('IsUnderPayroll'), payTxt = document.getElementById('isUnderPayrollText');
+            pay?.addEventListener('change', () => badge(pay, payTxt));
+            rmo?.addEventListener('change', () => badge(rmo, rmoTxt));
+            if (!rmo || !rmoField || !dept) return;
+            const ipd = new Set((dept.dataset.ipdIds || '').split(',').filter(Boolean));
+            function syncRmo() {
+                const hasIpd = Array.from(dept.selectedOptions).some(o => ipd.has(o.value));
+                rmoField.classList.toggle('d-none', !hasIpd);
+                if (!hasIpd && rmo.checked) { rmo.checked = false; badge(rmo, rmoTxt); }   // no IPD department: not an RMO
+            }
+            dept.addEventListener('change', syncRmo);
+            syncRmo();
+        })();
