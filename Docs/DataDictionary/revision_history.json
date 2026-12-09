@@ -585,5 +585,17 @@
   ],
   "date": "06 Dec 2026",
   "version": "1.51"
+ },
+ {
+  "by": "abhikporel",
+  "changes": [
+   "HospitalSettings: new column(s) LabReportConditionsPrintRequired",
+   "LabReferenceRangeMaster: new column(s) ReferenceRangeType, Qualitative_Values, Impression_Text",
+   "LabReferenceRangeMaster.Unit_ID: now nullable",
+   "LabReportTestRemarks: new column(s) PrintOnReport",
+   "MS_Description changed on LabReportTestRemarks"
+  ],
+  "date": "09 Dec 2026",
+  "version": "1.52"
  }
 ]

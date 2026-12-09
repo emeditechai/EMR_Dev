@@ -18201,6 +18201,19 @@
    "type": "varchar"
   },
   {
+   "col": "LabReportConditionsPrintRequired",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 183,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
    "col": "IdentificationTypeId",
    "def": null,
    "descr": null,
@@ -32792,7 +32805,7 @@
    "descr": null,
    "ident": false,
    "len": 4,
-   "nullable": false,
+   "nullable": true,
    "ord": 5,
    "prec": 10,
    "scale": 0,
@@ -33097,6 +33110,45 @@
    "scale": 4,
    "tbl": "LabReferenceRangeMaster",
    "type": "decimal"
+  },
+  {
+   "col": "ReferenceRangeType",
+   "def": "((1))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 29,
+   "prec": 3,
+   "scale": 0,
+   "tbl": "LabReferenceRangeMaster",
+   "type": "tinyint"
+  },
+  {
+   "col": "Qualitative_Values",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 200,
+   "nullable": true,
+   "ord": 30,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabReferenceRangeMaster",
+   "type": "nvarchar"
+  },
+  {
+   "col": "Impression_Text",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 100,
+   "nullable": true,
+   "ord": 31,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabReferenceRangeMaster",
+   "type": "nvarchar"
   },
   {
    "col": "Recommendation_ID",
@@ -34419,6 +34471,19 @@
    "len": 1,
    "nullable": false,
    "ord": 12,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "LabReportTestRemarks",
+   "type": "bit"
+  },
+  {
+   "col": "PrintOnReport",
+   "def": "((0))",
+   "descr": "1 = the lab remark prints on the lab report under its test / profile; 0 = for the lab only (not printed).",
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 13,
    "prec": 1,
    "scale": 0,
    "tbl": "LabReportTestRemarks",
@@ -62480,7 +62545,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-06T19:22:46",
+ "extracted_on": "2026-12-09T06:48:18",
  "fk": [
   {
    "col": "LedgerId",
