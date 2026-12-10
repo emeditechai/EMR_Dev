@@ -12,6 +12,10 @@
         if (!lk) lk = await Ipd.get(url + 'ChargeLookups?id=' + B.id);
         return lk;
     }
+    // the doctor of a visit is a type-to-search list (select2, loaded by the IPD Patient page); the script sets the value on the
+    // <select> itself, so select2 is told after each change (sync) and its picks are passed on as a native change event
+    const S2 = () => window.jQuery && jQuery.fn.select2;
+    const sync = sel => { if (S2() && jQuery(sel).data('select2')) jQuery(sel).trigger('change.select2'); };
     const opt = (v, t, extra = '') => `<option value="${Ipd.esc(v)}" ${extra}>${Ipd.esc(t)}</option>`;
     const rateTxt = r => r == null ? 'no rate' : Ipd.money(r);
 
@@ -23,15 +27,15 @@
             ${manual ? `<div class="col-12"><div class="btn-group btn-group-sm" role="group">
                 <input type="radio" class="btn-check" name="cm-${kind}" id="cmM-${kind}" value="master" checked><label class="btn btn-outline-secondary" for="cmM-${kind}">From master</label>
                 <input type="radio" class="btn-check" name="cm-${kind}" id="cmX-${kind}" value="manual"><label class="btn btn-outline-secondary" for="cmX-${kind}">Other charge (enter rate)</label></div></div>` : ''}
-            <div class="col-12 col-lg-4 c-master"><label class="form-label small fw-semibold">${pick}</label><select class="form-select c-item"><option value="">Loading…</option></select></div>
+            ${kind === 'DOCTOR' ? `<div class="col-12 col-lg-2"><label class="form-label small fw-semibold">Visit</label><select class="form-select c-visit">${opt('ROUTINE', 'Routine round')}${opt('EMERGENCY', 'Emergency visit')}${opt('CROSS', 'Cross consultation')}${opt('NIGHT', 'Night visit')}</select></div>` : ''}
+            <div class="col-12 ${kind === 'DOCTOR' ? 'col-lg-3' : 'col-lg-4'} c-master"><label class="form-label small fw-semibold">${pick}</label><select class="form-select c-item"><option value="">Loading…</option></select></div>
             ${manual ? `<div class="col-6 col-lg-2 c-manual d-none"><label class="form-label small fw-semibold">Head</label><select class="form-select c-head">
                 ${opt('SERVICE', 'Other services')}${opt('CONSUMABLE', 'Consumables')}${opt('OT', 'Operation theatre')}${opt('RADIOLOGY', 'Radiology')}</select></div>
                 <div class="col-6 col-lg-2 c-manual d-none"><label class="form-label small fw-semibold">Name</label><input class="form-control c-name" maxlength="250" /></div>` : ''}
             ${kind === 'PROCEDURE' ? `<div class="col-6 col-lg-2"><label class="form-label small fw-semibold">Performed by</label><select class="form-select c-doc"><option value="">—</option></select></div>` : ''}
-            ${kind === 'DOCTOR' ? `<div class="col-6 col-lg-2"><label class="form-label small fw-semibold">Visit</label><select class="form-select c-visit">${opt('ROUTINE', 'Routine round')}${opt('EMERGENCY', 'Emergency visit')}${opt('CROSS', 'Cross consultation')}${opt('NIGHT', 'Night visit')}</select></div>` : ''}
             <div class="col-6 col-lg-2"><label class="form-label small fw-semibold">Date &amp; time</label><input type="datetime-local" class="form-control c-at" /></div>
             <div class="col-3 col-lg-1"><label class="form-label small fw-semibold">Qty</label><input type="number" class="form-control c-qty" min="0.001" step="any" value="1" /></div>
-            <div class="col-4 col-lg-1"><label class="form-label small fw-semibold">Rate</label><input type="number" class="form-control c-rate" min="0" step="0.01" ${can.rate && kind !== 'DOCTOR' ? '' : 'readonly tabindex="-1"'} ${kind === 'DOCTOR' ? 'title="From Master › IPD Master › IPD Doctor Visit Charges"' : ''} /></div>
+            <div class="col-4 col-lg-1"><label class="form-label small fw-semibold">Rate</label><input type="number" class="form-control c-rate" min="0" step="0.01" ${can.rate && kind !== 'DOCTOR' ? '' : 'readonly tabindex="-1"'} ${kind === 'DOCTOR' ? 'title="Visit charge of the patient’s ward, from Master › IPD Master › IPD Doctor Visit Charges"' : ''} /></div>
             ${manual ? `<div class="col-3 col-lg-1 c-manual d-none"><label class="form-label small fw-semibold">GST %</label><input type="number" class="form-control c-gst" min="0" max="28" value="0" /></div>` : ''}
             ${can.discount ? `<div class="col-4 col-lg-1"><label class="form-label small fw-semibold">Discount</label><input type="number" class="form-control c-disc" min="0" step="0.01" value="0" /></div>` : ''}
             <div class="col-12 col-lg"><button type="button" class="btn btn-primary w-100 c-add"><i class="bi bi-plus-lg me-1"></i>Add</button></div>
@@ -50,7 +54,9 @@
         try { data = await lookups(); } catch (e) { q('.c-hint').textContent = e.message; return; }
         const list = kind === 'PROCEDURE' ? data.procedures : kind === 'DOCTOR' ? data.doctors : data.services;
         const docs = (data.doctors || []).slice().sort((a, b) => (b.IsIpd - a.IsIpd) || a.Name.localeCompare(b.Name));
-        // doctor visits: the rate is the IPD visit charge of the chosen visit type (IPD > Doctor Visit Charges)
+        // doctor visits: the rate is the IPD visit charge of the patient's current ward for the chosen visit type (Doctor Visit Charges, SQLScripts/2625);
+        // the server charges a back-dated visit at the charge of the ward the patient was in at that time
+        const ward = docs.length && docs[0].WardName ? docs[0].WardName : 'the patient’s ward';
         const vKey = { ROUTINE: 'RoutineRate', EMERGENCY: 'EmergencyRate', CROSS: 'CrossRate', NIGHT: 'NightRate' };
         let items = [];
         const rated = x => x.Rate != null && Number(x.Rate) > 0;
@@ -62,16 +68,23 @@
             const k = items.find(x => String(x.Id) === keep);
             q('.c-item').value = k && rated(k) ? keep : '';
             q('.c-rate').value = k && rated(k) ? k.Rate : '';
+            sync(q('.c-item'));
             q('.c-hint').innerHTML = items.some(rated) ? '' : kind === 'DOCTOR'
-                ? '<span class="text-danger">No doctor has an IPD visit charge: add it in Master › IPD Master › IPD Doctor Visit Charges.</span>'
+                ? `<span class="text-danger">${Ipd.esc(ward)} has no IPD visit charge for this visit type: add it in Master › IPD Master › IPD Doctor Visit Charges.</span>`
                 : '<span class="text-danger">No item here has a rate for this patient’s tariff category: add the rates in the master tariff.</span>';
         };
+        if (kind === 'DOCTOR') [...q('.c-visit').options].forEach(o => {
+            // visit types with no charge in the patient's ward for any doctor are flagged (Doctor Visit Charges)
+            if (!docs.some(d => Number(d[vKey[o.value]]) > 0)) o.textContent += ' — no charge in ward';
+        });
         fillItems();
+        if (kind === 'DOCTOR' && S2()) jQuery(q('.c-item')).select2({ theme: 'bootstrap-5', width: '100%', placeholder: 'Type a doctor’s name…' })
+            .on('select2:select select2:clear', e => e.target.dispatchEvent(new Event('change')));
         if (q('.c-visit')) q('.c-visit').addEventListener('change', fillItems);
         if (q('.c-doc')) q('.c-doc').innerHTML = '<option value="">—</option>' + docs.map(d => opt(d.Id, d.Name)).join('');
         const find = () => items.find(x => String(x.Id) === q('.c-item').value);
         q('.c-item').addEventListener('change', () => {
-            const x = find(); if (x && !rated(x)) { q('.c-item').value = ''; return Ipd.error(kind === 'DOCTOR' ? 'This doctor has no IPD visit charge (Master › IPD Master › IPD Doctor Visit Charges).' : 'This item has no rate for the patient’s tariff category and cannot be charged.'); }
+            const x = find(); if (x && !rated(x)) { q('.c-item').value = ''; sync(q('.c-item')); return Ipd.error(kind === 'DOCTOR' ? `This doctor has no IPD visit charge in ${ward} (Master › IPD Master › IPD Doctor Visit Charges).` : 'This item has no rate for the patient’s tariff category and cannot be charged.'); }
             q('.c-rate').value = x && x.Rate != null ? x.Rate : '';
             q('.c-hint').innerHTML = !x ? '' : x.Rate == null ? '<span class="text-danger">No tariff rate for this patient’s tariff category' + (can.rate ? ': enter the rate.' : ' (Master tariff, or a user with the rate-edit right).') + '</span>'
                 : (x.UsedFallback ? '<span class="text-warning">Rate of the default tariff category (no rate for the patient’s category).</span>' : '')
@@ -106,7 +119,7 @@
             try {
                 const r = await Ipd.post(url + 'AddCharges?id=' + B.id, [line]);
                 if (!r.success) return Ipd.error(r.error);
-                Ipd.toast('Charge added'); q('.c-item').value = ''; q('.c-rate').value = ''; q('.c-qty').value = 1; if (q('.c-disc')) q('.c-disc').value = 0; if (q('.c-name')) q('.c-name').value = '';
+                Ipd.toast('Charge added'); q('.c-item').value = ''; sync(q('.c-item')); q('.c-rate').value = ''; q('.c-qty').value = 1; if (q('.c-disc')) q('.c-disc').value = 0; if (q('.c-name')) q('.c-name').value = '';
                 q('.c-hint').textContent = '';
                 loadRows(); loadBill();
             } finally { btn.disabled = false; }
@@ -125,18 +138,30 @@
             const total = mine.filter(r => r.Status === 'POSTED').reduce((s, r) => s + (Number(r.Net) || 0), 0);
             t.innerHTML = mine.length ? mine.map(r => {
                 const x = r.Status !== 'POSTED';
-                return `<tr class="${x ? 'text-decoration-line-through text-muted' : ''}">
+                const cancel = !x && can.cancel && chargeable() && (r.SourceModule || 'IPD') === 'IPD';
+                // a doctor's visit: Actions menu with Prescribe (js/ipd/visit-rx.js, SQLScripts/2627)
+                const visit = r.Head === 'DOCTOR' && window.IpdRx;
+                const act = visit ? `<div class="dropdown"><button type="button" class="btn btn-sm btn-light border" data-bs-toggle="dropdown" aria-expanded="false" title="Actions"><i class="bi bi-three-dots-vertical"></i></button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        ${!x && window.IpdRx.canPrescribe() ? `<li><button type="button" class="dropdown-item rx-open" data-charge="${r.ChargeId}"><i class="bi bi-prescription2 me-2 text-primary"></i>Prescribe</button></li>` : ''}
+                        <li class="rx-view-li d-none"><button type="button" class="dropdown-item rx-open" data-charge="${r.ChargeId}" data-view="1"><i class="bi bi-card-checklist me-2"></i>View prescription</button></li>
+                        ${cancel ? `<li><hr class="dropdown-divider" /></li><li><button type="button" class="dropdown-item text-danger c-cancel" data-id="${r.ChargeId}"><i class="bi bi-x-lg me-2"></i>Cancel charge</button></li>` : ''}
+                    </ul></div>`
+                    : cancel ? `<button type="button" class="btn btn-sm btn-light border text-danger c-cancel" data-id="${r.ChargeId}" title="Cancel charge"><i class="bi bi-x-lg"></i></button>` : '';
+                return `<tr class="${x ? 'text-decoration-line-through text-muted' : ''}" data-charge="${r.ChargeId}" data-head="${Ipd.esc(r.Head)}">
                 <td><div class="fw-semibold">${Ipd.date(r.ChargeAt)}</div><div class="small text-muted">${new Date(r.ChargeAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</div></td>
                 <td><div class="fw-semibold">${Ipd.esc(r.ItemName)}</div><div class="small text-muted">${Ipd.esc(r.HeadName || r.Head)}${r.DoctorName && r.Head !== 'DOCTOR' ? ' · Dr ' + Ipd.esc(r.DoctorName) : ''}${r.Remarks ? ' · ' + Ipd.esc(r.Remarks) : ''}
                     ${r.IsPackageItem ? ' <span class="ipd-pill muted">in package</span>' : ''}${r.MasterRate != null && Number(r.MasterRate) !== Number(r.Rate) ? ` <span class="ipd-pill muted" title="Master rate ${Ipd.money(r.MasterRate)}">rate changed</span>` : ''}
                     ${x ? `<div class="text-danger" style="text-decoration:none">Cancelled: ${Ipd.esc(r.CancelReason || '')} (${Ipd.esc(r.CancelledByName || '')})</div>` : ''}</div></td>
                 <td class="text-end">${Number(r.Qty)}</td><td class="text-end">${Ipd.num(r.Rate)}</td><td class="text-end">${Ipd.num(r.Discount)}</td><td class="text-end">${Ipd.num(r.GstAmount)}</td>
                 <td class="text-end fw-semibold">${Ipd.num(r.Net)}</td><td class="small">${Ipd.esc(r.CreatedByName || '')}</td>
-                <td>${!x && can.cancel && chargeable() && (r.SourceModule || 'IPD') === 'IPD' ? `<button type="button" class="btn btn-sm btn-light border text-danger c-cancel" data-id="${r.ChargeId}" title="Cancel charge"><i class="bi bi-x-lg"></i></button>` : ''}</td></tr>`;
+                <td class="text-end">${act}</td></tr>`;
             }).join('') + `<tr><td colspan="6" class="text-end fw-semibold">Total</td><td class="text-end fw-bold">${Ipd.num(total)}</td><td colspan="2"></td></tr>`
                 : '<tr><td colspan="9" class="text-muted small">No charges yet.</td></tr>';
         });
+        document.dispatchEvent(new CustomEvent('ipd:charges-rendered', { detail: { rows } }));
     }
+    window.IpdChargesReload = () => loadRows();
     document.addEventListener('click', async e => {
         const b = e.target.closest('.c-cancel'); if (!b) return;
         const reason = await Ipd.reason('Cancel this charge?', 'Reason'); if (!reason) return;
@@ -295,4 +320,12 @@
         loadRows();
         initPackage();
     })();
+
+    // rates may change while this page is open (e.g. a visit charge added in Master in another browser tab): coming back to
+    // the page reloads the lookups and rebuilds the charge forms nobody is filling in
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible' || !lk) return;
+        lk = null;
+        document.querySelectorAll('.ipd-charge-form').forEach(box => { const it = box.querySelector('.c-item'); if (!it || !it.value) initForm(box); });
+    });
 })();

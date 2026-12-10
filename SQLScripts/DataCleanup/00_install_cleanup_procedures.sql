@@ -997,6 +997,22 @@ BEGIN
 
     CREATE TABLE #L (TransactionId BIGINT PRIMARY KEY);
 
+    -- ── doctor visit prescriptions, transfer requests, ward alerts (SQLScripts/2627) ──
+    IF OBJECT_ID('dbo.IpdVisitRx') IS NOT NULL
+    BEGIN
+        DELETE x FROM dbo.IpdWardAlert x INNER JOIN #Ad a ON a.AdmissionId = x.AdmissionId;            SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'IpdWardAlert', 'DELETE', @n, 'nursing station alerts';
+        DELETE x FROM dbo.IpdVisitRxItem x INNER JOIN dbo.IpdVisitRx r ON r.RxId = x.RxId INNER JOIN #Ad a ON a.AdmissionId = r.AdmissionId;
+                                                                                                         SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'IpdVisitRxItem', 'DELETE', @n, 'items prescribed at doctor visits';
+        DELETE x FROM dbo.IpdVisitRx x INNER JOIN #Ad a ON a.AdmissionId = x.AdmissionId;              SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'IpdVisitRx', 'DELETE', @n, 'doctor visit prescriptions';
+        DELETE x FROM dbo.IpdTransferReq x INNER JOIN #Ad a ON a.AdmissionId = x.AdmissionId;          SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'IpdTransferReq', 'DELETE', @n, 'bed / ward transfer requests';
+    END
+
+    -- ── visiting cards (SQLScripts/2630) ──
+    IF OBJECT_ID('dbo.IpdVisitorCard') IS NOT NULL
+    BEGIN
+        DELETE x FROM dbo.IpdVisitorCard x INNER JOIN #Ad a ON a.AdmissionId = x.AdmissionId;          SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'IpdVisitorCard', 'DELETE', @n, 'visiting cards';
+    END
+
     -- ── clinical: doctor and nursing (Phase 3, SQLScripts/2562) ──
     IF OBJECT_ID('dbo.IpdOrder') IS NOT NULL
     BEGIN

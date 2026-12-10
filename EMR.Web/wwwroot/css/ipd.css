@@ -167,6 +167,24 @@
 .al-pills { display: inline-flex; flex-wrap: wrap; background: #f1f5f9; border-radius: 10px; padding: 3px; gap: 2px; }
 .al-pills button { border: 0; background: transparent; padding: .35rem .7rem; border-radius: 8px; font-size: .85rem; color: #475569; font-weight: 500; white-space: nowrap; }
 .al-pills button.active { background: #fff; color: #0f172a; font-weight: 600; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+/* coloured status tabs with counts (2626): each tab has its colour in --pc */
+.al-pills button { display: inline-flex; align-items: center; gap: .4rem; transition: background .15s, color .15s; }
+.al-pills button:hover { background: color-mix(in srgb, var(--pc, #475569) 9%, transparent); color: var(--pc, #0f172a); }
+.al-pills .al-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--pc, #94a3b8); flex: none; }
+.al-pills .al-cnt { min-width: 1.35rem; padding: .05rem .4rem; border-radius: 20px; font-size: .72rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center;
+                    background: color-mix(in srgb, var(--pc, #475569) 14%, #fff); color: var(--pc, #475569); }
+.al-pills .al-cnt:empty { display: none; }
+.al-pills .al-cnt.zero { background: #e2e8f0; color: #94a3b8; }
+.al-pills button.active { background: color-mix(in srgb, var(--pc, #2563eb) 13%, #fff); color: var(--pc, #0f172a); box-shadow: inset 0 0 0 1.5px var(--pc, #2563eb); }
+.al-pills button.active .al-cnt { background: var(--pc, #2563eb); color: #fff; }
+.al-tile .lbl i { color: var(--al-c, #64748b); }
+.al-tile.sel .val { color: var(--al-c, #0f172a); }
+/* status stripe on each row, same colours as the tabs; BILL_FINAL indigo */
+.al-table tbody tr[data-st] > td:first-child { box-shadow: inset 4px 0 0 var(--st, transparent); }
+.al-table tr[data-st="ADMITTED"] { --st: #16a34a; } .al-table tr[data-st="DISCHARGE_ADVISED"] { --st: #7c3aed; } .al-table tr[data-st="BILL_FINAL"] { --st: #4f46e5; }
+.al-table tr[data-st="DISCHARGED"] { --st: #0891b2; } .al-table tr[data-st="CANCELLED"] { --st: #dc2626; }
+/* refresh after the first load: dim, no skeleton flash */
+.al-table-wrap { transition: opacity .15s; } .al-table-wrap.al-loading { opacity: .55; pointer-events: none; }
 .al-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
 .al-chips:empty { display: none; }
 .al-chip { display: inline-flex; align-items: center; gap: .3rem; background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; border-radius: 20px; padding: .1rem .3rem .1rem .6rem; font-size: .78rem; }
@@ -217,3 +235,46 @@
 .ipd-key-dept .select2-selection__rendered { color:#134e4a !important; font-weight:600; }
 .ipd-key-doc .select2-container--focus .select2-selection, .ipd-key-doc .form-select:focus { box-shadow:0 0 0 .2rem rgba(79,70,229,.2); }
 .ipd-key-dept .select2-container--focus .select2-selection, .ipd-key-dept .form-select:focus { box-shadow:0 0 0 .2rem rgba(13,148,136,.2); }
+
+/* ── Doctor Visits > Prescribe (SQLScripts/2627, js/ipd/visit-rx.js) ── */
+.rx-head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: .6rem .8rem; margin-bottom: .8rem; }
+.rx-kinds { display: flex; flex-wrap: wrap; gap: .35rem; }
+.rx-kind { border: 1px solid #e2e8f0; background: #fff; border-radius: 20px; padding: .3rem .7rem; font-size: .8rem; font-weight: 500; color: #334155; display: inline-flex; align-items: center; gap: .35rem; }
+.rx-kind i { color: var(--k); }
+.rx-kind:hover { border-color: var(--k); }
+.rx-kind.on { background: color-mix(in srgb, var(--k) 12%, #fff); border-color: var(--k); color: var(--k); font-weight: 600; }
+.rx-form { border: 1px solid #e2e8f0; border-radius: 10px; padding: .75rem; position: relative; }
+.rx-form .sug-list { position: absolute; z-index: 1065; left: .5rem; right: .5rem; max-height: 260px; overflow: auto; box-shadow: 0 8px 24px rgba(15,23,42,.12); }
+.rx-side { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: .75rem; height: 100%; }
+.rx-lines { display: flex; flex-direction: column; gap: .4rem; max-height: 320px; overflow: auto; }
+.rx-line { display: flex; gap: .5rem; align-items: flex-start; background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid var(--k); border-radius: 8px; padding: .45rem .55rem; font-size: .85rem; }
+.rx-line > i { color: var(--k); margin-top: .15rem; }
+.rx-line.err { border-color: #fca5a5; border-left-color: #dc2626; background: #fef2f2; }
+.rx-pick { display: inline-flex; align-items: center; gap: .3rem; background: #eef2ff; color: #3730a3; border-radius: 20px; padding: .15rem .3rem .15rem .6rem; font-size: .78rem; }
+.rx-pick button { border: 0; background: transparent; color: inherit; font-size: 1rem; line-height: 1; padding: 0 .2rem; }
+.rx-k { display: inline-flex; align-items: center; justify-content: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: color-mix(in srgb, var(--k) 14%, #fff); color: var(--k); font-size: .75rem; margin-right: .15rem; }
+.rx-chip { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 20px; padding: .05rem .55rem; font-size: .74rem; font-weight: 600; margin-right: .3rem; }
+.rx-chip:hover { background: #dbeafe; color: #1e40af; }
+.rx-advice { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: .5rem .7rem; font-size: .85rem; }
+.tr-req { display: flex; gap: .75rem; padding: .7rem 1rem; border-bottom: 1px solid #f1f5f9; border-left: 4px solid #cbd5e1; }
+.tr-req.open { border-left-color: #f59e0b; background: #fffbeb; }
+.tr-req.open.urgent { border-left-color: #dc2626; background: #fef2f2; }
+
+/* Nursing Station: doctors' prescriptions from visits (SQLScripts/2627) */
+.ns-alerts { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: .6rem .8rem; }
+.ns-alert { display: flex; gap: .75rem; align-items: flex-start; padding: .5rem .6rem; border-radius: 8px; border-left: 4px solid #cbd5e1; margin-top: .4rem; background: #f8fafc; }
+.ns-alert.open { border-left-color: #2563eb; background: #eff6ff; }
+.ns-alert.urgent { border-left-color: #dc2626; background: #fef2f2; }
+.ns-alert.seen { opacity: .75; }
+/* unseen alerts blink yellow until a nurse marks them seen (SQLScripts/2629) */
+@keyframes ns-blink { 0%, 100% { background-color: #fefce8; box-shadow: 0 0 0 0 rgba(234, 179, 8, 0); } 50% { background-color: #fde047; box-shadow: 0 0 0 3px rgba(234, 179, 8, .45); } }
+.ns-alert.ns-blink { border-left-color: #eab308; animation: ns-blink 1.2s ease-in-out infinite; }
+.ns-alert.urgent.ns-blink { border-left-color: #dc2626; }
+.ns-tags span.ns-blink { animation: ns-blink 1.2s ease-in-out infinite; color: #713f12; }
+.ns-blink-badge { animation: ns-blink-badge 1.2s ease-in-out infinite; }
+@keyframes ns-blink-badge { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.ns-alert:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ns-alert.ns-blink, .ns-tags span.ns-blink { animation: none; background-color: #fde047; } .ns-blink-badge { animation: none; } }
+/* IPD Patient > Visiting Card (SQLScripts/2630) */
+.vc-slot { display: flex; justify-content: space-between; gap: 1rem; padding: .4rem .65rem; border-radius: 8px; background: #eff6ff; border-left: 4px solid #2563eb; margin-bottom: .35rem; font-size: .88rem; }
+.vc-issue { border: 1px dashed #cbd5e1; border-radius: 10px; padding: .7rem .8rem; background: #f8fafc; }

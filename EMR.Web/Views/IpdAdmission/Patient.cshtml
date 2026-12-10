@@ -117,11 +117,14 @@
         @if (open && Can("ADVANCE")) { <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#advanceModal"><i class="bi bi-cash-coin me-1"></i>Collect Advance</button> }
         @if (open && Can("TRANSFER")) { <button type="button" class="btn btn-sm btn-light border btn-transfer"><i class="bi bi-arrow-left-right me-1"></i>Transfer Bed</button> }
         @if (open && Can("EDIT")) { <button type="button" class="btn btn-sm btn-light border" id="btnEdit"><i class="bi bi-pencil-square me-1"></i>Edit Admission</button> }
+        @* visiting cards with the ward's visiting hours (SQLScripts/2630) *@
+        <button type="button" class="btn btn-sm btn-light border btn-vcards"><i class="bi bi-person-badge me-1"></i>Visiting Card</button>
         <div class="btn-group">
             <button type="button" class="btn btn-sm btn-light border dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-printer me-1"></i>Print</button>
             <ul class="dropdown-menu">
                 <li><a class="dropdown-item" target="_blank" asp-action="PrintFaceSheet" asp-encrypted-route-id="@h.I("AdmissionId")"><i class="bi bi-file-earmark-text me-2"></i>Admission form / face sheet</a></li>
                 <li><a class="dropdown-item" target="_blank" asp-action="PrintWristband" asp-encrypted-route-id="@h.I("AdmissionId")"><i class="bi bi-upc me-2"></i>Wristband</a></li>
+                <li><button type="button" class="dropdown-item btn-vcards"><i class="bi bi-person-badge me-2"></i>Visiting card(s)…</button></li>
                 <li><a class="dropdown-item" target="_blank" asp-controller="IpdEstimation" asp-action="Print" asp-encrypted-route-id="@h.I("AdmissionId")" asp-encrypted-route-format="summary"><i class="bi bi-receipt me-2"></i>Current estimate</a></li>
             </ul>
         </div>
@@ -234,6 +237,9 @@
 
     @* bed & transfers *@
     <div class="tab-pane fade @(Model.Tab == "bed" ? "show active" : "")" id="tab-bed" role="tabpanel">
+        @* transfer requests from the doctors' visits (Doctor Visits > Prescribe; js/ipd/visit-rx.js, SQLScripts/2627); hidden while none *@
+        <div class="reg-section d-none"><div class="reg-section-header"><div class="sec-icon amber"><i class="bi bi-signpost-split"></i></div><div class="flex-grow-1"><h6 class="fw-bold mb-0">Transfer requests</h6><small class="text-muted">Asked by a doctor; done when the patient is moved with Transfer Bed</small></div></div>
+            <div class="reg-section-body p-0"><div id="trReqs"></div></div></div>
         <div class="reg-section"><div class="reg-section-header"><div class="sec-icon red"><i class="bi bi-hospital"></i></div><div class="flex-grow-1"><h6 class="fw-bold mb-0">Bed history</h6><small class="text-muted">Every bed the patient used; the charge of a day follows the bed held at its end</small></div>@if (open && Can("TRANSFER")) {<button type="button" class="btn btn-sm btn-warning btn-transfer"><i class="bi bi-arrow-left-right me-1"></i>Transfer / ICU shift</button>}</div>
             <div class="reg-section-body p-0">
                 <table class="table ipd-table mb-0"><thead><tr><th>From</th><th>To</th><th>Ward</th><th>Room</th><th>Bed</th><th>Category</th><th>Type</th><th>By</th></tr></thead><tbody>
@@ -490,7 +496,10 @@
     <script>window.IpdNurse = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { id = h.I("AdmissionId"), @base = Url.Content("~/IpdClinical/"), clinBase = Url.Content("~/IpdClinical/"), open = status != "CANCELLED" && status != "DISCHARGED", can = new { assess = Can("NURS_ASSESS"), chart = Can("NURS_CHART"), mar = Can("NURS_MAR"), handover = Can("NURS_HANDOVER"), incident = Can("NURS_INCIDENT"), done = Can("ORDER_DONE"), correct = Can("CLIN_CORRECT") }, scanRequired = h.B("MarScanRequired"), verifyRequired = h.B("MarNeedsVerify") }));</script>
     <script src="~/js/ipd/clin-common.js" asp-append-version="true"></script>
     <script src="~/js/ipd/clinical.js" asp-append-version="true"></script>
+    <script src="~/js/ipd/visit-rx.js" asp-append-version="true"></script>
     <script src="~/js/ipd/nursing.js" asp-append-version="true"></script>
     <script>window.IpdGap = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { id = h.I("AdmissionId"), @base = Url.Content("~/IpdGaps/"), admBase = Url.Content("~/IpdAdmission/"), open = open && status != "CANCELLED", status, gender = h.S("Gender"), bloodGroup = h.S("BloodGroup"), allergies = h.S("KnownAllergies"), codeStatus = h.S("CodeStatus"), isolationType = h.S("IsolationType"), can = new { allergy = Can("ALLERGY"), codeStatus = Can("CODE_STATUS"), isolation = Can("ISOLATION"), escalate = Can("ESCALATE"), ack = Can("ESCALATION_ACK"), medRecon = Can("MED_RECON"), transfusion = Can("TRANSFUSION"), restraint = Can("RESTRAINT"), newborn = Can("NEWBORN"), billAdjust = Can("BILL_ADJUST"), billAdjustCancel = Can("BILL_ADJUST_CANCEL") } }));</script>
     <script src="~/js/ipd/gaps.js" asp-append-version="true"></script>
+    <script>window.IpdVCard = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { id = h.I("AdmissionId"), @base = Url.Content("~/IpdAdmission/"), open = open && status != "CANCELLED", can = Can("VISIT_CARD") }));</script>
+    <script src="~/js/ipd/visitor-card.js" asp-append-version="true"></script>
 }

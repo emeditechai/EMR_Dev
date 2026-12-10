@@ -1,15 +1,31 @@
-/* IPD > Admission List (SQLScripts/2478): summary tiles, status pills, more filters with chips, sortable columns,
-   row flags and actions, page size / numbers, Excel export. Filters are remembered for the session. */
+/* IPD > Admission List (SQLScripts/2478, 2626): summary tiles, coloured status tabs with counts, more filters with chips, sortable
+   columns, row flags and actions, page size / numbers, Excel export. Filters are remembered for the session.
+   Loading (2626): the tiles and the filter lists are asked for only on first load, Refresh and the 2-minute auto refresh; paging,
+   sorting, search and filters fetch just the rows. A newer request wins over a slower older one; after the first load the table
+   dims instead of flashing a skeleton. Row links come encrypted from the server (CLAUDE.md). */
 (function () {
     'use strict';
     const base = (window.IpdPage || {}).base, E = Ipd.esc, $ = id => document.getElementById(id);
     const KEY = 'ipd.admList.v2';
     const S = Object.assign({ status: 'OPEN', search: '', payer: '', ward: '', doctor: '', dept: '', from: '', to: '', flag: '', sort: 'ADMITTED_DESC', page: 1, size: 25 },
         (() => { try { return JSON.parse(sessionStorage.getItem(KEY) || '{}'); } catch { return {}; } })());
-    let lookups = false, timer, busy = false;
+    let lookups = false, timer, seq = 0, links = {}, lastSummary = null, exportUrl = null;
     const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
 
     const FLAGS = { ICU: 'In ICU', MLC: 'Medico-legal', LOW_DEPOSIT: 'Deposit alert', DUE: 'Balance due', DISCHARGE_DUE: 'Discharge due', PACKAGE: 'On package', INDENT: 'Open medicine indent' };
+    // colour of each status tab (the tiles of the same status use it too)
+    const TAB = { OPEN: '#2563eb', ADMITTED: '#16a34a', DISCHARGE_ADVISED: '#7c3aed', DISCHARGED: '#0891b2', CANCELLED: '#dc2626', '': '#475569' };
+    const TABCNT = { OPEN: 'CntOpen', ADMITTED: 'CntAdmitted', DISCHARGE_ADVISED: 'CntAdvised', DISCHARGED: 'CntDischarged', CANCELLED: 'CntCancelled', '': 'CntAll' };
+    document.querySelectorAll('#fStatusPills button').forEach(b => {
+        b.style.setProperty('--pc', TAB[b.dataset.v]);
+        b.innerHTML = `<i class="al-dot"></i>${E(b.textContent)}<span class="al-cnt"></span>`;
+    });
+    function tabCounts(c) {
+        document.querySelectorAll('#fStatusPills button').forEach(b => {
+            const n = c ? c[TABCNT[b.dataset.v]] : null, el = b.querySelector('.al-cnt');
+            el.textContent = n == null ? '' : n; el.classList.toggle('zero', n === 0);
+        });
+    }
     const STATUS = { OPEN: 'In hospital', ADMITTED: 'Admitted', DISCHARGE_ADVISED: 'Discharge advised', DISCHARGED: 'Discharged', CANCELLED: 'Cancelled', '': 'All' };
 
     function params(page, size) {
@@ -53,14 +69,14 @@
         const tile = (flag, status, label, icon, color, val, sub) => `<button type="button" class="al-tile ${(S.flag === flag && (flag || S.status === status)) ? 'sel' : ''}" style="--al-c:${color}"
             data-flag="${flag}" data-status="${status}"><div class="lbl"><i class="bi ${icon}"></i>${label}</div><div class="val">${val ?? 0}</div><div class="sub">${sub}</div></button>`;
         $('alTiles').innerHTML =
-            tile('', 'OPEN', 'In hospital', 'bi-hospital', '#2563eb', t.InHospital, `${t.AdmittedToday ?? 0} admitted today`)
-            + tile('', 'DISCHARGE_ADVISED', 'Discharge advised', 'bi-box-arrow-right', '#7c3aed', t.DischargeAdvised, 'awaiting bill / discharge')
+            tile('', 'OPEN', 'In hospital', 'bi-hospital', TAB.OPEN, t.InHospital, `${t.AdmittedToday ?? 0} admitted today`)
+            + tile('', 'DISCHARGE_ADVISED', 'Discharge advised', 'bi-box-arrow-right', TAB.DISCHARGE_ADVISED, t.DischargeAdvised, 'awaiting bill / discharge')
             + tile('DISCHARGE_DUE', 'OPEN', 'Discharge due', 'bi-calendar-event', '#d97706', t.DischargeDue, 'expected today or earlier')
             + tile('LOW_DEPOSIT', 'OPEN', 'Deposit alerts', 'bi-exclamation-triangle', '#dc2626', t.DepositAlerts, 'cash, advance running out')
             + tile('DUE', 'OPEN', 'Balance due', (window.emrCurrency?.icon ?? 'bi-currency-rupee'), '#b91c1c', Ipd.money(t.TotalDue).replace('.00', ''), 'total of in-hospital')
             + tile('ICU', 'OPEN', 'In ICU', 'bi-heart-pulse', '#ea580c', t.InIcu, 'ICU beds now')
             + tile('MLC', 'OPEN', 'Medico-legal', 'bi-shield-exclamation', '#991b1b', t.Mlc, 'MLC cases in hospital')
-            + tile('', 'DISCHARGED', 'Discharged today', 'bi-door-open', '#16a34a', t.DischargedToday, 'left the hospital today');
+            + tile('', 'DISCHARGED', 'Discharged today', 'bi-door-open', TAB.DISCHARGED, t.DischargedToday, 'left the hospital today');
     }
 
     // ── rows ──
@@ -75,8 +91,8 @@
             r.DischargeToday ? '<span class="al-flag due">DISCHARGE TODAY</span>' : '',
             r.OpenIndents ? `<span class="al-flag ind">${r.OpenIndents} INDENT${r.OpenIndents > 1 ? 'S' : ''}</span>` : '',
             r.DepositAlert ? '<span class="al-flag over">DEPOSIT ALERT</span>' : ''].join('');
-        const p = base + 'Patient/' + r.AdmissionId;
-        return `<tr data-id="${r.AdmissionId}">
+        const L = links[r.AdmissionId] || {};
+        return `<tr data-id="${r.AdmissionId}" data-st="${E(r.Status)}">
             <td class="font-monospace fw-semibold text-nowrap">${E(r.IpNo)}</td>
             <td class="text-nowrap small">${E(Ipd.date(r.AdmissionAt))}<div class="text-muted">${E(new Date(r.AdmissionAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }))}</div></td>
             <td><div class="d-flex gap-2 align-items-center"><span class="al-av ${g}">${E(initials(r.PatientName))}</span><div>
@@ -94,14 +110,14 @@
             <td class="text-end al-act al-stop"><div class="dropdown">
                 <button type="button" class="btn btn-sm btn-light border" data-bs-toggle="dropdown" aria-expanded="false" title="Actions"><i class="bi bi-three-dots-vertical"></i></button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                    <li><a class="dropdown-item" href="${p}"><i class="bi bi-folder2-open me-2"></i>Open patient</a></li>
-                    <li><a class="dropdown-item" href="${p}?tab=billing"><i class="bi bi-receipt me-2"></i>Current bill</a></li>
-                    ${open ? `<li><a class="dropdown-item" href="${p}?tab=advance"><i class="bi bi-cash-coin me-2"></i>Collect advance</a></li>
-                    <li><a class="dropdown-item" href="${p}?tab=indent"><i class="bi bi-capsule me-2"></i>Medicine indent</a></li>
-                    <li><a class="dropdown-item" href="${p}?tab=bed"><i class="bi bi-arrow-left-right me-2"></i>Transfer bed</a></li>` : ''}
+                    <li><a class="dropdown-item" href="${E(L.open)}"><i class="bi bi-folder2-open me-2"></i>Open patient</a></li>
+                    <li><a class="dropdown-item" href="${E(L.billing)}"><i class="bi bi-receipt me-2"></i>Current bill</a></li>
+                    ${open ? `<li><a class="dropdown-item" href="${E(L.advance)}"><i class="bi bi-cash-coin me-2"></i>Collect advance</a></li>
+                    <li><a class="dropdown-item" href="${E(L.indent)}"><i class="bi bi-capsule me-2"></i>Medicine indent</a></li>
+                    <li><a class="dropdown-item" href="${E(L.bed)}"><i class="bi bi-arrow-left-right me-2"></i>Transfer bed</a></li>` : ''}
                     <li><hr class="dropdown-divider" /></li>
-                    <li><a class="dropdown-item" href="${base}PrintFaceSheet/${r.AdmissionId}" target="_blank"><i class="bi bi-printer me-2"></i>Face sheet</a></li>
-                    <li><a class="dropdown-item" href="${base}PrintWristband/${r.AdmissionId}" target="_blank"><i class="bi bi-upc me-2"></i>Wristband</a></li>
+                    <li><a class="dropdown-item" href="${E(L.face)}" target="_blank"><i class="bi bi-printer me-2"></i>Face sheet</a></li>
+                    <li><a class="dropdown-item" href="${E(L.wrist)}" target="_blank"><i class="bi bi-upc me-2"></i>Wristband</a></li>
                 </ul></div></td></tr>`;
     }
     const skeleton = () => Array.from({ length: 6 }, () => `<tr class="al-skel">${'<td><span></span></td>'.repeat(12)}</tr>`).join('');
@@ -117,32 +133,37 @@
         $('count').textContent = total ? `${(cur - 1) * S.size + 1}–${Math.min(cur * S.size, total)} of ${total}` : 'No admissions';
     }
 
-    async function load() {
+    // full = also the tiles (first load, Refresh, auto refresh); quiet = no dimming (auto refresh)
+    async function load(full, quiet) {
         save(); syncControls();
-        if (busy) return; busy = true;
-        $('rows').innerHTML = skeleton();
+        const my = ++seq, wrap = document.querySelector('.al-table-wrap');
+        if (!$('rows').children.length) $('rows').innerHTML = skeleton(); else if (!quiet) wrap.classList.add('al-loading');
         try {
-            const d = await Ipd.get(base + 'ListData?' + params());
-            const total = (d.total && d.total[0] && d.total[0].Total) || 0;
-            if (!lookups) {
+            const q = params(); q.set('withSummary', full || !lastSummary ? 'true' : 'false'); q.set('withLookups', lookups ? 'false' : 'true');
+            const d = await Ipd.get(base + 'ListData?' + q);
+            if (my !== seq) return;   // a newer request is on its way
+            const t = (d.total && d.total[0]) || {}, total = t.Total || 0;
+            if (!lookups && q.get('withLookups') === 'true') {
                 const fill = (id, rows) => { const el = $(id), keep = el.value; el.insertAdjacentHTML('beforeend', (rows || []).map(x => `<option value="${x.Id}">${E(x.Name)}</option>`).join('')); el.value = keep; };
                 fill('fWard', d.wards); fill('fDoctor', d.consultants); fill('fDept', d.departments); lookups = true; syncControls();
             }
-            tiles((d.summary || [])[0]);
+            if ((d.summary || []).length) lastSummary = d.summary[0];
+            tiles(lastSummary); tabCounts(t);
+            links = d.links || {}; exportUrl = d.export || null;
             $('alTotal').textContent = total;
             const rows = d.rows || [];
             $('rows').innerHTML = rows.map(row).join('') || `<tr><td colspan="12"><div class="al-empty"><i class="bi bi-inbox"></i>No admission matches these filters.
                 ${$('alChips').innerHTML || S.status !== 'OPEN' ? '<div><button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="alReset">Reset filters</button></div>' : ''}</div></td></tr>`;
             pager(total);
-        } catch (e) { $('rows').innerHTML = `<tr><td colspan="12" class="text-danger text-center py-4">${E(e.message)}</td></tr>`; }
-        finally { busy = false; }
+        } catch (e) { if (my === seq) $('rows').innerHTML = `<tr><td colspan="12" class="text-danger text-center py-4">${E(e.message)}</td></tr>`; }
+        finally { if (my === seq) wrap.classList.remove('al-loading'); }
     }
     const reload = () => { S.page = 1; load(); };
     const reset = () => { Object.assign(S, { status: 'OPEN', search: '', payer: '', ward: '', doctor: '', dept: '', from: '', to: '', flag: '', sort: 'ADMITTED_DESC', page: 1 }); load(); };
 
     // ── events ──
     $('fSearch').addEventListener('input', e => { S.search = e.target.value.trim(); $('fSearchClear').classList.toggle('d-none', !S.search); clearTimeout(timer); timer = setTimeout(reload, 300); });
-    $('fSearch').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; S.search = ''; reload(); } if (e.key === 'Enter') { const f = document.querySelector('#rows tr[data-id]'); if (f && document.querySelectorAll('#rows tr[data-id]').length === 1) location.href = base + 'Patient/' + f.dataset.id; } });
+    $('fSearch').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; S.search = ''; reload(); } if (e.key === 'Enter') { const f = document.querySelector('#rows tr[data-id]'); if (f && document.querySelectorAll('#rows tr[data-id]').length === 1) { const u = (links[f.dataset.id] || {}).open; if (u) location.href = u; } } });
     $('fSearchClear').addEventListener('click', () => { S.search = ''; reload(); $('fSearch').focus(); });
     $('fStatusPills').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.status = b.dataset.v; S.flag = ''; reload(); });
     [['fPayer', 'payer'], ['fWard', 'ward'], ['fDoctor', 'doctor'], ['fDept', 'dept'], ['fFrom', 'from'], ['fTo', 'to']].forEach(([id, k]) => $(id).addEventListener('change', e => { S[k] = e.target.value; reload(); }));
@@ -173,14 +194,16 @@
     $('rows').addEventListener('click', e => {
         if (e.target.closest('.al-stop, a, button')) return;
         const tr = e.target.closest('tr[data-id]'); if (!tr) return;
-        const url = base + 'Patient/' + tr.dataset.id;
+        const url = (links[tr.dataset.id] || {}).open;
+        if (!url) return;
         if (e.ctrlKey || e.metaKey) window.open(url, '_blank'); else location.href = url;
     });
-    $('alRefresh').addEventListener('click', load);
-    $('alExport').addEventListener('click', () => { const q = params(1, 2000); q.delete('page'); q.delete('pageSize'); window.location.href = base + 'ListExport?' + q; });
+    $('alRefresh').addEventListener('click', () => load(true));
+    // the Excel of the list as now filtered and sorted: the server sends the link, encrypted, with each load (CLAUDE.md)
+    $('alExport').addEventListener('click', () => { if (exportUrl) window.location.href = exportUrl; });
     document.addEventListener('keydown', e => { if (e.key === '/' && !/input|select|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); $('fSearch').focus(); } });
-    setInterval(() => { if (!document.hidden && !document.querySelector('.al-act .dropdown-menu.show')) load(); }, 120000);
+    setInterval(() => { if (!document.hidden && !document.querySelector('.al-act .dropdown-menu.show')) load(true, true); }, 120000);
 
     if (S.payer || S.ward || S.doctor || S.dept || S.from || S.to) new bootstrap.Collapse($('alMore'), { toggle: true });
-    load();
+    load(true);
 })();

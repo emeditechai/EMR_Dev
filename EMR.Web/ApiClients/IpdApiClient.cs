@@ -34,6 +34,13 @@ public class IpdApiClient(IHttpClientFactory factory)
         return data.ValueKind == JsonValueKind.Array ? data.EnumerateArray().ToList() : new List<JsonElement>();
     }
 
+    /// <summary>Result sets of a multi-set POST endpoint (e.g. the ward alert of a prescription, SQLScripts/2627).</summary>
+    public async Task<List<JsonElement>> PostSetsAsync(string url, object body)
+    {
+        var data = await PostAsync(url, body);
+        return data.ValueKind == JsonValueKind.Array ? data.EnumerateArray().ToList() : new List<JsonElement>();
+    }
+
     private static async Task<JsonElement> ReadAsync(HttpResponseMessage res, string url)
     {
         ApiResponse<JsonElement>? body = null;

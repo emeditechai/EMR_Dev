@@ -83,6 +83,25 @@ public class WardFormViewModel
     [Display(Name = "Active")]
     public bool IsActive { get; set; } = true;
 
+    // Visiting hours (SQLScripts/2630): saved through EMR.Api with the ward; printed on the patient's visiting card
+    [Range(1, 20, ErrorMessage = "Visitors at a time must be 1 to 20 (leave it empty for no limit).")]
+    [Display(Name = "Visitors at a time")]
+    public int? VisitorsAtATime { get; set; }
+
+    [Range(0, 10, ErrorMessage = "Visiting cards per patient must be 0 to 10.")]
+    [Display(Name = "Visiting cards per patient")]
+    public int CardsPerPatient { get; set; } = 2;
+
+    [MaxLength(1000, ErrorMessage = "Maximum 1000 characters allowed.")]
+    [Display(Name = "Rules printed on the visiting card")]
+    public string? VisitingRules { get; set; }
+
+    /// <summary>JSON array of slots: [{ name, from: "HH:mm", to: "HH:mm", days: "MON,TUE" | null }]</summary>
+    public string? VisitingSlotsJson { get; set; }
+
+    /// <summary>False when Edit could not load the visiting hours (API down): the post then leaves them as they are.</summary>
+    public bool VisitingLoaded { get; set; } = true;
+
     // Dropdown SelectLists
     public IEnumerable<SelectListItem> FloorOptions { get; set; } = new List<SelectListItem>();
     public IEnumerable<SelectListItem> DepartmentOptions { get; set; } = new List<SelectListItem>();
@@ -115,4 +134,40 @@ public class WardDetailsViewModel
     public int? CreatedBy { get; set; }
     public int? ModifiedBy { get; set; }
     public List<NursingStationListItemViewModel> NursingStations { get; set; } = new();
+}
+
+/// <summary>Visiting hours of a ward (SQLScripts/2630), for Ward Master > Details.</summary>
+public class WardVisitingView
+{
+    public bool IsSet { get; set; }
+    public int? VisitorsAtATime { get; set; }
+    public int CardsPerPatient { get; set; } = 2;
+    public string? Rules { get; set; }
+    public List<WardVisitingSlot> Slots { get; set; } = new();
+}
+
+public class WardVisitingSlot
+{
+    public string Name { get; set; } = string.Empty;
+    public string From { get; set; } = string.Empty;
+    public string To { get; set; } = string.Empty;
+    public string? Days { get; set; }
+
+    private static readonly string[] Order = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+
+    /// <summary>"Every day", "Mon - Fri", "Sat, Sun"</summary>
+    public static string DaysText(string? days)
+    {
+        if (string.IsNullOrWhiteSpace(days)) return "Every day";
+        var on = days.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(d => d.ToUpperInvariant()).ToHashSet();
+        var idx = Order.Select((d, i) => (d, i)).Where(x => on.Contains(x.d)).Select(x => x.i).ToList();
+        if (idx.Count == 7) return "Every day";
+        static string Name(int i) => char.ToUpper(Order[i][0]) + Order[i][1..].ToLower();
+        if (idx.Count >= 3 && idx[^1] - idx[0] == idx.Count - 1) return $"{Name(idx[0])} - {Name(idx[^1])}";
+        return string.Join(", ", idx.Select(Name));
+    }
+
+    /// <summary>"10:00" -> "10:00 AM"</summary>
+    public static string TimeText(string hhmm) =>
+        TimeSpan.TryParse(hhmm, out var t) ? DateTime.Today.Add(t).ToString("hh:mm tt") : hhmm;
 }

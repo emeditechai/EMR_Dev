@@ -15,7 +15,8 @@ namespace EMR.Web.Controllers;
 /// IPD.PATIENT control; page IPD.NURSINGSTATION. Web -> EMR.Api api/ipd -> procedures.
 /// </summary>
 [Authorize]
-public class IpdClinicalController(IpdApiClient api, IActionPermissionGuard permissionGuard, IAuditLogService auditLogService, ILogger<IpdClinicalController> logger) : Controller
+public class IpdClinicalController(IpdApiClient api, IActionPermissionGuard permissionGuard, IAuditLogService auditLogService,
+    EMR.Web.Services.Notifications.INotificationService notifications, ILogger<IpdClinicalController> logger) : Controller
 {
     public const string StationPage = "IPD.NURSINGSTATION";
     private const string PatientPage = IpdAdmissionController.PatientPage;
@@ -78,12 +79,59 @@ public class IpdClinicalController(IpdApiClient api, IActionPermissionGuard perm
     public Task<IActionResult> Services(string? q) => Read(async () => await api.GetAsync("/clinical/services" + IpdApiClient.Q(("q", q))));
 
     // ── IPD > Nursing Station ──────────────────────────────────────────────────────────────────────────────────
+    /// <summary>stationId (encrypted ?q=, from a ward alert in the bell) opens the page on that station.</summary>
     [HttpGet]
-    public async Task<IActionResult> Station()
+    public async Task<IActionResult> Station(int? stationId)
     {
         if (User.GetCurrentBranchId() is null) return RedirectToAction("SelectBranch", "Account");
         ViewData["CanPatient"] = await permissionGuard.AllowsAsync(HttpContext, PatientPage, "VIEW");
+        ViewData["StationId"] = stationId;
         return View();
+    }
+
+    // ward alerts of doctors' prescriptions (SQLScripts/2627): open ones of the station's ward + today's seen ones
+    [HttpGet]
+    public Task<IActionResult> StationAlerts(int? stationId) => Read(async () =>
+    {
+        var rows = await api.GetAsync("/nursing-station/alerts" + IpdApiClient.Q(("stationId", stationId)));
+        return rows.ValueKind != JsonValueKind.Array ? Array.Empty<object>() : rows.EnumerateArray().Select(r => (object)new
+        {
+            row = r, open = Url.ActionEncrypted("Patient", "IpdAdmission", new { id = r.I("AdmissionId"), tab = "clinical" })
+        }).ToList();
+    });
+
+    // one ward alert for the station's View popup (SQLScripts/2629): the alert, the visit, the advice and the prescription's items
+    [HttpGet]
+    public async Task<IActionResult> StationAlert(int alertId)
+    {
+        if (!await permissionGuard.AllowsAsync(HttpContext, StationPage, "VIEW")) return Fail(PermissionFilter.DeniedMessage);
+        return await Read(async () =>
+        {
+            var s = await api.SetsAsync($"/ward-alerts/{alertId}");
+            var head = s.ElementAtOrDefault(0);
+            var row = head.ValueKind == JsonValueKind.Array ? head.EnumerateArray().FirstOrDefault() : default;
+            if (row.ValueKind != JsonValueKind.Object) return (object)new { alert = (object?)null };
+            return new
+            {
+                alert = row, items = s.ElementAtOrDefault(1),
+                open = Url.ActionEncrypted("Patient", "IpdAdmission", new { id = row.I("AdmissionId"), tab = "clinical" })
+            };
+        });
+    }
+
+    public sealed class AlertAckBody { public int AlertId { get; set; } }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AckStationAlert([FromBody] AlertAckBody b)
+    {
+        if (!await permissionGuard.AllowsAsync(HttpContext, StationPage, "VIEW")) return Fail(PermissionFilter.DeniedMessage);
+        try
+        {
+            var row = await api.PostAsync($"/ward-alerts/{b.AlertId}/ack", new { });
+            return row.B("Success") ? Json(new { success = true, data = row }) : Fail(row.S("Error") is { Length: > 0 } e ? e : "The alert could not be marked seen.");
+        }
+        catch (InvalidOperationException ex) { return Fail(ex.Message); }
+        catch (HttpRequestException ex) { logger.LogWarning(ex, "IPD API unreachable"); return Fail("The EMR API is not reachable. Try again in a moment."); }
     }
 
     [HttpGet]
@@ -135,6 +183,71 @@ public class IpdClinicalController(IpdApiClient api, IActionPermissionGuard perm
     public Task<IActionResult> CrossConsult(int id, [FromBody] JsonElement b) =>
         Write("CLIN_CONSULT", () => api.PostAsync($"/admissions/{id}/cross-consults", b), "IPD.CrossConsult",
             $"Admission {id}: cross-consultation {(Bool(b, "cancel") ? "cancelled" : "requested")}", id);
+
+    // ── Doctor Visits > Prescribe (SQLScripts/2627) ──────────────────────────────────────────────────────────────
+    // Each item is saved by its own action (SaveOrder, IpdLab/Order, CrossConsult, TransferRequest) with that action's control and
+    // checks; VisitRxLink then puts it on the visit's prescription. The link needs the control of the item's kind.
+    [HttpGet]
+    public Task<IActionResult> VisitRxData(int id) => Read(async () =>
+    {
+        var s = await api.SetsAsync($"/admissions/{id}/visit-rx");
+        return new { rx = s.ElementAtOrDefault(0), items = s.ElementAtOrDefault(1), wards = s.ElementAtOrDefault(2), bedCategories = s.ElementAtOrDefault(3), visits = s.ElementAtOrDefault(4) };
+    });
+
+    public sealed class VisitRxLinkBody { public long ChargeId { get; set; } public string Kind { get; set; } = ""; public int RefId { get; set; } public string? Summary { get; set; } }
+
+    private static string RxControl(string? kind) => (kind ?? "").ToUpperInvariant() switch
+    {
+        "LAB" or "RAD" => "LAB_ORDER",
+        "CONSULT" => "CLIN_CONSULT",
+        _ => "CLIN_ORDER"   // MED, SERVICE, DIET, NURSING, TRANSFER
+    };
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> VisitRxLink(int id, [FromBody] VisitRxLinkBody b) =>
+        Write(RxControl(b.Kind), () => api.PostAsync($"/admissions/{id}/visit-rx/link", new { b.ChargeId, b.Kind, b.RefId, b.Summary }),
+            "IPD.VisitPrescribe", $"Admission {id}: visit {b.ChargeId} prescribed {b.Kind} {b.Summary}".Trim(), id);
+
+    public sealed class VisitRxAdviceBody { public long ChargeId { get; set; } public string? Advice { get; set; } }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> VisitRxAdvice(int id, [FromBody] VisitRxAdviceBody b) =>
+        Write("CLIN_ORDER", () => api.PostAsync($"/admissions/{id}/visit-rx/advice", new { b.ChargeId, b.Advice }), "IPD.VisitAdvice", $"Admission {id}: visit {b.ChargeId} advice saved", id);
+
+    public sealed class VisitRxNotifyBody { public long ChargeId { get; set; } public List<int> ItemIds { get; set; } = []; public bool AdviceChanged { get; set; } public bool Urgent { get; set; } }
+
+    /// <summary>After a prescription is sent: the ward alert on the Nursing Station of the patient's ward, and a bell notification
+    /// (pushed live; a desktop notification when the tab is in the background) to every user of the branch who may open
+    /// IPD > Nursing Station, except the sender. A failure here never undoes the prescription.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> VisitRxNotify(int id, [FromBody] VisitRxNotifyBody b)
+    {
+        if (!(await permissionGuard.AllowsAsync(HttpContext, PatientPage, "CLIN_ORDER") || await permissionGuard.AllowsAsync(HttpContext, PatientPage, "LAB_ORDER")
+              || await permissionGuard.AllowsAsync(HttpContext, PatientPage, "CLIN_CONSULT"))) return Fail(PermissionFilter.DeniedMessage);
+        try
+        {
+            var s = await api.PostSetsAsync($"/admissions/{id}/visit-rx/alert", new { b.ChargeId, ItemIds = JsonSerializer.Serialize(b.ItemIds), b.AdviceChanged, b.Urgent });
+            var a = s.ElementAtOrDefault(0).Items().FirstOrDefault();
+            if (!a.B("Success")) return Fail(a.S("Error") is { Length: > 0 } e ? e : "The ward could not be alerted.");
+            var me = User.GetUserId();
+            var to = s.ElementAtOrDefault(1).Items().Select(r => r.I("UserId")).Where(u => u > 0 && u != me).ToList();
+            var station = a.NI("NursingStationId");
+            var link = station is > 0 ? Url.ActionEncrypted("Station", "IpdClinical", new { stationId = station }) : Url.Action("Station", "IpdClinical");
+            await notifications.NotifyUsersAsync(to, "IPD_WARD", a.S("Severity") is { Length: > 0 } sev ? sev : "INFO", a.S("Title"), a.S("Message"),
+                link, "IPD", a.I("AlertId"), $"IPDWARD:{a.I("AlertId")}", User.GetCurrentBranchId(), me);
+            return Json(new { success = true, data = new { alertId = a.I("AlertId"), ward = a.S("WardName"), station = a.S("StationName"), notified = to.Count } });
+        }
+        catch (InvalidOperationException ex) { return Fail(ex.Message); }
+        catch (HttpRequestException ex) { logger.LogWarning(ex, "IPD API unreachable"); return Fail("The EMR API is not reachable: the ward was not alerted."); }
+    }
+
+    [HttpGet]
+    public Task<IActionResult> TransferRequests(int id) => Read(async () => await api.GetAsync($"/admissions/{id}/transfer-requests"));
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> TransferRequest(int id, [FromBody] JsonElement b) =>
+        Write("CLIN_ORDER", () => api.PostAsync($"/admissions/{id}/transfer-requests", b), "IPD.TransferRequest",
+            $"Admission {id}: bed / ward transfer {(Bool(b, "cancel") ? "request cancelled" : "requested")}", id);
 
     // ── nursing ────────────────────────────────────────────────────────────────────────────────────────────────
     [HttpPost, ValidateAntiForgeryToken]

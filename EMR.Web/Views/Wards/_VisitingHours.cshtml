@@ -1,0 +1,50 @@
+@model EMR.Web.Models.ViewModels.WardFormViewModel
+@* Ward Master > Create / Edit: visiting hours of the ward (SQLScripts/2630); the slots are edited by js/wards-visiting.js and
+   posted as VisitingSlotsJson. Printed on the patient's visiting card (IPD Patient > Print > Visiting cards). *@
+<div class="col-12">
+    <input type="hidden" asp-for="VisitingLoaded" />
+    @if (!Model.VisitingLoaded)
+    {
+        <div class="alert alert-warning small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>The visiting hours could not be loaded (the EMR API is not reachable). They stay as they are; open Edit again later to change them.</div>
+    }
+    else
+    {
+    <div class="vh-box">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+            <div>
+                <div class="fw-semibold"><i class="bi bi-clock-history me-2 text-primary"></i>Visiting Hours</div>
+                <div class="form-text mt-0">The times visitors may see a patient of this ward. They are printed on the patient's visiting card. Leave the days empty for every day.</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="vhAdd"><i class="bi bi-plus-lg me-1"></i>Add time slot</button>
+        </div>
+        <div id="vhSlots" class="d-flex flex-column gap-2"></div>
+        <div id="vhError" class="text-danger small mt-1"></div>
+        <input type="hidden" asp-for="VisitingSlotsJson" id="VisitingSlotsJson" />
+        <span asp-validation-for="VisitingSlotsJson" class="text-danger small d-block"></span>
+
+        <div class="row g-3 mt-1">
+            <div class="col-md-3">
+                <label asp-for="VisitorsAtATime" class="form-label fw-semibold">Visitors at a time</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="bi bi-people text-muted"></i></span>
+                    <input asp-for="VisitorsAtATime" type="number" min="1" max="20" class="form-control" placeholder="no limit" />
+                </div>
+                <span asp-validation-for="VisitorsAtATime" class="text-danger small d-block mt-1"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="CardsPerPatient" class="form-label fw-semibold">Visiting cards per patient</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="bi bi-person-badge text-muted"></i></span>
+                    <input asp-for="CardsPerPatient" type="number" min="0" max="10" class="form-control" />
+                </div>
+                <span asp-validation-for="CardsPerPatient" class="text-danger small d-block mt-1"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="VisitingRules" class="form-label fw-semibold">Rules printed on the card</label>
+                <textarea asp-for="VisitingRules" class="form-control" rows="2" maxlength="1000" placeholder="One rule a line, e.g. Children under 12 not allowed; Show this card at the ward entrance"></textarea>
+                <span asp-validation-for="VisitingRules" class="text-danger small d-block mt-1"></span>
+            </div>
+        </div>
+    </div>
+}
+</div>

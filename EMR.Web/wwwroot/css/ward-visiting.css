@@ -1,0 +1,12 @@
+/* Ward Master visiting hours (SQLScripts/2630): Create / Edit slots and the Details card */
+.vh-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: .9rem 1rem; background: #f8fafc; }
+.vh-slot { display: grid; grid-template-columns: minmax(140px, 1fr) auto auto auto; gap: .6rem; align-items: center; background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb; border-radius: 8px; padding: .45rem .6rem; }
+.vh-slot input[type=time] { width: 7.4rem; }
+.vh-days { display: flex; flex-wrap: wrap; gap: .2rem; align-items: center; }
+.vh-day { margin: 0; cursor: pointer; }
+.vh-day input { position: absolute; opacity: 0; pointer-events: none; }
+.vh-day span { display: inline-block; min-width: 2.3rem; text-align: center; font-size: .72rem; font-weight: 600; padding: .2rem .3rem; border: 1px solid #cbd5e1; border-radius: 6px; color: #475569; background: #fff; }
+.vh-day input:checked + span { background: #2563eb; border-color: #2563eb; color: #fff; }
+.vh-day input:focus-visible + span { outline: 2px solid #93c5fd; }
+@media (max-width: 767px) { .vh-slot { grid-template-columns: 1fr auto; } .vh-days { grid-column: 1 / -1; } }
+.vh-view-slot { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem .7rem; border-radius: 8px; background: #eff6ff; border-left: 4px solid #2563eb; margin-bottom: .4rem; }

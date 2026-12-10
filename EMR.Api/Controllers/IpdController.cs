@@ -17,7 +17,10 @@ public record IpdUpdateRequest(string AdmissionType, string AdmissionSource, int
     bool CanChangePackage = false, string? PackageReason = null);
 public record IpdReasonRequest(string? Reason);
 public record IpdChargeAddRequest(string Lines, bool CanEditRate, bool CanDiscount);
-public record IpdDoctorFeeRequest(int? FeeId, int DoctorId, string? VisitType, int? TariffCategoryId, decimal Rate, DateTime EffectiveFrom, DateTime? EffectiveTo, string? Remarks);
+public record WardVisitingRequest(int? VisitorsAtATime, int? CardsPerPatient, string? Rules, string? Slots);   // SQLScripts/2630
+public record IpdVisitorCardRequest(string? HolderName, string? Relation, string? Phone);
+public record IpdVisitorCardCancelRequest(string? Reason);
+public record IpdDoctorFeeRequest(int? FeeId, int? WardId, int? DoctorId, string? VisitType, int? TariffCategoryId, decimal Rate, DateTime EffectiveFrom, DateTime? EffectiveTo, string? Remarks);
 public record IpdLabOrderRequest(string Items, int? DoctorId, string? Remarks);
 public record IpdPhIssueRequest(string Lines, string? Head, int? StoreId, int? DoctorId, string? Remarks);
 public record IpdPhReturnRequest(string Lines, string? Reason);
@@ -97,11 +100,13 @@ public class IpdController(IIpdProcService ipd) : ControllerBase
     [HttpGet("admissions")]
     public Task<IActionResult> List([FromQuery] string? status, [FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, [FromQuery] string? search,
         [FromQuery] int? wardId, [FromQuery] string? payerType, [FromQuery] int page = 1, [FromQuery] int pageSize = 25,
-        [FromQuery] int? consultantId = null, [FromQuery] int? departmentId = null, [FromQuery] string? flag = null, [FromQuery] string? sort = null) => Run(async c =>
+        [FromQuery] int? consultantId = null, [FromQuery] int? departmentId = null, [FromQuery] string? flag = null, [FromQuery] string? sort = null,
+        [FromQuery] bool withSummary = true, [FromQuery] bool withLookups = true) => Run(async c =>
         Sets(await ipd.SetsAsync("dbo.usp_Api_IpdAdmission_List", new
         {
             c.CompanyId, c.BranchId, Status = status, FromDate = fromDate?.Date, ToDate = toDate?.Date, Search = search, WardId = wardId,
-            PayerType = payerType, Page = page, PageSize = pageSize, ConsultantId = consultantId, DepartmentId = departmentId, Flag = flag, Sort = sort
+            PayerType = payerType, Page = page, PageSize = pageSize, ConsultantId = consultantId, DepartmentId = departmentId, Flag = flag, Sort = sort,
+            WithSummary = withSummary, WithLookups = withLookups   // SQLScripts/2626: tiles and filter lists only when the page asks
         }, 6)));
 
     [HttpGet("admissions/{id:int}")]
@@ -314,22 +319,51 @@ public class IpdController(IIpdProcService ipd) : ControllerBase
     public Task<IActionResult> Bills([FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, [FromQuery] string? status, [FromQuery] string? search) => Run(async c =>
         Rows(await ipd.RowsAsync("dbo.usp_Api_IpdBill_List", new { c.CompanyId, c.BranchId, FromDate = fromDate, ToDate = toDate, Status = status, Search = search })));
 
-    // ── IPD > Doctor Visit Charges (SQLScripts/2434) ────────────────────────────────────────────────────────────
+    // ── IPD > Doctor Visit Charges, ward-wise (SQLScripts/2434, 2625) ───────────────────────────────────────────
+    /// <summary>1 wards of the branch, 2 IPD doctors, 3 tariff categories.</summary>
     [HttpGet("doctor-fees/lookups")]
     public Task<IActionResult> DoctorFeeLookups() => Run(async c =>
-        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdDoctorFee_Lookups", new { c.CompanyId, c.BranchId }, 2)));
+        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdDoctorFee_Lookups", new { c.CompanyId, c.BranchId }, 3)));
 
     [HttpGet("doctor-fees")]
-    public Task<IActionResult> DoctorFees([FromQuery] int? doctorId, [FromQuery] string? search, [FromQuery] bool includeInactive = false) => Run(async c =>
-        Rows(await ipd.RowsAsync("dbo.usp_Api_IpdDoctorFee_List", new { c.CompanyId, c.BranchId, DoctorId = doctorId, Search = search, IncludeInactive = includeInactive })));
+    public Task<IActionResult> DoctorFees([FromQuery] int? wardId, [FromQuery] int? doctorId, [FromQuery] string? search, [FromQuery] bool includeInactive = false) => Run(async c =>
+        Rows(await ipd.RowsAsync("dbo.usp_Api_IpdDoctorFee_List", new { c.CompanyId, c.BranchId, WardId = wardId, DoctorId = doctorId, Search = search, IncludeInactive = includeInactive })));
 
     [HttpPost("doctor-fees")]
     public Task<IActionResult> DoctorFeeSave([FromBody] IpdDoctorFeeRequest r) => Run(async c =>
         Row(await ipd.RowAsync("dbo.usp_Api_IpdDoctorFee_Save", new
         {
-            c.CompanyId, c.BranchId, c.UserId, r.FeeId, r.DoctorId, r.VisitType, r.TariffCategoryId, r.Rate,
+            c.CompanyId, c.BranchId, c.UserId, r.FeeId, r.WardId, r.DoctorId, r.VisitType, r.TariffCategoryId, r.Rate,
             EffectiveFrom = r.EffectiveFrom.Date, EffectiveTo = r.EffectiveTo?.Date, r.Remarks
         })));
+
+    // ── Ward visiting hours and IPD visiting cards (SQLScripts/2630) ──
+    [HttpGet("wards/{wardId:int}/visiting")]
+    public Task<IActionResult> WardVisiting(int wardId) => Run(async c =>
+        Sets(await ipd.SetsAsync("dbo.usp_Api_WardVisiting_Get", new { c.CompanyId, c.BranchId, WardId = wardId }, 2)));
+
+    [HttpPost("wards/{wardId:int}/visiting")]
+    public Task<IActionResult> WardVisitingSave(int wardId, [FromBody] WardVisitingRequest r) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_WardVisiting_Save", new
+        {
+            c.CompanyId, c.BranchId, c.UserId, WardId = wardId, r.VisitorsAtATime, CardsPerPatient = r.CardsPerPatient ?? 2, r.Rules, r.Slots
+        })));
+
+    [HttpGet("admissions/{id:int}/visitor-cards")]
+    public Task<IActionResult> VisitorCards(int id) => Run(async c =>
+        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdVisitorCard_List", new { c.CompanyId, c.BranchId, AdmissionId = id }, 4)));
+
+    [HttpPost("admissions/{id:int}/visitor-cards")]
+    public Task<IActionResult> VisitorCardIssue(int id, [FromBody] IpdVisitorCardRequest r) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdVisitorCard_Issue", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.HolderName, r.Relation, r.Phone })));
+
+    [HttpPost("admissions/{id:int}/visitor-cards/auto")]
+    public Task<IActionResult> VisitorCardAuto(int id) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdVisitorCard_Auto", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id })));
+
+    [HttpPost("visitor-cards/{cardId:int}/cancel")]
+    public Task<IActionResult> VisitorCardCancel(int cardId, [FromBody] IpdVisitorCardCancelRequest r) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdVisitorCard_Cancel", new { c.CompanyId, c.BranchId, c.UserId, CardId = cardId, r.Reason })));
 
     [HttpPost("doctor-fees/{id:int}/remove")]
     public Task<IActionResult> DoctorFeeRemove(int id) => Run(async c =>

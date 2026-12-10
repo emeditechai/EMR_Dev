@@ -10,7 +10,7 @@ public record IpdNoteRequest(int? NoteId, string NoteType, int? DoctorId, DateTi
     string? PlanText, bool Sign, int? CrossConsultId);
 public record IpdOrderRequest(string OrderType, string? Priority, int? DoctorId, string? Source, bool ReadBack, int? ItemId, string? DrugName, string? Dose,
     string? Route, string? FrequencyCode, DateTime? StartAt, int? DurationDays, string? ServiceKind, int? RefId, decimal? Qty, string? DietType, string? Details,
-    string? AllergyOverride = null, string? InteractionOverride = null);
+    string? AllergyOverride = null, string? InteractionOverride = null, bool FromVisitRx = false);
 public record IpdOrderActionRequest(string Action, string? Reason, DateTime? At, int? IndentId);
 public record IpdCrossConsultRequest(int? ConsultId, int? ToDoctorId, string? Urgency, string? Reason, bool Cancel, string? CancelReason);
 public record IpdMarRequest(DateTime? DueAt, string Outcome, DateTime? GivenAt, string? DoseGiven, string? Site, string? Reason, string? WitnessName, string? ScanValue = null);
@@ -24,6 +24,10 @@ public record IpdHandoverRequest(int? HandoverId, string? Shift, string? Situati
 public record IpdIncidentRequest(int? IncidentId, string? IncidentType, string? Severity, DateTime? OccurredAt, string? Location, string? Description,
     string? ImmediateAction, bool DoctorInformed, bool Close, string? Closure);
 public record IpdClinicalStrikeRequest(string Kind, long Id, string? Reason);
+public record IpdVisitRxLinkRequest(long ChargeId, string Kind, int RefId, string? Summary);
+public record IpdVisitRxAdviceRequest(long ChargeId, string? Advice);
+public record IpdVisitRxAlertRequest(long ChargeId, string? ItemIds, bool AdviceChanged, bool Urgent);
+public record IpdTransferReqRequest(int? ReqId, int? DoctorId, int? ToWardId, int? ToBedCategoryId, string? Urgency, string? Reason, bool Cancel, string? CancelReason);
 
 /// <summary>
 /// IPD Phase 3 (SQLScripts/2562-2565): doctor and nursing clinical documentation - initial assessments, rounds / progress notes,
@@ -85,7 +89,7 @@ public class IpdClinicalController(IIpdProcService ipd) : ControllerBase
         Row(await ipd.RowAsync("dbo.usp_Api_IpdOrder_Save", new
         {
             c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.OrderType, r.Priority, r.DoctorId, r.Source, r.ReadBack, r.ItemId, r.DrugName, r.Dose,
-            r.Route, r.FrequencyCode, r.StartAt, r.DurationDays, r.ServiceKind, r.RefId, r.Qty, r.DietType, r.Details, r.AllergyOverride, r.InteractionOverride
+            r.Route, r.FrequencyCode, r.StartAt, r.DurationDays, r.ServiceKind, r.RefId, r.Qty, r.DietType, r.Details, r.AllergyOverride, r.InteractionOverride, r.FromVisitRx
         })));
 
     [HttpPost("orders/{orderId:int}/action")]
@@ -97,6 +101,49 @@ public class IpdClinicalController(IIpdProcService ipd) : ControllerBase
         Row(await ipd.RowAsync("dbo.usp_Api_IpdCrossConsult_Save", new
         {
             c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.ConsultId, r.ToDoctorId, r.Urgency, r.Reason, r.Cancel, r.CancelReason
+        })));
+
+    // ── prescription of a doctor's visit (SQLScripts/2627): items are made by their own flows, then linked here ──
+    [HttpGet("admissions/{id:int}/visit-rx")]
+    public Task<IActionResult> VisitRx(int id) => Run(async c =>
+        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdVisitRx_Data", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id }, 5)));
+
+    [HttpPost("admissions/{id:int}/visit-rx/link")]
+    public Task<IActionResult> VisitRxLink(int id, [FromBody] IpdVisitRxLinkRequest r) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdVisitRx_Link", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.ChargeId, r.Kind, r.RefId, r.Summary })));
+
+    [HttpPost("admissions/{id:int}/visit-rx/advice")]
+    public Task<IActionResult> VisitRxAdvice(int id, [FromBody] IpdVisitRxAdviceRequest r) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdVisitRx_Advice", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.ChargeId, r.Advice })));
+
+    /// <summary>The ward alert of what was just sent from a visit: set 0 the alert (title, message, ward, station), set 1 the users of
+    /// the branch who may open IPD > Nursing Station (the web app notifies them).</summary>
+    [HttpPost("admissions/{id:int}/visit-rx/alert")]
+    public Task<IActionResult> VisitRxAlert(int id, [FromBody] IpdVisitRxAlertRequest r) => Run(async c =>
+        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdVisitRx_Alert", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.ChargeId, r.ItemIds, r.AdviceChanged, r.Urgent }, 2)));
+
+    [HttpGet("nursing-station/alerts")]
+    public Task<IActionResult> WardAlerts([FromQuery] int? stationId) => Run(async c =>
+        Rows(await ipd.RowsAsync("dbo.usp_Api_IpdWardAlert_List", new { c.CompanyId, c.BranchId, StationId = stationId })));
+
+    // one alert for the Nursing Station's View (SQLScripts/2629): 0 the alert + visit, 1 the prescription's items
+    [HttpGet("ward-alerts/{alertId:int}")]
+    public Task<IActionResult> WardAlert(int alertId) => Run(async c =>
+        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdWardAlert_Detail", new { c.CompanyId, c.BranchId, AlertId = alertId }, 2)));
+
+    [HttpPost("ward-alerts/{alertId:int}/ack")]
+    public Task<IActionResult> WardAlertAck(int alertId) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdWardAlert_Ack", new { c.CompanyId, c.BranchId, c.UserId, AlertId = alertId })));
+
+    [HttpGet("admissions/{id:int}/transfer-requests")]
+    public Task<IActionResult> TransferRequests(int id) => Run(async c =>
+        Rows(await ipd.RowsAsync("dbo.usp_Api_IpdTransferReq_List", new { c.CompanyId, c.BranchId, AdmissionId = id })));
+
+    [HttpPost("admissions/{id:int}/transfer-requests")]
+    public Task<IActionResult> TransferRequest(int id, [FromBody] IpdTransferReqRequest r) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdTransferReq_Save", new
+        {
+            c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.ReqId, r.DoctorId, r.ToWardId, r.ToBedCategoryId, r.Urgency, r.Reason, r.Cancel, r.CancelReason
         })));
 
     // ── nursing ────────────────────────────────────────────────────────────────────────────────────────────────

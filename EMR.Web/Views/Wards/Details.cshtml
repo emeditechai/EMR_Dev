@@ -1,6 +1,11 @@
 @model EMR.Web.Models.ViewModels.WardDetailsViewModel
+@using EMR.Web.Models.ViewModels
 @{
     ViewData["Title"] = $"{Model.WardName} - Details";
+    var vh = ViewBag.Visiting as WardVisitingView;
+}
+@section HeadStyles {
+    <link rel="stylesheet" href="~/css/ward-visiting.css" asp-append-version="true" />
 }
 
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
@@ -181,6 +186,46 @@
                         }
                     </tbody>
                 </table>
+            </div>
+        </div>
+    </div>
+    <!-- Visiting hours (SQLScripts/2630): printed on the patient's visiting card -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-clock-history me-2"></i>Visiting Hours</h6>
+                <a asp-permission="MASTER.WARDS:EDIT" asp-action="Edit" asp-encrypted-route-id="@Model.WardId" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>Change</a>
+            </div>
+            <div class="card-body">
+                @if (vh is null)
+                {
+                    <div class="text-muted small">The visiting hours could not be loaded (the EMR API is not reachable).</div>
+                }
+                else
+                {
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            @if (vh.Slots.Count == 0)
+                            {
+                                <div class="text-muted small">No visiting hours set. The patient's visiting card will say "ask the ward".</div>
+                            }
+                            @foreach (var s in vh.Slots)
+                            {
+                                <div class="vh-view-slot"><div><b>@s.Name</b> <span class="text-muted small">@WardVisitingSlot.DaysText(s.Days)</span></div>
+                                    <div class="fw-semibold">@WardVisitingSlot.TimeText(s.From) - @WardVisitingSlot.TimeText(s.To)</div></div>
+                            }
+                        </div>
+                        <div class="col-md-6 small">
+                            <div class="mb-1"><span class="text-muted">Visitors at a time:</span> <b>@(vh.VisitorsAtATime?.ToString() ?? "no limit")</b></div>
+                            <div class="mb-1"><span class="text-muted">Visiting cards per patient:</span> <b>@vh.CardsPerPatient</b></div>
+                            @if (!string.IsNullOrWhiteSpace(vh.Rules))
+                            {
+                                <div class="text-muted mt-2">Rules on the card</div>
+                                <div style="white-space:pre-line">@vh.Rules</div>
+                            }
+                        </div>
+                    </div>
+                }
             </div>
         </div>
     </div>

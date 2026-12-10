@@ -148,6 +148,9 @@
                             <span asp-validation-for="Description" class="text-danger small"></span>
                         </div>
 
+                        <!-- Visiting hours (SQLScripts/2630) -->
+                        <partial name="_VisitingHours" model="Model" />
+
                         <!-- Status -->
                         <div class="col-12">
                             <label class="form-label fw-semibold">Status</label>
@@ -172,6 +175,10 @@
     </div>
 </div>
 
+@section HeadStyles {
+    <link rel="stylesheet" href="~/css/ward-visiting.css" asp-append-version="true" />
+}
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/wards-visiting.js" asp-append-version="true"></script>
 }

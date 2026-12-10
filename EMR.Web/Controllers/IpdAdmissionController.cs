@@ -354,10 +354,24 @@ public class IpdAdmissionController(
                     description: $"Admitted {patient.FirstName} {patient.LastName}, {r.S("IpNo")}" + (r.S("ReceiptNo") is { Length: > 0 } rn ? $", advance receipt {rn}" : ""),
                     userId: User.GetUserId(), branchId: branchId, moduleCode: "IPD", referenceNo: r.S("IpNo"), referenceId: admissionId,
                     patientCode: existing?.PatientCode);
+            // the patient's visiting cards (SQLScripts/2630): one per attendant up to the ward's limit; the admission stands if this fails
+            var cards = 0;
+            try
+            {
+                var vc = await api.PostAsync($"/admissions/{admissionId}/visitor-cards/auto", new { });
+                if (vc.B("Success")) cards = vc.I("ActiveCards");
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException) { logger.LogWarning(ex, "Visiting cards not issued for admission {Id}", admissionId); }
+            var advanceId = r.NI("AdvanceId");
             return Json(new
             {
-                success = true, admissionId, ipNo = r.S("IpNo"), receiptNo = r.S("ReceiptNo"), advanceId = r.NI("AdvanceId"), patientId,
-                url = Url.ActionEncrypted(nameof(Patient), new { id = admissionId })
+                success = true, admissionId, ipNo = r.S("IpNo"), receiptNo = r.S("ReceiptNo"), advanceId, patientId,
+                url = Url.ActionEncrypted(nameof(Patient), new { id = admissionId }),
+                // the prints, encrypted (CLAUDE.md)
+                face = Url.ActionEncrypted(nameof(PrintFaceSheet), new { id = admissionId }),
+                band = Url.ActionEncrypted(nameof(PrintWristband), new { id = admissionId }),
+                receipt = advanceId is int aid ? Url.ActionEncrypted(nameof(PrintReceipt), new { id = aid }) : null,
+                cards, cardsUrl = cards > 0 ? Url.ActionEncrypted(nameof(PrintVisitorCard), new { id = admissionId }) : null
             });
         }
         catch (InvalidOperationException ex) { return Json(new { success = false, error = ex.Message, patientId }); }
@@ -376,9 +390,30 @@ public class IpdAdmissionController(
 
     [HttpGet]
     public Task<IActionResult> ListData(string? status, DateTime? fromDate, DateTime? toDate, string? search, int? wardId, string? payerType, int page = 1, int pageSize = 25,
-        int? consultantId = null, int? departmentId = null, string? flag = null, string? sort = null) =>
-        ApiJson(async () => NamedSets(await api.SetsAsync(ListUrl(status, fromDate, toDate, search, wardId, payerType, page, pageSize, consultantId, departmentId, flag, sort)),
-            ["rows", "total", "summary", "wards", "consultants", "departments"]));
+        int? consultantId = null, int? departmentId = null, string? flag = null, string? sort = null, bool withSummary = true, bool withLookups = true) =>
+        ApiJson(async () =>
+        {
+            // tiles and filter lists only when the page asks for them (SQLScripts/2626)
+            var sets = await api.SetsAsync(ListUrl(status, fromDate, toDate, search, wardId, payerType, page, pageSize, consultantId, departmentId, flag, sort)
+                + $"&withSummary={(withSummary ? "true" : "false")}&withLookups={(withLookups ? "true" : "false")}");
+            var named = (Dictionary<string, object>)NamedSets(sets, ["rows", "total", "summary", "wards", "consultants", "departments"]);
+            // the row links, encrypted (CLAUDE.md): open patient, its tabs, prints
+            named["links"] = sets.ElementAtOrDefault(0).Items().ToDictionary(r => r.I("AdmissionId").ToString(), r =>
+            {
+                var id = r.I("AdmissionId");
+                string Tab(string t) => Url.ActionEncrypted("Patient", "IpdAdmission", new { id, tab = t });
+                return new
+                {
+                    open = Url.ActionEncrypted("Patient", "IpdAdmission", new { id }), billing = Tab("billing"), advance = Tab("advance"), indent = Tab("indent"), bed = Tab("bed"),
+                    face = Url.ActionEncrypted("PrintFaceSheet", "IpdAdmission", new { id }), wrist = Url.ActionEncrypted("PrintWristband", "IpdAdmission", new { id })
+                };
+            });
+            named["export"] = Url.ActionEncrypted("ListExport", "IpdAdmission", new
+            {
+                status, fromDate = fromDate?.ToString("yyyy-MM-dd"), toDate = toDate?.ToString("yyyy-MM-dd"), search, wardId, payerType, consultantId, departmentId, flag, sort
+            });
+            return named;
+        });
 
     private static string ListUrl(string? status, DateTime? fromDate, DateTime? toDate, string? search, int? wardId, string? payerType, int page, int pageSize,
         int? consultantId, int? departmentId, string? flag, string? sort) =>
@@ -459,7 +494,7 @@ public class IpdAdmissionController(
                                        "DISCHARGE_ADVISE", "CLEAR_PHARMACY", "CLEAR_LAB", "CLEAR_NURSING", "CLEAR_TPA", "DISCHARGE_SUMMARY", "DISCHARGE_SUMMARY_SIGN", "DISCHARGE_SUMMARY_ONBEHALF", "DISCHARGE_LAMA", "DEATH_RECORD", "GATEPASS", "GATEPASS_CREDIT", "FOLLOWUP",
                                        "CLIN_ASSESS", "CLIN_NOTE", "CLIN_ORDER", "CLIN_COUNTERSIGN", "CLIN_CONSULT", "CLIN_CORRECT", "NURS_ASSESS", "NURS_CHART", "NURS_MAR", "NURS_HANDOVER", "NURS_INCIDENT", "ORDER_DONE",
                                        "DISCOUNT_HIGH", "INTERIM_BILL", "BILL_ADJUST", "BILL_ADJUST_CANCEL", "GATEPASS_STALE_BILL", "DISCHARGE_REOPEN", "ALLERGY", "CODE_STATUS", "ISOLATION",
-                                       "ORDER_VERIFY", "ESCALATE", "ESCALATION_ACK", "MED_RECON", "TRANSFUSION", "RESTRAINT", "NEWBORN" })   // flow-gap fixes (SQLScripts/2576)   // Clinical / Nursing tabs (SQLScripts/2565)   // Discharge tab (SQLScripts/2558)   // PREAUTH: Insurance / TPA tab (SQLScripts/2542)
+                                       "ORDER_VERIFY", "ESCALATE", "ESCALATION_ACK", "MED_RECON", "TRANSFUSION", "RESTRAINT", "NEWBORN", "VISIT_CARD" })   // VISIT_CARD: visiting cards (SQLScripts/2630)   // flow-gap fixes (SQLScripts/2576)   // Clinical / Nursing tabs (SQLScripts/2565)   // Discharge tab (SQLScripts/2558)   // PREAUTH: Insurance / TPA tab (SQLScripts/2542)
                 ViewData["Can" + c] = await permissionGuard.AllowsAsync(HttpContext, PatientPage, c);
             ViewData["CanEstimate"] = await permissionGuard.AllowsAsync(HttpContext, IpdEstimationController.EstimationPage, "VIEW");
             return View(model);
@@ -582,6 +617,51 @@ public class IpdAdmissionController(
     public Task<IActionResult> RemoveDocument(int documentId) => WriteJson(() => api.PostAsync($"/documents/{documentId}/remove", new { }));
 
     // ═════════════════════════════════════════════════════════════════════════════════════════════════════════
+    //  Visiting cards (SQLScripts/2630): the hours of the patient's current ward (Ward Master); issue / cancel = VISIT_CARD
+    // ═════════════════════════════════════════════════════════════════════════════════════════════════════════
+    [HttpGet]
+    public Task<IActionResult> VisitorCards(int id) => ApiJson(async () =>
+    {
+        var s = await api.SetsAsync($"/admissions/{id}/visitor-cards");
+        return new
+        {
+            info = s.First(0),
+            cards = s.ElementAtOrDefault(1).Items().Select(c => new
+            {
+                row = c, print = c.S("Status") == "ACTIVE" ? Url.ActionEncrypted(nameof(PrintVisitorCard), new { id, cardId = c.I("CardId") }) : null
+            }),
+            slots = s.ElementAtOrDefault(2), attendants = s.ElementAtOrDefault(3),
+            printAll = Url.ActionEncrypted(nameof(PrintVisitorCard), new { id })
+        };
+    });
+
+    public sealed class VisitorCardBody { public string? HolderName { get; set; } public string? Relation { get; set; } public string? Phone { get; set; } }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> IssueVisitorCard(int id, [FromBody] VisitorCardBody b)
+    {
+        if (!await permissionGuard.AllowsAsync(HttpContext, PatientPage, "VISIT_CARD")) return Fail(PermissionFilter.DeniedMessage);
+        return await WriteJson(() => api.PostAsync($"/admissions/{id}/visitor-cards", new { b.HolderName, b.Relation, b.Phone }),
+            r => auditLogService.LogActivityAsync(eventType: "IPD Admission", actionName: "IPD.VisitorCard",
+                description: $"Visiting card {r.S("CardNo")} issued" + (string.IsNullOrWhiteSpace(b.HolderName) ? "" : $" to {b.HolderName.Trim()}"),
+                userId: User.GetUserId(), branchId: User.GetCurrentBranchId(), moduleCode: "IPD", referenceNo: r.S("CardNo"), referenceId: id));
+    }
+
+    public sealed class VisitorCardCancelBody { public int CardId { get; set; } public string? Reason { get; set; } }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelVisitorCard(int id, [FromBody] VisitorCardCancelBody b)
+    {
+        if (!await permissionGuard.AllowsAsync(HttpContext, PatientPage, "VISIT_CARD")) return Fail(PermissionFilter.DeniedMessage);
+        return await WriteJson(() => api.PostAsync($"/visitor-cards/{b.CardId}/cancel", new { b.Reason }),
+            _ => auditLogService.LogActivityAsync(eventType: "IPD Admission", actionName: "IPD.VisitorCardCancel",
+                description: $"Visiting card {b.CardId} of admission {id} cancelled: {b.Reason}",
+                userId: User.GetUserId(), branchId: User.GetCurrentBranchId(), moduleCode: "IPD", referenceId: id));
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════════════════════════════════════
     //  Prints
     // ═════════════════════════════════════════════════════════════════════════════════════════════════════════
     private Task PreparePrintAsync(string? docNo, string? docDate) =>
@@ -612,6 +692,25 @@ public class IpdAdmissionController(
             return View(model);
         }
         catch (HttpRequestException) { ViewData["PageName"] = "Wristband"; return View("ApiDown"); }
+    }
+
+    /// <summary>The active visiting cards of the admission (or one card), with the visiting hours of the patient's current ward.</summary>
+    [HttpGet]
+    public async Task<IActionResult> PrintVisitorCard(int id, int? cardId)
+    {
+        try
+        {
+            var s = await api.SetsAsync($"/admissions/{id}/visitor-cards");
+            var info = s.First(0);
+            if (!info.Has()) return NotFound();
+            var cards = s.ElementAtOrDefault(1).Items().Where(c => c.S("Status") == "ACTIVE" && (cardId is null || c.I("CardId") == cardId)).ToList();
+            await PreparePrintAsync(info.S("IpNo"), info.Dt("AdmissionAt"));
+            return View(new IpdPrintView
+            {
+                Title = "Visiting card", DocNo = info.S("IpNo"), Header = info, Rows = cards, Rows2 = s.ElementAtOrDefault(2).Items(), PrintedBy = this.PrintedBy()
+            });
+        }
+        catch (HttpRequestException) { ViewData["PageName"] = "Visiting card"; return View("ApiDown"); }
     }
 
     [HttpGet]

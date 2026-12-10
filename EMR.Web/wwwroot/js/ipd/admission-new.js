@@ -494,10 +494,14 @@ $('#AdmittingDoctorId').on('change', function () {
             document.getElementById('doneIp').textContent = r.ipNo;
             document.getElementById('doneRcpt').textContent = r.receiptNo ? 'Advance receipt ' + r.receiptNo : 'No advance taken';
             document.getElementById('doneOpen').href = r.url;
-            document.getElementById('doneFace').href = base + 'PrintFaceSheet/' + r.admissionId;
-            document.getElementById('doneBand').href = base + 'PrintWristband/' + r.admissionId;
+            // print links come from the server, encrypted (CLAUDE.md)
+            document.getElementById('doneFace').href = r.face;
+            document.getElementById('doneBand').href = r.band;
             const rc = document.getElementById('doneReceipt');
-            if (r.advanceId) { rc.href = base + 'PrintReceipt/' + r.advanceId; rc.classList.remove('d-none'); }
+            if (r.receipt) { rc.href = r.receipt; rc.classList.remove('d-none'); }
+            // visiting cards issued with the admission (SQLScripts/2630)
+            const vc = document.getElementById('doneCards');
+            if (vc && r.cardsUrl) { vc.href = r.cardsUrl; vc.querySelector('span').textContent = r.cards > 1 ? `Visiting Cards (${r.cards})` : 'Visiting Card'; vc.classList.remove('d-none'); }
             bootstrap.Modal.getOrCreateInstance(document.getElementById('doneModal')).show();
         } catch (err) { Ipd.error(err.message); }
         finally { saving = false; btn.disabled = false; btn.innerHTML = '<i class="bi bi-hospital me-2"></i>Admit Patient'; }
