@@ -634,5 +634,13 @@
   ],
   "date": "11 Dec 2026",
   "version": "1.55"
+ },
+ {
+  "by": "abhikporel",
+  "changes": [
+   "HospitalSettings: new column(s) LabReportCustomPrint"
+  ],
+  "date": "11 Dec 2026",
+  "version": "1.56"
  }
 ]

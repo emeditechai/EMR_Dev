@@ -18357,6 +18357,19 @@
    "type": "bit"
   },
   {
+   "col": "LabReportCustomPrint",
+   "def": "((1))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 185,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
    "col": "IdentificationTypeId",
    "def": null,
    "descr": null,
@@ -62740,7 +62753,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-11T09:35:11",
+ "extracted_on": "2026-12-11T18:15:30",
  "fk": [
   {
    "col": "LedgerId",
