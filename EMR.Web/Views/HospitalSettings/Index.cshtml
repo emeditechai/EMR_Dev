@@ -414,7 +414,8 @@ else
                     ("Ward Gender Check", Model.IpdBlockWardGenderMismatch ? "Blocked" : "Allowed"),
                     ("Consent at Admission", Model.IpdConsentRequired ? "Required" : "Optional"),
                     ("Vacated Bed", Model.IpdReleaseBedTo == "AVAILABLE" ? "Available straight away" : "Housekeeping first"),
-                    ("Bed Reservation Hold", $"{Model.IpdReservationHoldHours} h after expected admission")
+                    ("Bed Reservation Hold", $"{Model.IpdReservationHoldHours} h after expected admission"),
+                    ("Bed Days After the Final Bill", Model.IpdGatePassStaleBillCheck ? "Stop the gate pass (bill again)" : "Not charged (gate pass on the final bill)")
                 };
             }
             <div class="d-flex align-items-center mb-3 gap-2">

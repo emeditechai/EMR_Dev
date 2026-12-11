@@ -489,12 +489,12 @@ public class IpdAdmissionController(
             var model = await LoadPatientAsync(id);
             if (model is null) return NotFound();
             model.Tab = string.IsNullOrWhiteSpace(tab) ? "overview" : tab;
-            foreach (var c in new[] { "EDIT", "CHANGE_TARIFF", "ADVANCE", "REFUND", "CONSENT", "DOCUMENT", "DOCUMENT_DELETE", "CANCEL", "TRANSFER", "CHARGE", "CHARGE_CANCEL", "RATE_EDIT", "DISCOUNT", "PACKAGE", "FINAL_BILL", "BILL_BACKDATE", "BILL_CANCEL", "LAB_ORDER", "LAB_CANCEL", "PH_ISSUE", "PH_RETURN", "PH_INDENT", "PH_RECEIVE",
+            foreach (var c in new[] { "EDIT", "CHANGE_TARIFF", "ADVANCE", "REFUND", "CONSENT", "DOCUMENT", "DOCUMENT_DELETE", "CANCEL", "TRANSFER", "CHARGE", "CHARGE_CANCEL", "RATE_EDIT", "DISCOUNT", "PACKAGE", "FINAL_BILL", "BILL_BACKDATE", "BILL_CANCEL", "LAB_ORDER", "LAB_CANCEL", "LAB_COLLECT", "LAB_REPORT", "PH_ISSUE", "PH_RETURN", "PH_INDENT", "PH_RECEIVE",
                                        "OT_BOOK", "OT_CHECKLIST", "OT_PROGRESS", "OT_ANAESTHESIA", "OT_NOTE", "OT_NOTE_SIGN", "OT_IMPLANT", "OT_CHARGE", "ICU_CHART", "ICU_CORRECT", "PREAUTH",
                                        "DISCHARGE_ADVISE", "CLEAR_PHARMACY", "CLEAR_LAB", "CLEAR_NURSING", "CLEAR_TPA", "DISCHARGE_SUMMARY", "DISCHARGE_SUMMARY_SIGN", "DISCHARGE_SUMMARY_ONBEHALF", "DISCHARGE_LAMA", "DEATH_RECORD", "GATEPASS", "GATEPASS_CREDIT", "FOLLOWUP",
-                                       "CLIN_ASSESS", "CLIN_NOTE", "CLIN_ORDER", "CLIN_COUNTERSIGN", "CLIN_CONSULT", "CLIN_CORRECT", "NURS_ASSESS", "NURS_CHART", "NURS_MAR", "NURS_HANDOVER", "NURS_INCIDENT", "ORDER_DONE",
+                                       "CLIN_ASSESS", "CLIN_ASSESS_ONBEHALF", "CLIN_NOTE", "CLIN_ORDER", "CLIN_COUNTERSIGN", "CLIN_CONSULT", "CLIN_CORRECT", "NURS_ASSESS", "NURS_CHART", "NURS_MAR", "NURS_HANDOVER", "NURS_INCIDENT", "ORDER_DONE",
                                        "DISCOUNT_HIGH", "INTERIM_BILL", "BILL_ADJUST", "BILL_ADJUST_CANCEL", "GATEPASS_STALE_BILL", "DISCHARGE_REOPEN", "ALLERGY", "CODE_STATUS", "ISOLATION",
-                                       "ORDER_VERIFY", "ESCALATE", "ESCALATION_ACK", "MED_RECON", "TRANSFUSION", "RESTRAINT", "NEWBORN", "VISIT_CARD" })   // VISIT_CARD: visiting cards (SQLScripts/2630)   // flow-gap fixes (SQLScripts/2576)   // Clinical / Nursing tabs (SQLScripts/2565)   // Discharge tab (SQLScripts/2558)   // PREAUTH: Insurance / TPA tab (SQLScripts/2542)
+                                       "ORDER_VERIFY", "ESCALATE", "ESCALATION_ACK", "MED_RECON", "TRANSFUSION", "RESTRAINT", "NEWBORN", "VISIT_CARD" })   // LAB_COLLECT, LAB_REPORT: IPD LAB orders (SQLScripts/2637)   // VISIT_CARD: visiting cards (SQLScripts/2630)   // flow-gap fixes (SQLScripts/2576)   // Clinical / Nursing tabs (SQLScripts/2565)   // Discharge tab (SQLScripts/2558)   // PREAUTH: Insurance / TPA tab (SQLScripts/2542)
                 ViewData["Can" + c] = await permissionGuard.AllowsAsync(HttpContext, PatientPage, c);
             ViewData["CanEstimate"] = await permissionGuard.AllowsAsync(HttpContext, IpdEstimationController.EstimationPage, "VIEW");
             return View(model);

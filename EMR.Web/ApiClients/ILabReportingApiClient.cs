@@ -18,7 +18,8 @@ namespace EMR.Web.ApiClients
             int? categoryId = null,
             int? subCategoryId = null,
             string? allowedDepartmentIds = null,
-            string? reportingType = "Numeric");
+            string? reportingType = "Numeric",
+            string? patientSource = null);   // 2637: null = all, "IPD", "NONIPD"
 
         /// <param name="branchId">
         /// Restricts the tests to the samples this branch holds (Report Entry screen). null = the whole bill (printing).

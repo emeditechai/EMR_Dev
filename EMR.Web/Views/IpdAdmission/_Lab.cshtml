@@ -14,10 +14,37 @@
                 <div class="flex-grow-1"><h6 class="fw-bold mb-0">@p.Title</h6><small class="text-muted">@p.Sub</small></div></div>
             <div class="ipd-lab-form" data-kind="@p.Kind"></div>
         </div>
-        <div class="ipdx-card"><div class="table-responsive"><table class="table ipdx-table mb-0">
-            <thead><tr><th>Ordered</th><th>Test</th><th>LAB bill / token</th><th>Ordered by</th><th class="text-end">Rate</th><th>Status</th><th></th></tr></thead>
-            <tbody class="ipd-lab-rows" data-kind="@p.Kind"><tr><td colspan="7" class="text-muted small">Loading…</td></tr></tbody>
+        @* 2637: one block per order (IPD bill): collect its samples, print its reports; each test has a view (eye) icon for its values *@
+        <div class="ipdx-card"><div class="table-responsive"><table class="table ipdx-table ipd-lab-table mb-0">
+            <thead><tr><th>Test</th><th>Sample / barcode</th><th class="text-end">Rate</th><th>Status</th><th></th></tr></thead>
+            <tbody class="ipd-lab-rows" data-kind="@p.Kind"><tr><td colspan="5" class="text-muted small">Loading…</td></tr></tbody>
         </table></div>
         <div class="px-3 py-2 small text-muted border-top"><label class="form-check-label"><input type="checkbox" class="form-check-input me-1 ipd-lab-cancelled" />Show cancelled tests</label></div></div>
     </div>
 }
+
+@* Result values of one test (view icon) and the report PDF preview (Print / Download), shared by the LAB and Radiology tabs *@
+<div class="modal fade" id="ipdLabResultModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header py-2"><h6 class="modal-title fw-bold"><i class="bi bi-clipboard2-pulse me-2 text-primary"></i><span class="l-res-title">Test results</span></h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body l-res-body"></div>
+    </div></div>
+</div>
+<div class="modal fade" id="ipdLabPdfModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header py-2 gap-2 flex-wrap">
+            <h6 class="modal-title fw-bold me-auto"><i class="bi bi-file-earmark-medical me-2 text-primary"></i><span class="l-pdf-title">Report</span></h6>
+            <span class="ipd-pill warn d-none l-pdf-prov" title="Some tests are validated but not yet approved">Provisional</span>
+            <span class="ipd-pill info d-none l-pdf-dup">Duplicate copy</span>
+            <button type="button" class="btn btn-sm btn-primary l-pdf-print" disabled><i class="bi bi-printer me-1"></i>Print</button>
+            <button type="button" class="btn btn-sm btn-light border l-pdf-download" disabled><i class="bi bi-download me-1"></i>Download</button>
+            <button type="button" class="btn-close ms-1" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-0 position-relative" style="height:75vh;">
+            <div class="l-pdf-loading position-absolute top-50 start-50 translate-middle text-muted small"><span class="spinner-border spinner-border-sm me-2"></span>Preparing the report…</div>
+            <div class="l-pdf-error alert alert-warning m-3 d-none"></div>
+            <iframe class="l-pdf-frame w-100 h-100 border-0 d-none" title="Report preview"></iframe>
+        </div>
+    </div></div>
+</div>

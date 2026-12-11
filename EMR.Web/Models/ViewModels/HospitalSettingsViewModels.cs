@@ -379,6 +379,9 @@ public class HospitalSettingsViewModel
     [Range(1, 168)]
     public int IpdReservationHoldHours { get; set; } = 24;
 
+    [Display(Name = "Bed Days After the Final Bill Stop the Gate Pass")]
+    public bool IpdGatePassStaleBillCheck { get; set; } = true;   // SQLScripts/2643
+
     [Display(Name = "Round Off Pharmacy Bill")]
     public bool PharmacyRoundOffBill { get; set; } = true;
 

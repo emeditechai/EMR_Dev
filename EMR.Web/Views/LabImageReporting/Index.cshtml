@@ -191,6 +191,14 @@
                         }
                     </select>
                 </div>
+                <div class="col-12 col-md-2">
+                    <label class="lr-label" for="ddlPatientSource"><i class="bi bi-hospital-fill me-1"></i>Patient Type</label>
+                    <select id="ddlPatientSource" class="form-select form-select-sm" title="IPD = orders placed from an IPD admission">
+                        <option value="">All Patients</option>
+                        <option value="IPD">IPD (Admitted)</option>
+                        <option value="NONIPD">OPD / Walk-in</option>
+                    </select>
+                </div>
             </div>
         </div>
     </div>
@@ -307,7 +315,8 @@
                     search: $('#txtSearch').val(),
                     departmentId: $('#ddlDepartment').val() || null,
                     categoryId: $('#ddlCategory').val() || null,
-                    subCategoryId: $('#ddlSubCategory').val() || null
+                    subCategoryId: $('#ddlSubCategory').val() || null,
+                    patientSource: $('#ddlPatientSource').val() || null
                 };
 
                 const request = new Promise(function (resolve, reject) {
@@ -392,6 +401,11 @@
                         ? `<span class="badge fs-9 fw-semibold" style="background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe;" title="${escapeHtml(o.clientName || 'B2B Client')}"><i class="bi bi-building me-1"></i>${escapeHtml(o.clientCode || 'B2B')}</span>`
                         : '';
 
+                    // IPD order (placed from the IPD patient page): IP number, ward and bed in the tooltip
+                    const ipdBadge = o.isIPD
+                        ? `<span class="badge fs-9 fw-semibold" style="background:#ecfeff;color:#0e7490;border:1px solid #a5f3fc;" title="IPD${o.ipNo ? ' - ' + escapeHtml(o.ipNo) : ''}${o.wardBed ? ' · ' + escapeHtml(o.wardBed) : ''}"><i class="bi bi-hospital me-1"></i>IPD${o.ipNo ? ' · ' + escapeHtml(o.ipNo) : ''}</span>`
+                        : '';
+
                     const urgentBadge = o.isUrgent
                         ? '<span class="badge bg-danger text-white fs-9"><i class="bi bi-lightning-fill me-0.5"></i>Urgent</span>'
                         : '';
@@ -403,6 +417,7 @@
                                 <div class="d-flex align-items-center gap-1">
                                     <span class="badge bg-primary text-white lr-mono fs-9">${escapeHtml(o.tokenNo || 'LAB')}</span>
                                     ${b2bBadge}
+                                    ${ipdBadge}
                                     ${urgentBadge}
                                 </div>
                                 <div class="fs-9 text-muted lr-mono mt-1">${escapeHtml(o.billNo || '—')}</div>
@@ -567,6 +582,10 @@
             });
 
             $('#ddlSubCategory').on('change', function () {
+                loadOrders();
+            });
+
+            $('#ddlPatientSource').on('change', function () {
                 loadOrders();
             });
 

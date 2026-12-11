@@ -128,5 +128,24 @@
             return { clear: fit, dataUrl: () => drawn ? canvas.toDataURL('image/png') : '', fit };
         }
     };
+    /**
+     * Runs fn once, the first time one of the tab panes (ids, without '#') is shown - or now when one is already open.
+     * The IPD Patient page loads each tab's data on demand instead of every tab at page open.
+     */
+    Ipd.onShow = function (ids, fn) {
+        const list = (Array.isArray(ids) ? ids : [ids]).filter(id => document.getElementById(id));
+        if (!list.length) return;
+        let done = false;
+        const run = () => { if (done) return; done = true; document.removeEventListener('shown.bs.tab', on); fn(); };
+        const on = e => { const t = (e.target.getAttribute('data-bs-target') || e.target.getAttribute('href') || '').replace(/^#/, ''); if (list.includes(t)) run(); };
+        if (list.some(id => document.getElementById(id).classList.contains('active'))) { run(); return; }
+        document.addEventListener('shown.bs.tab', on);
+    };
+    /** GET once per page: callers asking for the same URL share one request (lookups several tabs need). */
+    const once = new Map();
+    Ipd.getOnce = function (url) {
+        if (!once.has(url)) once.set(url, Ipd.get(url).catch(e => { once.delete(url); throw e; }));
+        return once.get(url);
+    };
     window.Ipd = Ipd;
 })();

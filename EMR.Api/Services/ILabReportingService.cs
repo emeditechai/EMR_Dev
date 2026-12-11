@@ -18,7 +18,8 @@ namespace EMR.Api.Services
             int? categoryId = null,
             int? subCategoryId = null,
             string? allowedDepartmentIds = null,
-            string? reportingType = "Numeric");
+            string? reportingType = "Numeric",
+            string? patientSource = null);   // 2637: null = all, "IPD", "NONIPD"
 
         /// <param name="branchId">
         /// Show only the samples this branch holds (never-transferred booked here, or transferred here and received).

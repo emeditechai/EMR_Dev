@@ -145,6 +145,8 @@ public class HospitalSettings
     public bool IpdConsentRequired { get; set; } = false;
     public string IpdReleaseBedTo { get; set; } = "CLEANING";
     public int IpdReservationHoldHours { get; set; } = 24;
+    /// <summary>SQLScripts/2643: Yes = bed days after the final bill's up-to time stop the gate pass; No = the gate pass goes on the final bill, those days are not charged.</summary>
+    public bool IpdGatePassStaleBillCheck { get; set; } = true;
     public bool PharmacyRoundOffBill { get; set; } = true;
     public string PharmacyBillPrintFormat { get; set; } = "A4";
     public bool PharmacyBillNotificationRequired { get; set; } = false;

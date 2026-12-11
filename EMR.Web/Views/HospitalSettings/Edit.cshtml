@@ -664,6 +664,16 @@
                     <div class="form-text">An unused reservation is released after this.</div>
                 </div>
 
+                <div class="col-12 small fw-bold text-uppercase mt-4" style="color:#198754;letter-spacing:.05em">Discharge</div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="IpdGatePassStaleBillCheck">
+                        <label class="form-check-label fw-semibold small" asp-for="IpdGatePassStaleBillCheck"></label>
+                    </div>
+                    <div class="form-text">On: bed days that run after the final bill's "billed up to" time stop the gate pass. Cancel the bill and bill again, or a user allowed "Gate pass on an older bill" gives the reason.
+                        Off: the final bill can be made earlier and the patient leave later. The gate pass goes on the final bill, the later days are not charged, and the admission log notes them.</div>
+                </div>
+
                 <div class="col-12 small fw-bold text-uppercase mt-4" style="color:#198754;letter-spacing:.05em">Advance &amp; estimate</div>
                 <div class="col-md-3">
                     <label asp-for="IpdMinAdvanceDays" class="form-label fw-semibold small"></label>

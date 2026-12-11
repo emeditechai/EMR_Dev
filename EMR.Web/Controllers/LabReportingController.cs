@@ -385,7 +385,8 @@ namespace EMR.Web.Controllers
             string? search = null,
             int? departmentId = null,
             int? categoryId = null,
-            int? subCategoryId = null)
+            int? subCategoryId = null,
+            string? patientSource = null)
         {
             int branchId = User.GetCurrentBranchId() ?? HttpContext.Session.GetInt32("SelectedBranchId") ?? 1;
 
@@ -399,7 +400,7 @@ namespace EMR.Web.Controllers
             if (departmentId.HasValue && !scope.Allows(departmentId)) departmentId = null;
 
             var headerResult = await labReportingApiClient.GetHeaderListAsync(
-                branchId, effectiveFrom, effectiveTo, dateFilterType, statusFilter, search, departmentId, categoryId, subCategoryId, scope.Csv);
+                branchId, effectiveFrom, effectiveTo, dateFilterType, statusFilter, search, departmentId, categoryId, subCategoryId, scope.Csv, reportingType: "Numeric", patientSource: patientSource);
             // Save Draft is no longer part of the flow (entry starts at Submit): the "Draft" bucket now means
             // "some tests further along than others on this bill", shown as In Progress as on Image Reporting.
             LabImageReportingController.RelabelDraftAsInProgress(headerResult);

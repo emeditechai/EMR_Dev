@@ -17,6 +17,8 @@
 
     const st = () => (D.state || [])[0] || {};
     const isDoctor = () => !!st().MyDoctorId;
+    // 2642: a login not linked to a doctor may sign the doctor's assessment on behalf of a doctor (with the reason)
+    const onBehalf = () => !isDoctor() && !!C.can.assessOnBehalf;
     const canWrite = () => !!st().ClinicalOpen && C.open;
 
     async function load() {
@@ -280,8 +282,9 @@
         const w = canWrite() && C.can.assess;
         let h = `<div class="small text-muted mb-2">NABH: the doctor's initial assessment is done within ${Math.round((new Date(st().DoctorAssessDueAt) - new Date(st().AdmissionAt)) / 3600000)} hours of admission (${Ipd.dt(st().DoctorAssessDueAt)}). Fields with * are needed to sign.</div>`;
         if (signed) {
-            h += `<div class="ipdx-card mb-2"><div class="d-flex justify-content-between flex-wrap gap-2 mb-2"><div><span class="badge text-bg-success">signed</span> <b>${E(cur.DoctorName)}</b> <span class="small text-muted">${Ipd.dt(cur.SignedAt)} · version ${cur.Version}${cur.AmendReason ? ' · amended: ' + E(cur.AmendReason) : ''}</span></div>
-                ${w && isDoctor() ? '<button type="button" class="btn btn-sm btn-outline-primary" id="aAmend"><i class="bi bi-pencil me-1"></i>Amend</button>' : ''}</div>
+            h += `<div class="ipdx-card mb-2"><div class="d-flex justify-content-between flex-wrap gap-2 mb-2"><div><span class="badge text-bg-success">signed</span> <b>${E(cur.DoctorName)}</b> <span class="small text-muted">${Ipd.dt(cur.SignedAt)} · version ${cur.Version}${cur.AmendReason ? ' · amended: ' + E(cur.AmendReason) : ''}</span>
+                ${cur.SignedOnBehalf ? `<div class="small text-warning-emphasis"><i class="bi bi-person-badge me-1"></i>Signed on behalf by ${E(cur.SignedByName)}: ${E(cur.OnBehalfReason)}</div>` : ''}</div>
+                ${w && (isDoctor() || onBehalf()) ? '<button type="button" class="btn btn-sm btn-outline-primary" id="aAmend"><i class="bi bi-pencil me-1"></i>Amend</button>' : ''}</div>
                 <dl class="row small mb-0">${AF.filter(f => data[f[0]]).map(f => `<dt class="col-md-3">${f[1]}</dt><dd class="col-md-9" style="white-space:pre-wrap">${E(data[f[0]])}</dd>`).join('')}</dl></div>`;
         } else h += assessForm(data, w, cur);
         const old = all.filter(a => a.Status === 'SUPERSEDED');
@@ -291,12 +294,19 @@
     function assessForm(data, w, cur, amend) {
         return `<div class="ipdx-card"><div class="row g-2">${AF.map(([k, t, req]) => U.field('af_' + k, t, U.area('af_' + k, data[k] || '', k === 'examination' || k === 'historyOfIllness' ? 3 : 2), 'col-12 col-md-6', !!req)).join('')}</div>
             ${amend ? U.field('afReason', 'Reason for the amendment', U.text('afReason'), 'col-12', true) : ''}
-            ${w ? `<div class="d-flex gap-2 mt-2"><button type="button" class="btn btn-sm btn-outline-primary" data-asave="0">Save draft</button>${isDoctor() ? '<button type="button" class="btn btn-sm btn-success" data-asave="1"><i class="bi bi-pen me-1"></i>Sign</button>' : '<span class="small text-muted align-self-center">A doctor signs it.</span>'}</div>` : ''}
+            ${w && onBehalf() ? `<div class="row g-2 mt-1">${U.field('afDoc', 'Signed by (doctor)', U.sel('afDoc', (D.doctors || []).map(d => [d.DoctorId, d.FullName]), (cur && cur.DoctorId) || C.consultant || st().ConsultantDoctorId), 'col-12 col-md-5', true)}
+                ${U.field('afObReason', 'Reason for signing on behalf', U.text('afObReason'), 'col-12 col-md-7', true)}</div>
+                <div class="small text-warning-emphasis mt-1"><i class="bi bi-person-badge me-1"></i>Signing <b>on behalf</b> of the doctor: your name and the reason are recorded.</div>` : ''}
+            ${w ? `<div class="d-flex gap-2 mt-2"><button type="button" class="btn btn-sm btn-outline-primary" data-asave="0">Save draft</button>${isDoctor() || onBehalf() ? '<button type="button" class="btn btn-sm btn-success" data-asave="1"><i class="bi bi-pen me-1"></i>Sign</button>' : '<span class="small text-muted align-self-center">A doctor signs it (or a user allowed to sign on behalf of a doctor).</span>'}</div>` : ''}
             ${cur ? `<div class="small text-muted mt-1">${cur.Status === 'DRAFT' ? 'Draft saved ' + Ipd.dt(cur.ModifiedDate || cur.CreatedDate) + ' by ' + E(cur.CreatedByName) : ''}</div>` : ''}</div>`;
     }
     async function saveAssess(sign, amend) {
         const data = {}; AF.forEach(([k]) => { const x = U.v('af_' + k); if (x) data[k] = x; });
-        const r = await U.save(`${base}SaveAssessment?id=${C.id}`, { data: JSON.stringify(data), sign, amendReason: amend ? U.v('afReason') : null }, sign ? 'Assessment signed' : 'Draft saved');
+        const ob = sign && onBehalf();
+        if (ob && !U.v('afDoc')) return Ipd.error('Choose the doctor on whose behalf you sign.');
+        if (ob && U.v('afObReason').length < 5) return Ipd.error('Enter why you are signing on behalf of the doctor (at least 5 characters).');
+        const r = await U.save(`${base}SaveAssessment?id=${C.id}`, { data: JSON.stringify(data), sign, amendReason: amend ? U.v('afReason') : null,
+            signedByDoctorId: ob ? Number(U.v('afDoc')) : null, onBehalfReason: ob ? U.v('afObReason') : null }, sign ? 'Assessment signed' : 'Draft saved');
         if (r) load();
     }
 

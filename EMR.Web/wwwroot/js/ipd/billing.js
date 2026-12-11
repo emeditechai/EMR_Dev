@@ -4,7 +4,7 @@
     const B = window.IpdBill; if (!B) return;
     const $ = id => document.getElementById(id);
     const can = B.can, url = B.base;
-    let lk = null, preview = null;
+    let lk = null, preview = null, billP = null;   // billP: the first bill preview (loaded when Billing or a charge tab is opened)
     const chargeable = () => B.open && (B.status === 'ADMITTED' || B.status === 'DISCHARGE_ADVISED') && !(preview && preview.totals && preview.totals[0] && preview.totals[0].BillId);
     const heads = { PROCEDURE: ['PROCEDURE'], SERVICE: ['SERVICE', 'CONSUMABLE', 'OT', 'RADIOLOGY'], DOCTOR: ['DOCTOR'] };
 
@@ -284,7 +284,8 @@
         if ($('fbDiscType').value && Number($('fbDiscVal').value) > 0) { q.set('discountType', $('fbDiscType').value); q.set('discountValue', $('fbDiscVal').value); }
         return q;
     }
-    window.IpdBillRefresh = () => loadBill();   // other tabs (LAB, pharmacy) refresh the money strip after they post charges
+    // other tabs (LAB, pharmacy) refresh the money strip after they post charges - once it is loaded; a tab not opened yet loads fresh when opened
+    window.IpdBillRefresh = () => { if (billP) loadBill(); };
     async function loadBill() {
         if (!$('billKpis')) return;
         try { preview = await Ipd.get(url + 'Preview?' + billQuery()); renderBill(); }
@@ -325,13 +326,16 @@
         });
     }
 
-    (async function start() {
-        initBilling();
-        await loadBill();
-        document.querySelectorAll('.ipd-charge-form').forEach(initForm);
+    // each tab loads its data the first time it is opened (the page used to load every tab at open)
+    const ensureBill = () => billP || (billP = loadBill());
+    initBilling();
+    Ipd.onShow('tab-billing', ensureBill);
+    Ipd.onShow(['tab-procedures', 'tab-services', 'tab-visits'], async () => {
         loadRows();
-        initPackage();
-    })();
+        await ensureBill();   // a final bill locks the charge forms
+        document.querySelectorAll('.ipd-charge-form').forEach(initForm);
+    });
+    Ipd.onShow('tab-package', initPackage);
 
     // rates may change while this page is open (e.g. a visit charge added in Master in another browser tab): coming back to
     // the page reloads the lookups and rebuilds the charge forms nobody is filling in

@@ -21,7 +21,7 @@ public record WardVisitingRequest(int? VisitorsAtATime, int? CardsPerPatient, st
 public record IpdVisitorCardRequest(string? HolderName, string? Relation, string? Phone);
 public record IpdVisitorCardCancelRequest(string? Reason);
 public record IpdDoctorFeeRequest(int? FeeId, int? WardId, int? DoctorId, string? VisitType, int? TariffCategoryId, decimal Rate, DateTime EffectiveFrom, DateTime? EffectiveTo, string? Remarks);
-public record IpdLabOrderRequest(string Items, int? DoctorId, string? Remarks);
+public record IpdLabOrderRequest(string Items, int? DoctorId, string? Remarks, bool CollectNow = false);   // CollectNow: 2637
 public record IpdPhIssueRequest(string Lines, string? Head, int? StoreId, int? DoctorId, string? Remarks);
 public record IpdPhReturnRequest(string Lines, string? Reason);
 public record IpdPhIndentRequest(string Lines, int? StoreId, int? DoctorId, string? Priority, string? Remarks);
@@ -400,9 +400,26 @@ public class IpdController(IIpdProcService ipd) : ControllerBase
             row["TokenNo"] = p.Get<string?>("@TokenNo");
             try { await ipd.ExecAsync("dbo.usp_SampleCollection_AutoCollectIfNoMandatory", new { LabOrderId = labOrderId, UserId = c.UserId }); }
             catch { /* as on the LAB booking screen: never fails the order */ }
+            // 2637: "Collect the sample(s) now" on the order form - the order is saved either way; a refusal comes back as a note
+            if (r.CollectNow)
+            {
+                var col = await ipd.RowAsync("dbo.usp_Api_IpdLab_Collect", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, LabOrderId = labOrderId });
+                if (col is not null && col.TryGetValue("Success", out var cok) && cok is true) row["Collected"] = col.TryGetValue("Collected", out var n) ? n : 0;
+                else row["CollectError"] = col is not null && col.TryGetValue("Error", out var ce) ? ce : "The samples could not be collected.";
+            }
         }
         return Row(row);
     });
+
+    /// <summary>2637: collect the samples of an IPD LAB order (as LAB > Sample Collection > Collect All).</summary>
+    [HttpPost("admissions/{id:int}/lab-orders/{labOrderId:int}/collect")]
+    public Task<IActionResult> LabCollect(int id, int labOrderId) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdLab_Collect", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, LabOrderId = labOrderId })));
+
+    /// <summary>2637: one ordered item of the admission and its samples (set 1), for its result view.</summary>
+    [HttpGet("admissions/{id:int}/lab-items/{itemId:int}/samples")]
+    public Task<IActionResult> LabItemSamples(int id, int itemId) => Run(async c =>
+        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdLab_ItemSamples", new { c.CompanyId, AdmissionId = id, LabOrderItemId = itemId }, 2)));
 
     [HttpPost("lab-items/{id:int}/cancel")]
     public Task<IActionResult> LabCancel(int id, [FromBody] IpdReasonRequest r) => Run(async c =>

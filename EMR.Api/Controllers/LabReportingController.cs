@@ -23,7 +23,8 @@ namespace EMR.Api.Controllers
             [FromQuery] int? subCategoryId = null,
             [FromQuery] bool restrictDepartments = false,
             [FromQuery] string? allowedDepartmentIds = null,
-            [FromQuery] string? reportingType = "Numeric")
+            [FromQuery] string? reportingType = "Numeric",
+            [FromQuery] string? patientSource = null)
         {
             if (branchId <= 0) return BadRequest("BranchId is required.");
 
@@ -36,7 +37,7 @@ namespace EMR.Api.Controllers
                 branchId, fromDate, toDate, dateFilterType, statusFilter, search, departmentId, categoryId, subCategoryId,
                 // Department Access of the user: restricted with no ids means "no department" (nothing listed)
                 restrictDepartments ? (allowedDepartmentIds ?? string.Empty) : null,
-                reportingType);
+                reportingType, patientSource);
             return Ok(result);
         }
 

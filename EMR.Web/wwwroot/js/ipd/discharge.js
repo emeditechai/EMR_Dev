@@ -39,13 +39,21 @@
     const docOpts = () => doctors.map(d => [d.DoctorId, d.DoctorName]);
     const hm = m => m == null ? '—' : (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' m' : m + ' m');
     const one = rows => (rows || [])[0] || null;
+    // Ipd.post answers { success, error } (it does not throw on a refusal): only a success shows the message and reloads
     async function post(action, body, okMsg) {
-        try { const r = await Ipd.post(base + action + '?id=' + C.id, body); Ipd.toast(okMsg); await load(); return r || true; }
+        try {
+            const r = await Ipd.post(base + action + '?id=' + C.id, body);
+            if (!r || r.success === false) { Ipd.error(r && r.error); return null; }
+            Ipd.toast(okMsg); await load(); return r;
+        }
         catch (e) { Ipd.error(e.message); return null; }
     }
     const goTab = key => document.querySelector(`[data-bs-target="#tab-${key}"]`)?.click();
 
+    // the record-completeness check is fetched together with the tab's data (not after it)
+    let gapsP = null;
     async function load() {
+        gapsP = C.gapsBase ? Ipd.get(`${C.gapsBase}RecordGaps?id=${C.id}`).catch(e => ({ error: e.message })) : null;
         try { D = await Ipd.get(base + 'Data?id=' + C.id); doctors = D.doctors || []; render(); }
         catch (e) { $('disBody').innerHTML = `<div class="alert alert-danger m-0">${E(e.message)}</div>`; }
     }
@@ -86,7 +94,7 @@
             `<div class="dis-clear">${(D.clearances || []).map(c => {
                 const [title, icon] = DEPT[c.Dept]; let info = '';
                 if (c.Dept === 'PHARMACY' && h.OpenIndents > 0) info = `<div class="text-danger small"><i class="bi bi-exclamation-triangle me-1"></i>${h.OpenIndents} indent(s) still open</div>`;
-                if (c.Dept === 'LAB' && lp.length) info = `<div class="small ${h.LabNotCollected > 0 ? 'text-danger' : 'text-warning'}"><i class="bi bi-hourglass-split me-1"></i>${lp.length} not reported: ${lp.slice(0, 4).map(l => E(l.ItemName) + (l.ItemStatus === 'NOT_COLLECTED' ? ' (no sample)' : '')).join(', ')}${lp.length > 4 ? '…' : ''}</div>`;
+                if (c.Dept === 'LAB' && lp.length) info = `<div class="small ${h.LabNotCollected > 0 ? 'text-danger' : 'text-warning'}"><i class="bi bi-hourglass-split me-1"></i>${lp.length} not reported: ${lp.slice(0, 4).map(l => E(l.ItemName) + (l.ItemStatus === 'NOT_COLLECTED' ? ' (no sample)' : '')).join(', ')}${lp.length > 4 ? '…' : ''}</div>${c.Status === 'PENDING' ? '<div class="small text-muted">Clears with a remark on how the reports will reach the patient.</div>' : ''}`;
                 if (c.Dept === 'TPA' && h.TpaWaiting) info = `<div class="text-danger small"><i class="bi bi-hourglass-split me-1"></i>Waiting for the TPA (${E(h.TpaWaiting.replace('_', ' ').toLowerCase())})</div>`;
                 const can = C.can.clear[c.Dept] && d.Status === 'ADVISED';
                 return `<div class="dis-clear-item st-${c.Status}"><div class="d-flex align-items-center gap-2"><i class="bi ${icon}"></i><b>${title}</b>
@@ -147,8 +155,10 @@
                 ...(needSummary ? [['Summary signed by the consultant', !!signed]] : []),
                 ...(['LAMA', 'DAMA'].includes(d.DischargeType) ? [['LAMA / DAMA form recorded', !!h.LamaId]] : []),
                 ...(isDeath ? [['Death recorded', !!h.DeathId]] : []),
-                // 2575 (A2): bed days that ran after the bill time
-                ...(h.BillId ? [['Bill covers the stay' + (h.StaleBillDays > 0 ? ` (${h.StaleBillDays} bed day(s) after the bill time: cancel and bill again${C.can.staleBill ? ', or give a reason' : ''})` : ''), !(h.StaleBillDays > 0)]] : [])
+                // 2575 (A2): bed days that ran after the bill time; 2643: checked only when Hospital Settings > IPD has it on
+                ...(h.BillId ? [h.StaleBillCheck !== false
+                    ? ['Bill covers the stay' + (h.StaleBillDays > 0 ? ` (${h.StaleBillDays} bed day(s) after the bill time: cancel and bill again${C.can.staleBill ? ', or give a reason' : ''})` : ''), !(h.StaleBillDays > 0)]
+                    : ['Final bill stands' + (h.StaleBillDays > 0 ? ` (${h.StaleBillDays} bed day(s) after the bill time not charged)` : ''), true]] : [])
             ];
             const missing = req.filter(r => !r[1]).map(r => r[0]);
             const waivable = t => (C.can.credit && bal > 0.5 && t.startsWith('Patient share settled')) || (C.can.staleBill && t.startsWith('Bill covers the stay'));
@@ -165,7 +175,8 @@
     async function loadGaps() {
         const el = $('disGaps'); if (!el) return;
         try {
-            const g = await Ipd.get(`${C.gapsBase}RecordGaps?id=${C.id}`);
+            const g = await (gapsP || Ipd.get(`${C.gapsBase}RecordGaps?id=${C.id}`)) || {};
+            if (g.error) throw new Error(g.error);
             const rows = (g.gaps || []);
             el.innerHTML = rows.length ? '<ul class="mb-0 ps-3">' + rows.map(r => `<li class="${r.Owner === 'DOCTOR' ? 'text-danger' : 'text-warning-emphasis'}"><b>${r.Owner === 'DOCTOR' ? 'Doctor' : 'Nursing'}:</b> ${E(r.Message)}</li>`).join('') + '</ul>'
                 : '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>The record of the stay is complete.</span>';
@@ -204,17 +215,30 @@
         };
     }
 
+    // 2641: the LAB clearance is bound to report completion - tests not reported are listed and need a remark
+    const LAB_ST = { NOT_COLLECTED: ['No sample', 'text-danger'], IN_PROCESS: ['Result awaited', 'text-warning'], VALIDATED: ['Validated, not approved', 'text-info'] };
+    function labPendingBlock() {
+        const lp = D.labPending || [];
+        if (!lp.length) return '<div class="alert alert-success py-2 small"><i class="bi bi-check2-circle me-1"></i>Every LAB / radiology test is reported.</div>';
+        return `<div class="alert alert-warning py-2 small mb-2"><i class="bi bi-exclamation-triangle me-1"></i><b>${lp.length} test(s) not reported.</b>
+            The clearance can still be given with a remark on how the reports will reach the patient (e.g. collected at follow-up, sent on WhatsApp, test not needed).</div>
+            <div class="table-responsive mb-2" style="max-height:180px;"><table class="table table-sm small align-middle mb-0"><thead><tr><th>Bill</th><th>Test</th><th>Stage</th></tr></thead><tbody>
+            ${lp.map(l => { const [t, c] = LAB_ST[l.ItemStatus] || [l.ItemStatus, '']; return `<tr><td class="font-monospace">${E(l.BillNo)}</td><td>${E(l.ItemName)}</td><td class="${c}">${E(t)}</td></tr>`; }).join('')}
+            </tbody></table></div>`;
+    }
     function clearDialog(dept) {
         const items = CHECK[dept];
-        modal('disClrM', DEPT[dept][0] + ' clearance', `<table class="table table-sm align-middle"><tbody>${items.map(([k, t]) => `<tr><td>${E(t)}</td>
+        const needRemark = dept === 'LAB' && (D.labPending || []).length > 0;
+        modal('disClrM', DEPT[dept][0] + ' clearance', `${dept === 'LAB' ? labPendingBlock() : ''}<table class="table table-sm align-middle"><tbody>${items.map(([k, t]) => `<tr><td>${E(t)}</td>
             <td class="text-end text-nowrap"><div class="btn-group btn-group-sm" role="group"><input type="radio" class="btn-check" name="ck${k}" id="ck${k}d" value="DONE"><label class="btn btn-outline-success" for="ck${k}d">Done</label>
             <input type="radio" class="btn-check" name="ck${k}" id="ck${k}n" value="NA"><label class="btn btn-outline-secondary" for="ck${k}n">N/A</label></div></td></tr>`).join('')}</tbody></table>
-            ${field('ckRem', 'Remarks', area('ckRem', '', 2), 'col-12')}`,
+            ${field('ckRem', needRemark ? 'Remarks * (how the pending reports will reach the patient)' : 'Remarks', area('ckRem', '', 2), 'col-12')}`,
             '<button type="button" class="btn btn-outline-success" id="ckAll">All done</button><button type="button" class="btn btn-success" id="ckSave">Clear</button>', 'modal-lg');
         $('ckAll').onclick = () => items.forEach(([k]) => { $('ck' + k + 'd').checked = true; });
         $('ckSave').onclick = async () => {
             const ans = items.map(([k]) => ({ code: k, answer: document.querySelector(`input[name="ck${k}"]:checked`)?.value || '' }));
             if (ans.some(a => !a.answer)) return Ipd.error('Answer every item (Done or N/A).');
+            if (needRemark && v('ckRem').length < 5) return Ipd.error('Some tests are not reported: enter a remark (at least 5 characters) on how the reports will reach the patient.');
             if (await post('Clear', { dept, action: 'CLEAR', checklist: JSON.stringify(ans), remarks: v('ckRem') || null }, 'Clearance done')) hide('disClrM');
         };
     }
@@ -448,8 +472,9 @@
             ${field('gpRem', 'Remarks', txt('gpRem', '', 500), 'col-md-8')}
             ${bal > 0.5 && C.can.credit ? `<div class="col-12"><div class="alert alert-warning py-2 small mb-1">Balance due ${Ipd.money(bal)}. A credit discharge lets the patient leave with it due.</div>
                <div class="form-check"><input class="form-check-input" type="checkbox" id="gpCr"><label class="form-check-label small" for="gpCr">Credit discharge</label></div>${txt('gpCrR', '', 300, 'Reason (e.g. corporate employee, approved by MS)')}</div>` : ''}
-            ${h.StaleBillDays > 0 ? `<div class="col-12"><div class="alert alert-danger py-2 small mb-1">The final bill is up to ${Ipd.dt(h.BillUpToAt)}: ${h.StaleBillDays} more bed day(s) have run since. Cancel the bill (Billing tab) and bill up to now${C.can.staleBill ? ', or give the reason to discharge without charging them.' : '.'}</div>
-               ${C.can.staleBill ? txt('gpStale', '', 300, 'Reason (e.g. stayed for transport only, approved by MS)') : ''}</div>` : ''}</div>`,
+            ${h.StaleBillDays > 0 && h.StaleBillCheck !== false ? `<div class="col-12"><div class="alert alert-danger py-2 small mb-1">The final bill is up to ${Ipd.dt(h.BillUpToAt)}: ${h.StaleBillDays} more bed day(s) have run since. Cancel the bill (Billing tab) and bill up to now${C.can.staleBill ? ', or give the reason to discharge without charging them.' : '.'}</div>
+               ${C.can.staleBill ? txt('gpStale', '', 300, 'Reason (e.g. stayed for transport only, approved by MS)') : ''}</div>` : ''}
+            ${h.StaleBillDays > 0 && h.StaleBillCheck === false ? `<div class="col-12"><div class="alert alert-info py-2 small mb-1">The final bill is up to ${Ipd.dt(h.BillUpToAt)}. The ${h.StaleBillDays} bed day(s) since are not charged (Hospital Settings &gt; IPD), and the admission log notes them.</div></div>` : ''}</div>`,
             '<button type="button" class="btn btn-success" id="gpSave"><i class="bi bi-door-open me-1"></i>Issue gate pass</button>', 'modal-lg');
         $('gpSave').onclick = async () => {
             if (!(await Ipd.confirm('Issue the gate pass?', 'The admission is closed and the bed is released to housekeeping. This cannot be undone.', 'Issue'))) return;

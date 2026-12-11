@@ -315,22 +315,23 @@
         p.innerHTML = html;
         return p;
     }
+    const opened = new Set();   // the panels load when their tab is first opened, not at page open
     async function refreshPanels() {
-        if ($('tab-clinical')) {
+        if ($('tab-clinical') && opened.has('tab-clinical')) {
             ensure('tab-clinical', 'gapClin', card('bi-shield-check', 'red', 'Safety & records', 'Escalations to the doctor and medication reconciliation (NABH)',
                 '<div class="small fw-semibold mb-1">Escalations</div><div id="gapEscC" class="mb-3"><span class="small text-muted">Loading…</span></div><div class="small fw-semibold mb-1">Medication reconciliation</div><div id="gapRecon"><span class="small text-muted">Loading…</span></div>'));
             const [e1, r1] = await Promise.all([escalationsHtml(), reconHtml()]);
             if ($('gapEscC')) $('gapEscC').innerHTML = e1;
             if ($('gapRecon')) $('gapRecon').innerHTML = r1;
         }
-        if ($('tab-nursing')) {
+        if ($('tab-nursing') && opened.has('tab-nursing')) {
             ensure('tab-nursing', 'gapNurse', card('bi-shield-plus', 'red', 'Escalation, transfusion, restraint', 'Call the doctor; blood transfusion with the bedside check; restraint with 2-hourly checks; newborn link',
                 '<div id="gapEscN" class="mb-3"><span class="small text-muted">Loading…</span></div><div id="gapSafety"><span class="small text-muted">Loading…</span></div>'));
             const [e2, s2] = await Promise.all([escalationsHtml(), safetyHtml()]);
             if ($('gapEscN')) $('gapEscN').innerHTML = e2;
             if ($('gapSafety')) $('gapSafety').innerHTML = s2;
         }
-        if ($('tab-billing') && G.status === 'DISCHARGED') {
+        if ($('tab-billing') && opened.has('tab-billing') && G.status === 'DISCHARGED') {
             ensure('tab-billing', 'gapAdj', card('bi-receipt', 'blue', 'After the discharge', 'Supplementary bill / credit note against the final bill', '<div id="gapAdjBody"><span class="small text-muted">Loading…</span></div>'));
             const a = await adjustHtml();
             if ($('gapAdjBody')) $('gapAdjBody').innerHTML = a;
@@ -351,5 +352,5 @@
             Ipd.toast('Cancelled'); setTimeout(() => location.reload(), 600);
         })();
     });
-    refreshPanels();
+    ['tab-clinical', 'tab-nursing', 'tab-billing'].forEach(id => Ipd.onShow(id, () => { opened.add(id); refreshPanels(); }));
 })();
