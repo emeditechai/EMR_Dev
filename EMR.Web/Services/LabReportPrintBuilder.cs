@@ -125,6 +125,44 @@ public static class LabReportPrintBuilder
     /// profile or standalone test per group, with its SampleIds) - LAB > Lab Report Dispatch lists them to tick the tests
     /// printed together on the same page.
     /// </summary>
+    /// <summary>
+    /// The Numeric Report Print test picker (SQLScripts/2613; Lab Report Dispatch, and Lab Report Entry with Custom Print, 2635):
+    /// the tests the report prints in this scope, laid out as the report lays them out (Department > Category; a package /
+    /// profile / standalone test each, with its SampleCollection ids).
+    /// </summary>
+    public static List<object> PickerSections(LabReportingOrderDetailDto detail, LabReportPrintMetaDto? meta, string scope)
+    {
+        var items = (detail.Items ?? new List<LabReportingItemDto>())
+            .GroupBy(i => i.SamplecollectionID).ToDictionary(g => g.Key, g => g.First());
+        return PrintableSections(detail, meta, scope).Select(sec => (object)new
+        {
+            department = sec.DepartmentName,
+            category = sec.CategoryName,
+            tests = sec.Groups.Select(g =>
+            {
+                var first = g.SampleIds.Count > 0 ? items.GetValueOrDefault(g.SampleIds[0]) : null;
+                var approved = g.SampleIds.Count(id => items.GetValueOrDefault(id)?.ReportStatusId == 5);
+                return new
+                {
+                    title = g.Title ?? g.PackageHeading ?? first?.PackageName ?? "Tests",
+                    package = string.IsNullOrWhiteSpace(first?.PackageName) || first!.PackageName == "—" ? null : first.PackageName,
+                    sampleIds = g.SampleIds,
+                    parameters = g.SampleIds.Count,
+                    approved,
+                    validated = g.SampleIds.Count - approved
+                };
+            }).ToList()
+        }).ToList();
+    }
+
+    /// <summary>"12,15,18" -> the SampleCollection ids of the tests ticked in the test picker; null = the whole report.</summary>
+    public static List<long>? ParseSampleIds(string? tests)
+    {
+        if (string.IsNullOrWhiteSpace(tests)) return null;
+        return tests.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(t => long.TryParse(t, out var v) ? v : 0).Where(v => v > 0).Distinct().Take(2000).ToList();
+    }
+
     public static List<LabReportSection> PrintableSections(LabReportingOrderDetailDto detail, LabReportPrintMetaDto? meta, string scope = ScopeAll)
     {
         var included = IncludedItems((detail.Items ?? new List<LabReportingItemDto>()).Where(IsActiveTest).ToList(), scope);

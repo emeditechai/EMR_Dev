@@ -279,6 +279,9 @@ public class HospitalSettings
     public bool AllowPrintLabReportInDue { get; set; }
     /// <summary>SQLScripts/2513: Is Lab Serial No Req (default No).</summary>
     public bool IsLabSerialNoReq { get; set; }
+    /// <summary>SQLScripts/2635: Report Dispatch's report Print button opens the custom print picker (tests / same page);
+    /// No = it prints the whole report straight away (default Yes).</summary>
+    public bool LabReportCustomPrint { get; set; } = true;
 
     public bool IsActive { get; set; } = true;
 

@@ -668,6 +668,7 @@ public class HospitalSettingsController(
             existing.IsPhlebotomistAppRequired = model.IsPhlebotomistAppRequired;
             existing.AllowPrintLabReportInDue = model.AllowPrintLabReportInDue;   // SQLScripts/2464
             existing.IsLabSerialNoReq = model.IsLabSerialNoReq;                   // SQLScripts/2513
+            existing.LabReportCustomPrint = model.LabReportCustomPrint;           // SQLScripts/2635
             existing.OpdFollowUpNotificationRequired = model.OpdFollowUpNotificationRequired;
             existing.OpdCertificateNotificationRequired = model.OpdCertificateNotificationRequired;
             existing.ShowQrOnB2BInvoice = model.ShowQrOnB2BInvoice;   // SQLScripts/2452
@@ -876,6 +877,7 @@ public class HospitalSettingsController(
             IsPhlebotomistAppRequired = s.IsPhlebotomistAppRequired,
             AllowPrintLabReportInDue = s.AllowPrintLabReportInDue,
             IsLabSerialNoReq = s.IsLabSerialNoReq,
+            LabReportCustomPrint = s.LabReportCustomPrint,
             OpdFollowUpNotificationRequired = s.OpdFollowUpNotificationRequired,
             OpdCertificateNotificationRequired = s.OpdCertificateNotificationRequired,
             ShowQrOnB2BInvoice = s.ShowQrOnB2BInvoice,
@@ -1029,6 +1031,7 @@ public class HospitalSettingsController(
             IsPhlebotomistAppRequired = m.IsPhlebotomistAppRequired,
             AllowPrintLabReportInDue = m.AllowPrintLabReportInDue,
             IsLabSerialNoReq = m.IsLabSerialNoReq,
+            LabReportCustomPrint = m.LabReportCustomPrint,
             OpdFollowUpNotificationRequired = m.OpdFollowUpNotificationRequired,
             OpdCertificateNotificationRequired = m.OpdCertificateNotificationRequired,
             ShowQrOnB2BInvoice = m.ShowQrOnB2BInvoice,
