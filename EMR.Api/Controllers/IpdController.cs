@@ -296,6 +296,13 @@ public class IpdController(IIpdProcService ipd) : ControllerBase
     public Task<IActionResult> SetPackage(int id, [FromBody] IpdPackageRequest r) => Run(async c =>
         Row(await ipd.RowAsync("dbo.usp_Api_IpdBill_SetPackage", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.PackageId, r.Reason })));
 
+    [HttpPost("admissions/{id:int}/package-itemised")]
+    public Task<IActionResult> SetPackageItemised(int id, [FromBody] IpdPackageItemisedRequest r) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdPackage_SetItemised", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.Itemised, r.Reason })));
+
+    /// <summary>2633: bill a package admission item by item (complication) or back on the package.</summary>
+    public sealed record IpdPackageItemisedRequest(bool Itemised, string? Reason);
+
     [HttpGet("admissions/{id:int}/bill-preview")]
     public Task<IActionResult> BillPreview(int id, [FromQuery] DateTime? upTo, [FromQuery] string? discountType, [FromQuery] decimal discountValue = 0) => Run(async c =>
         Sets(await ipd.SetsAsync("dbo.usp_Api_IpdBill_Preview", new { c.CompanyId, AdmissionId = id, UpTo = upTo, DiscountType = discountType, DiscountValue = discountValue }, 3)));

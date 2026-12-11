@@ -19,6 +19,9 @@
     <script>
         window.emrCurrency = @Json.Serialize(new { code = emrCur.Code, symbol = emrCur.Symbol, decimals = emrCur.Decimals, culture = emrCur.Culture, symbolAfter = emrCur.SymbolAfter, icon = EMR.Common.EmrCurrency.IconFor(emrCur.Code) });
         // an already formatted amount with the symbol before / after it; emrMoney(n): the number in the currency's decimals and grouping too
+        // the currency for a PDF made in the browser (jsPDF's font has no ₹ or Arabic letters): Rs. for INR, else the
+        // symbol when it is plain Latin, else the code
+        window.emrPdfSymbol = @Json.Serialize(emrCur.Code == "INR" ? "Rs. " : System.Text.RegularExpressions.Regex.IsMatch(emrCur.Symbol, "^[\\x20-\\x7E]+$") ? emrCur.Symbol : emrCur.Code + " ");
         window.emrMoneyText = function (s) { var c = window.emrCurrency; return c.symbolAfter ? s + ' ' + c.symbol : c.symbol + s; };
         window.emrMoney = function (n) { var c = window.emrCurrency; return window.emrMoneyText((Number(n) || 0).toLocaleString(c.culture, { minimumFractionDigits: c.decimals, maximumFractionDigits: c.decimals })); };
     </script>

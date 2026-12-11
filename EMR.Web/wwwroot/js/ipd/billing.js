@@ -185,6 +185,18 @@
         const items = data.packageItems || [];
         $('pkgRows').innerHTML = items.length ? items.map(r => `<tr><td>${Ipd.esc(r.DetailHeadType)}</td><td>${Ipd.esc(r.ItemName || '')}</td><td class="text-end">${Number(r.Quantity || 0)}</td><td>${Ipd.esc(r.BillingFrequency || '')}</td><td class="text-end">${Ipd.num(r.Amount)}</td><td class="small text-muted">${Ipd.esc(r.Remarks || '')}</td></tr>`).join('')
             : '<tr><td colspan="6" class="text-muted small">No package on this admission.</td></tr>';
+        // 2633: a package can be dropped for item-by-item billing (complication) and put back, with a reason
+        if (B.packageId && can.package && chargeable()) {
+            $('pkgItemBox')?.classList.remove('d-none');
+            const setItemised = async itemised => {
+                const reason = await Ipd.reason(itemised ? 'Bill this admission item by item instead of the package?' : 'Put this admission back on the package?', 'Reason'); if (!reason) return;
+                const r = await Ipd.post(url + 'SetPackageItemised?id=' + B.id, { itemised, reason });
+                if (!r.success) return Ipd.error(r.error);
+                Ipd.toast(itemised ? 'Billed item by item' : 'Back on the package'); setTimeout(() => location.reload(), 600);
+            };
+            $('pkgItemise')?.addEventListener('click', () => setItemised(true));
+            $('pkgUnitemise')?.addEventListener('click', () => setItemised(false));
+        }
         const btn = $('pkgSave');
         if (!can.package || !chargeable()) { btn.disabled = true; sel.disabled = true; $('pkgReason').disabled = true; if (!can.package) $('pkgInfo').innerHTML += '<div>Changing the package needs the IPD Patient › Package permission.</div>'; return; }
         btn.addEventListener('click', async () => {

@@ -22,14 +22,14 @@
 
 @if (detail)
 {
-    <table class="grid" style="margin-top:8px"><thead><tr><th>Date</th><th>Particulars</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th><th class="r">Discount</th><th class="r">GST</th><th class="r">Net</th></tr></thead><tbody>
+    <table class="grid" style="margin-top:8px"><thead><tr><th>Date</th><th>Particulars</th><th>SAC</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th><th class="r">Discount</th><th class="r">GST</th><th class="r">Net</th></tr></thead><tbody>
     @foreach (var g in groups)
     {
-        <tr><td colspan="8" class="b" style="background:#f1f5f9">@g.Key</td></tr>
+        <tr><td colspan="9" class="b" style="background:#f1f5f9">@g.Key</td></tr>
         foreach (var r in g)
         {
             <tr><td>@r.Dt("ChargeAt", "dd-MMM-yy")</td><td>@r.S("ItemName")@if (!string.IsNullOrWhiteSpace(r.S("Detail"))) {<span style="color:#64748b"> · @r.S("Detail")</span>}@if (!string.IsNullOrWhiteSpace(r.S("DoctorName"))) {<span style="color:#64748b"> · Dr @r.S("DoctorName")</span>}@if (r.B("IsPackageItem")) {<span style="color:#64748b"> (in package)</span>}</td>
-                <td class="r">@r.M("Qty").ToString("0.##")</td><td class="r">@EmrCurrency.Number(r.M("Rate"))</td><td class="r">@EmrCurrency.Number(r.M("Gross"))</td>
+                <td style="font-family:monospace">@r.S("SacCode")</td><td class="r">@r.M("Qty").ToString("0.##")</td><td class="r">@EmrCurrency.Number(r.M("Rate"))</td><td class="r">@EmrCurrency.Number(r.M("Gross"))</td>
                 <td class="r">@((r.M("ItemDiscount") + r.M("BillDiscount")).ToString("N2"))</td><td class="r">@EmrCurrency.Number(r.M("GstAmount"))</td><td class="r b">@EmrCurrency.Number(r.M("Net"))</td></tr>
         }
         <tr><td colspan="7" class="r">@g.Key total</td><td class="r b">@EmrCurrency.Number(g.Sum(x => x.M("Net")))</td></tr>

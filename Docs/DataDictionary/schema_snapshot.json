@@ -18344,6 +18344,19 @@
    "type": "bit"
   },
   {
+   "col": "IpdGstEnabled",
+   "def": "((1))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 184,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
    "col": "IdentificationTypeId",
    "def": null,
    "descr": null,
@@ -62727,7 +62740,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-09T23:54:43",
+ "extracted_on": "2026-12-11T09:35:11",
  "fk": [
   {
    "col": "LedgerId",
@@ -62826,6 +62839,13 @@
    "rcol": "VoucherId",
    "rtbl": "Acc_Voucher",
    "tbl": "Acc_VoucherLine"
+  },
+  {
+   "col": "EntryId",
+   "fk": "FK_AiAssistPhrase_Entry",
+   "rcol": "EntryId",
+   "rtbl": "AiAssistEntry",
+   "tbl": "AiAssistPhrase"
   },
   {
    "col": "AnaesthesiaTypeId",
@@ -63626,6 +63646,34 @@
    "tbl": "GovernmentSchemeMaster"
   },
   {
+   "col": "CategoryCode",
+   "fk": "FK_GstCategoryMap_Cat",
+   "rcol": "CategoryCode",
+   "rtbl": "GstCategory",
+   "tbl": "GstCategoryMap"
+  },
+  {
+   "col": "TaxCodeId",
+   "fk": "FK_GstCategoryMap_Tax",
+   "rcol": "TaxCodeId",
+   "rtbl": "TaxCodeMaster",
+   "tbl": "GstCategoryMap"
+  },
+  {
+   "col": "CategoryCode",
+   "fk": "FK_GstItemOverride_Cat",
+   "rcol": "CategoryCode",
+   "rtbl": "GstCategory",
+   "tbl": "GstItemOverride"
+  },
+  {
+   "col": "TaxCodeId",
+   "fk": "FK_GstItemOverride_Tax",
+   "rcol": "TaxCodeId",
+   "rtbl": "TaxCodeMaster",
+   "tbl": "GstItemOverride"
+  },
+  {
    "col": "AssignedToId",
    "fk": "FK_HelpDeskTicket_AssignedTo",
    "rcol": "Id",
@@ -63725,10 +63773,24 @@
   },
   {
    "col": "HospitalPackage_ID",
+   "fk": "FK_HospitalPackageCap_Pkg",
+   "rcol": "HospitalPackage_ID",
+   "rtbl": "HospitalPackageMaster",
+   "tbl": "HospitalPackageCap"
+  },
+  {
+   "col": "HospitalPackage_ID",
    "fk": "FK_HospitalPackageDetail_Package",
    "rcol": "HospitalPackage_ID",
    "rtbl": "HospitalPackageMaster",
    "tbl": "HospitalPackageDetail"
+  },
+  {
+   "col": "HospitalPackage_ID",
+   "fk": "FK_HospitalPackageHeadGst_Pkg",
+   "rcol": "HospitalPackage_ID",
+   "rtbl": "HospitalPackageMaster",
+   "tbl": "HospitalPackageHeadGst"
   },
   {
    "col": "Branch_ID",
@@ -63736,6 +63798,20 @@
    "rcol": "BranchID",
    "rtbl": "Branchmaster",
    "tbl": "HospitalPackageMaster"
+  },
+  {
+   "col": "HospitalPackage_ID",
+   "fk": "FK_HospitalPackageRoomPrice_Pkg",
+   "rcol": "HospitalPackage_ID",
+   "rtbl": "HospitalPackageMaster",
+   "tbl": "HospitalPackageRoomPrice"
+  },
+  {
+   "col": "HospitalPackage_ID",
+   "fk": "FK_HospitalPackageTerm_Pkg",
+   "rcol": "HospitalPackage_ID",
+   "rtbl": "HospitalPackageMaster",
+   "tbl": "HospitalPackageTerm"
   },
   {
    "col": "BranchId",
@@ -64158,6 +64234,13 @@
    "tbl": "IpdDoctorVisitFee"
   },
   {
+   "col": "WardId",
+   "fk": "FK_IpdDoctorVisitFee_Ward",
+   "rcol": "WardId",
+   "rtbl": "WardMaster",
+   "tbl": "IpdDoctorVisitFee"
+  },
+  {
    "col": "AdmissionId",
    "fk": "FK_IpdDocument_Adm",
    "rcol": "AdmissionId",
@@ -64359,6 +64442,55 @@
    "rcol": "DocTypeId",
    "rtbl": "IpdTpaDocType",
    "tbl": "IpdTpaChecklist"
+  },
+  {
+   "col": "AdmissionId",
+   "fk": "FK_IpdTransferReq_Admission",
+   "rcol": "AdmissionId",
+   "rtbl": "IpdAdmission",
+   "tbl": "IpdTransferReq"
+  },
+  {
+   "col": "ToBedCategoryId",
+   "fk": "FK_IpdTransferReq_BedCat",
+   "rcol": "BedCategoryId",
+   "rtbl": "BedCategoryMaster",
+   "tbl": "IpdTransferReq"
+  },
+  {
+   "col": "ToWardId",
+   "fk": "FK_IpdTransferReq_Ward",
+   "rcol": "WardId",
+   "rtbl": "WardMaster",
+   "tbl": "IpdTransferReq"
+  },
+  {
+   "col": "AdmissionId",
+   "fk": "FK_IpdVisitorCard_Admission",
+   "rcol": "AdmissionId",
+   "rtbl": "IpdAdmission",
+   "tbl": "IpdVisitorCard"
+  },
+  {
+   "col": "AdmissionId",
+   "fk": "FK_IpdVisitRx_Admission",
+   "rcol": "AdmissionId",
+   "rtbl": "IpdAdmission",
+   "tbl": "IpdVisitRx"
+  },
+  {
+   "col": "RxId",
+   "fk": "FK_IpdVisitRxItem_Rx",
+   "rcol": "RxId",
+   "rtbl": "IpdVisitRx",
+   "tbl": "IpdVisitRxItem"
+  },
+  {
+   "col": "AdmissionId",
+   "fk": "FK_IpdWardAlert_Admission",
+   "rcol": "AdmissionId",
+   "rtbl": "IpdAdmission",
+   "tbl": "IpdWardAlert"
   },
   {
    "col": "MaterialId",
@@ -66319,6 +66451,20 @@
    "rcol": "FloorId",
    "rtbl": "FloorMaster",
    "tbl": "WardMaster"
+  },
+  {
+   "col": "WardId",
+   "fk": "FK_WardVisitingHour_Ward",
+   "rcol": "WardId",
+   "rtbl": "WardMaster",
+   "tbl": "WardVisitingHour"
+  },
+  {
+   "col": "WardId",
+   "fk": "FK_WardVisitingPolicy_Ward",
+   "rcol": "WardId",
+   "rtbl": "WardMaster",
+   "tbl": "WardVisitingPolicy"
   }
  ],
  "lookups": {
@@ -66934,6 +67080,21 @@
    "col": "VoucherTypeId",
    "k": 1,
    "tbl": "Acc_VoucherType"
+  },
+  {
+   "col": "EntryId",
+   "k": 1,
+   "tbl": "AiAssistEntry"
+  },
+  {
+   "col": "LogId",
+   "k": 1,
+   "tbl": "AiAssistLog"
+  },
+  {
+   "col": "PhraseId",
+   "k": 1,
+   "tbl": "AiAssistPhrase"
   },
   {
    "col": "AnaesthesiaRateId",
@@ -67611,6 +67772,26 @@
    "tbl": "GovernmentSchemeMaster"
   },
   {
+   "col": "CategoryCode",
+   "k": 1,
+   "tbl": "GstCategory"
+  },
+  {
+   "col": "CompanyId",
+   "k": 1,
+   "tbl": "GstCategoryMap"
+  },
+  {
+   "col": "CategoryCode",
+   "k": 2,
+   "tbl": "GstCategoryMap"
+  },
+  {
+   "col": "OverrideId",
+   "k": 1,
+   "tbl": "GstItemOverride"
+  },
+  {
    "col": "ArticleId",
    "k": 1,
    "tbl": "HelpArticle"
@@ -67666,6 +67847,16 @@
    "tbl": "HKStaffMaster"
   },
   {
+   "col": "HospitalPackage_ID",
+   "k": 1,
+   "tbl": "HospitalPackageCap"
+  },
+  {
+   "col": "Head",
+   "k": 2,
+   "tbl": "HospitalPackageCap"
+  },
+  {
    "col": "HospitalPackageDetail_ID",
    "k": 1,
    "tbl": "HospitalPackageDetail"
@@ -67673,7 +67864,32 @@
   {
    "col": "HospitalPackage_ID",
    "k": 1,
+   "tbl": "HospitalPackageHeadGst"
+  },
+  {
+   "col": "Head",
+   "k": 2,
+   "tbl": "HospitalPackageHeadGst"
+  },
+  {
+   "col": "HospitalPackage_ID",
+   "k": 1,
    "tbl": "HospitalPackageMaster"
+  },
+  {
+   "col": "HospitalPackage_ID",
+   "k": 1,
+   "tbl": "HospitalPackageRoomPrice"
+  },
+  {
+   "col": "BedCategoryId",
+   "k": 2,
+   "tbl": "HospitalPackageRoomPrice"
+  },
+  {
+   "col": "TermId",
+   "k": 1,
+   "tbl": "HospitalPackageTerm"
   },
   {
    "col": "HospitalServiceId",
@@ -68206,14 +68422,39 @@
    "tbl": "IpdTpaDocType"
   },
   {
+   "col": "ReqId",
+   "k": 1,
+   "tbl": "IpdTransferReq"
+  },
+  {
    "col": "TransfusionId",
    "k": 1,
    "tbl": "IpdTransfusion"
   },
   {
+   "col": "CardId",
+   "k": 1,
+   "tbl": "IpdVisitorCard"
+  },
+  {
+   "col": "RxId",
+   "k": 1,
+   "tbl": "IpdVisitRx"
+  },
+  {
+   "col": "RxItemId",
+   "k": 1,
+   "tbl": "IpdVisitRxItem"
+  },
+  {
    "col": "VitalId",
    "k": 1,
    "tbl": "IpdVital"
+  },
+  {
+   "col": "AlertId",
+   "k": 1,
+   "tbl": "IpdWardAlert"
   },
   {
    "col": "LotId",
@@ -69516,6 +69757,11 @@
    "tbl": "TariffCategoryMaster"
   },
   {
+   "col": "TaxCodeId",
+   "k": 1,
+   "tbl": "TaxCodeMaster"
+  },
+  {
    "col": "Id",
    "k": 1,
    "tbl": "tbl_centralemaillog"
@@ -69666,6 +69912,16 @@
    "tbl": "WardMaster"
   },
   {
+   "col": "SlotId",
+   "k": 1,
+   "tbl": "WardVisitingHour"
+  },
+  {
+   "col": "WardId",
+   "k": 1,
+   "tbl": "WardVisitingPolicy"
+  },
+  {
    "col": "Id",
    "k": 1,
    "tbl": "WhatsAppConfiguration"
@@ -69701,6 +69957,9 @@
   "Acc_VoucherLine",
   "Acc_VoucherSequence",
   "Acc_VoucherType",
+  "AiAssistEntry",
+  "AiAssistLog",
+  "AiAssistPhrase",
   "AnaesthesiaRateMaster",
   "AnaesthesiaTypeMaster",
   "ApiRefreshToken",
@@ -69823,6 +70082,9 @@
   "Fund",
   "FundTransaction",
   "GovernmentSchemeMaster",
+  "GstCategory",
+  "GstCategoryMap",
+  "GstItemOverride",
   "HKChecklistTemplateMaster",
   "HKCleaningMaster",
   "HKLocationMaster",
@@ -69834,8 +70096,12 @@
   "HelpLearned",
   "HelpLearningRun",
   "HelpSignalLog",
+  "HospitalPackageCap",
   "HospitalPackageDetail",
+  "HospitalPackageHeadGst",
   "HospitalPackageMaster",
+  "HospitalPackageRoomPrice",
+  "HospitalPackageTerm",
   "HospitalServiceMaster",
   "HospitalServiceRateMaster",
   "HospitalSettings",
@@ -69937,8 +70203,13 @@
   "IpdSurgeryNoteVersion",
   "IpdTpaChecklist",
   "IpdTpaDocType",
+  "IpdTransferReq",
   "IpdTransfusion",
+  "IpdVisitRx",
+  "IpdVisitRxItem",
+  "IpdVisitorCard",
   "IpdVital",
+  "IpdWardAlert",
   "IqcLot",
   "IqcMaterial",
   "IqcResult",
@@ -70179,6 +70450,7 @@
   "StageLoinc",
   "StateMaster",
   "TariffCategoryMaster",
+  "TaxCodeMaster",
   "TicketAttachment",
   "TicketAuditLog",
   "TicketCategoryMaster",
@@ -70200,6 +70472,8 @@
   "Users",
   "VaccineMaster",
   "WardMaster",
+  "WardVisitingHour",
+  "WardVisitingPolicy",
   "WhatsAppConfiguration",
   "WhatsAppLog",
   "__EFMigrationsHistory",
@@ -70374,6 +70648,16 @@
    "cols": "CounterId, ClosingDate",
    "idx": "UX_Acc_PettyCashClosing",
    "tbl": "Acc_PettyCashClosing"
+  },
+  {
+   "cols": "Module, EntryKey",
+   "idx": "UQ_AiAssistEntry",
+   "tbl": "AiAssistEntry"
+  },
+  {
+   "cols": "EntryId, PhraseText",
+   "idx": "UX_AiAssistPhrase_Text",
+   "tbl": "AiAssistPhrase"
   },
   {
    "cols": "BranchId, TypeCode",
@@ -70641,6 +70925,11 @@
    "tbl": "Fund"
   },
   {
+   "cols": "CompanyId, CategoryCode, ItemCode",
+   "idx": "UQ_GstItemOverride",
+   "tbl": "GstItemOverride"
+  },
+  {
    "cols": "Code",
    "idx": "UX_HelpArticle_Code",
    "tbl": "HelpArticle"
@@ -70844,6 +71133,21 @@
    "cols": "CompanyId, Name",
    "idx": "UQ_IpdTpaDocType_Name",
    "tbl": "IpdTpaDocType"
+  },
+  {
+   "cols": "AdmissionId, Seq",
+   "idx": "UX_IpdVisitorCard_Seq",
+   "tbl": "IpdVisitorCard"
+  },
+  {
+   "cols": "ChargeId",
+   "idx": "UX_IpdVisitRx_Charge",
+   "tbl": "IpdVisitRx"
+  },
+  {
+   "cols": "Kind, RefId",
+   "idx": "UX_IpdVisitRxItem_Ref",
+   "tbl": "IpdVisitRxItem"
   },
   {
    "cols": "MaterialId, LotNo",

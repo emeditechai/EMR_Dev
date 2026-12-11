@@ -1,0 +1,226 @@
+@model EMR.Web.Controllers.GstSacConfigController.PageModel
+@{
+    ViewData["Title"] = "GST & SAC Configuration";
+    var edit = Model.CanEdit;
+    string TaxLabel(EMR.Web.Controllers.GstSacConfigController.TaxCodeRow t) =>
+        $"{t.SacCode} · {t.Description} · {(t.IsExempt ? "Exempt" : t.GstPercent.ToString("0.##") + "%")}{(t.IsActive ? "" : " (inactive)")}";
+}
+@* Settings > GST & SAC Configuration (SQLScripts/2631). Pharmacy GST stays on Pharmacy Master > HSN & GST Rate. *@
+<div class="container-fluid py-3">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+            <h4 class="mb-0"><i class="bi bi-percent me-2 text-primary"></i>GST &amp; SAC Configuration</h4>
+            <small class="text-muted">One place for the GST and SAC code of every rate category. Pharmacy uses its HSN setup (Pharmacy Master › HSN &amp; GST Rate).</small>
+        </div>
+    </div>
+
+    <div id="gstMsg" class="alert d-none"></div>
+
+    @* ── 1. Tax codes ───────────────────────────────────────────────────────────── *@
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 fw-semibold">1. Tax codes (SAC)</h6>
+            @if (edit) { <button type="button" class="btn btn-sm btn-primary" id="btnNewTax"><i class="bi bi-plus-lg me-1"></i>New tax code</button> }
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light"><tr><th>SAC</th><th>Description</th><th class="text-end">GST %</th><th>Exempt</th><th>Valid</th><th>Status</th>@if (edit) {<th></th>}</tr></thead>
+                <tbody>
+                @foreach (var t in Model.TaxCodes)
+                {
+                    <tr>
+                        <td class="font-monospace">@t.SacCode</td><td>@t.Description</td>
+                        <td class="text-end">@(t.IsExempt ? "—" : t.GstPercent.ToString("0.##"))</td>
+                        <td>@(t.IsExempt ? "Yes" : "No")</td>
+                        <td class="small text-muted">@(t.ValidFrom?.ToString("dd-MMM-yyyy") ?? "—") to @(t.ValidTo?.ToString("dd-MMM-yyyy") ?? "—")</td>
+                        <td>@(t.IsActive ? "Active" : "Inactive")</td>
+                        @if (edit)
+                        {
+                            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary tax-edit"
+                                data-id="@t.TaxCodeId" data-sac="@t.SacCode" data-desc="@t.Description" data-gst="@t.GstPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                data-exempt="@(t.IsExempt ? "1" : "0")" data-from="@t.ValidFrom?.ToString("yyyy-MM-dd")" data-to="@t.ValidTo?.ToString("yyyy-MM-dd")"
+                                data-active="@(t.IsActive ? "1" : "0")"><i class="bi bi-pencil"></i></button></td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @* ── 2. Category mapping ───────────────────────────────────────────────────── *@
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <div>
+                <h6 class="mb-0 fw-semibold">2. Rate categories</h6>
+                <small class="text-muted">Each category's SAC / tax code (printed on bills). <b>Apply GST</b>: the bill takes the GST % from here (IPD); off = the master's own GST % stays.</small>
+            </div>
+            @if (edit) { <button type="button" class="btn btn-sm btn-primary" id="btnSaveMap"><i class="bi bi-save me-1"></i>Save categories</button> }
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0" id="tblMap">
+                <thead class="table-light"><tr><th>Module</th><th>Category</th><th style="min-width:340px">Tax code (SAC)</th><th class="text-center">Apply GST</th></tr></thead>
+                <tbody>
+                @foreach (var c in Model.Categories)
+                {
+                    <tr data-cat="@c.CategoryCode">
+                        <td><span class="badge bg-light text-dark border">@c.Module</span></td>
+                        <td>@c.Title</td>
+                        <td>
+                            <select class="form-select form-select-sm map-tax" disabled="@(!edit)">
+                                <option value="">— none —</option>
+                                @foreach (var t in Model.TaxCodes.Where(x => x.IsActive || x.TaxCodeId == c.TaxCodeId))
+                                {
+                                    <option value="@t.TaxCodeId" selected="@(t.TaxCodeId == c.TaxCodeId)">@TaxLabel(t)</option>
+                                }
+                            </select>
+                        </td>
+                        <td class="text-center">
+                            @if (c.GstFromConfig)
+                            {
+                                <div class="form-check form-switch d-inline-block"><input class="form-check-input map-apply" type="checkbox" checked="@c.ApplyGst" disabled="@(!edit)" /></div>
+                            }
+                            else { <small class="text-muted">SAC only</small> }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @* ── 3. Item overrides ─────────────────────────────────────────────────────── *@
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white"><h6 class="mb-0 fw-semibold">3. Item exceptions</h6>
+            <small class="text-muted">One item with its own tax code, e.g. a cosmetic procedure at 18 %. Item code as on the master / bill.</small></div>
+        <div class="card-body">
+            @if (edit)
+            {
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-3"><label class="form-label small fw-semibold">Category</label>
+                        <select id="ovCat" class="form-select form-select-sm">@foreach (var c in Model.Categories) {<option value="@c.CategoryCode">@c.Module · @c.Title</option>}</select></div>
+                    <div class="col-md-2"><label class="form-label small fw-semibold">Item code</label><input id="ovCode" class="form-control form-control-sm" maxlength="50" /></div>
+                    <div class="col-md-3"><label class="form-label small fw-semibold">Item name</label><input id="ovName" class="form-control form-control-sm" maxlength="250" /></div>
+                    <div class="col-md-3"><label class="form-label small fw-semibold">Tax code</label>
+                        <select id="ovTax" class="form-select form-select-sm">@foreach (var t in Model.TaxCodes.Where(x => x.IsActive)) {<option value="@t.TaxCodeId">@TaxLabel(t)</option>}</select></div>
+                    <div class="col-md-1"><button type="button" class="btn btn-sm btn-success w-100" id="btnAddOv"><i class="bi bi-plus-lg"></i> Add</button></div>
+                </div>
+            }
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light"><tr><th>Category</th><th>Item code</th><th>Item name</th><th>SAC</th><th class="text-end">GST %</th>@if (edit) {<th></th>}</tr></thead>
+                <tbody>
+                @if (Model.Overrides.Count == 0) { <tr><td colspan="6" class="text-muted small">No exceptions.</td></tr> }
+                @foreach (var o in Model.Overrides)
+                {
+                    <tr><td>@o.CategoryTitle</td><td class="font-monospace">@o.ItemCode</td><td>@o.ItemName</td><td class="font-monospace">@o.SacCode</td>
+                        <td class="text-end">@(o.IsExempt ? "Exempt" : o.GstPercent.ToString("0.##"))</td>
+                        @if (edit) {<td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger ov-del" data-id="@o.OverrideId"><i class="bi bi-trash"></i></button></td>}</tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @* ── 4. IPD GST settings (branch) ──────────────────────────────────────────── *@
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white"><h6 class="mb-0 fw-semibold">4. IPD GST settings — @(Model.BranchName ?? "select a branch")</h6></div>
+        <div class="card-body">
+            @if (Model.Ipd is null)
+            {
+                <div class="text-muted small">No Hospital Settings for the current branch.</div>
+            }
+            else
+            {
+                <form id="frmIpd" class="row g-3 align-items-end">
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="IpdGstEnabled" value="true" id="chkIpdGst" checked="@Model.Ipd.IpdGstEnabled" disabled="@(!edit)" />
+                            <label class="form-check-label fw-semibold" for="chkIpdGst">Charge GST on IPD bills</label>
+                        </div>
+                        <small class="text-muted d-block">Off: every IPD charge and room rent of this branch is billed at 0 % GST, whatever the masters or the heads above say
+                            (many hospitals do not charge GST in IPD - healthcare services are exempt). SAC codes still print.</small>
+                    </div>
+                    <div class="col-md-3"><label class="form-label small fw-semibold">Hospital GSTIN</label>
+                        <input name="GSTCode" class="form-control form-control-sm text-uppercase" maxlength="15" value="@Model.Ipd.GSTCode" disabled="@(!edit)" /></div>
+                    <div class="col-md-3"><label class="form-label small fw-semibold">Room rent GST above (per day)</label>
+                        <div class="input-group input-group-sm"><span class="input-group-text">@(EmrCurrency.Symbol)</span>
+                            <input name="IpdRoomGstThreshold" type="number" step="0.01" min="0" class="form-control" value="@Model.Ipd.IpdRoomGstThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)" disabled="@(!edit)" /></div>
+                        <small class="text-muted">Rooms (not ICU) above this carry the room tariff's GST (5 %).</small></div>
+                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="PharmacyIpdGstExempt" value="true" id="chkPhEx" checked="@Model.Ipd.PharmacyIpdGstExempt" disabled="@(!edit)" />
+                        <label class="form-check-label" for="chkPhEx">Pharmacy issued to IPD is GST exempt</label></div></div>
+                    @if (edit) { <div class="col-md-3 text-end"><button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-save me-1"></i>Save IPD settings</button></div> }
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@if (edit)
+{
+    <div class="modal fade" id="taxModal" tabindex="-1">
+        <div class="modal-dialog"><div class="modal-content">
+            <form id="frmTax">
+                <div class="modal-header"><h6 class="modal-title" id="taxTitle">Tax code</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body row g-2">
+                    <input type="hidden" name="TaxCodeId" id="txId" value="0" />
+                    <div class="col-4"><label class="form-label small fw-semibold">SAC</label><input name="SacCode" id="txSac" class="form-control form-control-sm" maxlength="8" required /></div>
+                    <div class="col-8"><label class="form-label small fw-semibold">Description</label><input name="Description" id="txDesc" class="form-control form-control-sm" maxlength="200" required /></div>
+                    <div class="col-4"><label class="form-label small fw-semibold">GST %</label><input name="GstPercent" id="txGst" type="number" step="0.01" min="0" max="28" class="form-control form-control-sm" value="0" /></div>
+                    <div class="col-4 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" name="IsExempt" value="true" id="txEx" /><label class="form-check-label" for="txEx">Exempt</label></div></div>
+                    <div class="col-4 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" name="IsActive" value="true" id="txAct" checked /><label class="form-check-label" for="txAct">Active</label></div></div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Valid from</label><input name="ValidFrom" id="txFrom" type="date" class="form-control form-control-sm" /></div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Valid to</label><input name="ValidTo" id="txTo" type="date" class="form-control form-control-sm" /></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-sm btn-primary">Save</button></div>
+            </form>
+        </div></div>
+    </div>
+}
+
+@section Scripts {
+<script>
+(function () {
+    const token = () => $('input[name="__RequestVerificationToken"]').first().val();
+    const msg = (ok, text) => $('#gstMsg').removeClass('d-none alert-success alert-danger').addClass(ok ? 'alert-success' : 'alert-danger').text(text);
+    const done = (r, text) => { if (r && r.success) { msg(true, text); setTimeout(() => location.reload(), 600); } else msg(false, (r && r.error) || 'Could not save.'); };
+    const post = (url, data) => $.ajax({ url, type: 'POST', data, headers: { 'RequestVerificationToken': token() } });
+
+    $('#btnNewTax').on('click', function () {
+        $('#taxTitle').text('New tax code'); $('#txId').val(0); $('#frmTax')[0].reset(); $('#txAct').prop('checked', true);
+        bootstrap.Modal.getOrCreateInstance('#taxModal').show();
+    });
+    $('.tax-edit').on('click', function () {
+        const d = this.dataset;
+        $('#taxTitle').text('Edit tax code'); $('#txId').val(d.id); $('#txSac').val(d.sac); $('#txDesc').val(d.desc); $('#txGst').val(d.gst);
+        $('#txEx').prop('checked', d.exempt === '1'); $('#txAct').prop('checked', d.active === '1'); $('#txFrom').val(d.from || ''); $('#txTo').val(d.to || '');
+        bootstrap.Modal.getOrCreateInstance('#taxModal').show();
+    });
+    $('#frmTax').on('submit', function (e) {
+        e.preventDefault();
+        post('@Url.Action("SaveTaxCode", "GstSacConfig")', $(this).serialize()).done(r => done(r, 'Tax code saved.')).fail(() => msg(false, 'Could not save.'));
+    });
+    $('#btnSaveMap').on('click', function () {
+        const rows = $('#tblMap tbody tr').map(function () {
+            return { CategoryCode: this.dataset.cat, TaxCodeId: parseInt($(this).find('.map-tax').val()) || null, ApplyGst: $(this).find('.map-apply').is(':checked') };
+        }).get();
+        $.ajax({ url: '@Url.Action("SaveMappings", "GstSacConfig")', type: 'POST', contentType: 'application/json', data: JSON.stringify({ Rows: rows }),
+                 headers: { 'RequestVerificationToken': token() } }).done(r => done(r, 'Categories saved.')).fail(() => msg(false, 'Could not save.'));
+    });
+    $('#btnAddOv').on('click', function () {
+        post('@Url.Action("SaveOverride", "GstSacConfig")', { categoryCode: $('#ovCat').val(), itemCode: $('#ovCode').val(), itemName: $('#ovName').val(), taxCodeId: $('#ovTax').val() })
+            .done(r => done(r, 'Exception saved.')).fail(() => msg(false, 'Could not save.'));
+    });
+    $('.ov-del').on('click', function () {
+        if (!confirm('Remove this exception?')) return;
+        post('@Url.Action("DeleteOverride", "GstSacConfig")', { id: this.dataset.id }).done(r => done(r, 'Exception removed.'));
+    });
+    $('#frmIpd').on('submit', function (e) {
+        e.preventDefault();
+        const data = $(this).serializeArray(); if (!$('#chkPhEx').is(':checked')) data.push({ name: 'PharmacyIpdGstExempt', value: 'false' });
+        if (!$('#chkIpdGst').is(':checked')) data.push({ name: 'IpdGstEnabled', value: 'false' });
+        post('@Url.Action("SaveIpdSettings", "GstSacConfig")', $.param(data)).done(r => done(r, 'IPD GST settings saved.')).fail(() => msg(false, 'Could not save.'));
+    });
+})();
+</script>
+@Html.AntiForgeryToken()
+}

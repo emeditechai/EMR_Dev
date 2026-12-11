@@ -122,6 +122,17 @@ public class IpdBillingController(IpdApiClient api, IActionPermissionGuard permi
         return await Write(() => api.PostAsync($"/admissions/{id}/package", new { b.PackageId, b.Reason }), "IPD.Package", $"Admission {id}: package → {b.PackageId?.ToString() ?? "none"} {b.Reason}", id);
     }
 
+    public sealed class ItemisedBody { public bool Itemised { get; set; } public string? Reason { get; set; } }
+
+    /// <summary>2633: bill the package admission item by item (complication, ICU upgrade ...) or back on the package.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetPackageItemised(int id, [FromBody] ItemisedBody b)
+    {
+        if (!await Can("PACKAGE")) return Fail(PermissionFilter.DeniedMessage);
+        return await Write(() => api.PostAsync($"/admissions/{id}/package-itemised", new { b.Itemised, b.Reason }), "IPD.Package",
+            $"Admission {id}: package {(b.Itemised ? "billed item by item" : "back on the package")}: {b.Reason}", id);
+    }
+
     public sealed class FinaliseBody
     {
         public DateTime? UpTo { get; set; }

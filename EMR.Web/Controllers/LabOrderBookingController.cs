@@ -3106,6 +3106,18 @@ namespace EMR.Web.Controllers
         /// "Packages", each line's head and whether the B2C rate card allows a discount on it. For a saved bill
         /// (labOrderId, own branch only) or for the tests of a bill still being booked (items). B2B bills: isB2B = true.
         /// </summary>
+        // ── IPD package pre / post-operative cover (SQLScripts/2633) ─────────────────────────────────────────
+        /// <summary>The IPD package cover the patient has today (tests before admission / follow-up after discharge). data = null when none.</summary>
+        [HttpGet]
+        public async Task<IActionResult> PackageCoverForBilling(int patientId)
+        {
+            if (patientId <= 0) return Json(new { data = (object?)null });
+            var row = await dbContext.Database.GetDbConnection().QueryFirstOrDefaultAsync(
+                "SELECT c.IpNo, c.Package_Name AS PackageName, c.CoverHeads, c.CoverType, c.CoverUntil FROM dbo.fn_Ipd_PackageCoverFor(@p, CAST(GETDATE() AS DATE)) c JOIN dbo.IpdAdmission a ON a.AdmissionId = c.AdmissionId WHERE a.CompanyId = @co",
+                new { p = patientId, co = User.GetCompanyId() });
+            return Json(new { data = row });
+        }
+
         // ── Membership points on B2C LAB billing (SQLScripts/2236) ────────────────────────────────────────────
         /// <summary>The active, in-date membership card of the bill's patient - by patient, or by the patient's phone
         /// number - with its points balance and the plan's points settings. data = null when there is none.</summary>

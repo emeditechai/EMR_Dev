@@ -632,7 +632,7 @@
 
     $('#btnPdf').on('click', function () {
         const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
-        const rs = s => s.replace(/@(EmrCurrency.Symbol)/g, 'Rs. ');
+        const rs = s => String(s).split('@(EmrCurrency.Symbol)').join(window.emrPdfSymbol ?? 'Rs. ');
         doc.setFontSize(13); doc.text('OPD Daily Collection Register', 40, 36);
         doc.setFontSize(9);
         doc.text(`${branchName ? 'Branch: ' + branchName + '   ' : ''}Period: ${$('#lblRange').text()}   Collected: ${rs($('#kTotal').text())}   Refunds: ${rs($('#kRefunds').text())}   Net: ${rs($('#kNet').text())}   Receipts: ${receipts.length}`, 40, 52);

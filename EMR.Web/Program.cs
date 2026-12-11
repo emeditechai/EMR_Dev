@@ -63,6 +63,7 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<EMR.Web.Services.C
 
 // Geography Masters (Dapper)
 builder.Services.AddScoped<IDbConnectionFactory, DbConnectionFactory>();
+builder.Services.AddSingleton<EMR.Web.Services.PackageAssist.IPackageAssistant, EMR.Web.Services.PackageAssist.PackageAssistant>();   // AI Assist on the package page (ML.NET)
 builder.Services.AddScoped<EMR.Common.IDbConnections>(sp => sp.GetRequiredService<IDbConnectionFactory>());
 builder.Services.AddScoped<ICountryService, CountryService>();
 builder.Services.AddScoped<IStateService, StateService>();

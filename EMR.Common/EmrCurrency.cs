@@ -24,7 +24,7 @@ public sealed record CurrencyInfo(string Code, string Name, string Symbol, int D
 /// The signed-in user's company currency, for showing amounts (MULTI_CURRENCY_PLAN.md). Views, scripts and C# use
 /// <see cref="Symbol"/> instead of a hard-coded "₹"; pages get <c>window.emrCurrency</c> from _Layout.
 /// Static so it can be used anywhere (Razor, string building, PDFs); EMR.Web and EMR.Api call <see cref="Configure"/> at
-/// start-up. Each company's currency is read once from vw_CompanyCurrency and cached for 10 minutes. Without a
+/// start-up. Each company's currency is read once from vw_CompanyCurrency and cached for 1 minute. Without a
 /// signed-in user (jobs, anonymous pages) the first company's currency is used; when nothing is set up, INR.
 /// </summary>
 public static class EmrCurrency
@@ -33,7 +33,8 @@ public static class EmrCurrency
     private static Func<int?>? _companyId;
     private static Func<int?>? _branchId;
     private static readonly ConcurrentDictionary<(int Company, int Branch), (CurrencyInfo Info, DateTime Until)> Cache = new();
-    private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(10);
+    // short, so a currency changed on the Company / Branch screen reaches the other app (web / API) within a minute
+    private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(1);
 
     /// <param name="currentBranchId">The working branch: a branch with its own currency (Branchmaster.CurrencyId) shows its
     /// amounts in that currency; otherwise the company's.</param>

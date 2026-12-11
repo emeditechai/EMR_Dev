@@ -109,6 +109,7 @@
                     <span id="loadedPatientBadge" class="badge text-bg-primary ms-2 font-monospace d-none"></span>
                     @* membership card of the patient (SQLScripts/2236): card no, points available and their value *@
                     <span id="loadedMemberBadge" class="badge ms-1 d-none" style="background:#fff7ed;color:#9a3412;border:1px solid #fdba74;font-weight:600;"></span>
+                    <span id="loadedPkgCoverBadge" class="badge ms-1 d-none text-bg-info" style="font-weight:600;"></span>
                 </h6>
                 <small class="text-muted">Basic personal, contact and address information</small>
             </div>
@@ -2978,6 +2979,7 @@
             if (!el) return;
             const seq = ++memberBadgeSeq;
             el.classList.add('d-none'); el.innerHTML = '';
+            loadPkgCoverBadge(patientId, seq);
             if (!(patientId > 0)) return;
             try {
                 const r = await fetch('/LabOrderBooking/MembershipForBilling?patientId=' + encodeURIComponent(patientId));
@@ -2992,6 +2994,20 @@
                     + ` &middot; ${pts} pts &middot; ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(rs)}`;
                 el.title = `Membership card ${c.CardNo}${c.PlanName ? ' (' + c.PlanName + ')' : ''}`
                     + (c.PrimaryName ? ` · card holder ${c.PrimaryName}` : '') + ` · ${pts} points available, worth ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(rs)}`;
+                el.classList.remove('d-none');
+            } catch (e) { /* no badge */ }
+        }
+        // IPD package pre / post-operative cover (SQLScripts/2633): tells the biller these tests may be covered by the package
+        async function loadPkgCoverBadge(patientId, seq) {
+            const el = document.getElementById('loadedPkgCoverBadge'); if (!el) return;
+            el.classList.add('d-none'); el.textContent = '';
+            if (!(patientId > 0)) return;
+            try {
+                const r = await fetch('/LabOrderBooking/PackageCoverForBilling?patientId=' + encodeURIComponent(patientId));
+                if (!r.ok || seq !== memberBadgeSeq) return;
+                const c = (await r.json())?.data; if (!c) return;
+                el.textContent = (c.CoverType === 'PRE' ? 'Pre-admission' : 'Post-discharge') + ' package cover: ' + c.PackageName + ' (' + c.IpNo + ')';
+                el.title = 'Covers ' + (c.CoverHeads || 'package heads') + ' until ' + new Date(c.CoverUntil).toLocaleDateString() + '. Check before charging the patient.';
                 el.classList.remove('d-none');
             } catch (e) { /* no badge */ }
         }

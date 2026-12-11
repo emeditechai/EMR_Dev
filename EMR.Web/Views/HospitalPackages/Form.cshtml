@@ -1,0 +1,1064 @@
+@model EMR.Web.Models.ViewModels.HospitalPackageIndexViewModel
+@{
+    // Add / Edit / Copy a hospital package on its own page (was a pop-up on the list)
+    var mode = (string?)ViewBag.Mode ?? "Create";          // Create | Edit | Copy
+    var isEdit = mode == "Edit";
+    ViewData["Title"] = mode switch { "Edit" => "Edit Hospital Package", "Copy" => "Copy Hospital Package", _ => "Create Hospital Package" };
+    var masterLookups = Model.MasterLookups ?? [];
+    var packageJson = (string?)ViewBag.PackageJson ?? "null";
+}
+
+<div class="container-fluid px-0">
+    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1 small">
+                    <li class="breadcrumb-item"><a asp-controller="Dashboard" asp-action="Index">Home</a></li>
+                    <li class="breadcrumb-item">Master</li>
+                    <li class="breadcrumb-item">IPD Master</li>
+                    <li class="breadcrumb-item"><a asp-action="Index">Hospital Package Master</a></li>
+                    <li class="breadcrumb-item active">@(mode)</li>
+                </ol>
+            </nav>
+            <h4 class="fw-bold mb-0"><i class="bi bi-box2-heart me-2 text-primary"></i><span id="modalActionTitle">@ViewData["Title"]</span></h4>
+            @if (mode == "Copy") { <small class="text-muted">A copy of the package: change the code, name or lines and save - it is saved as a new package.</small> }
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to list</a>
+    </div>
+
+    @if (TempData["Error"] is string err) { <div class="alert alert-danger">@err</div> }
+
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+            <form id="packageForm" method="post" asp-action="@(isEdit ? "Edit" : "Create")" class="d-flex flex-column">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="HospitalPackage_ID" id="formPackageId" value="0" />
+                <input type="hidden" name="Branch_ID" id="formBranchId" value="@Model.SelectedBranchId" />
+                <input type="hidden" name="TotalPackageAmount" id="formTotalPackageAmount" value="0" />
+
+                <!-- SCROLLABLE MODAL BODY -->
+                <div class="p-3 p-md-4">
+                    <!-- SECTION 1: HEADER CONCEPT -->
+                    <div class="card border border-primary-subtle rounded-3 p-3 mb-3 bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold text-primary mb-0">
+                                <i class="bi bi-card-heading me-2"></i>1. Package Header Information
+                            </h6>
+                            <span class="badge bg-primary">Master Header</span>
+                        </div>
+
+                        <div class="row g-2 g-md-3">
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold mb-1">Package Code <span class="text-danger">*</span></label>
+                                <div class="input-group input-group-sm">
+                                    <input type="text" name="Package_Code" id="formPackageCode" class="form-control font-monospace text-uppercase" placeholder="e.g. PKG-SURG-01" required />
+                                    <button type="button" class="btn btn-outline-secondary" onclick="generatePackageCode()" title="Auto-generate Code">
+                                        <i class="bi bi-magic"></i>
+                                    </button>
+                                </div>
+                                <small class="text-muted" style="font-size: 0.75rem;">Unique per branch</small>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small fw-semibold mb-1">Package Name <span class="text-danger">*</span></label>
+                                <input type="text" name="Package_Name" id="formPackageName" class="form-control form-control-sm" placeholder="e.g. Laparoscopic Cholecystectomy Package" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold mb-1">Package Type <span class="text-danger">*</span></label>
+                                <div class="input-group input-group-sm">
+                                    <select id="formPackageTypeSelect" class="form-select" onchange="handlePackageTypeChange(this)">
+                                        <option value="">-- Standard Types --</option>
+                                        <option value="Maternity">Maternity Package</option>
+                                        <option value="Cataract">Cataract Package</option>
+                                        <option value="Surgery">Surgery Package</option>
+                                        <option value="Cardiac">Cardiac Package</option>
+                                        <option value="ICU">ICU Package</option>
+                                        <option value="Wellness Hospitalization">Wellness Hospitalization</option>
+                                        <option value="Orthopedic">Orthopedic Package</option>
+                                        <option value="Laparoscopy">Laparoscopy Package</option>
+                                        <option value="Day Care">Day Care Package</option>
+                                        <option value="General Inpatient">General Inpatient</option>
+                                        <option value="__CUSTOM__">+ Custom Type...</option>
+                                    </select>
+                                    <input type="text" name="Package_Type" id="formPackageType" class="form-control" placeholder="Type" required />
+                                </div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold mb-1">Validity: From Date <span class="text-danger">*</span></label>
+                                <input type="date" name="ValidFrom" id="formValidFrom" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold mb-1">Validity: To Date</label>
+                                <input type="date" name="ValidTo" id="formValidTo" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold mb-1">Scope / Description</label>
+                                <input type="text" name="Description" id="formDescription" class="form-control form-control-sm" placeholder="Brief summary notes..." />
+                            </div>
+                            <div class="col-md-2 d-flex align-items-center pt-2">
+                                <div class="form-check form-switch">
+                                    <input type="hidden" name="Status" value="false" />
+                                    <input class="form-check-input" type="checkbox" name="Status" id="formStatus" role="switch" value="true" checked onchange="updateStatusSwitchLabel()" />
+                                    <label class="form-check-label small fw-semibold text-success" for="formStatus" id="formStatusLabel">Active</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 2: DYNAMIC DETAILS CONCEPT -->
+                    <div class="card border rounded-3 p-3 bg-white shadow-sm">
+                        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                            <div>
+                                <h6 class="fw-bold text-dark mb-0">
+                                    <i class="bi bi-diagram-3-fill me-2 text-primary"></i>2. Package Detail Heads (Dynamic Details)
+                                </h6>
+                                <small class="text-muted">Master references for Bed, Room, Procedure, Doctor fee, Nursing, OT, Anaesthesia, Consumables, Equipment, Services</small>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                        <i class="bi bi-lightning-charge-fill me-1 text-warning"></i>Quick Add Head
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow">
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="addDetailRow('Bed')"><i class="bi bi-hospital me-2 text-primary"></i>+ Bed</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="addDetailRow('Room')"><i class="bi bi-door-open me-2 text-primary"></i>+ Room</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="addDetailRow('Procedure')"><i class="bi bi-heart-pulse me-2 text-danger"></i>+ Procedure</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="addDetailRow('Doctor fee')"><i class="bi bi-person-badge me-2 text-success"></i>+ Doctor Fee</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="addDetailRow('Nursing')"><i class="bi bi-person-workspace me-2 text-info"></i>+ Nursing</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="addDetailRow('OT')"><i class="bi bi-hospital me-2 text-primary"></i>+ Operation Theatre (OT)</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="addDetailRow('Anaesthesia')"><i class="bi bi-shield-plus me-2 text-warning"></i>+ Anaesthesia</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="addDetailRow('Consumables')"><i class="bi bi-capsule me-2 text-secondary"></i>+ Consumables</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="addDetailRow('Pharmacy')"><i class="bi bi-prescription2 me-2 text-secondary"></i>+ Pharmacy / Medicines</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="addDetailRow('Equipment')"><i class="bi bi-tools me-2 text-dark"></i>+ Equipment</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="addDetailRow('Hospital services')"><i class="bi bi-gear-wide-connected me-2 text-primary"></i>+ Hospital Services</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="addDetailRow('Other')"><i class="bi bi-plus-circle me-2"></i>+ Custom Other Head</a></li>
+                                    </ul>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="addDetailRow('Other')">
+                                    <i class="bi bi-plus-circle me-1"></i>Add Row
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Details Table with Dedicated Scroll Container & Sticky Header -->
+                        <div class="table-responsive border rounded-3 mb-2" style="max-height: 290px; min-height: 140px; overflow-y: auto;">
+                            <table class="table table-sm table-hover align-middle mb-0" id="detailsTable">
+                                <thead class="table-light sticky-top" style="position: sticky; top: 0; z-index: 2; background-color: #f8f9fa;">
+                                    <tr>
+                                        <th style="width: 14%;">Head Type</th>
+                                        <th style="width: 22%;">Master Reference Picker</th>
+                                        <th style="width: 20%;">Item Name <span class="text-danger">*</span></th>
+                                        <th style="width: 10%;">Code</th>
+                                        <th style="width: 6%;" class="text-center">Qty</th>
+                                        <th style="width: 9%;" class="text-end">Unit Rate (@(EmrCurrency.Symbol))</th>
+                                        <th style="width: 9%;" class="text-end">Amount (@(EmrCurrency.Symbol))</th>
+                                        <th style="width: 10%;">Frequency</th>
+                                        <th style="width: 3%;" class="text-center" title="Mandatory in package">Req</th>
+                                        <th style="width: 3%;" class="text-center">Del</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="detailsTableBody">
+                                    <!-- Dynamic rows inserted here -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Live Calculations & Package Total Banner -->
+                        <div class="bg-light p-2 px-3 rounded-3 border d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <span class="fw-bold text-dark small">Summary:</span>
+                                <span class="badge bg-secondary-subtle text-secondary border ms-1" id="detailItemsCountLabel">0 detail lines</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted small">Total Package Amount:</span>
+                                <span class="fs-4 fw-bold text-success font-monospace" id="livePackageTotalDisplay">@(EmrCurrency.Symbol)0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STICKY MODAL FOOTER -->
+                <!-- SECTION 3: PACKAGE RULES (SQLScripts/2632) -->
+                <div class="px-3 px-md-4 pb-3">
+                    <div class="card border border-success-subtle rounded-3 p-3">
+                        <h6 class="fw-bold text-success mb-1"><i class="bi bi-sliders me-2"></i>3. Package Rules</h6>
+                        <small class="text-muted d-block mb-3">Optional. A package without these is billed as before.</small>
+                        <div class="row g-4">
+                            <div class="col-lg-6">
+                                <div class="fw-semibold small mb-1">Price by room category <span class="text-muted fw-normal">(cash / package-rate patients; empty = package amount)</span></div>
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead class="table-light"><tr><th>Room category</th><th class="text-end" style="width:170px">Package price</th></tr></thead>
+                                    <tbody>
+                                    @{ var bi = 0; }
+                                    @foreach (var bc in (IEnumerable<(int Id, string Name)>)(ViewBag.BedCategories ?? Array.Empty<(int, string)>()))
+                                    {
+                                        <tr>
+                                            <td>@bc.Name<input type="hidden" name="Rules.RoomPrices[@bi].BedCategoryId" value="@bc.Id" /></td>
+                                            <td><div class="input-group input-group-sm"><span class="input-group-text">@(EmrCurrency.Symbol)</span>
+                                                <input type="number" step="0.01" min="0" class="form-control text-end rp-amt" data-cat="@bc.Id" name="Rules.RoomPrices[@bi].Amount" /></div></td>
+                                        </tr>
+                                        bi++;
+                                    }
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="fw-semibold small mb-1">Length of stay</div>
+                                <div class="row g-2">
+                                    <div class="col-6"><label class="form-label small mb-0">Ward days included</label><input type="number" min="0" class="form-control form-control-sm" id="rIncWard" name="Rules.IncludedWardDays" placeholder="from the Bed line" /></div>
+                                    <div class="col-6"><label class="form-label small mb-0">ICU days included</label><input type="number" min="0" class="form-control form-control-sm" id="rIncIcu" name="Rules.IncludedIcuDays" placeholder="0" /></div>
+                                    <div class="col-6"><label class="form-label small mb-0">Extra ward day rate</label><div class="input-group input-group-sm"><span class="input-group-text">@(EmrCurrency.Symbol)</span><input type="number" step="0.01" min="0" class="form-control" id="rExWard" name="Rules.ExtraWardDayRate" placeholder="room tariff" /></div></div>
+                                    <div class="col-6"><label class="form-label small mb-0">Extra ICU day rate</label><div class="input-group input-group-sm"><span class="input-group-text">@(EmrCurrency.Symbol)</span><input type="number" step="0.01" min="0" class="form-control" id="rExIcu" name="Rules.ExtraIcuDayRate" placeholder="ICU tariff" /></div></div>
+                                </div>
+                                <small class="text-muted d-block mt-1">Days beyond are billed at the extra-day rate (empty: at the room / ICU tariff).</small>
+
+                                <div class="fw-semibold small mt-3 mb-1">Limits per head <span class="text-muted fw-normal">(included up to; above it is billed)</span></div>
+                                <div class="row g-2">
+                                    @{ var heads = new[] { ("PHARMACY", "Pharmacy / Medicines"), ("CONSUMABLE", "Consumables"), ("LAB", "Laboratory"), ("RADIOLOGY", "Radiology"), ("SERVICE", "Hospital services") }; var hi = 0; }
+                                    @foreach (var h in heads)
+                                    {
+                                        <div class="col-6"><label class="form-label small mb-0">@h.Item2</label><input type="hidden" name="Rules.Caps[@hi].Head" value="@h.Item1" />
+                                            <div class="input-group input-group-sm"><span class="input-group-text">@(EmrCurrency.Symbol)</span><input type="number" step="0.01" min="0" class="form-control cap-amt" data-head="@h.Item1" name="Rules.Caps[@hi].CapAmount" placeholder="no limit" /></div></div>
+                                        hi++;
+                                    }
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <label class="fw-semibold small mb-1 text-success">Included <span class="text-muted fw-normal">(one per line)</span></label>
+                                <textarea class="form-control form-control-sm" rows="4" id="rInc" name="Rules.Inclusions" placeholder="e.g. Surgeon and anaesthetist fees&#10;OT charges&#10;Routine medicines during stay"></textarea>
+                            </div>
+                            <div class="col-lg-6">
+                                <label class="fw-semibold small mb-1 text-danger">Excluded <span class="text-muted fw-normal">(one per line)</span></label>
+                                <textarea class="form-control form-control-sm" rows="4" id="rExc" name="Rules.Exclusions" placeholder="e.g. Implants&#10;Blood and blood products&#10;Other specialists' visits"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 4: WHO / COMPLICATIONS / GST / PRE-POST COVER (SQLScripts/2633) -->
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-header bg-white fw-semibold">4. Eligibility, Complications, GST and Pre / Post-operative Cover</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-lg-6">
+                                <div class="fw-semibold small mb-1">Who it applies to <span class="text-muted fw-normal">(empty = everyone)</span></div>
+                                <div class="row g-2">
+                                    <div class="col-3"><label class="small">Age from</label><input type="number" min="0" max="120" class="form-control form-control-sm" id="rAgeFrom" name="Rules.AgeFrom" /></div>
+                                    <div class="col-3"><label class="small">Age to</label><input type="number" min="0" max="120" class="form-control form-control-sm" id="rAgeTo" name="Rules.AgeTo" /></div>
+                                    <div class="col-6"><label class="small">Gender</label><select class="form-select form-select-sm" id="rGender" name="Rules.Gender"><option value="">All</option><option>Male</option><option>Female</option></select></div>
+                                    <div class="col-12"><label class="small d-block">Payer types</label>
+                                        <label class="me-3 small"><input type="checkbox" class="form-check-input r-payer" value="CASH" /> Cash</label>
+                                        <label class="me-3 small"><input type="checkbox" class="form-check-input r-payer" value="INSURANCE" /> Insurance / TPA</label>
+                                        <label class="small"><input type="checkbox" class="form-check-input r-payer" value="CORPORATE" /> Corporate</label>
+                                        <input type="hidden" id="rPayers" name="Rules.PayerTypes" /></div>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="fw-semibold small mb-1">Complication rules <span class="text-muted fw-normal">(switch the bill to item by item)</span></div>
+                                <div class="form-check small"><input class="form-check-input" type="checkbox" id="rItemIcu" name="Rules.ItemiseOnIcu" value="true" /><label class="form-check-label" for="rItemIcu">When the patient needs any ICU day</label></div>
+                                <div class="row g-2 mt-1"><div class="col-8"><label class="small">When extra days are more than</label><input type="number" min="0" class="form-control form-control-sm" id="rItemAfter" name="Rules.ItemiseAfterExtraDays" /></div></div>
+                                <div class="small text-muted mt-1">Billing can also switch a patient to item by item on the admission's Package tab (with a reason).</div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="fw-semibold small mb-1">GST per head <span class="text-muted fw-normal">(only for taxable packages; most healthcare is exempt)</span></div>
+                                <div class="row g-2">
+                                    @foreach (var h in new[] { ("BED", "Room / Nursing"), ("DOCTOR", "Doctor fee"), ("PROCEDURE", "Procedure"), ("OT", "OT"), ("CONSUMABLE", "Consumables"), ("SERVICE", "Services"), ("PHARMACY", "Pharmacy"), ("OTHER", "Other") })
+                                    {
+                                        <div class="col-3"><label class="small">@h.Item2 %</label><input type="number" min="0" max="28" step="0.01" class="form-control form-control-sm gst-pct" data-head="@h.Item1" /></div>
+                                    }
+                                </div>
+                                <input type="hidden" id="rGst" name="Rules.HeadGstJson" />
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="fw-semibold small mb-1">Pre / post-operative cover</div>
+                                <div class="row g-2">
+                                    <div class="col-6"><label class="small">Tests before admission (days)</label><input type="number" min="0" max="60" class="form-control form-control-sm" id="rPre" name="Rules.PreAdmitDays" /></div>
+                                    <div class="col-6"><label class="small">Follow-up after discharge (days)</label><input type="number" min="0" max="90" class="form-control form-control-sm" id="rPost" name="Rules.PostDischargeDays" /></div>
+                                    <div class="col-12"><label class="small d-block">Covers</label>
+                                        <label class="me-3 small"><input type="checkbox" class="form-check-input r-cover" value="LAB" /> Lab tests</label>
+                                        <label class="me-3 small"><input type="checkbox" class="form-check-input r-cover" value="RADIOLOGY" /> Radiology</label>
+                                        <label class="small"><input type="checkbox" class="form-check-input r-cover" value="CONSULT" /> Consultation</label>
+                                        <input type="hidden" id="rCover" name="Rules.CoverHeads" /></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-light py-2 px-3 border-top d-flex justify-content-between align-items-center position-sticky bottom-0" style="z-index:5">
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="openPresetSelector()">
+                            <i class="bi bi-magic me-1"></i>Presets
+                        </button>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-lg me-1"></i><span id="modalSubmitBtnText">Save Hospital Package</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL: QUICK PACKAGE PRESETS SELECTOR                                     -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="presetModal" tabindex="-1" aria-labelledby="presetModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" style="max-height: 90vh;">
+        <div class="modal-content border-0 shadow" style="max-height: 90vh; display: flex; flex-direction: column;">
+            <div class="modal-header bg-light py-2 px-3 flex-shrink-0 border-bottom">
+                <h5 class="modal-title fw-bold" id="presetModalLabel">
+                    <i class="bi bi-magic me-2 text-primary"></i>Standard Hospital Package Presets
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 p-md-4" style="overflow-y: auto; flex: 1 1 auto;">
+                <p class="text-muted small mb-3">Select a pre-configured hospital package template to automatically load standard header and dynamic clinical detail heads. You can modify any row afterwards.</p>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="card h-100 border p-3 rounded-3 hover-shadow cursor-pointer" onclick="loadPackagePreset('maternity')">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="rounded-3 bg-danger-subtle text-danger p-2 me-3"><i class="bi bi-heart-pulse-fill fs-4"></i></div>
+                                <div>
+                                    <h6 class="fw-bold mb-0">Maternity Delivery Package</h6>
+                                    <small class="badge bg-danger-subtle text-danger">3 Days Normal Delivery</small>
+                                </div>
+                            </div>
+                            <small class="text-muted">Includes bed, labor OT, obstetrician rounds, midwifery nursing, newborn immunization & delivery kit.</small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card h-100 border p-3 rounded-3 hover-shadow cursor-pointer" onclick="loadPackagePreset('cataract')">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="rounded-3 bg-primary-subtle text-primary p-2 me-3"><i class="bi bi-eye-fill fs-4"></i></div>
+                                <div>
+                                    <h6 class="fw-bold mb-0">Cataract Phaco Package</h6>
+                                    <small class="badge bg-primary-subtle text-primary">Day Care Eye Surgery</small>
+                                </div>
+                            </div>
+                            <small class="text-muted">Includes micro-incision phaco, foldable IOL, eye OT suite, surgeon fee, topical anaesthesia & recovery lounge.</small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card h-100 border p-3 rounded-3 hover-shadow cursor-pointer" onclick="loadPackagePreset('laparoscopy')">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="rounded-3 bg-success-subtle text-success p-2 me-3"><i class="bi bi-bandaid-fill fs-4"></i></div>
+                                <div>
+                                    <h6 class="fw-bold mb-0">Laparoscopic Surgery Package</h6>
+                                    <small class="badge bg-success-subtle text-success">2 Days Inpatient</small>
+                                </div>
+                            </div>
+                            <small class="text-muted">Includes twin bed, laparoscopic procedure, surgeon & anaesthetist fees, general anaesthesia, 4K HD tower & consumables.</small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card h-100 border p-3 rounded-3 hover-shadow cursor-pointer" onclick="loadPackagePreset('cardiac')">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="rounded-3 bg-danger-subtle text-danger p-2 me-3"><i class="bi bi-activity fs-4"></i></div>
+                                <div>
+                                    <h6 class="fw-bold mb-0">Cardiac Evaluation & Angio Package</h6>
+                                    <small class="badge bg-danger-subtle text-danger">Cath Lab Day Care</small>
+                                </div>
+                            </div>
+                            <small class="text-muted">Includes coronary angiography, cath lab charges, cardiologist fee, radial sheath kit & telemetry monitoring.</small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card h-100 border p-3 rounded-3 hover-shadow cursor-pointer" onclick="loadPackagePreset('icu')">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="rounded-3 bg-info-subtle text-info-emphasis p-2 me-3"><i class="bi bi-hospital fs-4"></i></div>
+                                <div>
+                                    <h6 class="fw-bold mb-0">ICU 3-Day Recovery Package</h6>
+                                    <small class="badge bg-info-subtle text-info-emphasis">Critical Care</small>
+                                </div>
+                            </div>
+                            <small class="text-muted">Includes ICU bed, mechanical ventilator, 1:1 critical care nursing, multi-para monitoring & intensivist fee.</small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card h-100 border p-3 rounded-3 hover-shadow cursor-pointer" onclick="loadPackagePreset('wellness')">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="rounded-3 bg-warning-subtle text-warning-emphasis p-2 me-3"><i class="bi bi-shield-check fs-4"></i></div>
+                                <div>
+                                    <h6 class="fw-bold mb-0">Executive Wellness Hospitalization</h6>
+                                    <small class="badge bg-warning-subtle text-warning-emphasis">1 Day Private Suite</small>
+                                </div>
+                            </div>
+                            <small class="text-muted">Includes private suite, full body pathology panel, 2D Echo/TMT, USG abdomen, chest X-ray & specialist consultations.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3 flex-shrink-0">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- AI ASSIST (ML.NET, offline): walk-through, questions, smart checks -->
+<button type="button" id="aiBtn" class="btn btn-primary rounded-pill shadow position-fixed" style="right:22px;bottom:22px;z-index:1060"><i class="bi bi-stars me-1"></i>AI Assist</button>
+<div class="offcanvas offcanvas-end" tabindex="-1" id="aiPanel" style="width:400px">
+    <div class="offcanvas-header border-bottom py-2">
+        <h6 class="offcanvas-title fw-bold"><i class="bi bi-stars text-primary me-1"></i>AI Assist <span class="badge text-bg-light border fw-normal">ML.NET · offline</span></h6>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body small">
+        <button type="button" class="btn btn-outline-primary btn-sm w-100 mb-3" id="aiTourBtn"><i class="bi bi-signpost-split me-1"></i>Walk me through the page</button>
+        <div class="fw-semibold mb-1">Ask a question</div>
+        <div class="input-group input-group-sm mb-2">
+            <input id="aiQ" class="form-control" maxlength="300" placeholder="e.g. How do limits work?" />
+            <button class="btn btn-primary" type="button" id="aiAsk"><i class="bi bi-send"></i></button>
+        </div>
+        <div class="d-flex flex-wrap gap-1 mb-2" id="aiChips"></div>
+        <div id="aiAnswers"></div>
+        <div class="text-muted mt-1" id="aiStats"></div>
+        <hr />
+        <div class="fw-semibold mb-1"><i class="bi bi-shield-check me-1"></i>Smart checks</div>
+        <div id="aiChecks" class="text-muted">Checking...</div>
+    </div>
+</div>
+<div id="aiTour" class="card shadow position-fixed d-none" style="z-index:1070;width:340px">
+    <div class="card-body p-3 small">
+        <div class="d-flex justify-content-between"><b id="aiTourTitle"></b><span class="text-muted" id="aiTourStep"></span></div>
+        <div class="mt-1" id="aiTourText"></div>
+        <div class="d-flex justify-content-between mt-2">
+            <button type="button" class="btn btn-sm btn-light border" id="aiTourEnd">Close</button>
+            <div><button type="button" class="btn btn-sm btn-light border" id="aiTourPrev">Back</button> <button type="button" class="btn btn-sm btn-primary" id="aiTourNext">Next</button></div>
+        </div>
+    </div>
+</div>
+<style>.ai-glow{outline:3px solid #0d6efd !important;outline-offset:3px;border-radius:6px;transition:outline .2s}</style>
+
+@section Scripts {
+<script>
+    // the package being edited / copied, filled by the server (null for a new package)
+    const PACKAGE_DATA = @Html.Raw(packageJson);
+    const PAGE_MODE = '@mode';
+    // Master Lookup Data from Server
+    const MASTER_LOOKUPS = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(masterLookups));
+    let detailRowIndex = 0;
+
+    // Open Create Modal
+    function openCreatePackageModal() {
+        document.getElementById('packageForm').action = '@Url.Action("Create", "HospitalPackages")';
+        document.getElementById('modalActionTitle').innerText = 'Create Hospital Package Master';
+        document.getElementById('modalSubmitBtnText').innerText = 'Save Hospital Package';
+        document.getElementById('formPackageId').value = '0';
+        document.getElementById('formPackageCode').value = '';
+        document.getElementById('formPackageName').value = '';
+        document.getElementById('formPackageType').value = '';
+        document.getElementById('formPackageTypeSelect').value = '';
+        document.getElementById('formValidFrom').value = new Date().toISOString().split('T')[0];
+        document.getElementById('formValidTo').value = '';
+        document.getElementById('formDescription').value = '';
+        document.getElementById('formStatus').checked = true;
+        updateStatusSwitchLabel();
+
+        document.getElementById('detailsTableBody').innerHTML = '';
+        detailRowIndex = 0;
+
+        // Add 2 default empty rows
+        addDetailRow('Bed');
+        addDetailRow('Procedure');
+
+    }
+
+    // Update Status Switch Label & Color
+    function updateStatusSwitchLabel() {
+        const isChecked = document.getElementById('formStatus').checked;
+        const label = document.getElementById('formStatusLabel');
+        if (label) {
+            if (isChecked) {
+                label.innerText = 'Active';
+                label.className = 'form-check-label small fw-semibold text-success';
+            } else {
+                label.innerText = 'Inactive';
+                label.className = 'form-check-label small fw-semibold text-danger';
+            }
+        }
+    }
+
+    // Open Edit Modal
+    async function openEditPackageModal(id) {
+        try {
+            const pkg = PACKAGE_DATA;
+
+            document.getElementById('packageForm').action = '@Url.Action("Edit", "HospitalPackages")';
+            document.getElementById('modalActionTitle').innerText = 'Edit Hospital Package Master';
+            document.getElementById('modalSubmitBtnText').innerText = 'Save Changes';
+            document.getElementById('formPackageId').value = pkg.hospitalPackage_ID || pkg.hospitalPackage_Id || id;
+            document.getElementById('formPackageCode').value = pkg.package_Code || '';
+            document.getElementById('formPackageName').value = pkg.package_Name || '';
+            document.getElementById('formPackageType').value = pkg.package_Type || '';
+            document.getElementById('formPackageTypeSelect').value = pkg.package_Type || '__CUSTOM__';
+            
+            if (pkg.validFrom) {
+                document.getElementById('formValidFrom').value = pkg.validFrom.split('T')[0];
+            }
+            if (pkg.validTo) {
+                document.getElementById('formValidTo').value = pkg.validTo.split('T')[0];
+            } else {
+                document.getElementById('formValidTo').value = '';
+            }
+
+            document.getElementById('formDescription').value = pkg.description || '';
+            document.getElementById('formStatus').checked = (pkg.status === true);
+            updateStatusSwitchLabel();
+
+            // Populate details
+            document.getElementById('detailsTableBody').innerHTML = '';
+            detailRowIndex = 0;
+
+            const details = pkg.details || [];
+            if (details.length > 0) {
+                details.forEach(d => {
+                    addDetailRow(
+                        d.detailHeadType || 'Other',
+                        d.masterReferenceId,
+                        d.itemCode,
+                        d.itemName,
+                        d.quantity || 1,
+                        d.unitRate || 0,
+                        d.amount || 0,
+                        d.billingFrequency || 'Package Included',
+                        d.isMandatory !== false,
+                        d.remarks || ''
+                    );
+                });
+            } else {
+                addDetailRow('Other');
+            }
+
+            calculateLiveTotals();
+
+        } catch (e) {
+            console.error(e);
+            alert('Failed to fetch package details.');
+        }
+    }
+
+    // Open View Modal
+    async function openViewPackageModal(id) {
+        try {
+            const res = await fetch(`/HospitalPackages/GetPackageViewJson/${id}`);
+            if (!res.ok) {
+                alert('Error loading package view');
+                return;
+            }
+            const pkg = await res.json();
+
+            document.getElementById('viewPackageCode').innerText = pkg.package_Code;
+            document.getElementById('viewPackageName').innerText = pkg.package_Name;
+            document.getElementById('viewPackageType').innerText = pkg.package_Type;
+            document.getElementById('viewBranchName').innerText = pkg.branchName || 'Main Branch';
+            document.getElementById('viewValidity').innerText = `Validity: ${pkg.validFrom} to ${pkg.validTo}`;
+            document.getElementById('viewTotalAmount').innerText = new Intl.NumberFormat('@(EmrCurrency.Culture)', { style: 'currency', currency: 'INR' }).format(pkg.totalPackageAmount);
+            document.getElementById('viewDescription').innerText = pkg.description || 'No additional description provided.';
+            
+            const statusEl = document.getElementById('viewPackageStatus');
+            if (pkg.status) {
+                statusEl.className = 'badge bg-success-subtle text-success border';
+                statusEl.innerText = 'Active';
+            } else {
+                statusEl.className = 'badge bg-danger-subtle text-danger border';
+                statusEl.innerText = 'Inactive';
+            }
+
+            const tbody = document.getElementById('viewDetailsTableBody');
+            tbody.innerHTML = '';
+
+            (pkg.details || []).forEach(d => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><span class="badge bg-primary-subtle text-primary border">${d.detailHeadType}</span></td>
+                    <td><strong>${d.itemName}</strong>${d.remarks ? `<small class="text-muted d-block">${d.remarks}</small>` : ''}</td>
+                    <td><span class="font-monospace small text-muted">${d.itemCode || '—'}</span></td>
+                    <td class="text-center">${d.quantity}</td>
+                    <td class="text-end font-monospace">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(parseFloat(d.unitRate))}</td>
+                    <td class="text-end font-monospace fw-bold text-success">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(parseFloat(d.amount))}</td>
+                    <td><small class="text-muted">${d.billingFrequency}</small></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const modal = new bootstrap.Modal(document.getElementById('viewPackageModal'));
+            modal.show();
+        } catch (e) {
+            console.error(e);
+            alert('Failed to load package breakdown.');
+        }
+    }
+
+    // Open Preset Selector Modal
+    function openPresetSelector() {
+        const modal = new bootstrap.Modal(document.getElementById('presetModal'));
+        modal.show();
+    }
+
+    // Add Dynamic Detail Row
+    function addDetailRow(headType = 'Bed', masterRefId = '', itemCode = '', itemName = '', qty = 1, rate = 0, amt = 0, freq = 'Package Included', isMandatory = true, remarks = '') {
+        const idx = detailRowIndex++;
+        const tbody = document.getElementById('detailsTableBody');
+
+        // Filter master lookups for this head type
+        const matchingLookups = MASTER_LOOKUPS.filter(l => l.DetailHeadType.toLowerCase() === headType.toLowerCase());
+
+        let lookupOptionsHtml = `<option value="">-- Pick ${headType} Master --</option>`;
+        matchingLookups.forEach(l => {
+            const sel = (masterRefId && l.MasterReferenceId == masterRefId) || (itemCode && l.ItemCode === itemCode) ? 'selected' : '';
+            lookupOptionsHtml += `<option value="${l.MasterReferenceId || ''}" data-code="${l.ItemCode || ''}" data-name="${l.ItemName}" data-rate="${l.DefaultRate}" data-freq="${l.DefaultBillingFrequency}" ${sel}>${l.ItemName} [${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(l.DefaultRate)}]</option>`;
+        });
+
+        const tr = document.createElement('tr');
+        tr.id = `row_${idx}`;
+        tr.innerHTML = `
+            <td>
+                <select name="Details[${idx}].DetailHeadType" class="form-select form-select-sm head-type-select" onchange="onHeadTypeChanged(${idx}, this.value)" required>
+                    <option value="Bed" ${headType === 'Bed' ? 'selected' : ''}>Bed</option>
+                    <option value="Room" ${headType === 'Room' ? 'selected' : ''}>Room</option>
+                    <option value="Procedure" ${headType === 'Procedure' ? 'selected' : ''}>Procedure</option>
+                    <option value="Doctor fee" ${headType === 'Doctor fee' ? 'selected' : ''}>Doctor fee</option>
+                    <option value="Nursing" ${headType === 'Nursing' ? 'selected' : ''}>Nursing</option>
+                    <option value="OT" ${headType === 'OT' ? 'selected' : ''}>OT (Operation Theatre)</option>
+                    <option value="Anaesthesia" ${headType === 'Anaesthesia' ? 'selected' : ''}>Anaesthesia</option>
+                    <option value="Consumables" ${headType === 'Consumables' ? 'selected' : ''}>Consumables</option>
+                    <option value="Pharmacy" ${headType === 'Pharmacy' ? 'selected' : ''}>Pharmacy / Medicines</option>
+                    <option value="Equipment" ${headType === 'Equipment' ? 'selected' : ''}>Equipment</option>
+                    <option value="Hospital services" ${headType === 'Hospital services' ? 'selected' : ''}>Hospital services</option>
+                    <option value="Other" ${headType === 'Other' ? 'selected' : ''}>Other / Custom</option>
+                </select>
+                <input type="hidden" name="Details[${idx}].MasterReferenceId" id="refId_${idx}" value="${masterRefId || ''}" />
+                <input type="hidden" name="Details[${idx}].DisplayOrder" value="${idx}" />
+            </td>
+            <td>
+                <select class="form-select form-select-sm master-picker" id="picker_${idx}" onchange="onMasterPicked(${idx}, this)">
+                    ${lookupOptionsHtml}
+                </select>
+            </td>
+            <td>
+                <input type="text" name="Details[${idx}].ItemName" id="name_${idx}" class="form-control form-control-sm" placeholder="Item / Head Name" value="${escapeHtml(itemName)}" required />
+            </td>
+            <td>
+                <input type="text" name="Details[${idx}].ItemCode" id="code_${idx}" class="form-control form-control-sm font-monospace" placeholder="Code" value="${escapeHtml(itemCode)}" />
+            </td>
+            <td class="text-center">
+                <input type="number" name="Details[${idx}].Quantity" id="qty_${idx}" class="form-control form-control-sm text-center px-1" min="1" step="0.5" value="${qty}" oninput="recalculateRow(${idx})" required />
+            </td>
+            <td>
+                <input type="number" name="Details[${idx}].UnitRate" id="rate_${idx}" class="form-control form-control-sm text-end font-monospace px-1" min="0" step="0.01" value="${rate}" oninput="recalculateRow(${idx})" required />
+            </td>
+            <td>
+                <input type="number" name="Details[${idx}].Amount" id="amt_${idx}" class="form-control form-control-sm text-end font-monospace fw-bold text-success bg-light px-1" value="${amt > 0 ? amt : (qty * rate)}" readonly />
+            </td>
+            <td>
+                <select name="Details[${idx}].BillingFrequency" id="freq_${idx}" class="form-select form-select-sm px-1">
+                    <option value="Package Included" ${freq === 'Package Included' ? 'selected' : ''}>Package Included</option>
+                    <option value="Per Day" ${freq === 'Per Day' ? 'selected' : ''}>Per Day</option>
+                    <option value="One Time" ${freq === 'One Time' ? 'selected' : ''}>One Time</option>
+                    <option value="Per Hour" ${freq === 'Per Hour' ? 'selected' : ''}>Per Hour</option>
+                    <option value="Per Usage" ${freq === 'Per Usage' ? 'selected' : ''}>Per Usage</option>
+                </select>
+            </td>
+            <td class="text-center">
+                <input type="checkbox" name="Details[${idx}].IsMandatory" class="form-check-input" value="true" ${isMandatory ? 'checked' : ''} />
+            </td>
+            <td class="text-center">
+                <button type="button" class="btn btn-xs btn-outline-danger" onclick="removeDetailRow(${idx})" title="Remove Row">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        `;
+
+        tbody.appendChild(tr);
+        calculateLiveTotals();
+    }
+
+    // When detail head type dropdown changes
+    function onHeadTypeChanged(idx, newHeadType) {
+        const picker = document.getElementById(`picker_${idx}`);
+        const matchingLookups = MASTER_LOOKUPS.filter(l => l.DetailHeadType.toLowerCase() === newHeadType.toLowerCase());
+
+        let optionsHtml = `<option value="">-- Pick ${newHeadType} Master --</option>`;
+        matchingLookups.forEach(l => {
+            optionsHtml += `<option value="${l.MasterReferenceId || ''}" data-code="${l.ItemCode || ''}" data-name="${l.ItemName}" data-rate="${l.DefaultRate}" data-freq="${l.DefaultBillingFrequency}">${l.ItemName} [${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(l.DefaultRate)}]</option>`;
+        });
+        picker.innerHTML = optionsHtml;
+    }
+
+    // When a master item is picked
+    function onMasterPicked(idx, selectEl) {
+        const opt = selectEl.options[selectEl.selectedIndex];
+        if (!opt || !opt.value && !opt.dataset.name) return;
+
+        document.getElementById(`refId_${idx}`).value = opt.value || '';
+        if (opt.dataset.name) {
+            document.getElementById(`name_${idx}`).value = opt.dataset.name;
+        }
+        if (opt.dataset.code) {
+            document.getElementById(`code_${idx}`).value = opt.dataset.code;
+        }
+        if (opt.dataset.rate) {
+            document.getElementById(`rate_${idx}`).value = opt.dataset.rate;
+        }
+        if (opt.dataset.freq) {
+            document.getElementById(`freq_${idx}`).value = opt.dataset.freq;
+        }
+        recalculateRow(idx);
+    }
+
+    // Recalculate row amount
+    function recalculateRow(idx) {
+        const qty = parseFloat(document.getElementById(`qty_${idx}`)?.value || '0');
+        const rate = parseFloat(document.getElementById(`rate_${idx}`)?.value || '0');
+        const amt = (qty * rate).toFixed(2);
+        const amtInput = document.getElementById(`amt_${idx}`);
+        if (amtInput) {
+            amtInput.value = amt;
+        }
+        calculateLiveTotals();
+    }
+
+    // Remove row
+    function removeDetailRow(idx) {
+        const row = document.getElementById(`row_${idx}`);
+        if (row) {
+            row.remove();
+            calculateLiveTotals();
+        }
+    }
+
+    // Calculate live total package price
+    function calculateLiveTotals() {
+        const amtInputs = document.querySelectorAll('input[id^="amt_"]');
+        let total = 0;
+        amtInputs.forEach(inp => {
+            total += parseFloat(inp.value || '0');
+        });
+
+        document.getElementById('formTotalPackageAmount').value = total.toFixed(2);
+        document.getElementById('livePackageTotalDisplay').innerText = new Intl.NumberFormat('@(EmrCurrency.Culture)', { style: 'currency', currency: 'INR' }).format(total);
+        document.getElementById('detailItemsCountLabel').innerText = `${amtInputs.length} detail lines`;
+    }
+
+    // Handle package type dropdown / custom
+    function handlePackageTypeChange(sel) {
+        const val = sel.value;
+        const textInput = document.getElementById('formPackageType');
+        if (val === '__CUSTOM__') {
+            textInput.value = '';
+            textInput.focus();
+        } else if (val) {
+            textInput.value = val;
+        }
+    }
+
+    // Auto-generate Package Code
+    function generatePackageCode() {
+        const type = document.getElementById('formPackageType').value || 'PKG';
+        const prefix = type.substring(0, 3).toUpperCase();
+        const randomNum = Math.floor(100 + Math.random() * 900);
+        document.getElementById('formPackageCode').value = `PKG-${prefix}-${randomNum}`;
+    }
+
+    // Load Package Preset Template
+    function loadPackagePreset(presetKey) {
+        bootstrap.Modal.getInstance(document.getElementById('presetModal'))?.hide();
+
+        openCreatePackageModal();
+
+        const today = new Date().toISOString().split('T')[0];
+        const nextYear = new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString().split('T')[0];
+
+        document.getElementById('detailsTableBody').innerHTML = '';
+        detailRowIndex = 0;
+
+        if (presetKey === 'maternity') {
+            document.getElementById('formPackageCode').value = 'PKG-MAT-' + Math.floor(10 + Math.random() * 90);
+            document.getElementById('formPackageName').value = 'Normal Delivery Maternity Care Package (3 Days)';
+            document.getElementById('formPackageType').value = 'Maternity';
+            document.getElementById('formPackageTypeSelect').value = 'Maternity';
+            document.getElementById('formValidFrom').value = today;
+            document.getElementById('formValidTo').value = nextYear;
+            document.getElementById('formDescription').value = 'Comprehensive 3-day maternity package with vaginal delivery, room accommodation, neonatal screening, and nursing care.';
+
+            addDetailRow('Bed', '', 'BED-MAT-01', '3-Day Post-Natal Semi-Private Bed', 3, 2000, 6000, 'Per Day', true, 'Ward stay');
+            addDetailRow('Procedure', '', 'PROC-DEL-01', 'Normal Vaginal Delivery Procedure', 1, 12000, 12000, 'One Time', true, 'Fetal monitoring & delivery');
+            addDetailRow('Doctor fee', '', 'DOC-GYN-01', 'Obstetrician & Pediatrician Inpatient Rounds', 3, 1500, 4500, 'Per Day', true, 'Daily consultant visits');
+            addDetailRow('Nursing', '', 'NUR-MAT-01', '24/7 Specialized Midwifery & Nursing Care', 3, 800, 2400, 'Per Day', true, 'Maternal care');
+            addDetailRow('OT', '', 'OT-LAB-01', 'Labor & Birthing Suite Facility Charges', 1, 4000, 4000, 'One Time', true, 'Labor room usage');
+            addDetailRow('Consumables', '', 'CONS-MAT-01', 'Maternity Delivery Kit & Disposables', 1, 2500, 2500, 'Package Included', true, 'Sterile delivery kit');
+            addDetailRow('Hospital services', '', 'SRV-NEO-01', 'Newborn Immunization & Lab Profile', 1, 1100, 1100, 'Package Included', true, 'BCG/Polio/Hep-B');
+        } else if (presetKey === 'cataract') {
+            document.getElementById('formPackageCode').value = 'PKG-CAT-' + Math.floor(10 + Math.random() * 90);
+            document.getElementById('formPackageName').value = 'Phacoemulsification Cataract Surgery with Foldable IOL';
+            document.getElementById('formPackageType').value = 'Cataract';
+            document.getElementById('formPackageTypeSelect').value = 'Cataract';
+            document.getElementById('formValidFrom').value = today;
+            document.getElementById('formValidTo').value = nextYear;
+            document.getElementById('formDescription').value = 'Day care sutureless phaco surgery with premium foldable IOL implantation.';
+
+            addDetailRow('Procedure', '', 'PROC-EYE-01', 'Phacoemulsification with Foldable IOL Implantation', 1, 14000, 14000, 'One Time', true, 'Micro-incision phaco');
+            addDetailRow('Doctor fee', '', 'DOC-OPH-01', 'Senior Ophthalmic Surgeon Professional Fee', 1, 4000, 4000, 'One Time', true, 'Surgeon fee');
+            addDetailRow('Anaesthesia', '', 'ANA-TOP-01', 'Topical / Peribulbar Eye Anaesthesia', 1, 1500, 1500, 'One Time', true, 'Local block');
+            addDetailRow('OT', '', 'OT-EYE-01', 'Ophthalmic Micro-OT Charges & Operating Microscope', 1, 2500, 2500, 'One Time', true, 'Eye OT suite');
+            addDetailRow('Consumables', '', 'CONS-IOL-01', 'Foldable Hydrophobic Acrylic IOL & Viscoelastics', 1, 1500, 1500, 'Package Included', true, 'Intraocular lens');
+            addDetailRow('Bed', '', 'BED-DAY-01', 'Day Care Eye Recovery Lounge (4 Hours)', 1, 500, 500, 'One Time', true, 'Post-op rest');
+        } else if (presetKey === 'laparoscopy') {
+            document.getElementById('formPackageCode').value = 'PKG-SURG-' + Math.floor(10 + Math.random() * 90);
+            document.getElementById('formPackageName').value = 'Laparoscopic Cholecystectomy (Gallbladder) Package (2 Days)';
+            document.getElementById('formPackageType').value = 'Surgery';
+            document.getElementById('formPackageTypeSelect').value = 'Surgery';
+            document.getElementById('formValidFrom').value = today;
+            document.getElementById('formValidTo').value = nextYear;
+            document.getElementById('formDescription').value = 'Minimally invasive laparoscopic gallbladder surgery including 2-day twin-sharing stay.';
+
+            addDetailRow('Bed', '', 'BED-TWIN-01', 'Twin-Sharing Surgical Inpatient Bed (2 Days)', 2, 2500, 5000, 'Per Day', true, '2 days room');
+            addDetailRow('Procedure', '', 'PROC-LAP-01', 'Laparoscopic Cholecystectomy Procedure', 1, 18000, 18000, 'One Time', true, 'Laparoscopic surgery');
+            addDetailRow('Doctor fee', '', 'DOC-SURG-01', 'General / Laparoscopic Surgeon Professional Fee', 1, 8000, 8000, 'One Time', true, 'Surgeon charges');
+            addDetailRow('Anaesthesia', '', 'ANA-GA-01', 'General Anaesthesia with Intubation', 1, 4500, 4500, 'One Time', true, 'Anaesthesiologist fee');
+            addDetailRow('OT', '', 'OT-MAJ-01', 'Major Modular Operation Theatre Charges (2 Hours)', 1, 6000, 6000, 'One Time', true, 'Modular OT');
+            addDetailRow('Equipment', '', 'EQ-LAP-01', '4K HD Laparoscopy Tower & Harmonic Scalpel', 1, 3500, 3500, 'Per Usage', true, 'Video laparoscope');
+            addDetailRow('Nursing', '', 'NUR-SURG-01', 'Post-Surgical Nursing Care (2 Days)', 2, 1000, 2000, 'Per Day', true, 'Post-op nursing');
+            addDetailRow('Consumables', '', 'CONS-LAP-01', 'Titanium Clips, Trocars & Laparoscopic Kit', 1, 1500, 1500, 'Package Included', true, 'Disposables');
+        } else if (presetKey === 'cardiac') {
+            document.getElementById('formPackageCode').value = 'PKG-CARD-' + Math.floor(10 + Math.random() * 90);
+            document.getElementById('formPackageName').value = 'Coronary Angiography (CAG) Day Care Package';
+            document.getElementById('formPackageType').value = 'Cardiac';
+            document.getElementById('formPackageTypeSelect').value = 'Cardiac';
+            document.getElementById('formValidFrom').value = today;
+            document.getElementById('formValidTo').value = nextYear;
+            document.getElementById('formDescription').value = 'Comprehensive diagnostic coronary angiogram via radial approach including cath lab and post-procedure observation.';
+
+            addDetailRow('Procedure', '', 'PROC-CAG-01', 'Coronary Angiography (Radial Approach)', 1, 12000, 12000, 'One Time', true, 'Diagnostic CAG');
+            addDetailRow('Doctor fee', '', 'DOC-CARD-01', 'Interventional Cardiologist Professional Fee', 1, 5000, 5000, 'One Time', true, 'Cardiologist charges');
+            addDetailRow('OT', '', 'OT-CATH-01', 'Flat-Panel Cath Lab Facility Charges', 1, 6000, 6000, 'One Time', true, 'Cath lab usage');
+            addDetailRow('Consumables', '', 'CONS-CAG-01', 'Radial Sheath, Diagnostic Catheters & Contrast Media', 1, 3500, 3500, 'Package Included', true, 'Non-ionic contrast & kit');
+            addDetailRow('Bed', '', 'BED-CCU-01', 'Day-Care Cardiac Observation Bed (6 Hours)', 1, 1500, 1500, 'One Time', true, 'Cardiac recovery');
+        } else if (presetKey === 'icu') {
+            document.getElementById('formPackageCode').value = 'PKG-ICU-' + Math.floor(10 + Math.random() * 90);
+            document.getElementById('formPackageName').value = 'ICU Critical Care 3-Day Stabilization Package';
+            document.getElementById('formPackageType').value = 'ICU';
+            document.getElementById('formPackageTypeSelect').value = 'ICU';
+            document.getElementById('formValidFrom').value = today;
+            document.getElementById('formValidTo').value = nextYear;
+            document.getElementById('formDescription').value = 'Comprehensive ICU care package with ventilator support, intensivist rounds, and 1:1 nursing care.';
+
+            addDetailRow('Bed', '', 'BED-ICU-01', 'ICU Multi-Functional Electric Bed', 3, 6000, 18000, 'Per Day', true, 'Intensive care bed');
+            addDetailRow('Equipment', '', 'EQ-VENT-01', 'Mechanical Ventilator & High-Flow Oxygen', 3, 3500, 10500, 'Per Day', true, 'Invasive ventilation');
+            addDetailRow('Nursing', '', 'NUR-ICU-01', '1:1 Critical Care Specialized Nursing', 3, 2500, 7500, 'Per Day', true, 'Dedicated nurse');
+            addDetailRow('Doctor fee', '', 'DOC-ICU-01', 'Senior Critical Care Intensivist Daily Rounds', 3, 2000, 6000, 'Per Day', true, 'Intensivist consultations');
+            addDetailRow('Hospital services', '', 'SRV-MON-01', 'Multi-Para Central Monitoring & Arterial Line Care', 3, 1500, 4500, 'Per Day', true, 'Continuous monitoring');
+        } else if (presetKey === 'wellness') {
+            document.getElementById('formPackageCode').value = 'PKG-WELL-' + Math.floor(10 + Math.random() * 90);
+            document.getElementById('formPackageName').value = 'Executive Wellness & Health Check Inpatient Package';
+            document.getElementById('formPackageType').value = 'Wellness Hospitalization';
+            document.getElementById('formPackageTypeSelect').value = 'Wellness Hospitalization';
+            document.getElementById('formValidFrom').value = today;
+            document.getElementById('formValidTo').value = nextYear;
+            document.getElementById('formDescription').value = '1-day executive private suite stay with whole body diagnostic screening, cardiac tests, and specialist consultations.';
+
+            addDetailRow('Room', '', 'ROOM-PVT-01', 'Executive Private Suite (1 Day Stay)', 1, 4500, 4500, 'Per Day', true, 'AC suite with TV & diet');
+            addDetailRow('Hospital services', '', 'SRV-PATH-01', 'Master Health Pathology Panel (65 Parameters)', 1, 3500, 3500, 'One Time', true, 'CBC, Lipid, LFT, KFT, HbA1c');
+            addDetailRow('Hospital services', '', 'SRV-CARD-01', '2D Echocardiography & Treadmill Stress Test (TMT)', 1, 4000, 4000, 'One Time', true, 'Cardiac evaluation');
+            addDetailRow('Hospital services', '', 'SRV-RAD-01', 'USG Whole Abdomen & Digital Chest X-Ray', 1, 2500, 2500, 'One Time', true, 'Ultrasound & X-ray');
+            addDetailRow('Doctor fee', '', 'DOC-CONS-01', 'Physician, Cardiologist & Dietitian Consultations', 1, 3000, 3000, 'One Time', true, 'Specialist consultations');
+            addDetailRow('Nursing', '', 'NUR-GEN-01', 'Wellness Coordinator & Nursing Escort Support', 1, 1000, 1000, 'One Time', true, 'Dedicated escort');
+        }
+
+        calculateLiveTotals();
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+</script>
+<script>
+    // package rules (SQLScripts/2632) of the package being edited / copied
+    const PACKAGE_RULES = @Html.Raw((string?)ViewBag.RulesJson ?? "null");
+    function fillRules(r) {
+        if (!r) return;
+        const v = (id, x) => { if (x !== null && x !== undefined) document.getElementById(id).value = x; };
+        v('rIncWard', r.includedWardDays); v('rIncIcu', r.includedIcuDays); v('rExWard', r.extraWardDayRate); v('rExIcu', r.extraIcuDayRate);
+        (r.roomPrices || []).forEach(p => { const el = document.querySelector('.rp-amt[data-cat="' + p.bedCategoryId + '"]'); if (el) el.value = p.amount; });
+        (r.caps || []).forEach(p => { const el = document.querySelector('.cap-amt[data-head="' + p.head + '"]'); if (el) el.value = p.capAmount; });
+        document.getElementById('rInc').value = (r.inclusions || []).join('\n');
+        document.getElementById('rExc').value = (r.exclusions || []).join('\n');
+        v('rAgeFrom', r.ageFrom); v('rAgeTo', r.ageTo); v('rGender', r.gender || ''); v('rItemAfter', r.itemiseAfterExtraDays);
+        v('rPre', r.preAdmitDays); v('rPost', r.postDischargeDays);
+        document.getElementById('rItemIcu').checked = !!r.itemiseOnIcu;
+        const set = (cls, csv) => (csv || '').split(',').forEach(x => { const el = document.querySelector('.' + cls + '[value="' + x.trim() + '"]'); if (el) el.checked = true; });
+        set('r-payer', r.payerTypes); set('r-cover', r.coverHeads);
+        (r.headGst || []).forEach(g => { const el = document.querySelector('.gst-pct[data-head="' + g.head + '"]'); if (el) el.value = g.gstPercent; });
+    }
+    // checkbox groups and GST grid go to hidden fields on submit
+    document.addEventListener('submit', function () {
+        const csv = cls => [...document.querySelectorAll('.' + cls + ':checked')].map(x => x.value).join(',');
+        const p = document.getElementById('rPayers'); if (p) p.value = csv('r-payer');
+        const c = document.getElementById('rCover'); if (c) c.value = csv('r-cover');
+        const g = document.getElementById('rGst'); if (g) g.value = JSON.stringify([...document.querySelectorAll('.gst-pct')].filter(x => x.value !== '').map(x => ({ head: x.dataset.head, gstPercent: Number(x.value) })));
+    }, true);
+    document.addEventListener('DOMContentLoaded', function () { fillRules(PACKAGE_RULES); });
+    document.addEventListener('DOMContentLoaded', function () {
+        if (PAGE_MODE === 'Create' || !PACKAGE_DATA) {
+            openCreatePackageModal();
+            if ((window.emrQuery || new URLSearchParams(location.search)).get('presets') === '1') openPresetSelector();
+            return;
+        }
+        openEditPackageModal(PACKAGE_DATA.hospitalPackage_ID).then(function () {
+            if (PAGE_MODE === 'Copy') {
+                document.getElementById('formPackageId').value = '0';
+                document.getElementById('formPackageCode').value = '';
+                if (typeof generatePackageCode === 'function') generatePackageCode();
+                document.getElementById('formPackageName').value = (PACKAGE_DATA.package_Name || '') + ' (Copy)';
+                document.getElementById('formStatus').checked = true; updateStatusSwitchLabel();
+                document.getElementById('packageForm').action = '@Url.Action("Create", "HospitalPackages")';
+                document.getElementById('modalActionTitle').innerText = 'Copy Hospital Package';
+                document.getElementById('modalSubmitBtnText').innerText = 'Save as New Package';
+            } else {
+                document.getElementById('modalActionTitle').innerText = 'Edit Hospital Package';
+            }
+        });
+    });
+</script>
+<script>
+    // ── AI Assist ──
+    (function () {
+        const $ = id => document.getElementById(id);
+        const panel = new bootstrap.Offcanvas($('aiPanel'));
+        $('aiBtn').addEventListener('click', () => { runChecks(); panel.show(); });
+        const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const target = f => f ? (document.getElementById(f) || document.querySelector('.' + f)) : null;
+        function glow(el) {
+            if (!el) return;
+            document.querySelectorAll('.ai-glow').forEach(x => x.classList.remove('ai-glow'));
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('ai-glow');
+            setTimeout(() => el.classList.remove('ai-glow'), 4000);
+        }
+        // walk-through
+        const steps = [
+            ['formPackageCode', 'Package code', 'A short unique code, e.g. PKG-SURG-02.'],
+            ['formPackageName', 'Package name', 'The name patients and insurers know, with the stay: "Laparoscopic Appendicectomy Package (2 Days)".'],
+            ['formPackageTypeSelect', 'Package type', 'Groups packages in lists and reports: Surgery, Maternity, Cataract...'],
+            ['formValidFrom', 'Validity', 'The package can be chosen only for admissions in these dates. Leave Valid To empty for no end.'],
+            ['detailsTable', 'What is included', 'One line per item: head, quantity, rate. Any head listed is billed at 0 during the stay. Add Pharmacy if medicines are included.'],
+            ['formTotalPackageAmount', 'Package amount', 'What a cash patient pays. Usually the sum of the lines; may be lower as a package discount.'],
+            ['rp-amt', 'Price by room', 'Optional: a different price for each room category (e.g. Private costs more). Empty = package amount.'],
+            ['rIncWard', 'Length of stay', 'Ward and ICU days included. Days beyond are extra days.'],
+            ['rExWard', 'Extra-day rates', 'Rate for each day beyond the stay. Empty = the room tariff.'],
+            ['cap-amt', 'Limits', 'How much of a head is included, e.g. Pharmacy up to 3,000. Anything above is billed as "Above package limit".'],
+            ['rInc', 'Included / excluded', 'One item per line. Exclusions (implants, blood, ICU...) avoid disputes at the final bill.'],
+            ['rAgeFrom', 'Who it applies to', 'Age, gender and payer types. Admission refuses a package that does not fit.'],
+            ['rItemIcu', 'Complication rules', 'When to drop the package and bill item by item: any ICU day, or too many extra days.'],
+            ['gst-pct', 'GST per head', 'Leave empty for exempt healthcare packages; fill only for taxable ones.'],
+            ['rPre', 'Pre / post-op cover', 'Days before admission and after discharge in which tests / visits belong to the package.']
+        ];
+        let at = 0;
+        function show(i) {
+            at = Math.max(0, Math.min(steps.length - 1, i));
+            const [f, t, x] = steps[at], el = target(f), box = $('aiTour');
+            $('aiTourTitle').textContent = t; $('aiTourText').textContent = x; $('aiTourStep').textContent = (at + 1) + ' / ' + steps.length;
+            $('aiTourNext').textContent = at === steps.length - 1 ? 'Finish' : 'Next';
+            box.classList.remove('d-none'); glow(el);
+            setTimeout(() => {
+                const r = el ? el.getBoundingClientRect() : { bottom: 120, left: 40 };
+                box.style.top = Math.min(window.innerHeight - box.offsetHeight - 10, r.bottom + 10) + 'px';
+                box.style.left = Math.max(10, Math.min(window.innerWidth - 350, r.left)) + 'px';
+            }, 450);
+        }
+        const endTour = () => { $('aiTour').classList.add('d-none'); document.querySelectorAll('.ai-glow').forEach(x => x.classList.remove('ai-glow')); };
+        $('aiTourBtn').addEventListener('click', () => { panel.hide(); show(0); });
+        $('aiTourNext').addEventListener('click', () => at === steps.length - 1 ? endTour() : show(at + 1));
+        $('aiTourPrev').addEventListener('click', () => show(at - 1));
+        $('aiTourEnd').addEventListener('click', endTour);
+        // questions
+        const chips = ['How do limits work?', 'What should I exclude?', 'Patient stays longer?', 'Do I charge GST?', 'Patient moved to ICU?', 'Female-only package?'];
+        $('aiChips').innerHTML = chips.map(c => `<button type="button" class="btn btn-light border btn-sm py-0 ai-chip">${esc(c)}</button>`).join('');
+        async function ask(q) {
+            q = (q || '').trim(); if (!q) return;
+            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            const box = document.createElement('div'); box.className = 'border rounded p-2 mb-2 bg-light';
+            box.innerHTML = `<div class="text-muted"><i class="bi bi-person me-1"></i>${esc(q)}</div><div class="mt-1">...</div>`;
+            $('aiAnswers').prepend(box);
+            try {
+                const r = await fetch('@Url.Action("AssistAsk")', { method: 'POST', headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token }, body: JSON.stringify({ question: q }) });
+                const a = await r.json();
+                box.lastElementChild.innerHTML = (a.title ? `<b>${esc(a.title)}</b><br>` : '') + esc(a.answer)
+                    + (a.field ? ` <a href="#" class="ai-show" data-f="${esc(a.field)}">Show me</a>` : '')
+                    + ((a.suggestions || []).length ? `<div class="mt-1 text-muted">Related: ${a.suggestions.map(x => `<a href="#" class="ai-rel">${esc(x)}</a>`).join(' · ')}</div>` : '')
+                    + (a.logId ? `<div class="mt-2 ai-fb" data-log="${a.logId}">Was this helpful?
+                        <button type="button" class="btn btn-sm btn-light border py-0 ai-yes"><i class="bi bi-hand-thumbs-up"></i></button>
+                        <button type="button" class="btn btn-sm btn-light border py-0 ai-no"><i class="bi bi-hand-thumbs-down"></i></button></div>` : '');
+            } catch (e) { box.lastElementChild.textContent = 'Could not get an answer.'; }
+        }
+        $('aiAsk').addEventListener('click', () => { ask($('aiQ').value); $('aiQ').value = ''; });
+        $('aiQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('aiAsk').click(); } });
+        // learning: thumbs up teaches this phrasing; thumbs down asks for the right topic
+        let topics = [];
+        async function loadTopics() {
+            try {
+                const d = await (await fetch('@Url.Action("AssistTopics")')).json(); topics = d.topics || [];
+                $('aiStats').textContent = `Knows ${d.stats.topics} topics · ${d.stats.seed + d.stats.learned} ways of asking (${d.stats.learned} learned from users) · ${d.stats.asked} questions so far`;
+            } catch (e) { }
+        }
+        async function feedback(box, body) {
+            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            const r = await fetch('@Url.Action("AssistFeedback")', { method: 'POST', headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token }, body: JSON.stringify(body) });
+            const d = await r.json().catch(() => ({}));
+            box.innerHTML = d.success ? '<span class="text-success"><i class="bi bi-mortarboard me-1"></i>Thanks - learned.</span>' : '<span class="text-muted">Feedback already recorded.</span>';
+            loadTopics();
+        }
+        document.addEventListener('click', e => {
+            const y = e.target.closest('.ai-yes'); if (y) { const f = y.closest('.ai-fb'); feedback(f, { logId: Number(f.dataset.log), helpful: true }); return; }
+            const n = e.target.closest('.ai-no');
+            if (n) {
+                const f = n.closest('.ai-fb');
+                f.innerHTML = `Which topic was it? <select class="form-select form-select-sm mt-1 ai-pick"><option value="">Choose...</option>${topics.map(t => `<option value="${t.id}">${esc(t.title)}</option>`).join('')}<option value="0">None of these</option></select>`;
+                return;
+            }
+        });
+        document.addEventListener('change', e => {
+            const p = e.target.closest('.ai-pick'); if (!p || p.value === '') return;
+            const f = p.closest('.ai-fb'), id = Number(p.value);
+            feedback(f, { logId: Number(f.dataset.log), helpful: false, correctEntryId: id > 0 ? id : null });
+            if (id > 0) setTimeout(() => ask(f.closest('.border')?.querySelector('.text-muted')?.textContent || ''), 300);
+        });
+        loadTopics();
+        document.addEventListener('click', e => {
+            const c = e.target.closest('.ai-chip, .ai-rel'); if (c) { e.preventDefault(); ask(c.textContent); }
+            const s = e.target.closest('.ai-show'); if (s) { e.preventDefault(); panel.hide(); glow(target(s.dataset.f)); }
+        });
+        // smart checks
+        const num = id => { const v = $(id)?.value; return v === '' || v == null ? null : Number(v); };
+        function runChecks() {
+            const out = [], amt = num('formTotalPackageAmount') || 0, name = ($('formPackageName')?.value || '').toLowerCase();
+            const add = (lvl, text, f) => out.push({ lvl, text, f });
+            if (num('rAgeFrom') != null && num('rAgeTo') != null && num('rAgeFrom') > num('rAgeTo')) add('danger', 'Age from is above age to.', 'rAgeFrom');
+            if (/matern|deliver|lscs|caesar|hysterect/.test(name) && $('rGender')?.value !== 'Female') add('warning', 'This looks like a women\'s package: set Gender to Female.', 'rGender');
+            if (/cataract|phaco/.test(name) && !num('rAgeFrom')) add('info', 'Cataract packages are usually for age 40+.', 'rAgeFrom');
+            document.querySelectorAll('.cap-amt').forEach(c => { if (c.value !== '' && amt > 0 && Number(c.value) > amt) add('warning', `The ${c.dataset.head} limit is above the package amount.`, 'cap-amt'); });
+            document.querySelectorAll('.rp-amt').forEach(c => { if (c.value !== '' && Number(c.value) <= 0) add('danger', 'A room price must be above 0.', 'rp-amt'); });
+            if (num('rIncWard') != null && num('rExWard') == null) add('info', 'No extra ward-day rate: extra days will bill at the room tariff.', 'rExWard');
+            if (num('rIncIcu') > 0 && $('rItemIcu')?.checked) add('warning', 'ICU days are included but "any ICU day" switches to item by item: pick one.', 'rItemIcu');
+            if (!($('rExc')?.value || '').trim()) add('info', 'No exclusions written: listing them avoids disputes at the final bill.', 'rExc');
+            if ((num('rPre') || num('rPost')) && !document.querySelector('.r-cover:checked')) add('warning', 'Pre / post cover days are set but nothing is ticked under Covers.', 'rPre');
+            document.querySelectorAll('.gst-pct').forEach(c => { if (c.value !== '' && Number(c.value) > 28) add('danger', 'GST cannot be above 28%.', 'gst-pct'); });
+            if (/surg|ectomy|plasty/.test(name) && !$('rItemIcu')?.checked && num('rItemAfter') == null) add('info', 'Surgical package without complication rules: consider "any ICU day".', 'rItemIcu');
+            $('aiChecks').innerHTML = out.length ? out.map(o => `<div class="alert alert-${o.lvl} py-1 px-2 mb-1">${esc(o.text)} <a href="#" class="ai-show" data-f="${o.f}">Show</a></div>`).join('')
+                : '<div class="text-success"><i class="bi bi-check-circle me-1"></i>Everything looks fine.</div>';
+            $('aiBtn').innerHTML = '<i class="bi bi-stars me-1"></i>AI Assist' + (out.some(o => o.lvl !== 'info') ? ` <span class="badge text-bg-warning">${out.filter(o => o.lvl !== 'info').length}</span>` : '');
+        }
+        document.addEventListener('input', () => { clearTimeout(window.__aiT); window.__aiT = setTimeout(runChecks, 400); });
+        document.addEventListener('change', () => { clearTimeout(window.__aiT); window.__aiT = setTimeout(runChecks, 400); });
+        setTimeout(runChecks, 800);
+    })();
+</script>
+}
