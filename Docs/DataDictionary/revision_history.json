@@ -634,5 +634,14 @@
   ],
   "date": "11 Dec 2026",
   "version": "1.55"
+ },
+ {
+  "by": "purojitbhar",
+  "changes": [
+   "HospitalSettings: new column(s) LabReportCustomPrint, IpdGatePassStaleBillCheck",
+   "LabOrder: new column(s) IsIPD"
+  ],
+  "date": "12 Dec 2026",
+  "version": "1.56"
  }
 ]

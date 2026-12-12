@@ -18357,6 +18357,32 @@
    "type": "bit"
   },
   {
+   "col": "LabReportCustomPrint",
+   "def": "((1))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 185,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "IpdGatePassStaleBillCheck",
+   "def": "((1))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 186,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
    "col": "IdentificationTypeId",
    "def": null,
    "descr": null,
@@ -30952,6 +30978,19 @@
    "scale": 0,
    "tbl": "LabOrder",
    "type": "char"
+  },
+  {
+   "col": "IsIPD",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 43,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "LabOrder",
+   "type": "bit"
   },
   {
    "col": "LabOrderItemId",
@@ -62740,7 +62779,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-11T09:35:11",
+ "extracted_on": "2026-12-12T17:09:58",
  "fk": [
   {
    "col": "LedgerId",
