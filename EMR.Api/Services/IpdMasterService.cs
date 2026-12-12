@@ -89,6 +89,16 @@ public class IpdMasterService(IDbConnectionFactory db) : IIpdMasterService
             commandType: CommandType.StoredProcedure);
     }
 
+    // SQLScripts/2646: the bed categories each room of the branch can be charged at
+    public async Task<IEnumerable<BedRoomTariffRoomCategory>> GetBedRoomTariffRoomCategoriesAsync(int? companyId, int branchId)
+    {
+        using var con = db.CreateConnection();
+        return await con.QueryAsync<BedRoomTariffRoomCategory>(
+            "usp_Api_BedRoomTariff_RoomCategories",
+            new { CompanyId = companyId, BranchId = branchId },
+            commandType: CommandType.StoredProcedure);
+    }
+
     // ── 8. Hospital Service Master ────────────────────────────────────────────
     public async Task<IEnumerable<HospitalServiceListItem>> GetHospitalServicesAsync(
         int? branchId = null, int? departmentId = null, string? serviceType = null, int? companyId = null)

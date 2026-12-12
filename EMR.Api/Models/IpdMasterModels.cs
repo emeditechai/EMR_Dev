@@ -102,6 +102,21 @@ public class TariffCategoryListItem
     public DateTime CreatedDate { get; set; }
 }
 
+/// <summary>A bed category a room can be charged at: the categories of its beds, or the room's own one before it has beds (SQLScripts/2646).</summary>
+public class BedRoomTariffRoomCategory
+{
+    public int RoomId { get; set; }
+    public int WardId { get; set; }
+    public string RoomNumber { get; set; } = string.Empty;
+    public string? RoomType { get; set; }
+    public string? RoomCategory { get; set; }
+    public int BedCategoryId { get; set; }
+    public string CategoryName { get; set; } = string.Empty;
+    public string? CategoryCode { get; set; }
+    public int Beds { get; set; }
+    public bool IsRoomCategory { get; set; }
+}
+
 public class BedRoomTariffListItem
 {
     public int BedRateId { get; set; }

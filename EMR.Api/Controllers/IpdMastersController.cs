@@ -106,6 +106,15 @@ public class IpdMastersController(IIpdMasterService ipdMasterService) : Controll
         return Ok(ApiResponse<IEnumerable<BedRoomTariffListItem>>.Ok(list));
     }
 
+    // SQLScripts/2646: the bed categories each room can be charged at (the tariff form fills Bed Category from the room)
+    [HttpGet("bedroom-tariffs/room-categories")]
+    [ProducesResponseType(typeof(ApiResponse<IEnumerable<BedRoomTariffRoomCategory>>), 200)]
+    public async Task<IActionResult> GetBedRoomTariffRoomCategories([FromQuery] int? companyId, [FromQuery] int branchId)
+    {
+        var list = await ipdMasterService.GetBedRoomTariffRoomCategoriesAsync(companyId, branchId);
+        return Ok(ApiResponse<IEnumerable<BedRoomTariffRoomCategory>>.Ok(list));
+    }
+
     // ── 8. Hospital Services ──────────────────────────────────────────────────
     [HttpGet("hospital-services")]
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<HospitalServiceListItem>>), 200)]
