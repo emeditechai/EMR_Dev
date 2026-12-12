@@ -158,6 +158,29 @@ public class GstSacConfigController(IDbConnectionFactory db, IActionPermissionGu
         return Json(new { success = true });
     }
 
+    /// <summary>Item exceptions: search the master of a category so the item code is exactly the one charges carry
+    /// (Procedure Master, Hospital Service Master, Hospital Package Master; other heads: items already charged in IPD).</summary>
+    [HttpGet]
+    public async Task<IActionResult> SearchItems(string categoryCode, string? q)
+    {
+        if (!await permissionGuard.AllowsAsync(HttpContext, Page, "EDIT")) return Json(new { results = Array.Empty<object>() });
+        q = (q ?? "").Trim(); var like = "%" + q.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%";
+        var b = User.GetCurrentBranchId() ?? 1;
+        var head = (categoryCode ?? "").StartsWith("IPD_") ? categoryCode![4..] : "";
+        var sql = categoryCode switch
+        {
+            "IPD_PROCEDURE" => "SELECT TOP 30 ProcedureCode AS Code, ProcedureName AS Name, ProcedureCategory AS Info FROM dbo.ProcedureMaster WHERE BranchId = @b AND IsActive = 1 AND NULLIF(ProcedureCode, '') IS NOT NULL AND (ProcedureName LIKE @like OR ProcedureCode LIKE @like) ORDER BY ProcedureName",
+            "IPD_SERVICE" => "SELECT TOP 30 ServiceCode AS Code, ServiceName AS Name, ServiceType AS Info FROM dbo.HospitalServiceMaster WHERE BranchId = @b AND IsActive = 1 AND NULLIF(ServiceCode, '') IS NOT NULL AND (ServiceName LIKE @like OR ServiceCode LIKE @like) ORDER BY ServiceName",
+            "IPD_PACKAGE" => "SELECT TOP 30 Package_Code AS Code, Package_Name AS Name, Package_Type AS Info FROM dbo.HospitalPackageMaster WHERE Branch_ID = @b AND Status = 1 AND (Package_Name LIKE @like OR Package_Code LIKE @like) ORDER BY Package_Name",
+            _ => @"SELECT TOP 30 c.ItemCode AS Code, MAX(c.ItemName) AS Name, CAST(N'charged before' AS NVARCHAR(50)) AS Info FROM dbo.IpdCharge c JOIN dbo.IpdAdmission a ON a.AdmissionId = c.AdmissionId
+                   WHERE a.CompanyId = @co AND c.Head = @head AND NULLIF(c.ItemCode, '') IS NOT NULL AND (c.ItemName LIKE @like OR c.ItemCode LIKE @like)
+                   GROUP BY c.ItemCode ORDER BY MAX(c.ItemName)"
+        };
+        using var con = db.CreateConnection();
+        var rows = await con.QueryAsync<(string Code, string Name, string? Info)>(sql, new { b, co = CompanyId, head, like });
+        return Json(new { results = rows.Select(r => new { id = r.Code, text = $"{r.Name} · {r.Code}", name = r.Name, info = r.Info }) });
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveOverride(string categoryCode, string itemCode, string? itemName, int taxCodeId)
     {

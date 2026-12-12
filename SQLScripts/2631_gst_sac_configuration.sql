@@ -277,6 +277,7 @@ EXEC dbo.usp_Auth_PageEndpointMap_Upsert @Page_ID = @page, @Control_ID = @view, 
 EXEC dbo.usp_Auth_PageEndpointMap_Upsert @Page_ID = @page, @Control_ID = @edit, @App = 'WEB', @Http_Method = 'POST', @Controller = N'GstSacConfig', @Action = N'SaveTaxCode', @Source = 'SEED';
 EXEC dbo.usp_Auth_PageEndpointMap_Upsert @Page_ID = @page, @Control_ID = @edit, @App = 'WEB', @Http_Method = 'POST', @Controller = N'GstSacConfig', @Action = N'SaveMappings', @Source = 'SEED';
 EXEC dbo.usp_Auth_PageEndpointMap_Upsert @Page_ID = @page, @Control_ID = @edit, @App = 'WEB', @Http_Method = 'POST', @Controller = N'GstSacConfig', @Action = N'SaveOverride', @Source = 'SEED';
+EXEC dbo.usp_Auth_PageEndpointMap_Upsert @Page_ID = @page, @Control_ID = @edit, @App = 'WEB', @Http_Method = 'GET', @Controller = N'GstSacConfig', @Action = N'SearchItems', @Source = 'SEED';
 EXEC dbo.usp_Auth_PageEndpointMap_Upsert @Page_ID = @page, @Control_ID = @edit, @App = 'WEB', @Http_Method = 'POST', @Controller = N'GstSacConfig', @Action = N'DeleteOverride', @Source = 'SEED';
 EXEC dbo.usp_Auth_PageEndpointMap_Upsert @Page_ID = @page, @Control_ID = @edit, @App = 'WEB', @Http_Method = 'POST', @Controller = N'GstSacConfig', @Action = N'SaveIpdSettings', @Source = 'SEED';
 GO

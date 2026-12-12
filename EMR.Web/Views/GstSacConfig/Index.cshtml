@@ -16,10 +16,29 @@
 
     <div id="gstMsg" class="alert d-none"></div>
 
+    @* ── how the GST of an IPD charge is decided + guide ─────────────────────────── *@
+    <div class="card border-info-subtle shadow-sm mb-3">
+        <div class="card-body py-2 small">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                <div>
+                    <div class="fw-semibold mb-1"><i class="bi bi-info-circle text-info me-1"></i>How the GST of an IPD charge is decided (first match wins)</div>
+                    <ol class="mb-0 ps-3">
+                        <li><b>Step 4</b> "Charge GST on IPD bills" is off for the branch → <b>0 %</b> on everything.</li>
+                        <li>The item is in <b>Step 3 (items with a different GST)</b> → that item's tax code.</li>
+                        <li>Its head has <b>"Use for all items" on</b> in <b>Step 2</b> → the head's tax code.</li>
+                        <li>Otherwise → the GST % typed on the item's own master (Procedure / Service Master).</li>
+                    </ol>
+                </div>
+                <button type="button" class="btn btn-sm btn-info text-white" id="btnGuide"><i class="bi bi-magic me-1"></i>Guide me</button>
+            </div>
+            <div id="gstChecks" class="mt-2"></div>
+        </div>
+    </div>
+
     @* ── 1. Tax codes ───────────────────────────────────────────────────────────── *@
     <div class="card shadow-sm mb-3">
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <h6 class="mb-0 fw-semibold">1. Tax codes (SAC)</h6>
+            <h6 class="mb-0 fw-semibold">Step 1 · GST rates you use <span class="text-muted fw-normal small">(tax codes: SAC + GST %)</span></h6>
             @if (edit) { <button type="button" class="btn btn-sm btn-primary" id="btnNewTax"><i class="bi bi-plus-lg me-1"></i>New tax code</button> }
         </div>
         <div class="table-responsive">
@@ -52,14 +71,15 @@
     <div class="card shadow-sm mb-3">
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
             <div>
-                <h6 class="mb-0 fw-semibold">2. Rate categories</h6>
-                <small class="text-muted">Each category's SAC / tax code (printed on bills). <b>Apply GST</b>: the bill takes the GST % from here (IPD); off = the master's own GST % stays.</small>
+                <h6 class="mb-0 fw-semibold">Step 2 · GST for each bill head</h6>
+                <small class="text-muted">One rate for a whole head (all procedures, all room rent...). The SAC prints on the bill.
+                    <b>Use for all items</b> on = every charge of the head takes this rate; off = each item keeps the GST on its own master.</small>
             </div>
             @if (edit) { <button type="button" class="btn btn-sm btn-primary" id="btnSaveMap"><i class="bi bi-save me-1"></i>Save categories</button> }
         </div>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0" id="tblMap">
-                <thead class="table-light"><tr><th>Module</th><th>Category</th><th style="min-width:340px">Tax code (SAC)</th><th class="text-center">Apply GST</th></tr></thead>
+                <thead class="table-light"><tr><th>Module</th><th>Category</th><th style="min-width:340px">Tax code (SAC)</th><th class="text-center">Use for all items</th></tr></thead>
                 <tbody>
                 @foreach (var c in Model.Categories)
                 {
@@ -91,16 +111,16 @@
 
     @* ── 3. Item overrides ─────────────────────────────────────────────────────── *@
     <div class="card shadow-sm mb-3">
-        <div class="card-header bg-white"><h6 class="mb-0 fw-semibold">3. Item exceptions</h6>
-            <small class="text-muted">One item with its own tax code, e.g. a cosmetic procedure at 18 %. Item code as on the master / bill.</small></div>
+        <div class="card-header bg-white"><h6 class="mb-0 fw-semibold">Step 3 · Items with a different GST than their head</h6>
+            <small class="text-muted">Only for the odd item, e.g. procedures are exempt but Hair transplant / cosmetic surgery is 18 %. Pick the items from the master; the head must have "Use for all items" on in Step 2.</small></div>
         <div class="card-body">
             @if (edit)
             {
                 <div class="row g-2 align-items-end mb-3">
                     <div class="col-md-3"><label class="form-label small fw-semibold">Category</label>
                         <select id="ovCat" class="form-select form-select-sm">@foreach (var c in Model.Categories) {<option value="@c.CategoryCode">@c.Module · @c.Title</option>}</select></div>
-                    <div class="col-md-2"><label class="form-label small fw-semibold">Item code</label><input id="ovCode" class="form-control form-control-sm" maxlength="50" /></div>
-                    <div class="col-md-3"><label class="form-label small fw-semibold">Item name</label><input id="ovName" class="form-control form-control-sm" maxlength="250" /></div>
+                    <div class="col-md-5"><label class="form-label small fw-semibold">Items <span class="text-muted fw-normal">(search by name or code; pick one or more)</span></label>
+                        <select id="ovItems" class="form-select form-select-sm" multiple></select></div>
                     <div class="col-md-3"><label class="form-label small fw-semibold">Tax code</label>
                         <select id="ovTax" class="form-select form-select-sm">@foreach (var t in Model.TaxCodes.Where(x => x.IsActive)) {<option value="@t.TaxCodeId">@TaxLabel(t)</option>}</select></div>
                     <div class="col-md-1"><button type="button" class="btn btn-sm btn-success w-100" id="btnAddOv"><i class="bi bi-plus-lg"></i> Add</button></div>
@@ -112,7 +132,7 @@
                 @if (Model.Overrides.Count == 0) { <tr><td colspan="6" class="text-muted small">No exceptions.</td></tr> }
                 @foreach (var o in Model.Overrides)
                 {
-                    <tr><td>@o.CategoryTitle</td><td class="font-monospace">@o.ItemCode</td><td>@o.ItemName</td><td class="font-monospace">@o.SacCode</td>
+                    <tr class="ov-row" data-cat="@o.CategoryCode"><td>@o.CategoryTitle</td><td class="font-monospace">@o.ItemCode</td><td>@o.ItemName</td><td class="font-monospace">@o.SacCode</td>
                         <td class="text-end">@(o.IsExempt ? "Exempt" : o.GstPercent.ToString("0.##"))</td>
                         @if (edit) {<td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger ov-del" data-id="@o.OverrideId"><i class="bi bi-trash"></i></button></td>}</tr>
                 }
@@ -123,7 +143,7 @@
 
     @* ── 4. IPD GST settings (branch) ──────────────────────────────────────────── *@
     <div class="card shadow-sm mb-3">
-        <div class="card-header bg-white"><h6 class="mb-0 fw-semibold">4. IPD GST settings — @(Model.BranchName ?? "select a branch")</h6></div>
+        <div class="card-header bg-white"><h6 class="mb-0 fw-semibold">Step 4 · IPD GST settings — @(Model.BranchName ?? "select a branch")</h6></div>
         <div class="card-body">
             @if (Model.Ipd is null)
             {
@@ -177,7 +197,26 @@
     </div>
 }
 
+<div class="modal fade" id="guideModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header py-2"><h6 class="modal-title"><i class="bi bi-magic me-1 text-info"></i>Guide me: what do you want to do?</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body small">
+            <div class="list-group mb-3" id="guideList">
+                <button type="button" class="list-group-item list-group-item-action" data-g="exempt"><b>All IPD charges without GST</b> (most hospitals)</button>
+                <button type="button" class="list-group-item list-group-item-action" data-g="cosmetic"><b>Procedures exempt, but cosmetic surgery / hair transplant at 18 %</b></button>
+                <button type="button" class="list-group-item list-group-item-action" data-g="room"><b>GST on costly rooms only</b> (room rent above a limit per day)</button>
+                <button type="button" class="list-group-item list-group-item-action" data-g="off"><b>This branch does not charge GST on IPD at all</b></button>
+                <button type="button" class="list-group-item list-group-item-action" data-g="sac"><b>Only print SAC codes on the bill</b>, keep GST as on the masters</button>
+            </div>
+            <div id="guideSteps"></div>
+        </div>
+    </div></div>
+</div>
+
 @section Scripts {
+<link rel="stylesheet" href="~/lib/select2/dist/css/select2.min.css" />
+<link rel="stylesheet" href="~/lib/select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.min.css" />
+<script src="~/lib/select2/dist/js/select2.min.js"></script>
 <script>
 (function () {
     const token = () => $('input[name="__RequestVerificationToken"]').first().val();
@@ -206,9 +245,22 @@
         $.ajax({ url: '@Url.Action("SaveMappings", "GstSacConfig")', type: 'POST', contentType: 'application/json', data: JSON.stringify({ Rows: rows }),
                  headers: { 'RequestVerificationToken': token() } }).done(r => done(r, 'Categories saved.')).fail(() => msg(false, 'Could not save.'));
     });
-    $('#btnAddOv').on('click', function () {
-        post('@Url.Action("SaveOverride", "GstSacConfig")', { categoryCode: $('#ovCat').val(), itemCode: $('#ovCode').val(), itemName: $('#ovName').val(), taxCodeId: $('#ovTax').val() })
-            .done(r => done(r, 'Exception saved.')).fail(() => msg(false, 'Could not save.'));
+    // items come from the category's master, so the code is exactly the one on the charges
+    $('#ovItems').select2({
+        theme: 'bootstrap-5', width: '100%', placeholder: 'Type a procedure / service name or code…', minimumInputLength: 0,
+        ajax: { url: '@Url.Action("SearchItems", "GstSacConfig")', delay: 250, data: p => ({ categoryCode: $('#ovCat').val(), q: p.term || '' }), processResults: d => d },
+        templateResult: x => x.id ? $('<div>').append($('<div>').text(x.name || x.text), $('<small class="text-muted">').text(x.id + (x.info ? ' · ' + x.info : ''))) : x.text
+    });
+    $('#ovCat').on('change', () => $('#ovItems').val(null).trigger('change'));
+    $('#btnAddOv').on('click', async function () {
+        const picked = $('#ovItems').select2('data');
+        if (!picked.length) return msg(false, 'Search and pick at least one item.');
+        let ok = 0, last = null;
+        for (const x of picked) {
+            last = await post('@Url.Action("SaveOverride", "GstSacConfig")', { categoryCode: $('#ovCat').val(), itemCode: x.id, itemName: x.name || x.text, taxCodeId: $('#ovTax').val() }).catch(() => ({ success: false }));
+            if (last && last.success) ok++;
+        }
+        done(ok === picked.length ? { success: true } : last, ok + ' exception(s) saved.');
     });
     $('.ov-del').on('click', function () {
         if (!confirm('Remove this exception?')) return;
@@ -223,4 +275,46 @@
 })();
 </script>
 @Html.AntiForgeryToken()
+<script>
+    // ── Guide me + smart checks ──
+    (function () {
+        const G = {
+            exempt: ['Step 1: add a tax code SAC 999312 "Healthcare services", tick <b>Exempt</b> (GST 0).',
+                     'Step 2: for every head choose that code and switch <b>Use for all items</b> on. Save.',
+                     'Step 4: "Charge GST on IPD bills" can stay on (costly rooms still get 5 %) or be off for 0 % on everything.'],
+            cosmetic: ['Step 1: two tax codes - 999312 <b>Exempt</b> (0 %) and one at <b>18 %</b> (e.g. "Cosmetic / hair transplant").',
+                       'Procedure Master: make sure Hair transplant and each cosmetic procedure exists with a code.',
+                       'Step 2: <b>Procedures</b> row → the exempt code, <b>Use for all items</b> on. Save.',
+                       'Step 3: Category "Procedures", search "hair", "rhino"... pick them all, tax code 18 %, Add.',
+                       'Step 4: "Charge GST on IPD bills" on. Sold as a package? Set 18 % in the package\'s "GST per head".'],
+            room: ['Step 4: "Charge GST on IPD bills" on, and set <b>Room rent GST above (per day)</b> (e.g. 5000).',
+                   'Rooms above it (not ICU) are billed with 5 % GST; others at 0. Nothing needed in Steps 2-3.'],
+            off: ['Step 4: switch <b>Charge GST on IPD bills</b> off and save. Every IPD charge and room of this branch is billed at 0 %.',
+                  'SAC codes from Step 2 still print on the bill.'],
+            sac: ['Step 1: add the tax codes with their SAC.', 'Step 2: choose a code for each head, keep <b>Use for all items</b> off. Save.',
+                  'The SAC prints on the bill; GST stays as typed on each master.']
+        };
+        const modal = new bootstrap.Modal(document.getElementById('guideModal'));
+        $('#btnGuide').on('click', () => { $('#guideSteps').empty(); modal.show(); });
+        $('#guideList').on('click', '[data-g]', function () {
+            $('#guideList .active').removeClass('active'); $(this).addClass('active');
+            $('#guideSteps').html('<ol class="ps-3">' + G[this.dataset.g].map(x => '<li class="mb-1">' + x + '</li>').join('') + '</ol>');
+        });
+        // smart checks on what is set now
+        function check() {
+            const out = [], head = {};
+            $('#tblMap tbody tr').each(function () {
+                const tax = $(this).find('.map-tax').val(), on = $(this).find('.map-apply').is(':checked'), name = $(this).children().eq(1).text().trim();
+                head[this.dataset.cat] = { tax, on, name };
+                if (on && !tax) out.push(['warning', `<b>${name}</b>: "Use for all items" is on but no tax code is chosen - it has no effect.`]);
+            });
+            const bad = {};
+            $('.ov-row').each(function () { const h = head[this.dataset.cat]; if (h && !h.on) bad[h.name] = (bad[h.name] || 0) + 1; });
+            Object.entries(bad).forEach(([n, k]) => out.push(['danger', `${k} item(s) in Step 3 under <b>${n}</b> are ignored: switch "Use for all items" on for ${n} in Step 2 (choose its normal code, e.g. exempt).`]));
+            if (!$('#tblMap .map-tax').filter(function () { return this.value; }).length) out.push(['info', 'No head has a tax code yet: bills print no SAC and use each master\'s GST. Click <b>Guide me</b> to set up.']);
+            $('#gstChecks').html(out.map(o => `<div class="alert alert-${o[0]} py-1 px-2 mb-1">${o[1]}</div>`).join(''));
+        }
+        $('#tblMap').on('change', 'select, input', check); check();
+    })();
+</script>
 }
