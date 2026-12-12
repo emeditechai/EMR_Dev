@@ -88,6 +88,11 @@ public class IpdController(IIpdProcService ipd) : ControllerBase
     public Task<IActionResult> Dashboard() => Run(async c =>
         Sets(await ipd.SetsAsync("dbo.usp_Api_Ipd_Dashboard", new { c.CompanyId, c.BranchId }, 3)));
 
+    // 2648: bill / advance / balance of the patients in the hospital - the dashboard draws first and fetches this after
+    [HttpGet("dashboard/money")]
+    public Task<IActionResult> DashboardMoney() => Run(async c =>
+        Rows(await ipd.RowsAsync("dbo.usp_Api_Ipd_DashboardMoney", new { c.CompanyId, c.BranchId })));
+
     [HttpGet("patients/{patientId:int}/status")]
     public Task<IActionResult> PatientStatus(int patientId) => Run(async c =>
         Sets(await ipd.SetsAsync("dbo.usp_Api_Ipd_PatientStatus", new { c.CompanyId, c.BranchId, PatientId = patientId }, 3)));

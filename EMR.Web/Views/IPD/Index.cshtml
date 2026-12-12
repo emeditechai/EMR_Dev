@@ -1,31 +1,77 @@
 @{ ViewData["Title"] = "IPD Dashboard"; }
 @section HeadStyles { <link rel="stylesheet" href="~/css/ipd.css" asp-append-version="true" /> }
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <div><h1 class="h3 mb-0 fw-bold"><i class="bi bi-hospital me-2 text-success"></i>Inpatient Department</h1><small class="text-muted">Census, beds and patients in the hospital now <span id="asOf"></span></small></div>
+@* IPD Dashboard (SQLScripts/2423, 2648): draws census / beds / patients first, then fetches the money (js/ipd/dashboard.js). *@
+<div class="dash-head">
+    <div class="min-w-0">
+        <h1 class="h4 mb-0 fw-bold"><i class="bi bi-hospital me-2 text-success"></i>Inpatient Department</h1>
+        <div class="small text-muted d-flex flex-wrap gap-2 align-items-center"><span>Census, beds and patients in the hospital now</span><span class="text-muted">·</span><span id="stamp" class="bb-live">Loading…</span></div>
+    </div>
     <div class="d-flex gap-2 flex-wrap">
         <a asp-controller="IpdAdmission" asp-action="New" class="btn btn-success"><i class="bi bi-person-plus-fill me-1"></i>New Admission</a>
         <a asp-controller="IpdBeds" asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-grid-3x3-gap me-1"></i>Bed Board</a>
         <a asp-controller="IpdAdmission" asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-card-list me-1"></i>Admission List</a>
         <a asp-controller="IpdEstimation" asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-calculator me-1"></i>Billing Estimation</a>
-        <button type="button" class="btn btn-outline-secondary" id="refresh" title="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
+        <button type="button" class="btn btn-outline-secondary" id="refresh" title="Refresh (R)" aria-label="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
     </div>
 </div>
-<div class="row g-3 mb-3" id="tiles"></div>
-<div class="reg-section mb-3 d-none" id="adviceBox"><div class="reg-section-header"><div class="sec-icon amber"><i class="bi bi-clipboard2-pulse"></i></div>
-    <div class="flex-grow-1"><h6 class="fw-bold mb-0">Admission advised from OPD <span class="badge text-bg-warning" id="adviceCount"></span></h6><small class="text-muted">Patients a doctor advised to admit; admitting fills the form from the advice</small></div></div>
-    <div class="reg-section-body p-0"><div class="table-responsive"><table class="table table-hover ipd-table mb-0">
-        <thead><tr><th>Urgency</th><th>Patient</th><th>Advised by</th><th>Reason / diagnosis</th><th>Department</th><th>Expected</th><th></th></tr></thead><tbody id="adviceRows"></tbody></table></div></div></div>
+<div id="dashError" class="alert alert-danger d-none py-2 small" role="alert"></div>
+
+<div class="dash-kpis" id="tiles">
+    @for (var i = 0; i < 7; i++) { <div class="bb-kpi bb-skel" aria-hidden="true"></div> }
+</div>
+
+<section class="dash-card dash-advice d-none mb-3" id="adviceBox" aria-labelledby="adviceTitle">
+    <div class="dash-card-h">
+        <div class="dash-ico amber"><i class="bi bi-clipboard2-pulse"></i></div>
+        <div class="flex-grow-1 min-w-0"><h2 class="dash-title" id="adviceTitle">Admission advised from OPD <span class="badge rounded-pill text-bg-warning" id="adviceCount"></span></h2>
+            <div class="dash-sub">Patients a doctor advised to admit; Admit fills the admission form from the advice</div></div>
+    </div>
+    <div class="table-responsive"><table class="table table-hover ipd-table dash-table mb-0">
+        <thead><tr><th>Urgency</th><th>Patient</th><th>Advised by</th><th>Reason / diagnosis</th><th>Department</th><th>Expected</th><th class="text-end">Action</th></tr></thead>
+        <tbody id="adviceRows"></tbody></table></div>
+</section>
+
 <div class="row g-3">
-    <div class="col-12 col-xl-4"><div class="reg-section"><div class="reg-section-header"><div class="sec-icon red"><i class="bi bi-grid-3x3-gap"></i></div><h6 class="fw-bold mb-0">Beds by ward</h6></div>
-        <div class="reg-section-body" id="wards"></div></div></div>
-    <div class="col-12 col-xl-8"><div class="reg-section"><div class="reg-section-header"><div class="sec-icon green"><i class="bi bi-people"></i></div><div class="flex-grow-1"><h6 class="fw-bold mb-0">Patients in the hospital</h6></div>
-        <input id="q" class="form-control form-control-sm" style="max-width:220px" placeholder="Filter" /></div>
-        <div class="reg-section-body p-0"><div class="table-responsive"><table class="table table-hover ipd-table mb-0">
-            <thead><tr><th>Bed</th><th>Patient</th><th>IP No.</th><th>Consultant</th><th class="text-end">Day</th><th class="text-end">Bill</th><th class="text-end">Balance</th></tr></thead><tbody id="pts"></tbody></table></div></div></div></div>
+    <div class="col-12 col-xl-4">
+        <section class="dash-card h-100" aria-labelledby="wardTitle">
+            <div class="dash-card-h">
+                <div class="dash-ico red"><i class="bi bi-grid-3x3-gap"></i></div>
+                <div class="flex-grow-1 min-w-0"><h2 class="dash-title" id="wardTitle">Bed occupancy by ward</h2><div class="dash-sub" id="wardSub">Pick a ward to see its patients</div></div>
+            </div>
+            <div class="dash-legend" aria-hidden="true">
+                <span><i class="occ"></i>Occupied</span><span><i class="res"></i>Reserved</span><span><i class="cln"></i>Cleaning</span><span><i class="blk"></i>Blocked</span><span><i class="avl"></i>Free</span>
+            </div>
+            <div id="wards" class="dash-wards">
+                @for (var i = 0; i < 5; i++) { <div class="dash-ward"><div class="bb-skel-line w-50 mb-2"></div><div class="bb-skel-line"></div></div> }
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-xl-8">
+        <section class="dash-card h-100" aria-labelledby="ptTitle">
+            <div class="dash-card-h flex-wrap">
+                <div class="dash-ico green"><i class="bi bi-people"></i></div>
+                <div class="flex-grow-1 min-w-0"><h2 class="dash-title" id="ptTitle">Patients in the hospital <span class="badge rounded-pill text-bg-light border" id="ptCount"></span></h2><div class="dash-sub" id="ptSub">Click a patient to open the admission</div></div>
+                <div class="dash-search">
+                    <i class="bi bi-search"></i>
+                    <input id="q" type="search" class="form-control form-control-sm" placeholder="Search name, IP no., bed, doctor" aria-label="Search patients" autocomplete="off" />
+                    <kbd class="bb-kbd">/</kbd>
+                </div>
+            </div>
+            <div class="dash-chips bb-chips" id="chips" role="group" aria-label="Filter patients"></div>
+            <div class="table-responsive"><table class="table table-hover ipd-table dash-table mb-0">
+                <thead><tr>
+                    <th data-sort="patient" scope="col">Patient</th><th data-sort="bed" scope="col">Bed / ward</th><th data-sort="ip" scope="col">IP no. / admitted</th>
+                    <th data-sort="doctor" scope="col">Consultant</th><th data-sort="day" scope="col" class="text-end">Day</th>
+                    <th data-sort="bill" scope="col" class="text-end">Bill</th><th data-sort="due" scope="col" class="text-end">Balance</th>
+                </tr></thead>
+                <tbody id="pts">
+                    @for (var i = 0; i < 6; i++) { <tr aria-hidden="true"><td colspan="7"><div class="bb-skel-line"></div></td></tr> }
+                </tbody></table></div>
+        </section>
+    </div>
 </div>
 @section Scripts {
 <script src="~/js/ipd.js" asp-append-version="true"></script>
-<script>window.IpdPage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { patientBase = Url.Content("~/IpdAdmission/Patient/"), dataUrl = Url.Action("DashboardData", "IPD") }));</script>
+<script>window.IpdPage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { dataUrl = Url.Action("DashboardData", "IPD"), moneyUrl = Url.Action("DashboardMoney", "IPD"), cancelUrl = Url.Action("Cancel", "IpdAdvice") }));</script>
 <script src="~/js/ipd/dashboard.js" asp-append-version="true"></script>
-<script src="~/js/ipd/advice-list.js" asp-append-version="true"></script>
 }

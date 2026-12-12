@@ -6,21 +6,45 @@
     <link rel="stylesheet" href="~/css/ipd-clinical.css" asp-append-version="true" />
 }
 @* IPD > Nursing Station (Phase 3, SQLScripts/2564-2565): the patients of a station with what is due; js/ipd/station.js *@
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <div><h1 class="h4 fw-bold mb-0"><i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Nursing Station</h1>
-        <small class="text-muted">Patients of the station with medicines due, vitals due (NEWS2), new orders, doctors' prescriptions, samples and alerts. Refreshes every minute and when an alert arrives.</small></div>
-    <div class="d-flex gap-2 align-items-center">
-        <select id="nsStation" class="form-select form-select-sm" style="width:auto"><option value="">All wards</option></select>
-        <input id="nsSearch" class="form-control form-control-sm" style="width:200px" placeholder="Search name, bed, IP no." />
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="nsRefresh"><i class="bi bi-arrow-clockwise"></i></button>
+<div class="nst-hero">
+    <div class="d-flex align-items-center gap-3 min-w-0">
+        <div class="nst-hero-ico"><i class="bi bi-clipboard2-pulse"></i></div>
+        <div class="min-w-0">
+            <h1 class="h4 fw-bold mb-0">Nursing Station</h1>
+            <div class="nst-hero-sub">Medicines and vitals due (NEWS2), new orders, doctors' prescriptions, samples and alerts · refreshes every minute and when an alert arrives</div>
+        </div>
     </div>
+    <div class="nst-live" id="nsStamp"><i class="bi bi-arrow-repeat bb-spin"></i>Loading…</div>
 </div>
-<div id="nsKpi" class="clin-strip"></div>
+
+<div class="nst-toolbar">
+    <div class="nst-field nst-ward"><i class="bi bi-hospital"></i>
+        <select id="nsStation" class="form-select form-select-sm" aria-label="Nursing station"><option value="">All wards</option></select></div>
+    <div class="nst-field nst-search"><i class="bi bi-search"></i>
+        <input id="nsSearch" type="search" class="form-control form-control-sm" placeholder="Search name, bed, IP no., doctor" aria-label="Search patients" autocomplete="off" />
+        <kbd class="bb-kbd">/</kbd></div>
+    <div class="nst-field nst-sort"><i class="bi bi-sort-down"></i>
+        <select id="nsSort" class="form-select form-select-sm" aria-label="Sort patients">
+            <option value="priority">Most urgent first</option><option value="news2">NEWS2 score</option><option value="bed">Bed</option><option value="name">Patient name</option>
+        </select></div>
+    <button type="button" class="btn btn-sm btn-primary nst-refresh" id="nsRefresh" title="Refresh (R)"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+</div>
+<div id="nsError" class="alert alert-danger d-none py-2 small" role="alert"></div>
+
+<div id="nsKpi" class="nst-kpis" role="group" aria-label="Filter patients">
+    @for (var i = 0; i < 7; i++) { <div class="nst-kpi bb-skel" aria-hidden="true"></div> }
+</div>
+<div id="nsFilterNote" class="nst-filter-note d-none"></div>
 @* open escalations of the branch (SQLScripts/2573) *@
-<div id="nsEsc" class="mb-2"></div>
+<div id="nsEsc" class="mb-3"></div>
 @* doctors' prescriptions from visits for the station's ward (SQLScripts/2627) *@
-<div id="nsAlerts" class="mb-2"></div>
-<div id="nsBody" class="row g-2"><div class="text-muted small p-3">Loading…</div></div>
+<div id="nsAlerts" class="mb-3"></div>
+<div id="nsBody" class="row g-3">
+    @for (var i = 0; i < 3; i++) { <div class="col-12 col-md-6 col-xxl-4" aria-hidden="true"><div class="nst-card nst-skel"><div class="bb-skel-line w-50 mb-2"></div><div class="bb-skel-line w-75 mb-3"></div><div class="bb-skel-line"></div></div></div> }
+</div>
+<div class="nst-legend" aria-hidden="true">
+    <span><i class="r-HIGH"></i>NEWS2 high (7+)</span><span><i class="r-MEDIUM"></i>Medium (5-6)</span><span><i class="r-LOW_MEDIUM"></i>Single red score</span><span><i class="r-LOW"></i>Low</span><span><i class="r-NA"></i>No complete vitals</span>
+</div>
 @section Scripts {
     <script src="~/js/ipd.js" asp-append-version="true"></script>
     <script src="~/js/ipd/clin-common.js" asp-append-version="true"></script>

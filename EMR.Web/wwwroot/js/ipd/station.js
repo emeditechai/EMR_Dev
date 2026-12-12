@@ -1,5 +1,6 @@
 /* IPD > Nursing Station (Phase 3, SQLScripts/2564): the patients of a station (ward), highest NEWS2 first, with what is due.
-   A card opens the patient's Nursing tab. Config window.IpdStation = { base, canPatient, stationId }.
+   A card opens the patient's Nursing tab. Layout (2026-12-12): coloured KPI cards that filter, most urgent patient first, cards with
+   NEWS2 score, bed, day, allergy and icon tags; live stamp; '/' search, R refresh. Config window.IpdStation = { base, canPatient, stationId }.
    Ward alerts (SQLScripts/2627): what doctors prescribed at a visit, for the station's ward, until a nurse marks it seen; a bell
    notification of category IPD_WARD refreshes them at once; stationId (from the bell link) opens the page on that station.
    View (SQLScripts/2629) opens a popup with the visit, the advice and every item with its live status; unseen alerts blink yellow. */
@@ -22,10 +23,108 @@
         REQUESTED: ['requested', 'text-bg-warning'], SEEN: ['seen', 'text-bg-success'], DONE: ['done', 'text-bg-success']
     };
 
+    // ── what a patient needs (a tag: css class, icon, text) and how urgent the patient is ───────────────────────────
+    const RISK_RANK = { HIGH: 4, MEDIUM: 3, LOW_MEDIUM: 2, LOW: 1 };
+    const vitalsLate = p => p.VitalsDueAt && new Date(p.VitalsDueAt) < new Date();
+    const openRx = p => alerts.filter(a => a.row.AdmissionId === p.AdmissionId && !a.row.AckAt);
+    const redNews = p => p.News2Risk === 'HIGH' || p.News2Risk === 'MEDIUM';
+    function needs(p) {
+        const t = [], add = (cls, icon, text, extra) => t.push({ cls, icon, text, extra: extra || '' });
+        if (p.Overdue) add('bad', 'bi-capsule-pill', `${p.Overdue} dose${p.Overdue > 1 ? 's' : ''} overdue`);
+        if (p.DueNext) add('warn', 'bi-alarm', `${p.DueNext} dose${p.DueNext > 1 ? 's' : ''} due in 2 h`);
+        if (vitalsLate(p)) add(redNews(p) ? 'bad' : 'warn', 'bi-heart-pulse', 'vitals ' + U.dueText(p.VitalsDueAt));
+        const pa = openRx(p);
+        if (pa.length) add(`ns-blink ${pa.some(a => a.row.Severity === 'WARNING') ? 'bad' : 'warn'}`, 'bi-prescription2', `${pa.length} doctor's prescription${pa.length > 1 ? 's' : ''} to see`);
+        if (p.NewOrders) add('info', 'bi-clipboard-plus', `${p.NewOrders} new order${p.NewOrders > 1 ? 's' : ''}`);
+        if (p.CountersignOverdue) add('bad', 'bi-pen', `${p.CountersignOverdue} countersign overdue`);
+        else if (p.ToCountersign) add('violet', 'bi-pen', `${p.ToCountersign} to countersign`);
+        if (p.PendingSamples) add('teal', 'bi-droplet-half', `${p.PendingSamples} sample${p.PendingSamples > 1 ? 's' : ''} to collect`);
+        if (p.NursingAssessOverdue) add('bad', 'bi-clipboard2-check', 'nursing assessment overdue');
+        if (p.DoctorAssessOverdue) add('bad', 'bi-person-badge', 'doctor assessment overdue');
+        if (p.FallRisk === 'HIGH') add('bad', 'bi-person-wheelchair', 'high fall risk');
+        if (p.PressureRisk === 'HIGH' || p.PressureRisk === 'VERY_HIGH') add('bad', 'bi-bandaid', 'pressure-ulcer risk');
+        if (p.ConsultsWaiting) add('violet', 'bi-people', `${p.ConsultsWaiting} consult${p.ConsultsWaiting > 1 ? 's' : ''} waiting`);
+        if (p.OpenIncidents) add('warn', 'bi-exclamation-diamond', `${p.OpenIncidents} open incident${p.OpenIncidents > 1 ? 's' : ''}`);
+        if (p.Status === 'DISCHARGE_ADVISED' || p.Status === 'BILL_FINAL') add('green', 'bi-house-door', p.Status === 'BILL_FINAL' ? 'bill final · going home' : 'discharge advised');
+        return t;
+    }
+    function urgency(p) {
+        return (RISK_RANK[p.News2Risk] || 0) * 1000 + (Number(p.Overdue) || 0) * 50 + openRx(p).length * 40 + (vitalsLate(p) ? 30 : 0)
+            + (Number(p.CountersignOverdue) || 0) * 20 + (p.NursingAssessOverdue ? 15 : 0) + (p.DoctorAssessOverdue ? 15 : 0)
+            + (p.FallRisk === 'HIGH' ? 10 : 0) + (Number(p.DueNext) || 0) * 5 + (Number(p.NewOrders) || 0) * 5 + (Number(p.PendingSamples) || 0) * 5;
+    }
+    // KPI cards: each one is also a filter of the patient cards
+    const KPIS = [
+        { key: '', label: 'Patients', icon: 'bi-people-fill', tone: 'indigo', test: () => true },
+        { key: 'news2', label: 'NEWS2 medium / high', icon: 'bi-activity', tone: 'red', test: redNews },
+        { key: 'vitals', label: 'Vitals due', icon: 'bi-heart-pulse-fill', tone: 'amber', test: vitalsLate },
+        { key: 'doses', label: 'Doses overdue · due 2 h', icon: 'bi-capsule-pill', tone: 'rose', test: p => p.Overdue || p.DueNext,
+          value: ps => `${sumOf(ps, 'Overdue')}<small> · ${sumOf(ps, 'DueNext')}</small>` },
+        { key: 'rx', label: "Doctors' prescriptions", icon: 'bi-prescription2', tone: 'blue', test: p => openRx(p).length,
+          value: () => alerts.filter(a => !a.row.AckAt).length },
+        { key: 'orders', label: 'New orders · countersign', icon: 'bi-clipboard-plus', tone: 'violet', test: p => p.NewOrders || p.ToCountersign,
+          value: ps => `${sumOf(ps, 'NewOrders')}<small> · ${sumOf(ps, 'ToCountersign')}</small>` },
+        { key: 'samples', label: 'Samples to collect', icon: 'bi-droplet-half', tone: 'teal', test: p => p.PendingSamples, value: ps => sumOf(ps, 'PendingSamples') }
+    ];
+    const sumOf = (ps, f) => ps.reduce((a, p) => a + (Number(p[f]) || 0), 0);
+    let filter = '', seq = 0, busy = false, loadedAt = 0, failed = '';
+    const clock = d => d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    function stamp() {
+        const s = $('nsStamp');
+        if (busy && !D) { s.innerHTML = '<i class="bi bi-arrow-repeat bb-spin"></i>Loading…'; return; }
+        if (failed) { s.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i>Not updated'; s.title = failed; s.classList.add('bad'); return; }
+        s.title = ''; s.classList.remove('bad');
+        s.innerHTML = busy ? '<i class="bi bi-arrow-repeat bb-spin"></i>Updating…' : `<span class="bb-dot"></span>Live · ${clock(new Date(loadedAt))}`;
+    }
+    function showError(msg) { const b = $('nsError'); b.textContent = msg || ''; b.classList.toggle('d-none', !msg); }
+
     async function load() {
-        const sid = $('nsStation').value;
-        try { D = await Ipd.get(`${C.base}StationData${sid ? '?stationId=' + sid : ''}`); render(); }
-        catch (e) { $('nsBody').innerHTML = `<div class="col-12"><div class="alert alert-danger">${E(e.message)}</div></div>`; }
+        const sid = $('nsStation').value, my = ++seq;
+        busy = true; stamp();
+        try {
+            const d = await Ipd.get(`${C.base}StationData${sid ? '?stationId=' + sid : ''}`);
+            if (my !== seq) return;
+            D = d || {}; failed = ''; loadedAt = Date.now(); showError(''); render();
+        } catch (e) {
+            if (my !== seq) return;
+            failed = e.message;
+            if (!D) { $('nsKpi').innerHTML = ''; $('nsBody').innerHTML = ''; showError(e.message); }
+            else showError('Could not refresh: ' + e.message + ' · showing the last data.');
+        } finally { if (my === seq) { busy = false; stamp(); } }
+    }
+
+    function initials(name) {
+        const w = String(name || '?').replace(/^(mr|mrs|ms|miss|dr|master|baby)\.?\s+/i, '').trim().split(/\s+/);
+        return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase();
+    }
+    function news(p) {
+        const r = p.News2 == null ? 'NA' : (p.News2Risk || 'LOW');
+        const t = { HIGH: 'High risk', MEDIUM: 'Medium risk', LOW_MEDIUM: 'Single red score', LOW: 'Low risk', NA: 'Not all 7 readings' }[r];
+        return `<div class="nst-news r-${r}" title="NEWS2 · ${t}"><b>${p.News2 == null ? '—' : E(p.News2)}</b><small>NEWS2</small></div>`;
+    }
+    function card(p, links) {
+        const url = C.canPatient ? links[p.AdmissionId] : null, tags = needs(p);
+        const risk = p.News2 == null ? 'NA' : (p.News2Risk || 'LOW'), hot = tags.some(t => /\bbad\b/.test(t.cls));
+        const day = p.AdmissionAt ? Math.max(1, Math.floor((new Date(p.ServerNow || Date.now()) - new Date(new Date(p.AdmissionAt).toDateString())) / 86400000) + 1) : null;
+        return `<div class="col-12 col-md-6 col-xxl-4"><article class="nst-card r-${risk}${hot ? ' hot' : ''}${url ? ' link' : ''}" ${url ? `data-url="${E(url)}" role="link" tabindex="0" aria-label="Open ${E(p.PatientName)} on the Nursing tab"` : ''}>
+            <div class="nst-card-top">
+                <div class="d-flex align-items-center gap-2 flex-wrap min-w-0"><span class="nst-bed"><i class="bi bi-door-open"></i>${E(p.BedNumber || 'No bed')}</span>
+                    ${day ? `<span class="nst-day">Day ${day}</span>` : ''}${hot ? '<span class="nst-hot"><i class="bi bi-lightning-charge-fill"></i>needs attention</span>' : ''}</div>
+                ${news(p)}
+            </div>
+            <div class="nst-pt">
+                <span class="nst-avatar ${p.Gender === 'Female' ? 'f' : p.Gender === 'Male' ? 'm' : ''}" aria-hidden="true">${E(initials(p.PatientName))}</span>
+                <div class="min-w-0"><div class="nst-name">${E(p.PatientName)}</div>
+                    <div class="nst-meta">${E(p.IpNo)}${p.Gender ? ' · ' + E(p.Gender) : ''}</div>
+                    <div class="nst-meta"><i class="bi bi-hospital"></i>${E(p.WardName || '')}${p.ConsultantName ? ` · <i class="bi bi-person-badge"></i>Dr ${E(p.ConsultantName)}` : ''}</div></div>
+            </div>
+            ${p.KnownAllergies ? `<div class="nst-allergy"><i class="bi bi-exclamation-octagon-fill"></i>Allergy: ${E(p.KnownAllergies)}</div>` : ''}
+            <div class="nst-tags">${tags.map(t => `<span class="${t.cls}"><i class="bi ${t.icon}"></i>${E(t.text)}</span>`).join('') || '<span class="ok"><i class="bi bi-check2-circle"></i>nothing due</span>'}</div>
+            <div class="nst-card-foot">
+                <span><i class="bi bi-heart-pulse"></i>${p.LastVitalsAt ? 'vitals ' + E(U.ago(p.LastVitalsAt)) : 'no vitals yet'}</span>
+                ${p.Diet ? `<span><i class="bi bi-egg-fried"></i>${E(p.Diet)}</span>` : ''}
+                ${url ? '<span class="nst-open">Open<i class="bi bi-arrow-right-short"></i></span>' : ''}
+            </div></article></div>`;
     }
 
     function render() {
@@ -35,59 +134,56 @@
             $('nsStation').innerHTML = '<option value="">All wards</option>' + (D.stations || []).map(s => `<option value="${s.NursingStationId}">${E(s.StationName)} · ${E(s.WardName || '')} (${s.Patients})</option>`).join('');
             if (saved && (D.stations || []).some(s => String(s.NursingStationId) === saved)) { $('nsStation').value = saved; load(); loadAlerts(); return; }
         }
-        const q = $('nsSearch').value.trim().toLowerCase();
-        const ps = (D.patients || []).filter(p => !q || [p.PatientName, p.BedNumber, p.IpNo, p.PatientCode].join(' ').toLowerCase().includes(q));
-        const links = Object.fromEntries((D.links || []).map(l => [l.id, l.url]));
-        const all = D.patients || [], now = new Date();
-        const sum = f => all.reduce((a, p) => a + (Number(f(p)) || 0), 0);
-        $('nsKpi').innerHTML = `<div><small>Patients</small><b>${all.length}</b></div>
-            <div><small>NEWS2 medium / high</small><b class="${all.some(p => p.News2Risk === 'HIGH' || p.News2Risk === 'MEDIUM') ? 'text-danger' : ''}">${all.filter(p => p.News2Risk === 'HIGH' || p.News2Risk === 'MEDIUM').length}</b></div>
-            <div><small>Vitals due</small><b>${all.filter(p => new Date(p.VitalsDueAt) < now).length}</b></div>
-            <div><small>Doses overdue · due in 2 h</small><b><span class="${sum(p => p.Overdue) ? 'text-danger' : ''}">${sum(p => p.Overdue)}</span> · ${sum(p => p.DueNext)}</b></div>
-            <div><small>New orders · to countersign</small><b>${sum(p => p.NewOrders)} · ${sum(p => p.ToCountersign)}</b></div>
-            <div><small>Samples pending</small><b>${sum(p => p.PendingSamples)}</b></div>`;
-        if (!ps.length) { $('nsBody').innerHTML = '<div class="col-12"><div class="ipd-soon py-4"><div class="small">No admitted patients here.</div></div></div>'; return; }
-        $('nsBody').innerHTML = ps.map(p => {
-            const tags = [];
-            if (p.Overdue) tags.push(`<span class="bad">${p.Overdue} dose(s) overdue</span>`);
-            if (p.DueNext) tags.push(`<span class="warn">${p.DueNext} dose(s) due</span>`);
-            if (new Date(p.VitalsDueAt) < now) tags.push(`<span class="${p.News2Risk === 'HIGH' || p.News2Risk === 'MEDIUM' ? 'bad' : 'warn'}">vitals ${U.dueText(p.VitalsDueAt)}</span>`);
-            const pa = alerts.filter(a => a.row.AdmissionId === p.AdmissionId && !a.row.AckAt);
-            if (pa.length) tags.push(`<span class="ns-blink ${pa.some(a => a.row.Severity === 'WARNING') ? 'bad' : 'warn'}"><i class="bi bi-prescription2 me-1"></i>${pa.length} doctor's prescription${pa.length > 1 ? 's' : ''} to see</span>`);
-            if (p.NewOrders) tags.push(`<span class="warn">${p.NewOrders} new order(s)</span>`);
-            if (p.CountersignOverdue) tags.push(`<span class="bad">${p.CountersignOverdue} countersign overdue</span>`);
-            else if (p.ToCountersign) tags.push(`<span>${p.ToCountersign} to countersign</span>`);
-            if (p.PendingSamples) tags.push(`<span class="warn">${p.PendingSamples} sample(s) to collect</span>`);
-            if (p.NursingAssessOverdue) tags.push('<span class="bad">nursing assessment overdue</span>');
-            if (p.DoctorAssessOverdue) tags.push('<span class="bad">doctor assessment overdue</span>');
-            if (p.FallRisk === 'HIGH') tags.push('<span class="bad">high fall risk</span>');
-            if (p.PressureRisk === 'HIGH' || p.PressureRisk === 'VERY_HIGH') tags.push('<span class="bad">pressure-ulcer risk</span>');
-            if (p.ConsultsWaiting) tags.push(`<span>${p.ConsultsWaiting} consult(s) waiting</span>`);
-            if (p.OpenIncidents) tags.push(`<span class="warn">${p.OpenIncidents} open incident(s)</span>`);
-            if (p.Status === 'DISCHARGE_ADVISED' || p.Status === 'BILL_FINAL') tags.push(`<span>${p.Status === 'BILL_FINAL' ? 'bill final' : 'discharge advised'}</span>`);
-            const url = C.canPatient ? links[p.AdmissionId] : null;
-            return `<div class="col-12 col-md-6 col-xl-4"><div class="ns-card risk-${E(p.News2Risk || '')}" ${url ? `data-url="${E(url)}" role="link" tabindex="0"` : ''}>
-                <div class="d-flex justify-content-between gap-2"><div><b>${E(p.BedNumber)}</b> · ${E(p.PatientName)}<div class="small text-muted">${E(p.IpNo)} · ${E(p.WardName || '')} · ${E(p.ConsultantName || '')}</div></div>
-                <div class="text-end">${U.news2Badge(p.News2, p.News2Risk)}<div class="small text-muted">${p.LastVitalsAt ? U.ago(p.LastVitalsAt) : 'no vitals'}</div></div></div>
-                ${p.KnownAllergies ? `<div class="small text-danger mt-1"><i class="bi bi-exclamation-triangle me-1"></i>${E(p.KnownAllergies)}</div>` : ''}
-                ${p.Diet ? `<div class="small text-muted">${E(p.Diet)}</div>` : ''}
-                <div class="ns-tags">${tags.join('') || '<span>nothing due</span>'}</div></div></div>`;
+        const all = D.patients || [], links = Object.fromEntries((D.links || []).map(l => [l.id, l.url]));
+        $('nsKpi').innerHTML = KPIS.map(k => {
+            const n = all.filter(k.test).length, v = k.value ? k.value(all) : n, on = filter === k.key;
+            const quiet = k.key && !n && !(k.key === 'rx' && alerts.some(a => !a.row.AckAt));
+            return `<button type="button" class="nst-kpi t-${k.tone}${on ? ' active' : ''}${quiet ? ' quiet' : ''}" data-kpi="${k.key}" aria-pressed="${on}">
+                <span class="nst-kpi-ico"><i class="bi ${k.icon}"></i></span><span class="nst-kpi-txt"><small>${E(k.label)}</small><b>${v}</b></span></button>`;
         }).join('');
+        const kp = KPIS.find(k => k.key === filter) || KPIS[0];
+        const q = $('nsSearch').value.trim().toLowerCase();
+        const sortKey = $('nsSort').value;
+        const ps = all.filter(p => kp.test(p) && (!q || [p.PatientName, p.BedNumber, p.IpNo, p.PatientCode, p.ConsultantName, p.WardName].join(' ').toLowerCase().includes(q)))
+            .sort(sortKey === 'bed' ? (a, b) => String(a.BedNumber || '').localeCompare(String(b.BedNumber || ''), undefined, { numeric: true })
+                : sortKey === 'name' ? (a, b) => String(a.PatientName || '').localeCompare(String(b.PatientName || ''))
+                : sortKey === 'news2' ? (a, b) => (b.News2 ?? -1) - (a.News2 ?? -1) || urgency(b) - urgency(a)
+                : (a, b) => urgency(b) - urgency(a));
+        const note = $('nsFilterNote');
+        note.classList.toggle('d-none', !filter && !q);
+        note.innerHTML = filter || q ? `Showing <b>${ps.length}</b> of ${all.length} patients${filter ? ` · <b>${E(kp.label)}</b>` : ''}${q ? ` · “${E(q)}”` : ''} <button type="button" class="btn btn-link btn-sm p-0 ms-1" id="nsClear">Show all</button>` : '';
+        if (!ps.length) {
+            $('nsBody').innerHTML = `<div class="col-12"><div class="nst-empty"><i class="bi ${all.length ? 'bi-funnel' : 'bi-hospital'}"></i><div>${all.length ? 'No patient matches the filter.' : 'No admitted patients at this station.'}</div></div></div>`;
+            return;
+        }
+        $('nsBody').innerHTML = ps.map(p => card(p, links)).join('');
     }
 
-    $('nsStation').addEventListener('change', () => { localStorage.setItem(KEY, $('nsStation').value); load(); loadAlerts(); });
+    $('nsStation').addEventListener('change', () => { localStorage.setItem(KEY, $('nsStation').value); filter = ''; load(); loadAlerts(); });
     $('nsSearch').addEventListener('input', () => D && render());
-    $('nsRefresh').addEventListener('click', load);
+    $('nsSort').addEventListener('change', () => D && render());
+    $('nsRefresh').addEventListener('click', () => { load(); loadEsc(); loadAlerts(); });
+    $('nsKpi').addEventListener('click', e => { const b = e.target.closest('[data-kpi]'); if (!b || !D) return; filter = filter === b.dataset.kpi ? '' : b.dataset.kpi; render(); });
+    document.addEventListener('click', e => { if (e.target.id === 'nsClear') { filter = ''; $('nsSearch').value = ''; render(); } });
     $('nsBody').addEventListener('click', e => { const c = e.target.closest('[data-url]'); if (c) location.href = c.dataset.url; });
-    $('nsBody').addEventListener('keydown', e => { const c = e.target.closest('[data-url]'); if (c && e.key === 'Enter') location.href = c.dataset.url; });
+    $('nsBody').addEventListener('keydown', e => { const c = e.target.closest('[data-url]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); location.href = c.dataset.url; } });
+    document.addEventListener('keydown', e => {
+        const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+        if (document.querySelector('.modal.show, .swal2-container')) return;
+        if (e.key === '/' && !typing) { e.preventDefault(); $('nsSearch').focus(); }
+        else if (e.key === 'Escape' && e.target === $('nsSearch')) { $('nsSearch').value = ''; render(); }
+        else if ((e.key === 'r' || e.key === 'R') && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) $('nsRefresh').click();
+    });
     // escalations waiting for / answered by the doctor (SQLScripts/2573); the patient link comes from the server, encrypted
     async function loadEsc() {
         const box = $('nsEsc'); if (!box || !C.gapsBase) return;
         try {
             const list = await Ipd.get(`${C.gapsBase}OpenEscalations`) || [];
-            box.innerHTML = !list.length ? '' : `<div class="alert alert-danger py-2 mb-0"><div class="fw-semibold mb-1"><i class="bi bi-telephone-outbound me-1"></i>Escalations (${list.length})</div>
-                ${list.map(({ row: r, open }) => `<div class="small"><a href="${E(open)}" class="fw-semibold">${E(r.BedNumber || '')} ${E(r.PatientName)}</a> · ${E(r.Source)}${r.Score != null ? ' ' + r.Score : ''} · ${E(r.Details || '')}
-                    · <b>${r.Status === 'OPEN' ? `waiting ${r.MinutesToAck} min` : 'acknowledged: ' + E(r.Response || '')}</b></div>`).join('')}</div>`;
+            box.innerHTML = !list.length ? '' : `<section class="nst-panel nst-esc"><div class="nst-panel-h"><span class="nst-panel-ico red"><i class="bi bi-telephone-outbound"></i></span>
+                <div class="fw-bold">Escalations to the doctor <span class="badge rounded-pill text-bg-danger">${list.length}</span></div></div>
+                ${list.map(({ row: r, open }) => `<div class="nst-esc-row ${r.Status === 'OPEN' ? 'open' : ''}"><div class="min-w-0"><a href="${E(open)}" class="fw-semibold">${E(r.BedNumber || '')} · ${E(r.PatientName)}</a>
+                    <span class="small text-muted">· ${E(r.Source)}${r.Score != null ? ' ' + E(r.Score) : ''} · ${E(r.Details || '')}</span></div>
+                    <span class="nst-esc-st">${r.Status === 'OPEN' ? `<i class="bi bi-hourglass-split"></i>waiting ${E(r.MinutesToAck)} min` : '<i class="bi bi-check2-circle"></i>acknowledged: ' + E(r.Response || '')}</span></div>`).join('')}</section>`;
         } catch { box.innerHTML = ''; }
     }
     // ward alerts: doctors' prescriptions from visits (open first, urgent first; today's seen ones below)
@@ -96,8 +192,8 @@
         const sid = $('nsStation').value;
         try { alerts = await Ipd.get(`${C.base}StationAlerts${sid ? '?stationId=' + sid : ''}`) || []; } catch { alerts = []; }
         const open = alerts.filter(a => !a.row.AckAt), seen = alerts.filter(a => a.row.AckAt);
-        box.innerHTML = !alerts.length ? '' : `<div class="ns-alerts">
-            <div class="d-flex justify-content-between align-items-center mb-1"><div class="fw-semibold"><i class="bi bi-prescription2 me-1"></i>Doctors' prescriptions
+        box.innerHTML = !alerts.length ? '' : `<div class="ns-alerts nst-panel">
+            <div class="d-flex justify-content-between align-items-center mb-1"><div class="fw-bold d-flex align-items-center gap-2"><span class="nst-panel-ico blue"><i class="bi bi-prescription2"></i></span>Doctors' prescriptions
                 ${open.length ? `<span class="badge text-bg-danger ms-1 ns-blink-badge">${open.length} to see</span>` : '<span class="badge text-bg-success ms-1">all seen</span>'}</div>
                 ${seen.length ? `<button type="button" class="btn btn-sm btn-link p-0" id="nsSeenToggle">${seen.length} seen today</button>` : ''}</div>
             ${open.map(a => alertRow(a, true)).join('')}
@@ -168,5 +264,6 @@
     if (window.EmrNotify) window.EmrNotify.on((kind, n) => { if (kind === 'new' && n && n.category === 'IPD_WARD') { loadAlerts(); load(); } });
 
     load(); loadEsc(); loadAlerts();
-    setInterval(() => { if (!document.hidden) { load(); loadEsc(); loadAlerts(); } }, 60000);
+    setInterval(() => { if (!document.hidden && !document.querySelector('.modal.show, .swal2-container')) { load(); loadEsc(); loadAlerts(); } }, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && loadedAt && Date.now() - loadedAt > 60000) { load(); loadEsc(); loadAlerts(); } });
 })();
