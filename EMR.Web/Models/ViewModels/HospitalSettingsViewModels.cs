@@ -129,6 +129,10 @@ public class HospitalSettingsViewModel
     [Display(Name = "Bill Change Approval Required")]
     public bool BillChangeApprovalRequired { get; set; } = true;
 
+    // Phlebotomist / Marketing app: a supervisor approves each new phone (PhleboSettings.RequireDeviceApproval, SQLScripts/2646)
+    [Display(Name = "Phone Approval Required")]
+    public bool PhoneApprovalRequired { get; set; } = true;
+
     [Display(Name = "Email Notification to Patient (LAB Reports)")]
     public bool LabReportEmailNotificationRequired { get; set; } = false;
 

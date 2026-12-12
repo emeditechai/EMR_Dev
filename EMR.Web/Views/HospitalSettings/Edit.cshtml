@@ -743,6 +743,19 @@
                     </div>
                 </div>
                 <div class="col-12 col-md-6 col-xl-3">
+                    <div class="lab-param" style="--lp:#0f766e;--lp-bg:#ccfbf1;">
+                        <div class="lp-icon"><i class="bi bi-phone"></i></div>
+                        <div class="lp-body">
+                            <div class="lp-label">Phone Approval Required</div>
+                            <div class="lp-desc">Yes: a new phone on the phlebotomist / marketing app waits for LAB &gt; Phlebotomist Phones. No: every phone is let in, and phones waiting now are approved; revoked phones stay blocked. Applies to all branches.</div>
+                            <div class="form-check form-switch lp-switch ps-0">
+                                <input class="form-check-input" type="checkbox" role="switch" asp-for="PhoneApprovalRequired">
+                                <label class="form-check-label" asp-for="PhoneApprovalRequired">Phone approval required</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-xl-3">
                     <div class="lab-param" style="--lp:#d97706;--lp-bg:#fef3c7;">
                         <div class="lp-icon"><i class="bi bi-eyedropper"></i></div>
                         <div class="lp-body">
