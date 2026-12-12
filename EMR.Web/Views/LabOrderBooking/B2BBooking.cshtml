@@ -25,9 +25,9 @@
 <partial name="_PaymentModal" />
 
 @* ── Page Title Header ── *@
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <div>
-        <h1 class="h3 mb-0 fw-bold">
+<div class="lab-pagehead">
+    <div class="min-w-0">
+        <h1 class="h4 mb-0 fw-bold">
             <i class="bi bi-building-add me-2 text-primary"></i>B2B Lab Registration &amp; Billing
         </h1>
         <small class="text-muted">Create B2B franchise &amp; corporate bookings with automated contracted rate cards</small>
@@ -40,34 +40,29 @@
     </div>
 </div>
 
-@* ── Top Patient Quick Search Card (Same as B2C) ── *@
-<div class="card shadow-sm border-0 mb-3 bg-body-tertiary">
-    <div class="card-body py-2 px-3">
-        <div class="row g-2 align-items-center">
-            <div class="col-12 col-md-3">
-                <select id="searchType" class="form-select form-select-sm">
-                    <option value="phone">Mobile No</option>
-                    <option value="code">Patient ID</option>
-                    <option value="name">Patient Name</option>
-                </select>
-            </div>
-            <div class="col-12 col-md-6 position-relative">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text" id="searchIcon"><i class="bi bi-telephone"></i></span>
-                    <input type="text" id="searchInput" class="form-control"
-                           placeholder="Enter 10-digit mobile number…" maxlength="50" autocomplete="off" />
-                    <button class="btn btn-primary px-3" type="button" id="btnTopSearch">
-                        <i class="bi bi-search me-1"></i>Search
-                    </button>
-                </div>
-                <div id="topSearchDropdown"
-                     class="list-group position-absolute shadow"
-                     style="display:none;top:100%;left:0;right:0;z-index:1055;max-height:260px;overflow-y:auto;"></div>
-            </div>
-            <div class="col-12 col-md-3 text-end d-none d-md-block">
-                <span class="badge bg-light text-muted border"><i class="bi bi-info-circle me-1"></i>Auto-populates on selection</span>
-            </div>
+@* ── Find existing patient: one compact row (same bar as B2C Booking; css .lab-findbar) ── *@
+<div class="lab-findbar">
+    <div class="lab-findbar-title">
+        <span class="lab-findbar-ico"><i class="bi bi-person-bounding-box"></i></span>
+        <div class="lh-sm"><div class="fw-bold text-dark">Find existing patient</div><div class="text-muted lab-findbar-hint">Optional · fills the form</div></div>
+    </div>
+    <select id="searchType" class="form-select form-select-sm lab-findbar-type" aria-label="Search by">
+        <option value="phone">Mobile No</option>
+        <option value="code">Patient ID</option>
+        <option value="name">Patient Name</option>
+    </select>
+    <div class="lab-findbar-input position-relative">
+        <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white text-primary" id="searchIcon"><i class="bi bi-telephone"></i></span>
+            <input type="text" id="searchInput" class="form-control" aria-label="Search patient"
+                   placeholder="Enter 10-digit mobile number…" maxlength="50" autocomplete="off" />
+            <button class="btn btn-primary px-3 fw-semibold" type="button" id="btnTopSearch">
+                <i class="bi bi-search me-1"></i>Search
+            </button>
         </div>
+        <div id="topSearchDropdown"
+             class="list-group position-absolute shadow"
+             style="display:none;top:100%;left:0;right:0;z-index:1055;max-height:260px;overflow-y:auto;"></div>
     </div>
 </div>
 
