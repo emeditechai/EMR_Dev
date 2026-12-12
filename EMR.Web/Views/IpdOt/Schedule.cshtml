@@ -1,5 +1,6 @@
 @{
     // IPD > OT Schedule (Phase 8, SQLScripts/2492, 2494): every OT of the branch for a day with its bookings; book / change / cancel.
+    // Layout 2026-12-12: theatre timeline (one row per OT, now line, click a free time to book) + the day's case list; js/ipd/ot-schedule.js
     ViewData["Title"] = "OT Schedule";
     bool Can(string c) => ViewData["Can" + c] as bool? ?? false;
 }
@@ -10,21 +11,58 @@
     <link rel="stylesheet" href="~/css/ipd-ot-icu.css" asp-append-version="true" />
 }
 @Html.AntiForgeryToken()
-<div class="ipdx-section-head mb-3">
-    <div><h2 class="fs-4"><i class="bi bi-calendar2-week me-2 text-danger"></i>OT Schedule</h2><p>Operation theatres of this branch: bookings, patients in OT, completed surgeries. <span id="asOf"></span></p></div>
-    <div class="d-flex gap-2 flex-wrap align-items-center">
-        <button type="button" class="btn btn-sm btn-light border" id="prevDay" title="Previous day"><i class="bi bi-chevron-left"></i></button>
-        <input type="date" id="day" class="form-control form-control-sm" style="width:auto" />
-        <button type="button" class="btn btn-sm btn-light border" id="nextDay" title="Next day"><i class="bi bi-chevron-right"></i></button>
-        <button type="button" class="btn btn-sm btn-light border" id="today">Today</button>
-        <select id="otFilter" class="form-select form-select-sm" style="width:auto"><option value="">All OTs</option></select>
-        <label class="form-check-label small"><input type="checkbox" class="form-check-input me-1" id="showCancelled" />Cancelled</label>
-        @if (Can("BOOK")) { <button type="button" class="btn btn-sm btn-danger" id="bookNew"><i class="bi bi-calendar-plus me-1"></i>Book OT</button> }
-        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()" title="Print"><i class="bi bi-printer"></i></button>
+<div class="ots-hero">
+    <div class="d-flex align-items-center gap-3 min-w-0">
+        <div class="ots-hero-ico"><i class="bi bi-calendar2-week"></i></div>
+        <div class="min-w-0">
+            <h1 class="h4 fw-bold mb-0">OT Schedule</h1>
+            <div class="ots-hero-sub">Operation theatres of this branch: bookings, patients in OT and completed surgeries</div>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="ots-live" id="asOf"><i class="bi bi-arrow-repeat bb-spin"></i>Loading…</span>
+        @if (Can("BOOK")) { <button type="button" class="btn btn-light ots-book" id="bookNew"><i class="bi bi-calendar-plus me-1"></i>Book OT</button> }
     </div>
 </div>
-<div class="ipdx-kpis mb-3" id="kpis" style="grid-template-columns:repeat(5, minmax(0, 1fr))"></div>
-<div id="board" class="ot-board"><div class="text-muted small p-3">Loading…</div></div>
+
+<div class="ots-toolbar">
+    <div class="ots-daynav" role="group" aria-label="Day">
+        <button type="button" class="btn btn-sm" id="prevDay" title="Previous day (←)" aria-label="Previous day"><i class="bi bi-chevron-left"></i></button>
+        <input type="date" id="day" class="form-control form-control-sm" aria-label="Date" />
+        <button type="button" class="btn btn-sm" id="nextDay" title="Next day (→)" aria-label="Next day"><i class="bi bi-chevron-right"></i></button>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-primary" id="today" title="Today (T)">Today</button>
+    <div class="ots-daylabel" id="dayLabel"></div>
+    <div class="ots-field"><i class="bi bi-door-closed"></i><select id="otFilter" class="form-select form-select-sm" aria-label="Operation theatre"><option value="">All OTs</option></select></div>
+    <div class="form-check form-switch mb-0 ms-1"><input class="form-check-input" type="checkbox" role="switch" id="showCancelled" /><label class="form-check-label small" for="showCancelled">Show cancelled</label></div>
+    <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" onclick="window.print()" title="Print"><i class="bi bi-printer me-1"></i>Print</button>
+</div>
+<div id="otError" class="alert alert-danger d-none py-2 small" role="alert"></div>
+
+<div class="ots-kpis" id="kpis" role="group" aria-label="Filter cases">
+    @for (var i = 0; i < 6; i++) { <div class="ots-kpi bb-skel" aria-hidden="true"></div> }
+</div>
+
+<section class="ots-card mb-3" aria-labelledby="tlTitle">
+    <div class="ots-card-h">
+        <div class="ots-ico rose"><i class="bi bi-bar-chart-steps"></i></div>
+        <div class="flex-grow-1 min-w-0"><h2 class="ots-title" id="tlTitle">Theatre timeline</h2><div class="ots-sub" id="tlSub">One row per OT · click a free time to book it</div></div>
+        <div class="ots-legend" aria-hidden="true"><span><i class="SCHEDULED"></i>Scheduled</span><span><i class="IN_OT"></i>In OT</span><span><i class="COMPLETED"></i>Completed</span><span><i class="EMG"></i>Emergency</span><span><i class="CANCELLED"></i>Cancelled</span></div>
+    </div>
+    <div class="ots-tl-wrap"><div id="board" class="ots-tl">
+        @for (var i = 0; i < 4; i++) { <div class="ots-row" aria-hidden="true"><div class="ots-rowhead"><div class="bb-skel-line w-75 mb-1"></div><div class="bb-skel-line w-50"></div></div><div class="ots-track"><div class="bb-skel-line mt-3"></div></div></div> }
+    </div></div>
+</section>
+
+<section class="ots-card" aria-labelledby="listTitle">
+    <div class="ots-card-h">
+        <div class="ots-ico indigo"><i class="bi bi-list-check"></i></div>
+        <div class="flex-grow-1 min-w-0"><h2 class="ots-title" id="listTitle">Cases of the day <span class="badge rounded-pill text-bg-light border" id="caseCount"></span></h2><div class="ots-sub">In order of start time · click a case to open the patient's OT tab</div></div>
+    </div>
+    <div class="table-responsive"><table class="table table-hover ipd-table ots-table mb-0">
+        <thead><tr><th>Time</th><th>OT</th><th>Patient</th><th>Procedure</th><th>Surgeon / anaesthesia</th><th>Checklists</th><th>Status</th><th class="text-end ots-noprint">Action</th></tr></thead>
+        <tbody id="cases"></tbody></table></div>
+</section>
 @section Scripts {
     <script src="~/lib/select2/dist/js/select2.min.js"></script>
     <script src="~/js/ipd.js" asp-append-version="true"></script>

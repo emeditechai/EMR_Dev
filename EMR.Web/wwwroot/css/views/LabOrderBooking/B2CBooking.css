@@ -104,13 +104,8 @@
         .reg-section-header .sec-icon.blue  { background: #e8f0fe; color: #1967d2; }
         .reg-section-header .sec-icon.green { background: #e6f4ea; color: #137333; }
         .reg-section-body { padding: 1.25rem; }
-        /* Search Existing Patient card: the select and the search box share one height */
-        .search-card .form-select, .search-card .input-group > .form-control,
-        .search-card .input-group-text, .search-card #btnSearch { min-height: 42px; }
-        .search-card .reg-section-header { padding: .7rem 1.25rem; }
-        /* the suggestions list drops below the card: not clipped, and above the next section */
+        /* the suggestions list drops below the find-patient bar: not clipped, and above the next section */
         .search-card { overflow: visible; position: relative; z-index: 20; }
-        .search-card .reg-section-header { border-radius: 12px 12px 0 0; }
 
         .action-bar {
             background: #fff;
@@ -122,6 +117,10 @@
             gap: .75rem;
             margin-bottom: 2rem;
             box-shadow: 0 1px 3px rgba(0,0,0,.04);
+            /* stays at the bottom of the screen while the form scrolls, as on B2B Booking */
+            position: sticky;
+            bottom: 0;
+            z-index: 100;
         }
 
         #phoneSearchDropdown, #topSearchDropdown, #homeAddrDropdown {
@@ -167,3 +166,16 @@
             transform: scale(1.1);
         }
     
+
+/* Page title + "Find existing patient" bar: one compact row (B2C and B2B Booking share the same look) */
+.lab-pagehead { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem; margin-bottom:.75rem; }
+.lab-pagehead small { font-size:.8rem; }
+.lab-pagehead .min-w-0 { min-width:0; }
+.lab-findbar { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem .75rem; background:#fff; border:1px solid #e2e8f0; border-radius:12px;
+    padding:.5rem .75rem; margin-bottom:.9rem; box-shadow:0 1px 3px rgba(0,0,0,.04); position:relative; z-index:20; }
+.lab-findbar-title { display:flex; align-items:center; gap:.55rem; padding-right:.75rem; border-right:1px solid #eef2f6; font-size:.86rem; }
+.lab-findbar-ico { width:32px; height:32px; border-radius:8px; background:#eff6ff; color:#2563eb; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+.lab-findbar-hint { font-size:.72rem; }
+.lab-findbar-type { width:150px; flex:none; }
+.lab-findbar-input { flex:1 1 320px; min-width:0; }
+@media (max-width:767.98px) { .lab-findbar-title { border-right:0; padding-right:0; width:100%; } .lab-findbar-type { flex:1 1 140px; } }
