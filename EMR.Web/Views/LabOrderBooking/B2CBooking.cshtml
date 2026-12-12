@@ -20,17 +20,12 @@
     <link rel="stylesheet" href="~/css/views/LabOrderBooking/B2CBooking.css" asp-append-version="true" />
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-    <div>
-        <h1 class="h3 mb-0 fw-bold">
-            <i class="bi bi-droplet-fill me-2 text-danger"></i>
-            LAB Order Booking - B2C
-        </h1>
+<div class="lab-pagehead">
+    <div class="min-w-0">
+        <h1 class="h4 mb-0 fw-bold"><i class="bi bi-droplet-fill me-2 text-danger"></i>LAB Order Booking - B2C</h1>
         <small class="text-muted">Register patient and book lab investigations</small>
     </div>
-    <div class="d-flex gap-2 align-items-center">
-        <span class="badge text-bg-danger fs-6 px-3 py-2"><i class="bi bi-hospital me-1"></i>LAB</span>
-    </div>
+    <span class="badge text-bg-danger px-3 py-2"><i class="bi bi-hospital me-1"></i>LAB</span>
 </div>
 
 @* ══════════════════════════════════════════════════════════════
@@ -38,43 +33,30 @@
 ══════════════════════════════════════════════════════════════ *@
 @if (!isEdit)
 {
-    @* Search Existing Patient - same card look as the sections below *@
-    <div class="reg-section search-card" id="searchPanel">
-        <div class="reg-section-header">
-            <div class="sec-icon blue"><i class="bi bi-search"></i></div>
-            <div class="flex-grow-1">
-                <div class="fw-bold text-dark d-flex align-items-center gap-2">
-                    Search Existing Patient
-                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-semibold" style="font-size:.68rem;">Optional</span>
-                </div>
-                <div class="text-muted small"><i class="bi bi-magic me-1"></i>Pick a patient to fill the form automatically</div>
-            </div>
+    @* Search Existing Patient: one compact row (same bar as B2B Booking; css .lab-findbar) *@
+    <div class="lab-findbar search-card" id="searchPanel">
+        <div class="lab-findbar-title">
+            <span class="lab-findbar-ico"><i class="bi bi-person-bounding-box"></i></span>
+            <div class="lh-sm"><div class="fw-bold text-dark">Find existing patient</div><div class="text-muted lab-findbar-hint">Optional · fills the form</div></div>
         </div>
-        <div class="reg-section-body py-3">
-            <div class="row g-3 align-items-end">
-                <div class="col-12 col-md-3">
-                    <label class="form-label fw-semibold small mb-1" for="searchType">Search By</label>
-                    <select id="searchType" class="form-select">
-                        <option value="phone">Mobile No</option>
-                        <option value="code">Patient ID</option>
-                        <option value="name">Patient Name</option>
-                    </select>
-                </div>
-                <div class="col-12 col-md-9 position-relative">
-                    <label class="form-label fw-semibold small mb-1" id="searchLabel" for="searchInput">Enter Mobile Number</label>
-                    <div class="input-group">
-                        <span class="input-group-text bg-white text-primary" id="searchIcon"><i class="bi bi-telephone"></i></span>
-                        <input type="text" id="searchInput" class="form-control"
-                               placeholder="Enter 10-digit mobile number…" maxlength="50" autocomplete="off" />
-                        <button class="btn btn-primary px-4 fw-semibold" type="button" id="btnSearch">
-                            <i class="bi bi-search me-1"></i>Search
-                        </button>
-                    </div>
-                    <div id="topSearchDropdown"
-                         class="list-group position-absolute shadow"
-                         style="display:none;top:100%;left:0;right:0;z-index:1055;max-height:260px;overflow-y:auto;"></div>
-                </div>
+        <select id="searchType" class="form-select form-select-sm lab-findbar-type" aria-label="Search by">
+            <option value="phone">Mobile No</option>
+            <option value="code">Patient ID</option>
+            <option value="name">Patient Name</option>
+        </select>
+        <div class="lab-findbar-input position-relative">
+            <label class="visually-hidden" id="searchLabel" for="searchInput">Enter Mobile Number</label>
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white text-primary" id="searchIcon"><i class="bi bi-telephone"></i></span>
+                <input type="text" id="searchInput" class="form-control"
+                       placeholder="Enter 10-digit mobile number…" maxlength="50" autocomplete="off" />
+                <button class="btn btn-primary px-3 fw-semibold" type="button" id="btnSearch">
+                    <i class="bi bi-search me-1"></i>Search
+                </button>
             </div>
+            <div id="topSearchDropdown"
+                 class="list-group position-absolute shadow"
+                 style="display:none;top:100%;left:0;right:0;z-index:1055;max-height:260px;overflow-y:auto;"></div>
         </div>
     </div>
 }
@@ -716,7 +698,7 @@
     </div>
 
     @* ── Actions ── *@
-    <div class="action-bar align-items-center">
+    <div class="action-bar shadow-sm align-items-center">
         @* the whole bill: tests + misc charges (with GST, before any discount given on the payment screen) *@
         <div class="me-auto small text-secondary" id="billTotalBreakup"></div>
         <button type="button" class="btn btn-outline-secondary px-4 fw-semibold" onclick="window.location.reload();">

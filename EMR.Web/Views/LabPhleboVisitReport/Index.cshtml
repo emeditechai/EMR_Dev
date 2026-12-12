@@ -1,0 +1,96 @@
+@{
+    ViewData["Title"] = "Phlebotomist Visit Report";
+}
+
+<link rel="stylesheet" href="~/css/views/LabPhleboVisitReport/Index.css" asp-append-version="true" />
+
+<div class="container-fluid px-4 py-3">
+    <div class="mb-3">
+        <nav aria-label="breadcrumb" class="pv-noprint">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li class="breadcrumb-item text-muted">LAB</li>
+                <li class="breadcrumb-item active" aria-current="page">Phlebotomist Visit Report</li>
+            </ol>
+        </nav>
+        <h4 class="fw-bold mb-0 text-primary"><i class="bi bi-clipboard-data me-2"></i>Phlebotomist Visit Report</h4>
+        <div class="text-muted small mt-1">Home visits per phlebotomist: collected, skipped, patient not available, closed at day end, and the reasons given in the app.</div>
+    </div>
+
+    <form id="pvFilter" class="card border-0 shadow-sm mb-3 pv-noprint" autocomplete="off">
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-sm-3 col-md-2">
+                <label class="form-label small fw-semibold mb-1">From</label>
+                <input type="date" class="form-control form-control-sm" id="pvFrom" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-sm-3 col-md-2">
+                <label class="form-label small fw-semibold mb-1">To</label>
+                <input type="date" class="form-control form-control-sm" id="pvTo" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-sm-4 col-md-2">
+                <label class="form-label small fw-semibold mb-1">Branch</label>
+                <select class="form-select form-select-sm" id="pvBranch"></select>
+            </div>
+            <div class="col-sm-4 col-md-2">
+                <label class="form-label small fw-semibold mb-1">Phlebotomist</label>
+                <select class="form-select form-select-sm" id="pvWho"><option value="">All</option></select>
+            </div>
+            <div class="col-sm-4 col-md-2">
+                <label class="form-label small fw-semibold mb-1">Show visits</label>
+                <select class="form-select form-select-sm" id="pvShow">
+                    <option value="">All</option>
+                    <option value="problem">Skipped, not available, not visited or cancelled</option>
+                    <option value="open">Still open</option>
+                    <option value="collected">Collected</option>
+                </select>
+            </div>
+            <div class="col-sm-2 col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="bi bi-search me-1"></i>Show</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="pvCsv" title="Download as Excel (CSV)"><i class="bi bi-filetype-csv"></i></button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()" title="Print"><i class="bi bi-printer"></i></button>
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md"><div class="pv-tile pv-visits"><div class="n" id="tVisits">0</div><div class="l">Visits</div></div></div>
+        <div class="col-6 col-md"><div class="pv-tile pv-collected"><div class="n" id="tCollected">0</div><div class="l">Collected</div></div></div>
+        <div class="col-6 col-md"><div class="pv-tile pv-skipped"><div class="n" id="tSkipped">0</div><div class="l">Skipped (not visited <span id="tNotVisited">0</span>)</div></div></div>
+        <div class="col-6 col-md"><div class="pv-tile pv-notavail"><div class="n" id="tNotAvail">0</div><div class="l">Patient not available (cancelled <span id="tCancelled">0</span>)</div></div></div>
+        <div class="col-6 col-md"><div class="pv-tile pv-open"><div class="n" id="tOpen">0</div><div class="l">Still open</div></div></div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white fw-semibold small">By phlebotomist</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Phlebotomist</th><th class="text-end">Visits</th><th class="text-end">Collected</th><th class="text-end">Skipped</th>
+                        <th class="text-end">Not visited</th><th class="text-end">Not available</th><th class="text-end">Cancelled</th>
+                        <th class="text-end">Revisited</th><th class="text-end">Reschedule asked</th><th class="text-end">Still open</th>
+                        <th class="text-end">Days on duty</th><th class="text-end">Payable km</th>
+                    </tr>
+                </thead>
+                <tbody id="pvSummary"><tr><td colspan="12" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-semibold small">Visits</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Slot</th><th>Branch</th><th>Phlebotomist</th><th>Patient</th><th>Booking</th><th>Status</th><th>Started</th><th>Reached</th><th>Collected</th><th>What happened</th></tr>
+                </thead>
+                <tbody id="pvVisits"><tr><td colspan="10" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>window.pvDataUrl = '@Url.Action("Data")';</script>
+<script src="~/js/views/LabPhleboVisitReport/Index.js" asp-append-version="true"></script>
+}
