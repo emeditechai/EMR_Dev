@@ -1,0 +1,47 @@
+@* Numeric Report Print - test picker (SQLScripts/2613): Default Print (every Test Category on a new page) or only the ticked
+   tests, on the same page or each Test Category on a new page. Driven by wwwroot/js/views/LabReportDispatch/report-test-picker.js
+   (window.LabReportTestPicker); styled by wwwroot/css/lab-report-test-picker.css. Used by Lab Report Dispatch and, when Hospital
+   Settings > LAB > Custom Print on LAB Report Print Button is Yes (SQLScripts/2635), by Lab Report Entry. *@
+<div class="modal fade" id="modalReportTests" tabindex="-1" aria-labelledby="modalReportTestsLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom py-2 px-3 bg-light">
+                <div class="flex-grow-1">
+                    <h6 class="modal-title fs-7 fw-bold d-flex align-items-center flex-wrap gap-2 mb-0" id="modalReportTestsLabel">
+                        <i class="bi bi-clipboard-data text-primary"></i>Numeric Report Print
+                        <span class="badge bg-secondary-subtle text-secondary border font-monospace fs-9" id="rtBillChip">&mdash;</span>
+                        <span class="badge fs-9 d-none" id="rtScopeChip"></span>
+                    </h6>
+                    <div class="text-muted fs-9 mt-1">
+                        <b>Default Print</b> prints the whole report, every Test Category on a new page. Or tick the tests to print only those -
+                        one after another on the <b>same page</b>, or each Test Category on a <b>new page</b>.
+                    </div>
+                </div>
+                <button type="button" class="btn-close fs-9" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="rt-toolbar">
+                    <div class="form-check mb-0">
+                        <input class="form-check-input" type="checkbox" id="rtAll" checked>
+                        <label class="form-check-label fs-8 fw-semibold" for="rtAll">Select all</label>
+                    </div>
+                    <span class="text-muted fs-9" id="rtCount"></span>
+                </div>
+                <div id="rtList"></div>
+            </div>
+            <div class="modal-footer border-top py-2 px-3 rt-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm fs-8 px-3" data-bs-dismiss="modal">Cancel</button>
+                <div class="rt-actions">
+                    <button type="button" class="btn btn-sm fs-8 px-3 rt-btn rt-btn-main" id="rtDefault" title="The whole report - every Test Category starts on a new page"><i class="bi bi-printer me-1"></i>Default Print</button>
+                    <div class="rt-sel-group" role="group" aria-label="Print the ticked tests">
+                        <span class="rt-sel-label"><i class="bi bi-check2-square me-1"></i>Print ticked <span class="badge bg-primary ms-1" id="rtSelCount">0</span></span>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn fs-8 px-3 rt-btn rt-btn-alt" id="rtSelected" title="Only the ticked tests, one after another on the same page"><i class="bi bi-layers me-1"></i>On Same Page</button>
+                            <button type="button" class="btn fs-8 px-3 rt-btn rt-btn-alt" id="rtSelectedPaged" title="Only the ticked tests, each Test Category starting on a new page"><i class="bi bi-files me-1"></i>Category-wise New Page</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

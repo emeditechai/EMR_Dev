@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EMR.Api.Controllers;
 
-public record IpdAssessmentRequest(string Kind, string Data, bool Sign, string? AmendReason);
+public record IpdAssessmentRequest(string Kind, string Data, bool Sign, string? AmendReason,
+    bool CanSignOnBehalf = false, int? SignedByDoctorId = null, string? OnBehalfReason = null);   // on behalf: 2642
 public record IpdNoteRequest(int? NoteId, string NoteType, int? DoctorId, DateTime? NoteAt, string? Subjective, string? Objective, string? Assessment,
     string? PlanText, bool Sign, int? CrossConsultId);
 public record IpdOrderRequest(string OrderType, string? Priority, int? DoctorId, string? Source, bool ReadBack, int? ItemId, string? DrugName, string? Dose,
@@ -74,7 +75,7 @@ public class IpdClinicalController(IIpdProcService ipd) : ControllerBase
     // ── doctor ─────────────────────────────────────────────────────────────────────────────────────────────────
     [HttpPost("admissions/{id:int}/assessment")]
     public Task<IActionResult> Assessment(int id, [FromBody] IpdAssessmentRequest r) => Run(async c =>
-        Row(await ipd.RowAsync("dbo.usp_Api_IpdAssessment_Save", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.Kind, r.Data, r.Sign, r.AmendReason })));
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdAssessment_Save", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.Kind, r.Data, r.Sign, r.AmendReason, r.CanSignOnBehalf, r.SignedByDoctorId, r.OnBehalfReason })));
 
     [HttpPost("admissions/{id:int}/notes")]
     public Task<IActionResult> Note(int id, [FromBody] IpdNoteRequest r) => Run(async c =>

@@ -103,49 +103,7 @@
         #dispatchPrintFrame { width: 100%; height: 100%; border: 0; background: #525659; }
     
 
-/* ── 2613: Numeric Report Print - test picker (Default Print / ticked tests on the same page) ── */
-#modalReportTests .rt-toolbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between;
-    padding: .5rem 1rem; background: #fff; border-bottom: 1px solid #e2e8f0; }
-#modalReportTests .rt-sec { border-bottom: 1px solid #eef2f7; }
-#modalReportTests .rt-sec-head { display: flex; align-items: center; gap: .45rem; padding: .45rem 1rem; background: #f8fafc;
-    font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #0f3d6b; }
-#modalReportTests .rt-sec-head .form-check-input { margin: 0; }
-#modalReportTests .rt-sep { color: #94a3b8; }
-#modalReportTests .rt-sec-count { margin-left: auto; font-weight: 500; color: #64748b; text-transform: none; letter-spacing: 0; }
-#modalReportTests .rt-row { display: flex; align-items: center; gap: .6rem; padding: .45rem 1rem .45rem 2.1rem; margin: 0; cursor: pointer;
-    font-size: .8rem; border-top: 1px dashed #eef2f7; }
-#modalReportTests .rt-row:hover { background: #f1f7ff; }
-#modalReportTests .rt-row .form-check-input { margin: 0; flex: none; }
-#modalReportTests .rt-name { flex: 1 1 auto; font-weight: 600; color: #1e293b; }
-#modalReportTests .rt-pkg { font-size: .65rem; font-weight: 600; color: #6d28d9; background: #f5f3ff; border: 1px solid #ddd6fe;
-    border-radius: 4px; padding: 0 .3rem; margin-left: .25rem; }
-#modalReportTests .rt-params { display: block; font-size: .68rem; font-weight: 400; color: #64748b; }
-#modalReportTests .rt-st { flex: none; font-size: .66rem; font-weight: 600; border: 1px solid transparent; }
-#modalReportTests .rt-st-ok { background: #ccfbf1; color: #0f766e; border-color: #5eead4; }
-#modalReportTests .rt-st-val { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
-/* footer: Cancel | Default Print | [Print ticked (n): On Same Page | Category-wise New Page] */
-#modalReportTests .rt-footer { justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
-#modalReportTests .rt-footer > * { margin: 0; }
-#modalReportTests .rt-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; }
-#modalReportTests .rt-sel-group { display: flex; align-items: center; gap: .5rem; padding: .2rem .25rem .2rem .6rem;
-    border: 1px solid #bfdbfe; border-radius: .45rem; background: #eff6ff; }
-#modalReportTests .rt-sel-label { font-size: .72rem; font-weight: 600; color: #1e40af; white-space: nowrap; }
-#modalReportTests .rt-sel-group .btn { white-space: nowrap; }
-/* buttons: every state set through Bootstrap's own variables, so text and background never clash (normal / hover /
-   keyboard focus / pressed / disabled). Default Print = solid blue (the usual print); the two "Print ticked" options =
-   white with dark-blue text, filled blue on hover. */
-#modalReportTests .rt-btn { --bs-btn-font-weight: 600; --bs-btn-focus-shadow-rgb: 29, 78, 216; }
-#modalReportTests .rt-btn-main {
-    --bs-btn-color: #fff; --bs-btn-bg: #1d4ed8; --bs-btn-border-color: #1d4ed8;
-    --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #1e40af; --bs-btn-hover-border-color: #1e40af;
-    --bs-btn-active-color: #fff; --bs-btn-active-bg: #1e3a8a; --bs-btn-active-border-color: #1e3a8a;
-    --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: #93c5fd; --bs-btn-disabled-border-color: #93c5fd; }
-#modalReportTests .rt-btn-alt {
-    --bs-btn-color: #1e3a8a; --bs-btn-bg: #fff; --bs-btn-border-color: #3b82f6;
-    --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #1d4ed8; --bs-btn-hover-border-color: #1d4ed8;
-    --bs-btn-active-color: #fff; --bs-btn-active-bg: #1e40af; --bs-btn-active-border-color: #1e40af;
-    --bs-btn-disabled-color: #64748b; --bs-btn-disabled-bg: #f1f5f9; --bs-btn-disabled-border-color: #cbd5e1; --bs-btn-disabled-opacity: 1; }
-#modalReportTests .rt-sel-group .btn-group > .rt-btn-alt + .rt-btn-alt { margin-left: -1px; }
+/* 2613: the test picker's styles are in css/lab-report-test-picker.css (shared with Lab Report Entry, 2635) */
 
 /* 2614: Refresh button while the list reloads in the background (the rows stay on screen) */
 #btnRefresh.is-loading .bi { display: inline-block; animation: dsp-spin .8s linear infinite; }

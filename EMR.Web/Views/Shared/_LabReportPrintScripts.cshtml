@@ -14,6 +14,12 @@
             let blobUrl = null;
             let fileName = 'LabReport.pdf';
             let printScope = 'all';   // all | approved | pending
+            // Custom Print (SQLScripts/2635; Lab Report Entry when Hospital Settings > LAB > Custom Print on LAB Report Print Button
+            // is Yes): Print Report first opens the test picker of Lab Report Dispatch - Default Print, or only the ticked tests
+            // (tests = SampleCollection ids; samePage = one after another on the same page). Off: printTests stays '' = as always.
+            const CUSTOM_PRINT = @((ViewData["LabCustomPrint"] as bool? ?? false) ? "true" : "false");
+            const testsUrl = '@Url.Action("GetReportTestsJson", "LabReporting")';
+            let printTests = '', printSamePage = false;
 
             const $frame = $('#reportPrintFrame'), $loading = $('#printLoading'), $error = $('#printError');
             const $actions = $('#btnReportPrintNow, #btnReportDownload, #btnReportNewTab');
@@ -38,7 +44,9 @@
                 reset();
                 try {
                     const res = await fetch(pdfUrl + '?labOrderId=' + labOrderId + '&scope=' + printScope
-                        + (reportType ? '&reportingType=' + reportType : '') + '&_=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' });
+                        + (reportType ? '&reportingType=' + reportType : '')
+                        + (printTests ? '&tests=' + printTests + '&samePage=' + printSamePage : '')
+                        + '&_=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' });
                     const type = res.headers.get('content-type') || '';
 
                     if (!res.ok) {
@@ -110,7 +118,16 @@
                     }
                     const bill = $(this).attr('data-bill');
                     if (bill) $('#printBillChip').text(bill);
-                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                    printTests = ''; printSamePage = false;
+                    const show = function () { bootstrap.Modal.getOrCreateInstance(modalEl).show(); };
+                    if (CUSTOM_PRINT && window.LabReportTestPicker) {
+                        return window.LabReportTestPicker.open({
+                            url: testsUrl, id: labOrderId, scope: printScope, bill: bill,
+                            onDefault: show,
+                            onSelected: function (ids, samePage) { printTests = ids.join(','); printSamePage = !!samePage; show(); }
+                        });
+                    }
+                    show();
                 });
                 $(modalEl).on('shown.bs.modal', load);
                 $(modalEl).on('hidden.bs.modal', reset);

@@ -414,7 +414,8 @@ else
                     ("Ward Gender Check", Model.IpdBlockWardGenderMismatch ? "Blocked" : "Allowed"),
                     ("Consent at Admission", Model.IpdConsentRequired ? "Required" : "Optional"),
                     ("Vacated Bed", Model.IpdReleaseBedTo == "AVAILABLE" ? "Available straight away" : "Housekeeping first"),
-                    ("Bed Reservation Hold", $"{Model.IpdReservationHoldHours} h after expected admission")
+                    ("Bed Reservation Hold", $"{Model.IpdReservationHoldHours} h after expected admission"),
+                    ("Bed Days After the Final Bill", Model.IpdGatePassStaleBillCheck ? "Stop the gate pass (bill again)" : "Not charged (gate pass on the final bill)")
                 };
             }
             <div class="d-flex align-items-center mb-3 gap-2">
@@ -732,6 +733,17 @@ else
                             <div class="lp-label">Is Lab Serial No Req</div>
                             <div class="lp-desc">Yes: this branch requires a Lab Serial No. No: the Lab Serial No is not required.</div>
                             <span class="lp-pill @(Model.IsLabSerialNoReq ? "yes" : "no")"><i class="bi @(Model.IsLabSerialNoReq ? "bi-check-circle-fill" : "bi-x-circle-fill")"></i>@(Model.IsLabSerialNoReq ? "YES" : "NO")</span>
+                        </div>
+                    </div>
+                </div>
+                @* SQLScripts/2635 *@
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="lab-param" style="--lp:#7c3aed;--lp-bg:#ede9fe;">
+                        <div class="lp-icon"><i class="bi bi-ui-checks"></i></div>
+                        <div>
+                            <div class="lp-label">Custom Print on LAB Report Print Button</div>
+                            <div class="lp-desc">Yes: Print on Lab Report Dispatch and Print Report on Lab Report Entry open Custom Print for a bill with more than one test (whole report, or only the ticked tests). No: Print prints the whole report straight away, as before.</div>
+                            <span class="lp-pill @(Model.LabReportCustomPrint ? "yes" : "no")"><i class="bi @(Model.LabReportCustomPrint ? "bi-check-circle-fill" : "bi-x-circle-fill")"></i>@(Model.LabReportCustomPrint ? "YES" : "NO")</span>
                         </div>
                     </div>
                 </div>

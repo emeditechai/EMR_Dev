@@ -31,7 +31,8 @@ namespace EMR.Web.ApiClients
             int? categoryId = null,
             int? subCategoryId = null,
             string? allowedDepartmentIds = null,
-            string? reportingType = "Numeric")
+            string? reportingType = "Numeric",
+            string? patientSource = null)   // 2637: null = all, "IPD", "NONIPD"
         {
             string query = $"?branchId={branchId}";
             if (fromDate.HasValue) query += $"&fromDate={fromDate.Value:yyyy-MM-ddTHH:mm:ss}";
@@ -45,6 +46,7 @@ namespace EMR.Web.ApiClients
             // null = unrestricted; otherwise only these departments ("" = none)
             if (allowedDepartmentIds != null) query += $"&restrictDepartments=true&allowedDepartmentIds={Uri.EscapeDataString(allowedDepartmentIds)}";
             if (!string.IsNullOrEmpty(reportingType)) query += $"&reportingType={Uri.EscapeDataString(reportingType)}";
+            if (!string.IsNullOrWhiteSpace(patientSource)) query += $"&patientSource={Uri.EscapeDataString(patientSource)}";
 
             var response = await httpClient.GetAsync($"api/LabReporting/headers{query}");
             response.EnsureSuccessStatusCode();

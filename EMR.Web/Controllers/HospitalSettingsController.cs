@@ -675,6 +675,7 @@ public class HospitalSettingsController(
             existing.IsPhlebotomistAppRequired = model.IsPhlebotomistAppRequired;
             existing.AllowPrintLabReportInDue = model.AllowPrintLabReportInDue;   // SQLScripts/2464
             existing.IsLabSerialNoReq = model.IsLabSerialNoReq;                   // SQLScripts/2513
+            existing.LabReportCustomPrint = model.LabReportCustomPrint;           // SQLScripts/2635
             existing.OpdFollowUpNotificationRequired = model.OpdFollowUpNotificationRequired;
             existing.OpdCertificateNotificationRequired = model.OpdCertificateNotificationRequired;
             existing.ShowQrOnB2BInvoice = model.ShowQrOnB2BInvoice;   // SQLScripts/2452
@@ -719,6 +720,7 @@ public class HospitalSettingsController(
             existing.IpdConsentRequired = model.IpdConsentRequired;
             existing.IpdReleaseBedTo = model.IpdReleaseBedTo == "AVAILABLE" ? "AVAILABLE" : "CLEANING";
             existing.IpdReservationHoldHours = Math.Clamp(model.IpdReservationHoldHours, 1, 168);
+            existing.IpdGatePassStaleBillCheck = model.IpdGatePassStaleBillCheck;   // SQLScripts/2643
             existing.PharmacyRoundOffBill = model.PharmacyRoundOffBill;
             existing.PharmacyBillPrintFormat = model.PharmacyBillPrintFormat is "A5" or "80MM" ? model.PharmacyBillPrintFormat : "A4";
             existing.PharmacyBillNotificationRequired = model.PharmacyBillNotificationRequired;
@@ -933,6 +935,7 @@ public class HospitalSettingsController(
             IsPhlebotomistAppRequired = s.IsPhlebotomistAppRequired,
             AllowPrintLabReportInDue = s.AllowPrintLabReportInDue,
             IsLabSerialNoReq = s.IsLabSerialNoReq,
+            LabReportCustomPrint = s.LabReportCustomPrint,
             OpdFollowUpNotificationRequired = s.OpdFollowUpNotificationRequired,
             OpdCertificateNotificationRequired = s.OpdCertificateNotificationRequired,
             ShowQrOnB2BInvoice = s.ShowQrOnB2BInvoice,
@@ -967,6 +970,7 @@ public class HospitalSettingsController(
             IpdEstimateValidityDays = s.IpdEstimateValidityDays, IpdDefaultDischargeHour = s.IpdDefaultDischargeHour,
             IpdBlockWardGenderMismatch = s.IpdBlockWardGenderMismatch, IpdConsentRequired = s.IpdConsentRequired,
             IpdReleaseBedTo = s.IpdReleaseBedTo, IpdReservationHoldHours = s.IpdReservationHoldHours,
+            IpdGatePassStaleBillCheck = s.IpdGatePassStaleBillCheck,
             PharmacyRoundOffBill = s.PharmacyRoundOffBill,
             PharmacyBillPrintFormat = s.PharmacyBillPrintFormat,
             PharmacyBillNotificationRequired = s.PharmacyBillNotificationRequired,
@@ -1086,6 +1090,7 @@ public class HospitalSettingsController(
             IsPhlebotomistAppRequired = m.IsPhlebotomistAppRequired,
             AllowPrintLabReportInDue = m.AllowPrintLabReportInDue,
             IsLabSerialNoReq = m.IsLabSerialNoReq,
+            LabReportCustomPrint = m.LabReportCustomPrint,
             OpdFollowUpNotificationRequired = m.OpdFollowUpNotificationRequired,
             OpdCertificateNotificationRequired = m.OpdCertificateNotificationRequired,
             ShowQrOnB2BInvoice = m.ShowQrOnB2BInvoice,
@@ -1122,6 +1127,7 @@ public class HospitalSettingsController(
             IpdEstimateValidityDays = Math.Clamp(m.IpdEstimateValidityDays, 1, 90), IpdDefaultDischargeHour = Math.Clamp(m.IpdDefaultDischargeHour, 0, 23),
             IpdBlockWardGenderMismatch = m.IpdBlockWardGenderMismatch, IpdConsentRequired = m.IpdConsentRequired,
             IpdReleaseBedTo = m.IpdReleaseBedTo == "AVAILABLE" ? "AVAILABLE" : "CLEANING", IpdReservationHoldHours = Math.Clamp(m.IpdReservationHoldHours, 1, 168),
+            IpdGatePassStaleBillCheck = m.IpdGatePassStaleBillCheck,
             PharmacyRoundOffBill = m.PharmacyRoundOffBill,
             PharmacyBillPrintFormat = m.PharmacyBillPrintFormat is "A5" or "80MM" ? m.PharmacyBillPrintFormat : "A4",
             PharmacyBillNotificationRequired = m.PharmacyBillNotificationRequired,

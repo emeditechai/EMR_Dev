@@ -148,9 +148,20 @@ public class IpdClinicalController(IpdApiClient api, IActionPermissionGuard perm
 
     // ── doctor ─────────────────────────────────────────────────────────────────────────────────────────────────
     [HttpPost, ValidateAntiForgeryToken]
-    public Task<IActionResult> SaveAssessment(int id, [FromBody] JsonElement b) =>
-        Write("CLIN_ASSESS", () => api.PostAsync($"/admissions/{id}/assessment", new { Kind = "DOCTOR", Data = Str(b, "data") ?? "{}", Sign = Bool(b, "sign"), AmendReason = Str(b, "amendReason") }),
-            Bool(b, "sign") ? "IPD.DoctorAssessmentSign" : null, $"Admission {id}: doctor's initial assessment signed", id);
+    public async Task<IActionResult> SaveAssessment(int id, [FromBody] JsonElement b)
+    {
+        // 2642: a login not linked to a doctor signs on behalf of the chosen doctor, with the reason (IPD Patient > CLIN_ASSESS_ONBEHALF)
+        var onBehalfReason = Str(b, "onBehalfReason");
+        var signedBy = int.TryParse(Str(b, "signedByDoctorId"), out var sd) && sd > 0 ? sd : (int?)null;
+        var canOnBehalf = Bool(b, "sign") && signedBy is not null && await permissionGuard.AllowsAsync(HttpContext, PatientPage, "CLIN_ASSESS_ONBEHALF");
+        return await Write("CLIN_ASSESS", () => api.PostAsync($"/admissions/{id}/assessment", new
+            {
+                Kind = "DOCTOR", Data = Str(b, "data") ?? "{}", Sign = Bool(b, "sign"), AmendReason = Str(b, "amendReason"),
+                CanSignOnBehalf = canOnBehalf, SignedByDoctorId = signedBy, OnBehalfReason = onBehalfReason
+            }),
+            Bool(b, "sign") ? "IPD.DoctorAssessmentSign" : null,
+            $"Admission {id}: doctor's initial assessment signed" + (signedBy is not null && onBehalfReason is { Length: > 0 } ? $" on behalf of doctor {signedBy} ({onBehalfReason})" : ""), id);
+    }
 
     [HttpPost, ValidateAntiForgeryToken]
     public Task<IActionResult> SaveNursingAssessment(int id, [FromBody] JsonElement b) =>

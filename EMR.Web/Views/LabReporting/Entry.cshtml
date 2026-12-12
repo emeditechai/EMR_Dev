@@ -17,6 +17,10 @@
     ViewData["PicklistOptions"] = Model.PicklistOptions;
     ViewData["DescriptiveDefaults"] = Model.DescriptiveDefaults;
     ViewData["ReportPrintController"] = screen.Controller;
+    // SQLScripts/2635: Hospital Settings > LAB > Custom Print on LAB Report Print Button = Yes -> Print Report opens the test picker of
+    // Lab Report Dispatch first (Lab Report Entry only; Microbiology Report Entry prints as always). No -> the print as always.
+    bool customPrint = Model.CustomPrint && screen.Controller == "LabReporting" && !screen.MixedTypes;
+    ViewData["LabCustomPrint"] = customPrint;
     var d = Model.Detail;
     var latestDrafted = d.Items?.FirstOrDefault(x => x.DraftedDate.HasValue)?.DraftedDate;
     var latestSubmitted = d.Items?.FirstOrDefault(x => x.SubmittedDate.HasValue)?.SubmittedDate;
@@ -69,6 +73,7 @@
 }
 
 @section HeadStyles {
+    @if (customPrint) { <link rel="stylesheet" href="~/css/lab-report-test-picker.css" asp-append-version="true" /> }
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
     @if (mixedRows)
     {
@@ -1016,6 +1021,10 @@
 <partial name="_LabAuditHistoryModal" />
 
 <partial name="_LabReportPrintModal" />
+@if (customPrint)
+{
+    <partial name="_LabReportTestPickerModal" />
+}
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -1042,6 +1051,10 @@
     }
     <partial name="_LabAuditHistoryScripts" />
 
+    @if (customPrint)
+    {
+        <script src="~/js/views/LabReportDispatch/report-test-picker.js" asp-append-version="true"></script>
+    }
     <partial name="_LabReportPrintScripts" />
 
     @if (ViewData["DeltaTrend"] as bool? == true)

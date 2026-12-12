@@ -21,6 +21,6 @@
 </table></div></div>
 @section Scripts {
     <script src="~/js/ipd.js" asp-append-version="true"></script>
-    <script>window.IpdPage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @base = Url.Content("~/IpdBilling/"), adm = Url.Content("~/IpdAdmission/") }));</script>
+    <script>window.IpdPage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @base = Url.Content("~/IpdBilling/") }));</script>
     <script src="~/js/ipd/bills.js" asp-append-version="true"></script>
 }

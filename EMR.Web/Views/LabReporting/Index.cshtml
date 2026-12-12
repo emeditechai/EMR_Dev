@@ -197,6 +197,14 @@
                             }
                         </select>
                 </div>
+                <div class="col-12 col-md-2">
+                    <label class="lr-label" for="ddlPatientSource"><i class="bi bi-hospital-fill me-1"></i>Patient Type</label>
+                    <select id="ddlPatientSource" class="form-select form-select-sm" title="IPD = orders placed from an IPD admission">
+                        <option value="">All Patients</option>
+                        <option value="IPD">IPD (Admitted)</option>
+                        <option value="NONIPD">OPD / Walk-in</option>
+                    </select>
+                </div>
                 <div class="col-12 col-md-auto">
                     <button type="button" class="btn btn-link btn-sm text-decoration-none text-danger p-0 fs-9" id="btnResetFilters" style="display:none;">
                         <i class="bi bi-x-circle me-1"></i>Clear Filters
@@ -315,7 +323,8 @@
                     search: $('#txtSearch').val(),
                     departmentId: $('#ddlDepartment').val() || null,
                     categoryId: $('#ddlCategory').val() || null,
-                    subCategoryId: $('#ddlSubCategory').val() || null
+                    subCategoryId: $('#ddlSubCategory').val() || null,
+                    patientSource: $('#ddlPatientSource').val() || null
                 };
 
                 const request = new Promise(function (resolve, reject) {
@@ -388,6 +397,11 @@
                         ? `<span class="badge fs-9 fw-semibold" style="background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe;" title="B2B billing${o.clientName ? ' - ' + escapeHtml((o.clientType === 'FRANCHISE' ? 'Franchise: ' : 'Company: ') + (o.clientCode ? o.clientCode + ' · ' : '') + o.clientName) : ''}"><i class="bi ${o.clientType === 'FRANCHISE' ? 'bi-shop' : 'bi-building'} me-1"></i>B2B</span>`
                         : '';
 
+                    // IPD order (placed from the IPD patient page): IP number, ward and bed in the tooltip
+                    const ipdBadge = o.isIPD
+                        ? `<span class="badge fs-9 fw-semibold" style="background:#ecfeff;color:#0e7490;border:1px solid #a5f3fc;" title="IPD${o.ipNo ? ' - ' + escapeHtml(o.ipNo) : ''}${o.wardBed ? ' · ' + escapeHtml(o.wardBed) : ''}"><i class="bi bi-hospital me-1"></i>IPD${o.ipNo ? ' · ' + escapeHtml(o.ipNo) : ''}</span>`
+                        : '';
+
                     // presentation helpers only - initials, gender tint and the left status rail
                     const initials = (o.patientName || '?').trim().split(/\s+/).filter(w => /[A-Za-z]/.test(w))
                         .slice(-2).map(w => w[0]).join('').toUpperCase() || '?';
@@ -411,6 +425,7 @@
                                 <div class="d-flex align-items-center flex-wrap gap-1">
                                     <span class="badge bg-primary text-white lr-mono fs-9">${escapeHtml(o.tokenNo || 'LAB')}</span>
                                     ${b2bBadge}
+                                    ${ipdBadge}
                                     ${urgentBadge}
                                 </div>
                                 <div class="fs-9 text-muted lr-mono mt-1">${escapeHtml(o.billNo || '—')}</div>
@@ -614,7 +629,8 @@
                 var d = $('#ddlDepartment').val();
                 var c = $('#ddlCategory').val();
                 var s = $('#ddlSubCategory').val();
-                if (d || c || s) {
+                var p = $('#ddlPatientSource').val();
+                if (d || c || s || p) {
                     $('#btnResetFilters').show();
                 } else {
                     $('#btnResetFilters').hide();
@@ -625,6 +641,7 @@
                 $('#ddlDepartment').val('');
                 $('#ddlCategory').empty().append('<option value="">-- All Categories --</option>').val('');
                 $('#ddlSubCategory').empty().append('<option value="">-- All Sub Categories --</option>').val('');
+                $('#ddlPatientSource').val('');
                 $(this).hide();
                 loadOrders();
             });
@@ -672,6 +689,11 @@
             });
 
             $('#ddlSubCategory').on('change', function () {
+                checkFilterResetVisibility();
+                loadOrders();
+            });
+
+            $('#ddlPatientSource').on('change', function () {
                 checkFilterResetVisibility();
                 loadOrders();
             });

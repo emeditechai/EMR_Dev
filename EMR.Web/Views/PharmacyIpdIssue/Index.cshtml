@@ -35,6 +35,6 @@
 </div>
 @section Scripts {
 <script src="~/js/ipd.js" asp-append-version="true"></script>
-<script>window.PhIpd = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @base = Url.Content("~/PhIpdIssue/"), patientBase = Url.Content("~/IpdAdmission/Patient/"), can = new { issue = canIssue, takeBack = canTakeBack } }));</script>
+<script>window.PhIpd = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @base = Url.Content("~/PhIpdIssue/"), can = new { issue = canIssue, takeBack = canTakeBack } }));</script>
 <script src="~/js/ipd/indent-issue.js" asp-append-version="true"></script>
 }

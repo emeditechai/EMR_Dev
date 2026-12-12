@@ -170,7 +170,21 @@ public class IpdBillingController(IpdApiClient api, IActionPermissionGuard permi
 
     [HttpGet]
     public Task<IActionResult> ListData(DateTime? fromDate, DateTime? toDate, string? status, string? search) => Read(async () =>
-        await api.GetAsync("/bills" + IpdApiClient.Q(("fromDate", fromDate?.ToString("yyyy-MM-dd")), ("toDate", toDate?.ToString("yyyy-MM-dd")), ("status", status), ("search", search))));
+    {
+        var rows = await api.GetAsync("/bills" + IpdApiClient.Q(("fromDate", fromDate?.ToString("yyyy-MM-dd")), ("toDate", toDate?.ToString("yyyy-MM-dd")), ("status", status), ("search", search)));
+        // the row links, encrypted (CLAUDE.md): the patient's Billing tab and the two bill prints, by bill id
+        var links = rows.Items().Where(r => r.I("BillId") > 0).GroupBy(r => r.I("BillId")).ToDictionary(g => g.Key.ToString(System.Globalization.CultureInfo.InvariantCulture), g =>
+        {
+            int id = g.Key, adm = g.First().I("AdmissionId");
+            return new
+            {
+                patient = adm > 0 ? Url.IpdPatientUrl(adm, "billing") : null,
+                print = Url.ActionEncrypted("PrintBill", "IpdBilling", new { id }),
+                detail = Url.ActionEncrypted("PrintBill", "IpdBilling", new { id, format = "detail" })
+            };
+        });
+        return new { rows, links };
+    });
 
     /// <summary>Final bill print: summary (by head) or detailed (every line).</summary>
     [HttpGet]

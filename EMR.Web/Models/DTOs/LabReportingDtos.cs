@@ -45,6 +45,11 @@ namespace EMR.Web.Models.DTOs
         public string? ClientType { get; set; }
         public string? ClientCode { get; set; }
         public string? ClientName { get; set; }
+        /// <summary>2637: ordered from an IPD admission (IPD Patient page); its IP no. and the ward / bed now.</summary>
+        public bool IsIPD { get; set; }
+        public string? IpNo { get; set; }
+        public int? AdmissionId { get; set; }
+        public string? WardBed { get; set; }
     }
 
     public class LabReportingHeaderListResult

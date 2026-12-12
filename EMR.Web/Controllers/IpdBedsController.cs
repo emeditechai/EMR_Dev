@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using EMR.Shared.Security;
 using EMR.Web.ApiClients;
@@ -54,8 +55,22 @@ public class IpdBedsController(IpdApiClient api, IActionPermissionGuard permissi
     public Task<IActionResult> BoardData() => Read(async () =>
     {
         var s = await api.SetsAsync("/beds/board");
-        return new { beds = s.ElementAtOrDefault(0), staff = s.ElementAtOrDefault(1), reservations = s.ElementAtOrDefault(2), cleaning = s.ElementAtOrDefault(3) };
+        var beds = s.ElementAtOrDefault(0);
+        return new { beds, staff = s.ElementAtOrDefault(1), reservations = s.ElementAtOrDefault(2), cleaning = s.ElementAtOrDefault(3), links = BedLinks(beds) };
     });
+
+    /// <summary>
+    /// The pages a bed opens, encrypted (JavaScript cannot encrypt): an occupied bed opens the patient and the current bill,
+    /// a free or reserved bed opens New Admission on it (with the reserved patient).
+    /// </summary>
+    private Dictionary<string, object> BedLinks(JsonElement beds) =>
+        beds.Items().ToDictionary(b => b.I("BedId").ToString(CultureInfo.InvariantCulture), b => b.I("AdmissionId") is var a and > 0
+            ? (object)new { patient = Url.IpdPatientUrl(a), bill = Url.ContentEncrypted("~/IpdEstimation/Patient", new { id = a }) }
+            : new { admit = Url.ActionEncrypted("New", "IpdAdmission", new { bedId = b.I("BedId"), patientId = b.NI("ResPatientId") }) });
+
+    /// <summary>Bill / advance / balance of the occupied beds (SQLScripts/2645), fetched after the board is drawn.</summary>
+    [HttpGet]
+    public Task<IActionResult> BoardMoney() => Read(async () => await api.GetAsync("/beds/board/money"));
 
     [HttpGet]
     public Task<IActionResult> History(int bedId) => Read(async () =>

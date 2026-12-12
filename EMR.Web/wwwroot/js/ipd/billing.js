@@ -4,7 +4,7 @@
     const B = window.IpdBill; if (!B) return;
     const $ = id => document.getElementById(id);
     const can = B.can, url = B.base;
-    let lk = null, preview = null;
+    let lk = null, preview = null, billP = null;   // billP: the first bill preview (loaded when Billing or a charge tab is opened)
     const chargeable = () => B.open && (B.status === 'ADMITTED' || B.status === 'DISCHARGE_ADVISED') && !(preview && preview.totals && preview.totals[0] && preview.totals[0].BillId);
     const heads = { PROCEDURE: ['PROCEDURE'], SERVICE: ['SERVICE', 'CONSUMABLE', 'OT', 'RADIOLOGY'], DOCTOR: ['DOCTOR'] };
 
@@ -105,16 +105,16 @@
             };
             if (man) {
                 line.head = q('.c-head').value; line.itemName = q('.c-name').value.trim(); line.gstPercent = Number(q('.c-gst').value) || 0;
-                if (!line.itemName) return Ipd.error('Enter the name of the charge.');
-                if (line.rate == null) return Ipd.error('Enter the rate.');
+                if (!line.itemName) return Ipd.error('Enter the name of the charge.', q('.c-name'));
+                if (line.rate == null) return Ipd.error('Enter the rate.', q('.c-rate'));
             } else {
                 line.refId = Number(q('.c-item').value) || null;
-                const sel = find(); if (sel && !rated(sel)) return Ipd.error('This item has no rate and cannot be charged.');
-                if (!line.refId) return Ipd.error('Choose the ' + (kind === 'DOCTOR' ? 'doctor' : kind === 'PROCEDURE' ? 'procedure' : 'service') + '.');
+                const sel = find(); if (sel && !rated(sel)) return Ipd.error('This item has no rate and cannot be charged.', q('.c-item'));
+                if (!line.refId) return Ipd.error('Choose the ' + (kind === 'DOCTOR' ? 'doctor' : kind === 'PROCEDURE' ? 'procedure' : 'service') + '.', q('.c-item'));
             }
             if (q('.c-doc') && q('.c-doc').value) line.doctorId = Number(q('.c-doc').value);
             if (q('.c-visit')) line.visitType = q('.c-visit').value;
-            if (line.qty <= 0) return Ipd.error('The quantity must be more than zero.');
+            if (line.qty <= 0) return Ipd.error('The quantity must be more than zero.', q('.c-qty'));
             const btn = q('.c-add'); btn.disabled = true;
             try {
                 const r = await Ipd.post(url + 'AddCharges?id=' + B.id, [line]);
@@ -268,8 +268,8 @@
             if (!can.discount) { $('fbDiscType').disabled = $('fbDiscVal').disabled = $('fbDiscReason').disabled = true; }
             if (!can.backdate) $('fbUpTo').readOnly = true;
             $('fbMsg').innerHTML = t.Error ? `<span class="text-danger">${Ipd.esc(t.Error)}</span>`
-                : t.NeedsAdvice && chargeable() ? '<span class="text-warning"><i class="bi bi-info-circle me-1"></i>The final bill is made after the discharge advice (Discharge tab). During the stay, print an interim bill.</span>'
-                : blockers.length ? '<div class="text-danger fw-semibold mb-1">Before the final bill:</div><ul class="small text-danger mb-0 ps-3">' + blockers.map(x => `<li>${Ipd.esc(x.Message)}</li>`).join('') + '</ul>'
+                : t.NeedsAdvice && chargeable() ? '<span class="text-warning"><i class="bi bi-info-circle me-1"></i>The final bill is made after the discharge advice (Discharge tab). During the stay, print an interim bill.</span> <span data-flow-slot="ADVICE"></span>'
+                : blockers.length ? '<div class="text-danger fw-semibold mb-1">Before the final bill:</div><ul class="small text-danger mb-0 ps-3">' + blockers.map(x => `<li>${Ipd.esc(x.Message)} ${window.IpdFlow?.slotFor?.(x.Message) || ''}</li>`).join('') + '</ul>'
                 : t.NoTariff ? '<span class="text-danger">A bed day has no tariff: add the rate (Master › IPD › Bed / Room Tariff) before the final bill.</span>'
                 : !can.finalBill ? '<span class="text-muted">Making the final bill needs the IPD Patient › Final bill permission.</span>'
                 : !chargeable() ? '<span class="text-muted">The stay is closed.</span>'
@@ -284,7 +284,8 @@
         if ($('fbDiscType').value && Number($('fbDiscVal').value) > 0) { q.set('discountType', $('fbDiscType').value); q.set('discountValue', $('fbDiscVal').value); }
         return q;
     }
-    window.IpdBillRefresh = () => loadBill();   // other tabs (LAB, pharmacy) refresh the money strip after they post charges
+    // other tabs (LAB, pharmacy) refresh the money strip after they post charges - once it is loaded; a tab not opened yet loads fresh when opened
+    window.IpdBillRefresh = () => { if (billP) loadBill(); };
     async function loadBill() {
         if (!$('billKpis')) return;
         try { preview = await Ipd.get(url + 'Preview?' + billQuery()); renderBill(); }
@@ -295,6 +296,8 @@
         $('fbUpTo').value = Ipd.local();
         $('fbPreview').addEventListener('click', loadBill);
         $('fbSave').addEventListener('click', async () => {
+            // a discount needs its reason (the SP's rule): marked under the box before the preview and the confirmation
+            if ($('fbDiscType').value && Number($('fbDiscVal').value) > 0 && !$('fbDiscReason').value.trim()) return Ipd.error('Enter the reason for the discount.', $('fbDiscReason'));
             await loadBill();
             const t = (preview.totals || [])[0] || {};
             if (t.Error) return Ipd.error(t.Error);
@@ -325,13 +328,16 @@
         });
     }
 
-    (async function start() {
-        initBilling();
-        await loadBill();
-        document.querySelectorAll('.ipd-charge-form').forEach(initForm);
+    // each tab loads its data the first time it is opened (the page used to load every tab at open)
+    const ensureBill = () => billP || (billP = loadBill());
+    initBilling();
+    Ipd.onShow('tab-billing', ensureBill);
+    Ipd.onShow(['tab-procedures', 'tab-services', 'tab-visits'], async () => {
         loadRows();
-        initPackage();
-    })();
+        await ensureBill();   // a final bill locks the charge forms
+        document.querySelectorAll('.ipd-charge-form').forEach(initForm);
+    });
+    Ipd.onShow('tab-package', initPackage);
 
     // rates may change while this page is open (e.g. a visit charge added in Master in another browser tab): coming back to
     // the page reloads the lookups and rebuilds the charge forms nobody is filling in

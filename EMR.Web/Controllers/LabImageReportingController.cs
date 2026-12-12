@@ -127,7 +127,8 @@ namespace EMR.Web.Controllers
             string? search = null,
             int? departmentId = null,
             int? categoryId = null,
-            int? subCategoryId = null)
+            int? subCategoryId = null,
+            string? patientSource = null)
         {
             int branchId = CurrentBranchId();
 
@@ -141,7 +142,7 @@ namespace EMR.Web.Controllers
             if (departmentId.HasValue && !scope.Allows(departmentId)) departmentId = null;
 
             var headerResult = await labReportingApiClient.GetHeaderListAsync(
-                branchId, effectiveFrom, effectiveTo, dateFilterType, statusFilter, search, departmentId, categoryId, subCategoryId, scope.Csv, reportingType: "Image");
+                branchId, effectiveFrom, effectiveTo, dateFilterType, statusFilter, search, departmentId, categoryId, subCategoryId, scope.Csv, reportingType: "Image", patientSource: patientSource);
             RelabelDraftAsInProgress(headerResult);
 
             var statuses = await labReportingApiClient.GetStatusesAsync();
@@ -194,7 +195,8 @@ namespace EMR.Web.Controllers
             string? search = null,
             int? departmentId = null,
             int? categoryId = null,
-            int? subCategoryId = null)
+            int? subCategoryId = null,
+            string? patientSource = null)
         {
             int branchId = CurrentBranchId();
 
@@ -208,7 +210,7 @@ namespace EMR.Web.Controllers
             if (departmentId.HasValue && !scope.Allows(departmentId)) departmentId = null;
 
             var headerResult = await labReportingApiClient.GetHeaderListAsync(
-                branchId, effectiveFrom, effectiveTo, dateFilterType, statusFilter, search, departmentId, categoryId, subCategoryId, scope.Csv, reportingType: "Image");
+                branchId, effectiveFrom, effectiveTo, dateFilterType, statusFilter, search, departmentId, categoryId, subCategoryId, scope.Csv, reportingType: "Image", patientSource: patientSource);
             RelabelDraftAsInProgress(headerResult);
 
             return Json(new

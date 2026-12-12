@@ -226,6 +226,9 @@ public class HospitalSettingsViewModel
     [Display(Name = "Is Lab Serial No Req")]
     public bool IsLabSerialNoReq { get; set; }   // SQLScripts/2513
 
+    [Display(Name = "Custom Print on LAB Report Print Button")]
+    public bool LabReportCustomPrint { get; set; } = true;   // SQLScripts/2635
+
     [Display(Name = "Follow up Notification Required")]
     public bool OpdFollowUpNotificationRequired { get; set; }
 
@@ -379,6 +382,9 @@ public class HospitalSettingsViewModel
     [Display(Name = "Hold a Reserved Bed (hours after expected admission)")]
     [Range(1, 168)]
     public int IpdReservationHoldHours { get; set; } = 24;
+
+    [Display(Name = "Bed Days After the Final Bill Stop the Gate Pass")]
+    public bool IpdGatePassStaleBillCheck { get; set; } = true;   // SQLScripts/2643
 
     [Display(Name = "Round Off Pharmacy Bill")]
     public bool PharmacyRoundOffBill { get; set; } = true;

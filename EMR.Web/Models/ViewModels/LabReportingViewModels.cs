@@ -58,6 +58,12 @@ namespace EMR.Web.Models.ViewModels
         public bool PathologistApprovalRequired { get; set; }
 
         /// <summary>
+        /// Hospital Settings > LAB > Custom Print on LAB Report Print Button (SQLScripts/2635), Lab Report Entry only: Print Report
+        /// first opens the test picker of Lab Report Dispatch (Default Print / ticked tests). False = the print as always.
+        /// </summary>
+        public bool CustomPrint { get; set; }
+
+        /// <summary>
         /// Which reporting screen renders the shared Entry page. Lab Report Entry keeps the defaults; Microbiology
         /// Report Entry (Reporting Type Template) posts to its own controller and checks its own page permissions.
         /// </summary>
@@ -87,5 +93,8 @@ namespace EMR.Web.Models.ViewModels
     {
         public DateTime FromDate { get; set; } = DateTime.Today;
         public DateTime ToDate { get; set; } = DateTime.Today;
+        /// <summary>Hospital Settings > LAB > Custom Print on LAB Report Print Button (SQLScripts/2635): the report Print
+        /// button opens the custom print picker; false = it prints the whole report straight away.</summary>
+        public bool CustomPrint { get; set; } = true;
     }
 }

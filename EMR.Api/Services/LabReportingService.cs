@@ -23,7 +23,8 @@ namespace EMR.Api.Services
             int? categoryId = null,
             int? subCategoryId = null,
             string? allowedDepartmentIds = null,
-            string? reportingType = "Numeric")
+            string? reportingType = "Numeric",
+            string? patientSource = null)   // 2637: null = all, "IPD", "NONIPD"
         {
             using var connection = db.CreateConnection();
             using var multi = await connection.QueryMultipleAsync(
@@ -40,7 +41,8 @@ namespace EMR.Api.Services
                     CategoryId = categoryId,
                     SubCategoryId = subCategoryId,
                     AllowedDepartmentIds = allowedDepartmentIds,   // null = unrestricted, "" = no department
-                    ReportingType = reportingType
+                    ReportingType = reportingType,
+                    PatientSource = NormalizePatientSource(patientSource)
                 },
                 commandType: CommandType.StoredProcedure
             );
@@ -56,6 +58,10 @@ namespace EMR.Api.Services
                 Headers = headers
             };
         }
+
+        /// <summary>2637: "IPD" / "NONIPD" filter the list by LabOrder.IsIPD; anything else = every order.</summary>
+        public static string? NormalizePatientSource(string? source) =>
+            source?.Trim().ToUpperInvariant() is "IPD" or "NONIPD" ? source.Trim().ToUpperInvariant() : null;
 
         /// <summary>
         /// Flags the B2B-billed orders of the list (Franchise / Company) for the "B2B" badge. Display-only, so a failure here
@@ -100,7 +106,7 @@ namespace EMR.Api.Services
             using var connection = db.CreateConnection();
             using var multi = await connection.QueryMultipleAsync(
                 "dbo.usp_LabReporting_GetDetail",
-                new { LabOrderId = labOrderId, BranchId = branchId, ReportingType = reportingType },
+                new { LabOrderId = labOrderId, BranchId = branchId, ReportingType = string.Equals(reportingType, "All", StringComparison.OrdinalIgnoreCase) ? null : reportingType },
                 commandType: CommandType.StoredProcedure
             );
 
