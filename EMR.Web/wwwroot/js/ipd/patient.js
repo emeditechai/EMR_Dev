@@ -2,10 +2,12 @@
 (function () {
     const C = window.IpdPage || {};
     const id = C.id, base = C.base, estBase = C.estBase, E = Ipd.esc, $ = window.jQuery;
-    const reloadTab = tab => { window.location.href = base + 'Patient/' + id + '?tab=' + tab; };
+    // page addresses come from the server, encrypted (CLAUDE.md): each tab button has its own data-url
+    const tabBtn = tab => document.querySelector(`.ipd-tabs [data-tab="${tab}"]`);
+    const reloadTab = tab => { window.location.href = (tabBtn(tab) || {}).dataset?.url || C.openUrl; };
     let L = null;
     async function lookups() { if (!L) L = await Ipd.get(base + 'PatientLookups'); return L; }
-    document.querySelectorAll('.ipd-tabs [data-tab]').forEach(b => b.addEventListener('shown.bs.tab', () => history.replaceState(null, '', base + 'Patient/' + id + '?tab=' + b.dataset.tab)));
+    document.querySelectorAll('.ipd-tabs [data-tab]').forEach(b => b.addEventListener('shown.bs.tab', () => { if (b.dataset.url) history.replaceState(null, '', b.dataset.url); }));
     const opt = (rows, val, text, first) => (first !== undefined ? `<option value="">${E(first)}</option>` : '') + (rows || []).map(r => `<option value="${E(r[val])}">${E(typeof text === 'function' ? text(r) : r[text])}</option>`).join('');
 
     // ── bed days (live) ──
@@ -91,8 +93,8 @@
         const btn = e.currentTarget || e.target;
         const pays = advPays(), d = advDisc(), settle = adv.kind === 'SETTLE';
         const hasAdj = settle && (d.value > 0 || d.round);
-        if (!pays.length && !(hasAdj && adv.payable === 0)) { Ipd.error('Enter the amount.'); return; }
-        if (settle && d.value > 0 && !advEl('advDiscReason').value.trim()) { Ipd.error('Enter the reason for the discount.'); return; }
+        if (!pays.length && !(hasAdj && adv.payable === 0)) { Ipd.error('Enter the amount.', document.querySelector('#advanceModal .adv-row .pa')); return; }
+        if (settle && d.value > 0 && !advEl('advDiscReason').value.trim()) { Ipd.error('Enter the reason for the discount.', advEl('advDiscReason')); return; }
         const body = { Payments: JSON.stringify(pays), Remarks: advEl('advRemarks').value };
         if (settle) Object.assign(body, { DiscType: d.value > 0 ? d.type : null, DiscValue: d.value, DiscReason: advEl('advDiscReason').value.trim() || null, RoundOff: d.round });
         btn.disabled = true;
@@ -110,8 +112,8 @@
     });
     document.getElementById('btnRefSave')?.addEventListener('click', async e => {
         const amount = Number(document.getElementById('refAmount').value) || 0, reason = document.getElementById('refReason').value.trim();
-        if (amount <= 0) { Ipd.error('Enter the refund amount.'); return; }
-        if (!reason) { Ipd.error('Enter the reason for the refund.'); return; }
+        if (amount <= 0) { Ipd.error('Enter the refund amount.', document.getElementById('refAmount')); return; }
+        if (!reason) { Ipd.error('Enter the reason for the refund.', document.getElementById('refReason')); return; }
         if (!await Ipd.confirm('Refund ' + Ipd.money(amount) + '?', 'The refund voucher is printed next.', 'Refund')) return;
         e.target.disabled = true;
         const r = await Ipd.post(base + 'RefundAdvance?id=' + id, { Amount: amount, Method: document.getElementById('refMethod').value, RefNo: document.getElementById('refRef').value, Reason: reason });
@@ -156,7 +158,7 @@
         fd.append('witnessName', document.getElementById('cnWit').value);
         fd.append('signature', cnSig?.dataUrl() || ''); fd.append('witnessSignature', cnWSig?.dataUrl() || '');
         const otb = document.getElementById('cnOtBooking')?.value; if (otb) fd.append('otBookingId', otb);   // consent of an OT booking (2492)
-        if (!document.getElementById('cnId').value) { Ipd.error('Choose the consent form.'); return; }
+        if (!document.getElementById('cnId').value) { Ipd.error('Choose the consent form.', document.getElementById('cnId')); return; }
         e.target.disabled = true;
         const r = await Ipd.postForm(base + 'SaveConsent?id=' + id, fd);
         e.target.disabled = false;
@@ -168,7 +170,7 @@
 
     // ── documents ──
     document.getElementById('btnDocSave')?.addEventListener('click', async e => {
-        const f = document.getElementById('docFile').files[0]; if (!f) { Ipd.error('Choose the file.'); return; }
+        const f = document.getElementById('docFile').files[0]; if (!f) { Ipd.error('Choose the file.', document.getElementById('docFile')); return; }
         const fd = new FormData(); fd.append('file', f); fd.append('docType', document.getElementById('docType').value);
         fd.append('title', document.getElementById('docTitle').value); fd.append('remarks', document.getElementById('docRemarks').value);
         e.target.disabled = true;
@@ -307,6 +309,6 @@ document.getElementById('ePayer')?.addEventListener('change', () => { ePayerUi()
         if (d.PharmacyRepriced) notes.push(`${d.PharmacyRepriced} medicine / consumable line(s) re-priced for the new payer`);
         if (d.PackageChanged) notes.push('charges re-checked against the package');
         if (notes.length && window.Swal) await Swal.fire({ icon: 'success', title: 'Admission updated', html: '<div class="text-start small">' + notes.map(n => '• ' + n).join('<br>') + '</div>' });
-        reloadTab((window.emrQuery || new URLSearchParams(location.search)).get('tab') || 'overview');
+        reloadTab((document.querySelector('.ipd-tabs [data-tab].active') || {}).dataset?.tab || 'overview');   // the tab on screen now
     });
 })();

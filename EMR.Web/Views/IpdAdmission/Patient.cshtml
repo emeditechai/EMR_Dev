@@ -151,6 +151,9 @@
     <div class="alert alert-danger"><i class="bi bi-x-octagon-fill me-1"></i>Cancelled on @h.Dt("CancelledAt"): @h.S("CancelReason")</div>
 }
 
+@* ══ the admission as one workflow (SQLScripts/2644): js/ipd/workflow.js ══ *@
+<div id="ipdFlow" class="ipd-flow d-none" aria-label="Admission workflow"></div>
+
 <div class="ipdx-layout">
 @* ══ section menu ══ *@
 <nav class="ipdx-nav ipd-tabs" role="tablist" aria-label="Patient sections">
@@ -160,7 +163,7 @@
         foreach (var k in g.Keys)
         {
             var t = tabMap[k];
-            <button class="ipdx-nav-link @(t.Key == Model.Tab ? "active" : "") @(t.Phase != null ? "soon" : "")" data-bs-toggle="tab" data-bs-target="#tab-@t.Key" type="button" role="tab" data-tab="@t.Key">
+            <button class="ipdx-nav-link @(t.Key == Model.Tab ? "active" : "") @(t.Phase != null ? "soon" : "")" data-bs-toggle="tab" data-bs-target="#tab-@t.Key" type="button" role="tab" data-tab="@t.Key" data-url="@Url.IpdPatientUrl(h.I("AdmissionId"), t.Key)">
                 <i class="bi @t.Icon"></i><span>@t.Title</span>@if (t.Phase != null) {<em>@t.Phase.Replace("Phase ", "P")</em>}
             </button>
         }
@@ -472,9 +475,11 @@
 @section Scripts {
     <script src="~/lib/select2/dist/js/select2.min.js"></script>
     <script src="~/js/ipd.js" asp-append-version="true"></script>
-    <script>window.IpdPage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { id = h.I("AdmissionId"), @base = Url.Content("~/IpdAdmission/"), estBase = Url.Content("~/IpdEstimation/"), patientName = h.S("PatientName"), uhid = h.S("PatientCode"), ipNo = h.S("IpNo"), age = h.S("AgeText"), gender = h.S("Gender"), doctor = h.S("ConsultantDoctorName"), department = h.S("DepartmentName"), opdNo = h.S("OpdBillNo"), netAdvance = h.M("NetAdvance"), canRefund = Can("REFUND"), bedsBase = Url.Content("~/IpdBeds/"), bedLabel = h.S("BedNumber"), payers = Model.Payers, attendants = Model.Attendants, mlc = Model.Mlc.Has() ? (object)Model.Mlc : null, h = new { AdmissionType = h.S("AdmissionType"), AdmissionSource = h.S("AdmissionSource"), AdmittingDoctorId = h.I("AdmittingDoctorId"), ConsultantDoctorId = h.I("ConsultantDoctorId"), DepartmentId = h.NI("DepartmentId"), ReferralDoctorId = h.NI("ReferralDoctorId"), ExpectedDischargeAt = h.S("ExpectedDischargeAt"), PackageId = h.NI("PackageId"), ProvisionalDiagnosis = h.S("ProvisionalDiagnosis"), DiagnosisCode = h.S("DiagnosisCode"), ReasonForAdmission = h.S("ReasonForAdmission"), PayerType = h.S("PayerType"), TariffCategoryId = h.I("TariffCategoryId"), Remarks = h.S("Remarks"), IsMlc = h.B("IsMlc") } }));</script>
+    <script>window.IpdPage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { id = h.I("AdmissionId"), @base = Url.Content("~/IpdAdmission/"), openUrl = Url.IpdPatientUrl(h.I("AdmissionId")), estBase = Url.Content("~/IpdEstimation/"), patientName = h.S("PatientName"), uhid = h.S("PatientCode"), ipNo = h.S("IpNo"), age = h.S("AgeText"), gender = h.S("Gender"), doctor = h.S("ConsultantDoctorName"), department = h.S("DepartmentName"), opdNo = h.S("OpdBillNo"), netAdvance = h.M("NetAdvance"), canRefund = Can("REFUND"), bedsBase = Url.Content("~/IpdBeds/"), bedLabel = h.S("BedNumber"), payers = Model.Payers, attendants = Model.Attendants, mlc = Model.Mlc.Has() ? (object)Model.Mlc : null, h = new { AdmissionType = h.S("AdmissionType"), AdmissionSource = h.S("AdmissionSource"), AdmittingDoctorId = h.I("AdmittingDoctorId"), ConsultantDoctorId = h.I("ConsultantDoctorId"), DepartmentId = h.NI("DepartmentId"), ReferralDoctorId = h.NI("ReferralDoctorId"), ExpectedDischargeAt = h.S("ExpectedDischargeAt"), PackageId = h.NI("PackageId"), ProvisionalDiagnosis = h.S("ProvisionalDiagnosis"), DiagnosisCode = h.S("DiagnosisCode"), ReasonForAdmission = h.S("ReasonForAdmission"), PayerType = h.S("PayerType"), TariffCategoryId = h.I("TariffCategoryId"), Remarks = h.S("Remarks"), IsMlc = h.B("IsMlc") } }));</script>
     <script src="~/js/ipd/transfer.js" asp-append-version="true"></script>
     <script src="~/js/ipd/patient.js" asp-append-version="true"></script>
+    <script>window.IpdFlow = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { url = Url.ContentEncrypted("~/IpdAdmission/Workflow", new { id = h.I("AdmissionId") }) }));</script>
+    <script src="~/js/ipd/workflow.js" asp-append-version="true"></script>
     <script>window.IpdBill = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { id = h.I("AdmissionId"), @base = Url.Content("~/IpdBilling/"), estBase = Url.Content("~/IpdEstimation/"), status = status, open = open, packageId = h.NI("PackageId"), can = new { charge = Can("CHARGE"), cancel = Can("CHARGE_CANCEL"), rate = Can("RATE_EDIT"), discount = Can("DISCOUNT"), package = Can("PACKAGE"), finalBill = Can("FINAL_BILL"), backdate = Can("BILL_BACKDATE"), billCancel = Can("BILL_CANCEL"), advance = Can("ADVANCE"), refund = Can("REFUND"), estimate = ViewData["CanEstimate"] as bool? ?? false, interim = Can("INTERIM_BILL") } }));</script>
     <script src="~/js/ipd/billing.js" asp-append-version="true"></script>
     <script>window.IpdLab = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { id = h.I("AdmissionId"), @base = Url.Content("~/IpdLab/"), pdfUrl = Url.Content("~/LabReportDispatch/PrintReportPdf"), imageUrl = Url.Content("~/LabImageReporting/Print"), open = open && (status == "ADMITTED" || status == "DISCHARGE_ADVISED"), consultant = h.I("ConsultantDoctorId"), can = new { order = Can("LAB_ORDER"), cancel = Can("LAB_CANCEL"), collect = Can("LAB_COLLECT"), report = Can("LAB_REPORT") } }));</script>

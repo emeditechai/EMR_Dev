@@ -507,6 +507,37 @@ public class IpdAdmissionController(
     public Task<IActionResult> PatientData(int id) => ApiJson(async () =>
         NamedSets(await api.SetsAsync($"/admissions/{id}"), ["header", "payers", "attendants", "mlc", "consents", "movements", "advances", "documents", "log"]));
 
+    /// <summary>The admission's journey as one workflow (SQLScripts/2644) for the bar on the patient page and the "Go" in
+    /// validation messages. CanAct: the user holds one of the step's controls ("PAGE:CONTROL" = another page), so a "Go" is
+    /// offered only to someone allowed to do the step; the step itself is checked again where it is done.</summary>
+    [HttpGet]
+    public Task<IActionResult> Workflow(int id) => ApiJson(async () =>
+    {
+        var rows = (await api.SetsAsync($"/admissions/{id}/workflow")).ElementAtOrDefault(0).Items();
+        var allowed = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        async Task<bool> CanAny(string controls)
+        {
+            foreach (var c in controls.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!allowed.TryGetValue(c, out var ok))
+                {
+                    var p = c.Split(':');
+                    allowed[c] = ok = p.Length == 2 ? await permissionGuard.AllowsAsync(HttpContext, p[0], p[1]) : await permissionGuard.AllowsAsync(HttpContext, PatientPage, c);
+                }
+                if (ok) return true;
+            }
+            return false;
+        }
+        var steps = new List<object>(rows.Count);
+        foreach (var r in rows)
+            steps.Add(new
+            {
+                seq = r.I("Seq"), stage = r.S("Stage"), key = r.S("StepKey"), title = r.S("Title"), state = r.S("State"), detail = r.S("Detail"),
+                doneAt = r.D("DoneAt"), amount = r.Prop("Amount") is null ? (decimal?)null : r.M("Amount"), tab = r.S("Tab"), canAct = await CanAny(r.S("Controls"))
+            });
+        return new { steps, bedBoard = Url.Action("Index", "IpdBeds") };
+    });
+
     public sealed class UpdateBody
     {
         public string AdmissionType { get; set; } = "ELECTIVE";

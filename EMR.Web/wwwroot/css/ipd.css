@@ -285,3 +285,147 @@
 /* IPD Patient > Visiting Card (SQLScripts/2630) */
 .vc-slot { display: flex; justify-content: space-between; gap: 1rem; padding: .4rem .65rem; border-radius: 8px; background: #eff6ff; border-left: 4px solid #2563eb; margin-bottom: .35rem; font-size: .88rem; }
 .vc-issue { border: 1px dashed #cbd5e1; border-radius: 10px; padding: .7rem .8rem; background: #f8fafc; }
+/* IPD Patient > the admission as one workflow (SQLScripts/2644, js/ipd/workflow.js) */
+.ipd-flow { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; margin: 0 0 1rem; padding: .6rem .9rem; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+.flow-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; }
+.flow-stages { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; }
+.flow-stage { display: inline-flex; align-items: center; gap: .45rem; border: 0; background: transparent; padding: .25rem .45rem; border-radius: 10px; cursor: pointer; text-align: left; }
+.flow-stage:hover, .flow-stage.sel { background: #f1f5f9; }
+.flow-dot { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .85rem; background: #e2e8f0; color: #64748b; flex: none; }
+.flow-st-t { font-size: .8rem; font-weight: 600; color: #334155; line-height: 1.1; }
+.flow-st-t small { display: block; font-weight: 500; font-size: .7rem; color: #64748b; }
+.flow-stage.done .flow-dot { background: #16a34a; color: #fff; }
+.flow-stage.todo .flow-dot { background: #f59e0b; color: #fff; box-shadow: 0 0 0 3px #fef3c7; }
+.flow-stage.todo .flow-st-t small { color: #b45309; font-weight: 600; }
+.flow-stage.miss .flow-dot { background: #fee2e2; color: #dc2626; }
+.flow-line { width: 18px; height: 2px; background: #cbd5e1; border-radius: 2px; }
+.flow-next { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .6rem; margin-left: auto; font-size: .85rem; }
+.flow-next-l { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: #2563eb; background: #dbeafe; padding: .15rem .45rem; border-radius: 6px; }
+.flow-next-t small, .flow-row-t small { display: block; color: #64748b; font-size: .75rem; }
+.flow-others { border: 0; background: transparent; color: #64748b; font-size: .75rem; text-decoration: underline dotted; cursor: pointer; padding: 0; }
+.flow-panel { border-top: 1px dashed #e2e8f0; margin-top: .55rem; padding-top: .45rem; display: grid; gap: .3rem; }
+.flow-row, .flow-g-row { display: flex; align-items: center; gap: .6rem; padding: .3rem .4rem; border-radius: 8px; font-size: .83rem; }
+.flow-row-t { flex: 1 1 auto; text-align: left; }
+.flow-row.done > i { color: #16a34a; } .flow-row.todo > i { color: #f59e0b; } .flow-row.wait > i { color: #94a3b8; } .flow-row.miss > i { color: #dc2626; }
+.flow-row.todo { background: #fffbeb; }
+.flow-go.btn-xs { padding: .1rem .5rem; font-size: .75rem; border-radius: 6px; white-space: nowrap; }
+.flow-nogo { font-size: .72rem; color: #94a3b8; white-space: nowrap; }
+.flow-msg { margin-bottom: .2rem; }
+.flow-guide:empty { display: none; }
+.flow-guide { margin-top: .8rem; border-top: 1px solid #e2e8f0; padding-top: .6rem; text-align: left; }
+.flow-guide-h { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: #475569; margin-bottom: .25rem; }
+.flow-guide .flow-g-row { background: #f8fafc; margin-bottom: .3rem; }
+[data-flow-slot]:empty { display: none; }
+.flow-flash { outline: 3px solid #f59e0b !important; outline-offset: 3px; border-radius: 8px; transition: outline-color .3s; }
+@media (prefers-reduced-motion: reduce) { .flow-flash { transition: none; } }
+
+/* standard form validation (Ipd.form in js/ipd.js): the field gets Bootstrap's is-invalid and its reason under it;
+   a select2 box, and a group (Done / N/A buttons, a signature pad) are marked the same way */
+.ipd-invalid-box .select2-selection { border-color: var(--bs-form-invalid-border-color, #dc3545) !important; }
+.ipd-invalid-mark { outline: 2px solid var(--bs-form-invalid-border-color, #dc3545); outline-offset: 2px; border-radius: var(--bs-border-radius, .375rem); }
+.ipd-form-alert [data-ipd-fix]:hover, .ipd-form-alert [data-ipd-fix]:focus { background-color: var(--bs-danger-bg-subtle, #f8d7da) !important; }
+
+/* Bed Board (2645, js/ipd/bed-board.js): KPI cards that filter, status chips with counts (the legend), ward sections that fold,
+   tiles with a status bar on the left, compact size, grey placeholders while loading. Own bb- classes: .bed-tile / .bed-grid stay
+   as they are for the admission and transfer bed pickers. */
+.bb-kpis { display:grid; grid-template-columns:repeat(8, minmax(0, 1fr)); gap:.65rem; margin-bottom:1rem; }
+@media (max-width: 1280px) { .bb-kpis { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 576px) { .bb-kpis { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+.bb-kpi { background:#fff; border:1px solid #e3e8ef; border-radius:12px; padding:.65rem .8rem; display:flex; flex-direction:column; gap:.05rem; text-align:left; min-width:0; font:inherit; color:inherit; }
+.bb-kpi small { font-size:.64rem; text-transform:uppercase; letter-spacing:.05em; color:#64748b; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bb-kpi b { font-size:1.35rem; font-weight:700; color:#0f172a; font-variant-numeric:tabular-nums; line-height:1.25; }
+.bb-kpi span { font-size:.72rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+button.bb-kpi { cursor:pointer; transition:border-color .15s, box-shadow .15s; }
+button.bb-kpi:hover { border-color:#94a3b8; box-shadow:0 2px 8px rgba(15,23,42,.06); }
+button.bb-kpi:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+.bb-kpi.good { border-color:#bbf7d0; background:#f0fdf4; } .bb-kpi.good b { color:#15803d; }
+.bb-kpi.bad { border-color:#fecaca; background:#fef2f2; } .bb-kpi.bad b { color:#b91c1c; }
+.bb-kpi.warn { border-color:#e9d5ff; background:#faf5ff; } .bb-kpi.warn b { color:#7e22ce; }
+.bb-kpi.accent { border-color:#bfdbfe; background:#f8fbff; } .bb-kpi.accent b { color:#1d4ed8; }
+.bb-kpi.active { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.18); }
+
+.bb-chips { display:flex; flex-wrap:wrap; gap:.4rem; }
+.bb-chip { display:inline-flex; align-items:center; gap:.4rem; border:1px solid #e2e8f0; background:#fff; color:#334155; border-radius:999px; padding:.22rem .4rem .22rem .7rem; font-size:.78rem; font-weight:500; line-height:1.4; cursor:pointer; transition:background .15s, border-color .15s; }
+.bb-chip:hover { border-color:#94a3b8; }
+.bb-chip:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+.bb-chip i { width:9px; height:9px; border-radius:50%; display:inline-block; flex:none; }
+.bb-chip b { font-weight:600; font-size:.72rem; background:#f1f5f9; color:#475569; border-radius:999px; padding:0 .45rem; min-width:1.6rem; text-align:center; font-variant-numeric:tabular-nums; }
+.bb-chip:not(:has(b)) { padding-right:.7rem; }
+.bb-chip.active { background:#0f172a; border-color:#0f172a; color:#fff; }
+.bb-chip.active b { background:rgba(255,255,255,.18); color:#fff; }
+
+.bb-live { display:inline-flex; align-items:center; gap:.4rem; white-space:nowrap; }
+.bb-dot { width:8px; height:8px; border-radius:50%; background:#16a34a; box-shadow:0 0 0 0 rgba(22,163,74,.5); animation:bb-pulse 2s infinite; flex:none; }
+@keyframes bb-pulse { 0% { box-shadow:0 0 0 0 rgba(22,163,74,.5); } 70% { box-shadow:0 0 0 7px rgba(22,163,74,0); } 100% { box-shadow:0 0 0 0 rgba(22,163,74,0); } }
+.bb-spin { display:inline-block; animation:bb-rotate .8s linear infinite; }
+@keyframes bb-rotate { to { transform:rotate(360deg); } }
+.bb-kbd { font-size:.68rem; padding:.02rem .38rem; border:1px solid #cbd5e1; border-bottom-width:2px; border-radius:4px; background:#f8fafc; color:#475569; font-family:inherit; }
+
+.bb-ward-h { display:flex; align-items:center; gap:.75rem; padding:.7rem 1rem; border-bottom:1px solid #eef2f6; }
+.bb-ward.folded .bb-ward-h { border-bottom:0; }
+.bb-ward.folded .bb-grid { display:none; }
+.bb-fold { width:30px; height:30px; flex:none; border:0; border-radius:8px; background:#f1f5f9; color:#475569; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+.bb-fold:hover { background:#e2e8f0; }
+.bb-fold:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+.bb-fold i { transition:transform .15s; }
+.bb-ward.folded .bb-fold i { transform:rotate(-90deg); }
+.bb-mini { display:flex; flex-wrap:wrap; gap:.25rem .8rem; font-size:.74rem; color:#64748b; margin-top:.15rem; }
+.bb-mini span { display:inline-flex; align-items:center; gap:.3rem; white-space:nowrap; }
+.bb-mini i { width:8px; height:8px; border-radius:50%; display:inline-block; }
+.bb-occ { min-width:140px; flex:none; }
+.bb-occ b { font-size:1rem; color:#0f172a; font-variant-numeric:tabular-nums; }
+.bb-occ span { display:block; font-size:.72rem; color:#64748b; }
+.bb-occ .occ-bar { height:6px; margin-top:.25rem; }
+@media (max-width: 576px) { .bb-ward-h { flex-wrap:wrap; } .bb-occ { width:100%; text-align:left !important; } }
+
+.bb-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:.6rem; padding:.85rem 1rem 1rem; }
+.bb-tile { position:relative; display:flex; flex-direction:column; gap:.1rem; width:100%; min-height:112px; min-width:0; text-align:left; padding:.55rem .7rem .55rem .95rem; border:1px solid #e2e8f0; border-radius:10px; background:#fff; color:#334155; font-size:.78rem; line-height:1.3; cursor:pointer; overflow:hidden; transition:box-shadow .15s, transform .15s, border-color .15s; }
+.bb-tile::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--bb, #94a3b8); }
+.bb-tile:hover { border-color:#cbd5e1; box-shadow:0 4px 14px rgba(15,23,42,.08); transform:translateY(-1px); }
+.bb-tile:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+.bb-tile.sel { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.2); }
+.bb-tile.st-Available:hover { background:#f7fef9; }
+.bb-tile.st-Occupied { background:#fffafa; }
+.bb-tile.st-Reserved { background:#fffcf2; }
+.bb-tile.st-Cleaning { background:#f5fdff; }
+.bb-tile.st-Blocked, .bb-tile.st-Maintenance { background:repeating-linear-gradient(135deg, #f8fafc 0 8px, #f1f5f9 8px 16px); color:#64748b; }
+.bb-top { display:flex; justify-content:space-between; align-items:center; gap:.4rem; }
+.bb-bn { font-weight:700; font-size:.9rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bb-st { display:inline-flex; align-items:center; gap:.25rem; font-size:.66rem; font-weight:700; text-transform:uppercase; letter-spacing:.03em; color:var(--bb, #64748b); white-space:nowrap; flex:none; }
+.bb-room { font-size:.72rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bb-body { display:flex; flex-direction:column; gap:.08rem; margin-top:.15rem; min-width:0; }
+.bb-name { font-weight:600; font-size:.83rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bb-sub { font-size:.74rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bb-row { display:flex; justify-content:space-between; align-items:center; gap:.4rem; font-size:.74rem; color:#475569; }
+.bb-row .money-due { white-space:nowrap; }
+.bb-ready { display:inline-flex; align-items:center; gap:.25rem; color:#15803d; font-weight:600; }
+.bb-going { display:inline-flex; align-items:center; gap:.3rem; max-width:100%; margin-top:.2rem; padding:.08rem .45rem; border-radius:6px; background:#f3e8ff; color:#6b21a8; font-size:.7rem; font-weight:600; align-self:flex-start; }
+.bb-going span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bb-flags { display:flex; flex-wrap:wrap; gap:.25rem; margin-top:auto; padding-top:.3rem; }
+.bb-flags .ipd-pill { font-size:.63rem; padding:.03rem .4rem; }
+.bb-sla { height:4px; border-radius:2px; background:#e2e8f0; overflow:hidden; margin-top:.25rem; }
+.bb-sla > span { display:block; height:100%; background:#0891b2; }
+.bb-sla.over > span { background:#dc2626; }
+
+/* compact: more beds on one screen - number, status icon, patient name, the "going home" mark */
+#board.bb-compact .bb-grid { grid-template-columns:repeat(auto-fill, minmax(124px, 1fr)); gap:.45rem; padding:.6rem .75rem .75rem; }
+#board.bb-compact .bb-tile { min-height:0; padding:.4rem .5rem .4rem .75rem; }
+#board.bb-compact .bb-room, #board.bb-compact .bb-sub, #board.bb-compact .bb-row, #board.bb-compact .bb-st-t,
+#board.bb-compact .bb-flags, #board.bb-compact .bb-going span { display:none; }
+#board.bb-compact .bb-going { padding:.05rem .3rem; margin-top:.1rem; }
+#board.bb-compact .bb-name { font-size:.76rem; }
+#board.bb-compact .bb-ready { font-size:.72rem; }
+[data-density].active { background:#e2e8f0; }
+
+/* placeholders while the beds load */
+.bb-skel, .bb-skel-line { background:linear-gradient(90deg, #eef2f6 25%, #f8fafc 37%, #eef2f6 63%); background-size:400% 100%; animation:bb-shimmer 1.4s ease infinite; }
+.bb-skel { border-color:#eef2f6 !important; cursor:default; }
+.bb-skel::before { display:none; }
+.bb-kpi.bb-skel { min-height:78px; }
+.bb-skel-line { height:12px; border-radius:6px; }
+@keyframes bb-shimmer { 0% { background-position:100% 50%; } 100% { background-position:0 50%; } }
+@media (prefers-reduced-motion: reduce) {
+    .bb-dot, .bb-spin, .bb-skel, .bb-skel-line { animation:none; }
+    .bb-tile, .bb-fold i, button.bb-kpi { transition:none; }
+    .bb-tile:hover { transform:none; }
+}

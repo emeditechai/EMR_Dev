@@ -363,6 +363,8 @@
         }
         if (t.id === 'nnSave') { if (await U.save(`${base}NursingNote?id=${C.id}`, { note: U.v('nnText'), shift: U.v('nnShift') || null }, 'Note added')) load(); return; }
         if (t.dataset.nasave != null) {
+            // signing: the fields with * are marked on the form if empty, the first one focused (Ipd.form); a draft saves as it is
+            if (t.dataset.nasave === '1' && !Ipd.form.check(t.closest('.ipdx-card') || $('nurPane'), 'To sign, fill the highlighted fields')) return;
             const data = {}; NF.forEach(([k]) => { const x = U.v('na_' + k); if (x) data[k] = x; });
             if (await U.save(`${base}SaveNursingAssessment?id=${C.id}`, { data: JSON.stringify(data), sign: t.dataset.nasave === '1', amendReason: $('naReason') ? U.v('naReason') : null },
                 t.dataset.nasave === '1' ? 'Nursing assessment signed' : 'Draft saved')) load();

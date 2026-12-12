@@ -150,21 +150,21 @@
                  ${C.can.reopen && d.DischargeType !== 'DEATH' ? '<button type="button" class="btn btn-sm btn-outline-danger mt-2 ms-1" data-act="reopen" title="Patient did not leave / discharged by mistake"><i class="bi bi-arrow-counterclockwise me-1"></i>Reopen discharge</button>' : ''}`);
         } else {
             const req = [
-                ['Clearances done', h.ClearancesPending === 0], ['Final bill made', !!h.BillId], ['No OT scheduled or in progress', h.OpenOt === 0],
-                ['Patient share settled' + (bal > 0.5 ? ` (due ${Ipd.money(bal)}${C.can.credit ? ', or credit discharge' : ''})` : bal < -0.5 ? ` (refund ${Ipd.money(-bal)} first)` : ''), settled],
-                ...(needSummary ? [['Summary signed by the consultant', !!signed]] : []),
-                ...(['LAMA', 'DAMA'].includes(d.DischargeType) ? [['LAMA / DAMA form recorded', !!h.LamaId]] : []),
-                ...(isDeath ? [['Death recorded', !!h.DeathId]] : []),
+                ['Clearances done', h.ClearancesPending === 0], ['Final bill made', !!h.BillId, 'FINAL_BILL'], ['No OT scheduled or in progress', h.OpenOt === 0],
+                ['Patient share settled' + (bal > 0.5 ? ` (due ${Ipd.money(bal)}${C.can.credit ? ', or credit discharge' : ''})` : bal < -0.5 ? ` (refund ${Ipd.money(-bal)} first)` : ''), settled, 'SETTLE'],
+                ...(needSummary ? [['Summary signed by the consultant', !!signed, 'SUMMARY']] : []),
+                ...(['LAMA', 'DAMA'].includes(d.DischargeType) ? [['LAMA / DAMA form recorded', !!h.LamaId, 'LAMA']] : []),
+                ...(isDeath ? [['Death recorded', !!h.DeathId, 'DEATH']] : []),
                 // 2575 (A2): bed days that ran after the bill time; 2643: checked only when Hospital Settings > IPD has it on
                 ...(h.BillId ? [h.StaleBillCheck !== false
-                    ? ['Bill covers the stay' + (h.StaleBillDays > 0 ? ` (${h.StaleBillDays} bed day(s) after the bill time: cancel and bill again${C.can.staleBill ? ', or give a reason' : ''})` : ''), !(h.StaleBillDays > 0)]
+                    ? ['Bill covers the stay' + (h.StaleBillDays > 0 ? ` (${h.StaleBillDays} bed day(s) after the bill time: cancel and bill again${C.can.staleBill ? ', or give a reason' : ''})` : ''), !(h.StaleBillDays > 0), 'FINAL_BILL']
                     : ['Final bill stands' + (h.StaleBillDays > 0 ? ` (${h.StaleBillDays} bed day(s) after the bill time not charged)` : ''), true]] : [])
             ];
             const missing = req.filter(r => !r[1]).map(r => r[0]);
             const waivable = t => (C.can.credit && bal > 0.5 && t.startsWith('Patient share settled')) || (C.can.staleBill && t.startsWith('Bill covers the stay'));
             const ready = missing.every(waivable);
             x += card('bi-door-open', 'Gate pass', 'Closes the admission and releases the bed to housekeeping',
-                `<ul class="dis-req">${req.map(([t, ok]) => `<li class="${ok ? 'ok' : ''}"><i class="bi ${ok ? 'bi-check-circle-fill' : 'bi-circle'}"></i>${t}</li>`).join('')}</ul>
+                `<ul class="dis-req">${req.map(([t, ok, step]) => `<li class="${ok ? 'ok' : ''}"><i class="bi ${ok ? 'bi-check-circle-fill' : 'bi-circle'}"></i>${t}${!ok && step ? ` <span data-flow-slot="${step}"></span>` : ''}</li>`).join('')}</ul>
                  ${C.can.gatePass ? `<button type="button" class="btn btn-sm btn-success" data-act="gatePass" ${ready ? '' : 'disabled'}><i class="bi bi-door-open me-1"></i>Issue gate pass</button>` : ''}`);
         }
         $('disBody').innerHTML = x + followCard(h) + (C.gapsBase ? card('bi-clipboard2-check', 'Record completeness', 'Checked when the summary is signed (doctor) and at the nursing clearance (nursing)', '<div id="disGaps" class="small text-muted">Checking…</div>') : '');
@@ -178,7 +178,7 @@
             const g = await (gapsP || Ipd.get(`${C.gapsBase}RecordGaps?id=${C.id}`)) || {};
             if (g.error) throw new Error(g.error);
             const rows = (g.gaps || []);
-            el.innerHTML = rows.length ? '<ul class="mb-0 ps-3">' + rows.map(r => `<li class="${r.Owner === 'DOCTOR' ? 'text-danger' : 'text-warning-emphasis'}"><b>${r.Owner === 'DOCTOR' ? 'Doctor' : 'Nursing'}:</b> ${E(r.Message)}</li>`).join('') + '</ul>'
+            el.innerHTML = rows.length ? '<ul class="mb-0 ps-3">' + rows.map(r => `<li class="${r.Owner === 'DOCTOR' ? 'text-danger' : 'text-warning-emphasis'}"><b>${r.Owner === 'DOCTOR' ? 'Doctor' : 'Nursing'}:</b> ${E(r.Message)} ${window.IpdFlow?.slotFor?.(r.Message) || ''}</li>`).join('') + '</ul>'
                 : '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>The record of the stay is complete.</span>';
         } catch (e) { el.textContent = e.message; }
     }
@@ -211,6 +211,7 @@
         const sync = () => { $('daToBox').style.display = v('daType') === 'TRANSFER' ? '' : 'none'; };
         $('daType').addEventListener('change', sync); sync();
         $('daSave').onclick = async () => {
+            if (!Ipd.form.check($('disAdvM'))) return;
             if (await post('Advise', { dischargeType: v('daType'), advisedByDoctorId: Number(v('daDoc')) || 0, plannedAt: v('daAt') || null, remarks: v('daRem') || null, transferTo: v('daType') === 'TRANSFER' ? v('daTo') : null }, 'Discharge advice saved')) hide('disAdvM');
         };
     }
@@ -229,7 +230,7 @@
     function clearDialog(dept) {
         const items = CHECK[dept];
         const needRemark = dept === 'LAB' && (D.labPending || []).length > 0;
-        modal('disClrM', DEPT[dept][0] + ' clearance', `${dept === 'LAB' ? labPendingBlock() : ''}<table class="table table-sm align-middle"><tbody>${items.map(([k, t]) => `<tr><td>${E(t)}</td>
+        const m = modal('disClrM', DEPT[dept][0] + ' clearance', `${dept === 'LAB' ? labPendingBlock() : ''}<table class="table table-sm align-middle"><tbody>${items.map(([k, t]) => `<tr><td>${E(t)}</td>
             <td class="text-end text-nowrap"><div class="btn-group btn-group-sm" role="group"><input type="radio" class="btn-check" name="ck${k}" id="ck${k}d" value="DONE"><label class="btn btn-outline-success" for="ck${k}d">Done</label>
             <input type="radio" class="btn-check" name="ck${k}" id="ck${k}n" value="NA"><label class="btn btn-outline-secondary" for="ck${k}n">N/A</label></div></td></tr>`).join('')}</tbody></table>
             ${field('ckRem', needRemark ? 'Remarks * (how the pending reports will reach the patient)' : 'Remarks', area('ckRem', '', 2), 'col-12')}`,
@@ -237,8 +238,10 @@
         $('ckAll').onclick = () => items.forEach(([k]) => { $('ck' + k + 'd').checked = true; });
         $('ckSave').onclick = async () => {
             const ans = items.map(([k]) => ({ code: k, answer: document.querySelector(`input[name="ck${k}"]:checked`)?.value || '' }));
-            if (ans.some(a => !a.answer)) return Ipd.error('Answer every item (Done or N/A).');
-            if (needRemark && v('ckRem').length < 5) return Ipd.error('Some tests are not reported: enter a remark (at least 5 characters) on how the reports will reach the patient.');
+            // every item not answered is marked on its row (Done / N/A) and the short remark under its box, together (Ipd.form)
+            if (!Ipd.form.check(m, 'Answer every item (Done or N/A)' + (needRemark ? ' and give the remark' : ''), items.filter((_, i) => !ans[i].answer)
+                .map(([k, t]) => ({ el: $('ck' + k + 'd').closest('.btn-group'), label: t, msg: 'Choose Done or N/A' }))
+                .concat(needRemark && v('ckRem').length < 5 ? [{ el: $('ckRem'), label: 'Remarks', msg: 'Some tests are not reported: enter a remark (at least 5 characters) on how the reports will reach the patient.' }] : []))) return;
             if (await post('Clear', { dept, action: 'CLEAR', checklist: JSON.stringify(ans), remarks: v('ckRem') || null }, 'Clearance done')) hide('disClrM');
         };
     }
@@ -358,16 +361,11 @@
         $('smSigner')?.addEventListener('change', syncSigner);
         // mandatory fields: marked in red with their message, first one scrolled into view (the SP checks the same rules)
         function checkSummary(sign, onBehalf) {
-            m.querySelectorAll('.is-invalid').forEach(x => x.classList.remove('is-invalid'));
-            m.querySelectorAll('.sm-err').forEach(x => x.remove());
+            // marked on the form with the shared standard (Ipd.form): red field, the reason under it, a list at the top, first one focused
+            const scope = m.querySelector('.modal-body') || m;
+            Ipd.form.clear(scope);
             const bad = [];
-            const need = (el, msg) => {
-                if (!el) return;
-                el.classList.add('is-invalid');
-                el.insertAdjacentHTML('afterend', `<div class="invalid-feedback d-block sm-err">${E(msg)}</div>`);
-                el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { el.classList.remove('is-invalid'); el.nextElementSibling?.classList.contains('sm-err') && el.nextElementSibling.remove(); }, { once: true });
-                bad.push({ el, msg });
-            };
+            const need = (el, msg) => { if (el) bad.push({ el, msg }); };
             if (amending && !v('smAmend')) need($('smAmend'), 'Enter the reason for the amendment.');
             if (sign) {
                 if (![...m.querySelectorAll('.dx-title')].some(x => x.value.trim())) need(m.querySelector('.dx-title'), 'Enter at least one final diagnosis.');
@@ -378,11 +376,7 @@
                 else if (onBehalf && !v('smOb')) need($('smOb'), 'Enter why you are signing on behalf of the consultant.');
             }
             if (!bad.length) return true;
-            bad[0].el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            bad[0].el.focus({ preventScroll: true });
-            const title = sign ? 'Complete these before signing' : 'Complete these before saving';
-            if (window.Swal) Swal.fire({ icon: 'warning', title, html: `<ul class="text-start mb-0">${bad.map(b => `<li>${E(b.msg)}</li>`).join('')}</ul>` });
-            else Ipd.error(title + ': ' + bad.map(b => b.msg).join(' '));
+            Ipd.form.show(scope, bad, sign ? 'Complete these before signing' : 'Complete these before saving');
             return false;
         }
         const save = async sign => {
@@ -421,7 +415,7 @@
         m.addEventListener('click', e => { const c = e.target.closest('[data-clear]'); if (c) pads[c.dataset.clear]?.clear(); });
         $('lmSave').onclick = async () => {
             const sig = pads.lmSig?.dataUrl() || '';
-            if (!sig) return Ipd.error('The patient / attendant must sign on the pad.');
+            if (!Ipd.form.check(m, 'Complete these to save the form', [!sig && { el: $('lmSig'), label: 'Patient / attendant signature', msg: 'The patient / attendant must sign on the pad.' }])) return;
             if (await post('Lama', { reason: v('lmReason'), risksExplained: v('lmRisks'), explainedByDoctorId: Number(v('lmDoc')) || null, signedByName: v('lmName'), signedByRelation: v('lmRel') || null,
                 witnessName: v('lmWit'), signature: sig, witnessSignature: pads.lmWsig?.dataUrl() || null, doctorSignature: pads.lmDsig?.dataUrl() || null }, 'Form recorded')) hide('disLamaM');
         };
@@ -452,6 +446,7 @@
             '<button type="button" class="btn btn-dark" id="dtSave">Save</button>', 'modal-xl');
         Ipd.icdSuggest($('dtIcd'), $('dtIcdT'), C.admBase + 'IcdSearch');
         $('dtSave').onclick = async () => {
+            if (!Ipd.form.check($('disDeathM'))) return;
             if (await post('Death', {
                 deathAt: v('dtAt') || null, formType: v('dtForm'), causeImmediate: v('dtA'), intervalImmediate: v('dtAI') || null, causeAntecedent: v('dtB') || null, intervalAntecedent: v('dtBI') || null,
                 causeUnderlying: v('dtC') || null, intervalUnderlying: v('dtCI') || null, underlyingIcd: v('dtIcd') || null, otherConditions: v('dtOther') || null, mannerOfDeath: v('dtManner'),
@@ -465,7 +460,7 @@
         const h = one(D.header) || {}, d = one(D.discharge) || {}, att = (C.attendants || [])[0] || {}, bal = Number(h.PatientBalance || 0);
         const dr = one(D.death) || {};
         modal('disGpM', 'Gate pass', `<div class="row g-2">
-            ${field('gpTo', d.DischargeType === 'DEATH' ? 'Body handed over to *' : 'Handed over to *', txt('gpTo', dr.BodyHandedTo || att.Name || '', 150), 'col-md-4')}
+            ${field('gpTo', d.DischargeType === 'DEATH' ? 'Body handed over to *' : d.DischargeType === 'ABSCONDED' ? 'Handed over to' : 'Handed over to *', txt('gpTo', dr.BodyHandedTo || att.Name || '', 150), 'col-md-4')}
             ${field('gpRel', 'Relation', txt('gpRel', dr.BodyHandedRelation || att.Relation || '', 50), 'col-md-4')}
             ${field('gpPh', 'Phone', txt('gpPh', att.Phone || '', 20), 'col-md-4')}
             ${field('gpTr', 'Transport', sel('gpTr', [['Own vehicle', 'Own vehicle'], ['Hospital ambulance', 'Hospital ambulance'], ['Private ambulance', 'Private ambulance'], ['Hearse van', 'Hearse van'], ['Walking', 'Walking'], ['Wheelchair to vehicle', 'Wheelchair to vehicle']], d.DischargeType === 'TRANSFER' ? 'Hospital ambulance' : 'Own vehicle', ''), 'col-md-4')}
@@ -477,6 +472,10 @@
             ${h.StaleBillDays > 0 && h.StaleBillCheck === false ? `<div class="col-12"><div class="alert alert-info py-2 small mb-1">The final bill is up to ${Ipd.dt(h.BillUpToAt)}. The ${h.StaleBillDays} bed day(s) since are not charged (Hospital Settings &gt; IPD), and the admission log notes them.</div></div>` : ''}</div>`,
             '<button type="button" class="btn btn-success" id="gpSave"><i class="bi bi-door-open me-1"></i>Issue gate pass</button>', 'modal-lg');
         $('gpSave').onclick = async () => {
+            // the form's own rules (the SP checks the same) are marked on the form before the confirmation
+            if (!Ipd.form.check($('disGpM'), null, [
+                chk('gpCr') && !v('gpCrR') && { el: $('gpCrR'), label: 'Reason for the credit discharge', msg: 'Enter the reason for the credit discharge.' },
+                $('gpStale') && !v('gpStale') && { el: $('gpStale'), label: 'Reason not to charge the bed days', msg: 'Enter the reason to discharge without charging the bed days since the final bill, or cancel the bill (Billing tab) and bill up to now.' }])) return;
             if (!(await Ipd.confirm('Issue the gate pass?', 'The admission is closed and the bed is released to housekeeping. This cannot be undone.', 'Issue'))) return;
             const r = await post('GatePass', { handedOverTo: v('gpTo') || null, handedOverRelation: v('gpRel') || null, handedOverPhone: v('gpPh') || null, transportMode: v('gpTr') || null,
                 remarks: v('gpRem') || null, credit: chk('gpCr'), creditReason: v('gpCrR') || null, staleBillReason: v('gpStale') || null }, 'Patient discharged');
@@ -509,6 +508,7 @@
         };
         $('fuDoc').addEventListener('change', loadSlots); $('fuDate').addEventListener('change', loadSlots); loadSlots();
         $('fuSave').onclick = async () => {
+            if (!Ipd.form.check($('disFuM'))) return;
             if (await post('FollowUp', { doctorId: Number(v('fuDoc')) || null, followUpDate: v('fuDate') || null, scheduleId: slot ? slot.scheduleId : null, slotTime: slot ? slot.slotTime : null, notes: v('fuNotes') || null }, 'Follow-up booked')) hide('disFuM');
         };
     }
@@ -519,7 +519,7 @@
         if (act === 'advise') adviseDialog();
         else if (act === 'cancelAdvice') { const r = await Ipd.reason('Cancel the discharge advice?'); if (r) post('CancelAdvice', { reason: r }, 'Discharge advice cancelled'); }
         else if (act === 'clear') clearDialog(b.dataset.dept);
-        else if (act === 'reopen') { const r = await Ipd.reason('Reopen the ' + DEPT[b.dataset.dept][0] + ' clearance?'); if (r) post('Clear', { dept: b.dataset.dept, action: 'REOPEN', remarks: r }, 'Clearance reopened'); }
+        else if (act === 'reopen' && b.dataset.dept) { const r = await Ipd.reason('Reopen the ' + DEPT[b.dataset.dept][0] + ' clearance?'); if (r) post('Clear', { dept: b.dataset.dept, action: 'REOPEN', remarks: r }, 'Clearance reopened'); }
         else if (act === 'billing') goTab('billing');
         else if (act === 'summary') summaryDialog();
         else if (act === 'lama') lamaDialog();

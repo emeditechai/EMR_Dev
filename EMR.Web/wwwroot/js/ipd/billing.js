@@ -105,16 +105,16 @@
             };
             if (man) {
                 line.head = q('.c-head').value; line.itemName = q('.c-name').value.trim(); line.gstPercent = Number(q('.c-gst').value) || 0;
-                if (!line.itemName) return Ipd.error('Enter the name of the charge.');
-                if (line.rate == null) return Ipd.error('Enter the rate.');
+                if (!line.itemName) return Ipd.error('Enter the name of the charge.', q('.c-name'));
+                if (line.rate == null) return Ipd.error('Enter the rate.', q('.c-rate'));
             } else {
                 line.refId = Number(q('.c-item').value) || null;
-                const sel = find(); if (sel && !rated(sel)) return Ipd.error('This item has no rate and cannot be charged.');
-                if (!line.refId) return Ipd.error('Choose the ' + (kind === 'DOCTOR' ? 'doctor' : kind === 'PROCEDURE' ? 'procedure' : 'service') + '.');
+                const sel = find(); if (sel && !rated(sel)) return Ipd.error('This item has no rate and cannot be charged.', q('.c-item'));
+                if (!line.refId) return Ipd.error('Choose the ' + (kind === 'DOCTOR' ? 'doctor' : kind === 'PROCEDURE' ? 'procedure' : 'service') + '.', q('.c-item'));
             }
             if (q('.c-doc') && q('.c-doc').value) line.doctorId = Number(q('.c-doc').value);
             if (q('.c-visit')) line.visitType = q('.c-visit').value;
-            if (line.qty <= 0) return Ipd.error('The quantity must be more than zero.');
+            if (line.qty <= 0) return Ipd.error('The quantity must be more than zero.', q('.c-qty'));
             const btn = q('.c-add'); btn.disabled = true;
             try {
                 const r = await Ipd.post(url + 'AddCharges?id=' + B.id, [line]);
@@ -268,8 +268,8 @@
             if (!can.discount) { $('fbDiscType').disabled = $('fbDiscVal').disabled = $('fbDiscReason').disabled = true; }
             if (!can.backdate) $('fbUpTo').readOnly = true;
             $('fbMsg').innerHTML = t.Error ? `<span class="text-danger">${Ipd.esc(t.Error)}</span>`
-                : t.NeedsAdvice && chargeable() ? '<span class="text-warning"><i class="bi bi-info-circle me-1"></i>The final bill is made after the discharge advice (Discharge tab). During the stay, print an interim bill.</span>'
-                : blockers.length ? '<div class="text-danger fw-semibold mb-1">Before the final bill:</div><ul class="small text-danger mb-0 ps-3">' + blockers.map(x => `<li>${Ipd.esc(x.Message)}</li>`).join('') + '</ul>'
+                : t.NeedsAdvice && chargeable() ? '<span class="text-warning"><i class="bi bi-info-circle me-1"></i>The final bill is made after the discharge advice (Discharge tab). During the stay, print an interim bill.</span> <span data-flow-slot="ADVICE"></span>'
+                : blockers.length ? '<div class="text-danger fw-semibold mb-1">Before the final bill:</div><ul class="small text-danger mb-0 ps-3">' + blockers.map(x => `<li>${Ipd.esc(x.Message)} ${window.IpdFlow?.slotFor?.(x.Message) || ''}</li>`).join('') + '</ul>'
                 : t.NoTariff ? '<span class="text-danger">A bed day has no tariff: add the rate (Master › IPD › Bed / Room Tariff) before the final bill.</span>'
                 : !can.finalBill ? '<span class="text-muted">Making the final bill needs the IPD Patient › Final bill permission.</span>'
                 : !chargeable() ? '<span class="text-muted">The stay is closed.</span>'
@@ -296,6 +296,8 @@
         $('fbUpTo').value = Ipd.local();
         $('fbPreview').addEventListener('click', loadBill);
         $('fbSave').addEventListener('click', async () => {
+            // a discount needs its reason (the SP's rule): marked under the box before the preview and the confirmation
+            if ($('fbDiscType').value && Number($('fbDiscVal').value) > 0 && !$('fbDiscReason').value.trim()) return Ipd.error('Enter the reason for the discount.', $('fbDiscReason'));
             await loadBill();
             const t = (preview.totals || [])[0] || {};
             if (t.Error) return Ipd.error(t.Error);

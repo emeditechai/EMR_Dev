@@ -59,6 +59,7 @@
         $('gaNone').addEventListener('change', () => { $('gaText').disabled = chk('gaNone'); });
         $('gaText').disabled = none;
         $('gaSave').onclick = async () => {
+            if (!chk('gaNone') && !v('gaText')) return Ipd.error('Enter the allergies (medicines, food, others), or tick "No known allergies".', $('gaText'));
             const r = await post('SaveAllergy', { allergies: v('gaText') || null, noKnownAllergy: chk('gaNone') }, 'Allergy status saved');
             if (r) { hide('gapAlgM'); setTimeout(() => location.reload(), 500); }
         };
@@ -78,6 +79,7 @@
             ${hist.length ? '<hr><div class="small fw-semibold mb-1">History</div><table class="table table-sm small mb-0"><tbody>' + hist.map(x => `<tr><td>${Ipd.dt(x.RecordedAt)}</td><td><b>${E(CODE[x.CodeStatus] || x.CodeStatus)}</b></td><td>Dr ${E(x.DoctorName)}${x.DiscussedWith ? ' · with ' + E(x.DiscussedWith) + (x.Relation ? ' (' + E(x.Relation) + ')' : '') : ''}${x.Reason ? '<div class="text-muted">' + E(x.Reason) + '</div>' : ''}${x.Limits ? '<div class="text-muted">Limits: ' + E(x.Limits) + '</div>' : ''}</td><td class="text-muted">${E(x.RecordedByName)}</td></tr>`).join('') + '</tbody></table>' : ''}`,
             can.codeStatus && G.open ? '<button type="button" class="btn btn-danger" id="gcSave">Save</button>' : '');
         $('gcSave')?.addEventListener('click', async () => {
+            if (!Ipd.form.check($('gapCodeM'))) return;
             const r = await post('SaveCodeStatus', { codeStatus: v('gcCode'), doctorId: n('gcDoc'), discussedWith: v('gcWith') || null, relation: v('gcRel') || null, reason: v('gcWhy') || null, limits: v('gcLim') || null }, 'Code status saved');
             if (r) { hide('gapCodeM'); setTimeout(() => location.reload(), 500); }
         });
@@ -89,6 +91,7 @@
             <div class="small text-muted mt-2">Shown on the banner and the bed board: staff use the precautions of the type (PPE, single room / cohort, negative pressure for airborne).</div>`,
             '<button type="button" class="btn btn-warning" id="giSave">Save</button>', '');
         $('giSave').onclick = async () => {
+            if (!Ipd.form.check($('gapIsoM'))) return;
             const r = await post('SaveIsolation', { isolationType: v('giType') || null, reason: v('giWhy') || null }, 'Isolation saved');
             if (r) { hide('gapIsoM'); setTimeout(() => location.reload(), 500); }
         };
@@ -150,6 +153,7 @@
         $('rcAdd').onclick = () => { $('rcLines').insertAdjacentHTML('beforeend', line(count++)); };
         $('rcSave').onclick = async () => {
             const lines = [...document.querySelectorAll('.rc-line')].map(x => { const i = x.dataset.i; return { drug: v('rcD' + i), dose: v('rcO' + i), frequency: v('rcF' + i), action: v('rcA' + i), note: v('rcN' + i) }; }).filter(l => l.drug);
+            if (!chk('rcNone') && !lines.length) return Ipd.error('Add the medicines the patient takes at home, or tick "No regular medicines".', $('rcD0'));
             const r = await post('SaveMedRecon', { stage, noHomeMeds: chk('rcNone'), lines: JSON.stringify(lines), source: v('rcSrc') || null, notes: v('rcNotes') || null }, 'Reconciliation saved');
             if (r) { hide('gapRcM'); refreshPanels(); }
         };
@@ -208,6 +212,7 @@
         }
         modal('gapTfM', title, body, '<button type="button" class="btn btn-danger" id="tfSave">Save</button>');
         $('tfSave').onclick = async () => {
+            if (!Ipd.form.check($('gapTfM'))) return;
             const b = { action: step.toUpperCase(), transfusionId: tid ? Number(tid) : null };
             if (step === 'order') Object.assign(b, { component: v('tfComp'), units: n('tfUnits'), patientBloodGroup: v('tfPg') || null, indication: v('tfInd'), doctorId: n('tfDoc'), consentBy: v('tfCon'), consentRelation: v('tfRel') || null });
             if (step === 'check') Object.assign(b, { bagNo: v('tfBag'), bagBloodGroup: v('tfBg'), bagExpiry: v('tfExp') || null, crossmatchNo: v('tfX'), checkedBy2Name: v('tfC2') });
@@ -237,6 +242,10 @@
         }
         modal('gapRsM', step === 'start' ? 'Apply restraint (doctor\'s order)' : step === 'renew' ? 'Renew the restraint order (24 hours)' : 'Restraint check', body, '<button type="button" class="btn btn-primary" id="rsSave">Save</button>');
         $('rsSave').onclick = async () => {
+            const yno = ['rcCirc', 'rcSkin', 'rcNeeds', 'rcStill'].filter(id => $(id + 'Y'));
+            const grp = id => $(id + 'Y').closest('.btn-group');
+            if (!Ipd.form.check($('gapRsM'), null, yno.filter(id => ynv(id) == null).map(id => ({ el: grp(id), label: grp(id).parentElement.querySelector('.form-label')?.textContent || id, msg: 'Choose yes or no' }))
+                .concat(yno.length && (ynv('rcCirc') === false || ynv('rcSkin') === false) && !v('rcNote') ? [{ el: $('rcNote'), label: 'Notes', msg: 'Circulation or skin is not fine: write what was done.' }] : []))) return;
             const b = step === 'renew' ? { action: 'RENEW', restraintId: Number(rid), doctorId: n('rsDoc'), reason: v('rsWhy') }
                 : step === 'start'
                 ? { action: 'START', kind: v('rsKind'), device: v('rsDev') || null, reason: v('rsWhy'), alternativesTried: v('rsAlt'), doctorId: n('rsDoc'), familyInformed: v('rsFam') || null }
@@ -255,6 +264,7 @@
             <div class="small text-muted mt-1">Register the baby as a patient first (normal registration) and admit it (cradle beside the mother, or NICU); then link it here.</div>`,
             '<button type="button" class="btn btn-primary" id="nbSave">Link</button>');
         $('nbSave').onclick = async () => {
+            if (!Ipd.form.check($('gapNbM'))) return;
             const r = await post('LinkNewborn', { motherIpNo: v('nbMother'), birthAt: v('nbAt') || null, birthWeightKg: n('nbWt'), deliveryType: v('nbDel'), gestationWeeks: n('nbGa'), apgar1: n('nbA1'), apgar5: n('nbA5'), babyOrder: n('nbOrd') || 1, remarks: v('nbRem') || null }, 'Newborn linked');
             if (r) { hide('gapNbM'); refreshPanels(); }
         };
@@ -301,6 +311,7 @@
         $('ajSave').onclick = async () => {
             const ls = [...document.querySelectorAll('.adj-line')].map(x => { const i = x.dataset.i; return { head: v('ajH' + i), itemName: v('ajN' + i), qty: n('ajQ' + i), rate: n('ajR' + i), gstPercent: n('ajG' + i) || 0, billLineId: credit ? n('ajL' + i) : null }; })
                 .filter(l => l.itemName && l.rate);
+            if (!Ipd.form.check($('gapAdjM'), null, [!ls.length && { el: $('ajN0'), label: 'Particulars', msg: 'Add at least one line (particulars and rate).' }])) return;
             if (!(await Ipd.confirm(credit ? 'Make the credit note?' : 'Make the supplementary bill?', 'It is posted to the accounts now (cancel it later with a reason if needed).', 'Save'))) return;
             const r = await post('SaveBillAdjustment', { kind, lines: JSON.stringify(ls), reason: v('ajWhy') }, (credit ? 'Credit note ' : 'Supplementary bill ') + 'saved');
             if (r) { hide('gapAdjM'); setTimeout(() => location.reload(), 600); }

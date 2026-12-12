@@ -1,4 +1,4 @@
-/* IPD > OT Schedule (Phase 8, SQLScripts/2492). Config window.OtPage = { base, patient, can: { book, cancel, patient } }.
+/* IPD > OT Schedule (Phase 8, SQLScripts/2492). Config window.OtPage = { base, can: { book, cancel, patient } }.
    One column per OT with a day timeline and its bookings; book from here (any admitted patient), change / cancel a scheduled one. */
 (function () {
     'use strict';
@@ -55,7 +55,7 @@
             const r = await Ipd.post(P.base + 'Cancel?bookingId=' + cancel.dataset.cancel, { reason });
             if (!r.success) return Ipd.error(r.error); Ipd.toast('OT booking cancelled'); return load();
         }
-        if (slot && P.can.patient) { const b = D.bookings.find(x => x.OtBookingId === Number(slot.dataset.id)); if (b) window.location.href = P.patient + b.AdmissionId + '?tab=ot'; }
+        if (slot && P.can.patient) { const b = D.bookings.find(x => x.OtBookingId === Number(slot.dataset.id)); const u = b && (D.links || {})[b.AdmissionId]; if (u) window.location.href = u; }
     });
     $('bookNew')?.addEventListener('click', () => IpdOtBook.open({ base: P.base, pickPatient: true, onSaved: load }));
     const shift = n => { const d = new Date($('day').value + 'T00:00'); d.setDate(d.getDate() + n); $('day').value = iso(d); load(); };

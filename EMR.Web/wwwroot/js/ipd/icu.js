@@ -138,7 +138,7 @@
             const body = { observedAt: v('oAt'), hr: n('oHr'), sbp: n('oSbp'), dbp: n('oDbp'), rr: n('oRr'), spO2: n('oSpo2'), tempC: n('oTemp'), cvp: n('oCvp'), etCo2: n('oEt'),
                 gcsE: n('oE'), gcsV: n('oV'), gcsM: n('oM'), rass: n('oRass'), painScore: n('oPain'), glucose: n('oGlu'), intakeMl: n('oIn'), urineMl: n('oUo'), otherOutputMl: n('oOo'),
                 ventMode: v('oMode') || null, fiO2: n('oFio2'), peep: n('oPeep'), tidalVolume: n('oVt'), setRate: n('oSet'), pip: n('oPip'), pressureSupport: n('oPs'), notes: v('oNotes') || null };
-            if (!body.observedAt) return Ipd.error('Enter the time.');
+            if (!Ipd.form.check($('icuObsModal'))) return;   // the fields with * marked on the form (Ipd.form)
             ev.target.disabled = true;
             const r = await Ipd.post(base + 'AddObservation?id=' + C.id, body);
             ev.target.disabled = false;
@@ -158,6 +158,7 @@
             `<button type="button" class="btn btn-primary" id="iSave">${start ? 'Start' : kind === 'RATE' ? 'Change rate' : 'Stop'}</button>`);
         if (inf && $('iRate')) { $('iRate').value = Number(inf.RateMlHr); $('iDose').value = inf.Dose || ''; }
         $('iSave').onclick = async ev => {
+            if (!Ipd.form.check($('icuInfModal'))) return;
             const body = { infusionId: inf ? inf.InfusionId : null, eventType: kind, drug: v('iDrug') || null, concentration: v('iConc') || null, rateMlHr: n('iRate'),
                 dose: v('iDose') || null, route: v('iRoute') || null, eventAt: v('iAt') || null, remarks: v('iRem') || null };
             ev.target.disabled = true;
@@ -176,6 +177,7 @@
             ${f('dRem', 'Remarks', '<input id="dRem" class="form-control form-control-sm" maxlength="300" />', 'col-12')}</div>`,
             `<button type="button" class="btn btn-primary" id="dSave">${stopId ? 'Stop' : 'Start'}</button>`);
         $('dSave').onclick = async ev => {
+            if (!Ipd.form.check($('icuDevModal'))) return;
             const sel = $('dHead');
             const body = stopId ? { deviceId: stopId, at: v('dAt') || null, remarks: v('dRem') || null }
                 : { headCode: sel.value, headName: sel.selectedOptions[0]?.dataset.name, at: v('dAt') || null, remarks: v('dRem') || null };

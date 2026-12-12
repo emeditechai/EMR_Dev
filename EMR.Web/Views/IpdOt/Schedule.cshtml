@@ -28,7 +28,7 @@
 @section Scripts {
     <script src="~/lib/select2/dist/js/select2.min.js"></script>
     <script src="~/js/ipd.js" asp-append-version="true"></script>
-    <script>window.OtPage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @base = Url.Content("~/IpdOt/"), patient = Url.Content("~/IpdAdmission/Patient/"), can = new { book = Can("BOOK"), cancel = Can("CANCEL"), patient = Can("PATIENT") } }));</script>
+    <script>window.OtPage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @base = Url.Content("~/IpdOt/"), can = new { book = Can("BOOK"), cancel = Can("CANCEL"), patient = Can("PATIENT") } }));</script>
     <script src="~/js/ipd/ot-book.js" asp-append-version="true"></script>
     <script src="~/js/ipd/ot-schedule.js" asp-append-version="true"></script>
 }

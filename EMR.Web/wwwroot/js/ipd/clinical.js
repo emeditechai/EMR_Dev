@@ -166,10 +166,10 @@
             const b = Object.assign({ orderType: type, priority: U.v('oPri') || 'ROUTINE', details: U.v('oNote') || null }, who());
             if (type === 'MED') Object.assign(b, { itemId: pick ? pick.ItemId : null, drugName: pick ? null : (U.v('oDrug') || null), dose: U.v('oDose'), route: U.v('oRoute'),
                 frequencyCode: U.v('oFreq'), startAt: U.v('oStart') || null, durationDays: U.n('oDays'), allergyOverride: U.v('oAlgWhy') || null, interactionOverride: U.v('oIntWhy') || null });
-            if (type === 'SERVICE') { if (!pick) { Ipd.error('Choose the service or procedure from the list.'); return; } Object.assign(b, { serviceKind: pick.Kind, refId: pick.RefId, qty: U.n('oQty') }); }
+            if (type === 'SERVICE') { if (!pick) { Ipd.error('Choose the service or procedure from the list.', $('oSvc')); return; } Object.assign(b, { serviceKind: pick.Kind, refId: pick.RefId, qty: U.n('oQty') }); }
             if (type === 'DIET') b.dietType = U.v('oDiet');
             const sendIndent = type === 'MED' && pick && C.can.indent && st().BillOpen && U.chk('oIndent');
-            if (sendIndent && !(U.n('oIndentQty') > 0)) { Ipd.error('Enter the quantity to send to the pharmacy.'); return; }
+            if (sendIndent && !(U.n('oIndentQty') > 0)) { Ipd.error('Enter the quantity to send to the pharmacy.', $('oIndentQty')); return; }
             $('oSave').disabled = true;
             try {
                 const r = await U.save(`${base}SaveOrder?id=${C.id}`, b, null);
@@ -260,6 +260,8 @@
         U.modal('clinNoteModal', (NOTE[type] || 'Note') + (note ? ' (draft)' : ''), body,
             `<button type="button" class="btn btn-outline-primary" id="nDraft">Save draft</button>${my ? '<button type="button" class="btn btn-success" id="nSign"><i class="bi bi-pen me-1"></i>Sign</button>' : ''}`);
         const go = async sign => {
+            // signing: the assessment and the plan (fields with *) are marked on the form if empty, the first one focused
+            if (sign && !Ipd.form.check($('clinNoteModal'), 'To sign, fill the highlighted fields')) return;
             if (sign && !(await Ipd.confirm('Sign this note?', 'A signed note cannot be changed (only struck out with a reason).' + (type !== 'PROGRESS' && st().AutoVisitCharge ? '<br>The visit is charged to the bill (once a day).' : ''), 'Sign'))) return;
             const r = await U.save(`${base}SaveNote?id=${C.id}`, { noteId: n.NoteId || null, noteType: type, doctorId: my ? null : U.n('nDoc'), noteAt: U.v('nAt') || null,
                 subjective: U.v('nS'), objective: U.v('nO'), assessment: U.v('nA'), planText: U.v('nP'), sign, crossConsultId: consult ? consult.ConsultId : (n.CrossConsultId || null) });
@@ -300,11 +302,13 @@
             ${w ? `<div class="d-flex gap-2 mt-2"><button type="button" class="btn btn-sm btn-outline-primary" data-asave="0">Save draft</button>${isDoctor() || onBehalf() ? '<button type="button" class="btn btn-sm btn-success" data-asave="1"><i class="bi bi-pen me-1"></i>Sign</button>' : '<span class="small text-muted align-self-center">A doctor signs it (or a user allowed to sign on behalf of a doctor).</span>'}</div>` : ''}
             ${cur ? `<div class="small text-muted mt-1">${cur.Status === 'DRAFT' ? 'Draft saved ' + Ipd.dt(cur.ModifiedDate || cur.CreatedDate) + ' by ' + E(cur.CreatedByName) : ''}</div>` : ''}</div>`;
     }
-    async function saveAssess(sign, amend) {
-        const data = {}; AF.forEach(([k]) => { const x = U.v('af_' + k); if (x) data[k] = x; });
+    async function saveAssess(sign, amend, formEl) {
+        // signing: the empty fields with * and the on-behalf rules are marked on the form together, the first one focused (Ipd.form)
         const ob = sign && onBehalf();
-        if (ob && !U.v('afDoc')) return Ipd.error('Choose the doctor on whose behalf you sign.');
-        if (ob && U.v('afObReason').length < 5) return Ipd.error('Enter why you are signing on behalf of the doctor (at least 5 characters).');
+        if (sign && !Ipd.form.check(formEl || $('clinPane'), 'To sign, fill the highlighted fields', [
+            ob && !U.v('afDoc') && { el: $('afDoc'), msg: 'Choose the doctor on whose behalf you sign.' },
+            ob && U.v('afObReason').length < 5 && { el: $('afObReason'), msg: 'Enter why you are signing on behalf of the doctor (at least 5 characters).' }])) return;
+        const data = {}; AF.forEach(([k]) => { const x = U.v('af_' + k); if (x) data[k] = x; });
         const r = await U.save(`${base}SaveAssessment?id=${C.id}`, { data: JSON.stringify(data), sign, amendReason: amend ? U.v('afReason') : null,
             signedByDoctorId: ob ? Number(U.v('afDoc')) : null, onBehalfReason: ob ? U.v('afObReason') : null }, sign ? 'Assessment signed' : 'Draft saved');
         if (r) load();
@@ -370,7 +374,7 @@
         if (t.dataset.note) { noteModal(t.dataset.note); return; }
         if (t.dataset.editNote) { const n = D.notes.find(x => x.NoteId === Number(t.dataset.editNote)); noteModal(n.NoteType, n, n.CrossConsultId ? D.consults.find(c => c.ConsultId === n.CrossConsultId) : null); return; }
         if (t.dataset.strike) { const [k, id] = t.dataset.strike.split(':'); U.strike(base, k, Number(id), load); return; }
-        if (t.dataset.asave != null) { saveAssess(t.dataset.asave === '1', !!$('afReason')); return; }
+        if (t.dataset.asave != null) { saveAssess(t.dataset.asave === '1', !!$('afReason'), t.closest('.ipdx-card')); return; }
         if (t.id === 'aAmend') {
             const cur = (D.assessments || []).find(a => a.Kind === 'DOCTOR' && a.Status !== 'SUPERSEDED');
             $('clinPane').innerHTML = '<div class="alert alert-info py-2 small">Amending the signed assessment: the signed version is kept and a new version is signed.</div>' + assessForm(JSON.parse(cur.Data || '{}'), true, null, true);

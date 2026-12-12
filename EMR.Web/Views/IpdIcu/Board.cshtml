@@ -17,6 +17,6 @@
     <div class="table-responsive"><table class="table ipdx-table mb-0"><thead><tr><th>Patient</th><th>IP No.</th><th>Left ICU</th><th>Back in ICU</th><th class="text-end">Hours between</th></tr></thead><tbody id="returns"></tbody></table></div></div>
 @section Scripts {
     <script src="~/js/ipd.js" asp-append-version="true"></script>
-    <script>window.IcuBoard = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @base = Url.Content("~/IpdIcu/"), patient = Url.Content("~/IpdAdmission/Patient/"), canPatient = ViewData["CanPatient"] as bool? ?? false }));</script>
+    <script>window.IcuBoard = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @base = Url.Content("~/IpdIcu/"), canPatient = ViewData["CanPatient"] as bool? ?? false }));</script>
     <script src="~/js/ipd/icu-board.js" asp-append-version="true"></script>
 }

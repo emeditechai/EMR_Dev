@@ -76,7 +76,7 @@
                 <div><div class="h5 fw-bold mb-0">${E(h.IndentNo)} ${priPill(h.Priority)} ${statusPill(h.Status)}</div>
                     <div class="small text-muted">${Ipd.dt(h.IndentAt)} · raised by ${E(h.RaisedBy || '')} · ${E(h.StoreName || '')}${h.DoctorName ? ' · Dr ' + E(h.DoctorName) : ''}</div>
                     ${h.Remarks ? `<div class="small mt-1"><i class="bi bi-chat-left-text me-1"></i>${E(h.Remarks)}</div>` : ''}</div>
-                <div class="text-end"><a class="fw-semibold" href="${P.patientBase}${h.AdmissionId}?tab=indent">${E(h.PatientName)}</a>
+                <div class="text-end">${detail.patientUrl ? `<a class="fw-semibold" href="${E(detail.patientUrl)}">${E(h.PatientName)}</a>` : `<span class="fw-semibold">${E(h.PatientName)}</span>`}
                     <div class="small text-muted">${E(h.PatientCode)} · ${E(h.AgeText || '')} ${E(h.Gender || '')} · ${E(Ipd.payer(h.PayerType))}</div>
                     <div class="small text-muted">${E(h.IpNo)} · ${E(h.BedNumber || 'no bed')}${h.WardName ? ' · ' + E(h.WardName) : ''}</div></div></div>
             ${blocked}

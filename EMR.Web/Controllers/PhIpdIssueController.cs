@@ -61,7 +61,8 @@ public class PhIpdIssueController(IpdApiClient api, IActionPermissionGuard permi
     public Task<IActionResult> Detail(int id) => Read(async () =>
     {
         var s = await api.SetsAsync($"/ph-indents/{id}");
-        return new { header = s.ElementAtOrDefault(0), lines = s.ElementAtOrDefault(1), issues = s.ElementAtOrDefault(2) };
+        var adm = s.First(0).I("AdmissionId");   // the patient's name opens the Medicines tab: link encrypted (CLAUDE.md)
+        return new { header = s.ElementAtOrDefault(0), lines = s.ElementAtOrDefault(1), issues = s.ElementAtOrDefault(2), patientUrl = adm > 0 ? Url.IpdPatientUrl(adm, "indent") : null };
     });
 
     [HttpGet]
