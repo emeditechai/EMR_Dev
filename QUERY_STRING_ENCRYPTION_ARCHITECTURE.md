@@ -14,7 +14,8 @@
 | Encryption engine | `EMR.Web/Services/QueryStringEncryptionService.cs` (`IQueryStringEncryptionService`) | AES-256-CBC, key = SHA-256 of `QueryStringEncryption:Key` (built-in default when not configured), random IV per token, Base64Url output. `EncryptParameters(dict)` makes one token from many parameters. |
 | Decryption middleware | `EMR.Web/Middleware/QueryStringDecryptionMiddleware.cs` (registered after `UseRouting` in `Program.cs`) | Takes `?q=` (or `?enc=`), decrypts it and puts the parameters into `Request.Query` (and `id` into the route values). Controllers bind `int id`, `[FromQuery] ...` exactly as before. |
 | Razor links / forms | `EMR.Web/TagHelpers/EncryptedQueryStringTagHelper.cs` | `asp-encrypted-*` attributes on `<a>` and `<form>`: the href / action gets `?q=token`. |
-| C# helpers | `EMR.Web/Extensions/QueryStringEncryptionExtensions.cs` | `Url.ActionEncrypted(...)`, `this.RedirectToActionEncrypted(...)`, `Html.EncryptedUrl(...)`, `Html.EncryptId(...)`. |
+| C# helpers | `EMR.Web/Extensions/QueryStringEncryptionExtensions.cs` | `Url.ActionEncrypted(...)`, `this.RedirectToActionEncrypted(...)`, `Url.ContentEncrypted("~/X/Y", values)` (fixed path, for a link to the page being shown: `Url.Action` there keeps the current `/id` in the path), `Html.EncryptedUrl(...)`, `Html.EncryptId(...)`. |
+| IPD patient page | `EMR.Web/Extensions/IpdLinkExtensions.cs` | `Url.IpdPatientUrl(admissionId, tab)` = `/IpdAdmission/Patient?q=token(id, tab)`; `Url.IpdPatientLinks(rows, tab)` = admission id -> that link for a JSON set (scripts read `links[row.AdmissionId]`). |
 | Page scripts | `EMR.Web/Views/Shared/_Layout.cshtml` | `window.emrQuery` — a `URLSearchParams` of the page's decrypted parameters (the address bar only has `q`). |
 
 The same engine and middleware exist in EMR.Api (`EMR.Api/Services/QueryStringEncryptionService.cs`,
@@ -111,3 +112,8 @@ Quality/Equipment, EquipmentCard & IqcSetup, Reports/* (about 20 registers: the 
 Vitals/Index, History & RecordVital; scripts ipd/*.js, lab/lab-estimate.js, pharmacy-pos.js,
 reports/marketing-business.js, views/Quality/qc-stock-doc.js, emr-template-copyfrom.js.
 Three anonymous print redirects in `PatientPortalController` (`Redirect($"/OPD/PrintBillAnonymous?id=...")`).
+
+12 Dec 2026: the IPD patient page tab links (`Patient/<id>?tab=...`) are converted: the tab buttons carry their own
+`data-url` (patient.js tab switch and reload), and OT Schedule, ICU Board, IPD Bills (with its two bill prints) and
+Pharmacy IPD Issue get the links from their data actions. Links that put only the id in the path
+(`Patient/<id>`, `PrintReceipt/<id>`, ...) are still to do in ipd/*.js.

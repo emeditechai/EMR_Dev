@@ -7,6 +7,7 @@ using EMR.Web.Models.ViewModels;
 using EMR.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace EMR.Web.Controllers;
 
@@ -19,7 +20,8 @@ public class LabReportDispatchController(
     IAuditLogService auditLogService,
     IQueryStringEncryptionService encryptionService,
     IDbConnectionFactory db,
-    EMR.Web.Services.Notifications.INotificationService notifications) : Controller
+    EMR.Web.Services.Notifications.INotificationService notifications,
+    ApplicationDbContext dbContext) : Controller
 {
     /// <summary>A franchise login works only on the bills it created or that are for its own franchise (2259); every other login: all bills.</summary>
     private int? OwnBillsOnly => User.IsFranchiseUser() ? User.GetUserId() : null;
@@ -39,13 +41,20 @@ public class LabReportDispatchController(
     private const string DueMessage = "Unable to print the report. Please clear the outstanding due first.";
 
     [HttpGet]
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
         // Initial load = today, by billing date. The list itself is fetched by GetDashboardJson.
+        int branchId = User.GetCurrentBranchId() ?? HttpContext.Session.GetInt32("SelectedBranchId") ?? 1;
+        // Hospital Settings > LAB > Custom Print on LAB Report Print Button (SQLScripts/2635, default Yes)
+        var customPrint = await dbContext.HospitalSettings.AsNoTracking()
+            .Where(s => s.BranchId == branchId)
+            .Select(s => (bool?)s.LabReportCustomPrint)
+            .FirstOrDefaultAsync() ?? true;
         return View(new LabReportDispatchPageViewModel
         {
             FromDate = DateTime.Today,
-            ToDate = DateTime.Today
+            ToDate = DateTime.Today,
+            CustomPrint = customPrint
         });
     }
 
@@ -140,42 +149,13 @@ public class LabReportDispatchController(
             try { meta = await labReportingApiClient.GetPrintMetaAsync(labOrderId); }
             catch (HttpRequestException) { /* sections fall back to the tests' own department */ }
 
-            var items = (detail.Items ?? new List<LabReportingItemDto>())
-                .GroupBy(i => i.SamplecollectionID).ToDictionary(g => g.Key, g => g.First());
-            var sections = LabReportPrintBuilder.PrintableSections(detail, meta, scope).Select(sec => new
-            {
-                department = sec.DepartmentName,
-                category = sec.CategoryName,
-                tests = sec.Groups.Select(g =>
-                {
-                    var first = g.SampleIds.Count > 0 ? items.GetValueOrDefault(g.SampleIds[0]) : null;
-                    var approved = g.SampleIds.Count(id => items.GetValueOrDefault(id)?.ReportStatusId == 5);
-                    return new
-                    {
-                        title = g.Title ?? g.PackageHeading ?? first?.PackageName ?? "Tests",
-                        package = string.IsNullOrWhiteSpace(first?.PackageName) || first!.PackageName == "—" ? null : first.PackageName,
-                        sampleIds = g.SampleIds,
-                        parameters = g.SampleIds.Count,
-                        approved,
-                        validated = g.SampleIds.Count - approved
-                    };
-                }).ToList()
-            }).ToList();
+            var sections = LabReportPrintBuilder.PickerSections(detail, meta, scope);
             return Json(new { success = true, billNo = detail.BillNo, sections });
         }
         catch (HttpRequestException)
         {
             return Json(new { success = false, message = "The reporting service is unreachable. Please try again." });
         }
-    }
-
-    /// <summary>"12,15,18" -> the SampleCollection ids of the tests ticked in the test picker; null = the whole report.</summary>
-    private static List<long>? ParseSampleIds(string? tests)
-    {
-        if (string.IsNullOrWhiteSpace(tests)) return null;
-        var ids = tests.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(t => long.TryParse(t, out var v) ? v : 0).Where(v => v > 0).Distinct().Take(2000).ToList();
-        return ids;
     }
 
     /// <summary>
@@ -309,7 +289,7 @@ public class LabReportDispatchController(
 
         try
         {
-            var sampleIds = ParseSampleIds(tests);
+            var sampleIds = LabReportPrintBuilder.ParseSampleIds(tests);
             if (sampleIds is { Count: 0 })
                 return BadRequest(new { message = "Tick at least one test to print." });
             var vm = await reportPdfService.BuildAsync(labOrderId, User, scope, reportType, sampleIds);

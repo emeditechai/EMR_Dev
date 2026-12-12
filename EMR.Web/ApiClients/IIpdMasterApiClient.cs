@@ -26,6 +26,7 @@ public interface IIpdMasterApiClient
     Task<IEnumerable<TariffCategoryListItemViewModel>> GetTariffCategoriesAsync(
         string? patientCategory = null, int? companyId = null, int? branchId = null);
 
+    Task<IEnumerable<BedRoomTariffRoomCategoryViewModel>> GetBedRoomTariffRoomCategoriesAsync(int? companyId, int branchId);   // SQLScripts/2646
     Task<IEnumerable<BedRoomTariffListItemViewModel>> GetBedRoomTariffsAsync(
         int? wardId = null, int? roomId = null, int? bedCategoryId = null, 
         int? tariffCategoryId = null, int? companyId = null, int? branchId = null);

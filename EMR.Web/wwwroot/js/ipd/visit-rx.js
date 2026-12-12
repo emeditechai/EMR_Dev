@@ -382,5 +382,5 @@
         Ipd.toast('Transfer request cancelled'); transfers(); decorate();
     });
     document.addEventListener('ipd:rx-changed', transfers);
-    transfers();
+    Ipd.onShow('tab-bed', transfers);   // on first open of Bed & Transfers
 })();

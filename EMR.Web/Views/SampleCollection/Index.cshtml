@@ -1,8 +1,10 @@
 @model EMR.Web.Models.ViewModels.SampleCollectionDashboardViewModel
 @{
     ViewData["Title"] = "Sample Collection Management";
-    var b2cHeaders = Model.Headers.Where(h => !h.IsB2B).ToList();
+    // SQLScripts/2640: IPD orders (placed from the IPD Patient page) have their own tab, not B2C Patient
+    var b2cHeaders = Model.Headers.Where(h => !h.IsB2B && !h.IsIPD).ToList();
     var b2bHeaders = Model.Headers.Where(h => h.IsB2B).ToList();
+    var ipdHeaders = Model.Headers.Where(h => !h.IsB2B && h.IsIPD).ToList();
 
     var b2cTotal = b2cHeaders.Count;
     var b2cPending = b2cHeaders.Count(h => h.OverallStatus == "Pending");
@@ -10,6 +12,7 @@
     var b2cCollected = b2cHeaders.Count(h => h.OverallStatus == "Collected");
 
     var b2bTotal = b2bHeaders.Count;
+    var ipdTotal = ipdHeaders.Count;
 }
 
 @section HeadStyles {
@@ -33,6 +36,14 @@
                         <i class="bi bi-person-circle"></i>
                         <span>B2C Patient</span>
                         <span class="badge rounded-pill bg-primary text-white ms-1" id="badgeB2CCount">@b2cTotal</span>
+                    </button>
+                </li>
+                @* SQLScripts/2640: orders placed from the IPD Patient page (charged to the IP bill) *@
+                <li class="nav-item @(User.IsFranchiseUser() ? "d-none" : "")" role="presentation">
+                    <button class="nav-link rounded-pill px-3 py-1 fw-semibold d-flex align-items-center gap-2" id="tabIPD" data-tab="IPD" type="button" role="tab" aria-selected="false">
+                        <i class="bi bi-hospital"></i>
+                        <span>IPD Patient</span>
+                        <span class="badge rounded-pill bg-secondary text-white ms-1" id="badgeIPDCount">@ipdTotal</span>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
@@ -586,6 +597,9 @@
     .sample-source-tabs .nav-link#tabB2B.active #badgeB2BCount {
         background-color: #0284c7 !important;
     }
+    .sample-source-tabs .nav-link#tabIPD.active { color: #0e7490 !important; }
+    .sample-source-tabs .nav-link#tabIPD.active #badgeIPDCount { background-color: #0e7490 !important; }
+    .ipd-chip { background:#ecfeff; color:#0e7490; border:1px solid #a5f3fc; }
 
     /* ── Split Dual-Pane SaaS Viewport Constraint ── */
     .dual-pane-layout {
@@ -906,7 +920,15 @@
             let allHeadersCache = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Headers, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase }));
 
             // ── Tab Switching between B2C Patient and B2B Booking ───────────────
-            $('#tabB2C, #tabB2B').on('click', function () {
+            // which tab a row belongs to (2640: IPD orders have their own tab)
+            const tabOf = h => h.isB2B ? 'B2B' : (h.isIPD ? 'IPD' : 'B2C');
+            const TAB_LABEL = {
+                B2C: { text: 'B2C Patients', cls: 'bg-primary-subtle text-primary border-primary-subtle', empty: 'No lab orders found for B2C patients.' },
+                B2B: { text: 'B2B Bookings', cls: 'bg-info-subtle text-info border-info-subtle', empty: 'No lab orders found for B2B bookings.' },
+                IPD: { text: 'IPD Patients', cls: 'ipd-chip', empty: 'No lab orders found for IPD patients.' }
+            };
+
+            $('#tabB2C, #tabB2B, #tabIPD').on('click', function () {
                 const selectedTab = $(this).data('tab');
                 if (currentBookingTab === selectedTab) return;
                 currentBookingTab = selectedTab;
@@ -914,17 +936,10 @@
                 $('.sample-source-tabs .nav-link').removeClass('active').attr('aria-selected', 'false');
                 $(this).addClass('active').attr('aria-selected', 'true');
 
-                if (currentBookingTab === 'B2B') {
-                    $('#lblCurrentTabIndicator')
-                        .text('B2B Bookings')
-                        .removeClass('bg-primary-subtle text-primary border-primary-subtle')
-                        .addClass('bg-info-subtle text-info border-info-subtle');
-                } else {
-                    $('#lblCurrentTabIndicator')
-                        .text('B2C Patients')
-                        .removeClass('bg-info-subtle text-info border-info-subtle')
-                        .addClass('bg-primary-subtle text-primary border-primary-subtle');
-                }
+                const lbl = TAB_LABEL[currentBookingTab] || TAB_LABEL.B2C;
+                $('#lblCurrentTabIndicator').text(lbl.text)
+                    .removeClass('bg-primary-subtle text-primary border-primary-subtle bg-info-subtle text-info border-info-subtle ipd-chip')
+                    .addClass(lbl.cls);
 
                 updateStatsForCurrentTab();
                 renderFilteredHeaders();
@@ -1051,7 +1066,10 @@
                 }
 
                 // B2B Partner Name
-                if (detail.isB2B && detail.partnerName) {
+                if (detail.isIPD) {   // 2640: IPD order - IP no. and the bed now
+                    $('#lblPartnerName').html('<i class="bi bi-hospital me-1"></i>' + escapeHtml((detail.ipNo || 'IPD') + (detail.wardBed ? ' · ' + detail.wardBed : '')));
+                    $('#rowPartnerInfo').show();
+                } else if (detail.isB2B && detail.partnerName) {
                     $('#lblPartnerName').html('<i class="bi bi-diagram-2 me-1"></i>' + detail.partnerName);
                     $('#rowPartnerInfo').show();
                 } else {
@@ -1060,7 +1078,9 @@
 
                 // Payment Status
                 let payBadge;
-                if (detail.paymentStatus === 'P') {
+                if (detail.isIPD) {
+                    payBadge = '<span class="badge ipd-chip" title="Charged to the IP bill">On IP bill</span>';
+                } else if (detail.paymentStatus === 'P') {
                     payBadge = '<span class="badge bg-success">Paid</span>';
                 } else if (detail.paymentStatus === 'Partial') {
                     payBadge = '<span class="badge bg-info text-dark">Partial</span>';
@@ -2209,14 +2229,14 @@
             }
 
             function updateTabBadges() {
-                const b2cCount = (allHeadersCache || []).filter(h => !h.isB2B).length;
-                const b2bCount = (allHeadersCache || []).filter(h => h.isB2B).length;
-                $('#badgeB2CCount').text(b2cCount);
-                $('#badgeB2BCount').text(b2bCount);
+                const all = allHeadersCache || [];
+                $('#badgeB2CCount').text(all.filter(h => tabOf(h) === 'B2C').length);
+                $('#badgeB2BCount').text(all.filter(h => tabOf(h) === 'B2B').length);
+                $('#badgeIPDCount').text(all.filter(h => tabOf(h) === 'IPD').length);
             }
 
             function updateStatsForCurrentTab() {
-                const list = (allHeadersCache || []).filter(h => currentBookingTab === 'B2B' ? h.isB2B : !h.isB2B);
+                const list = (allHeadersCache || []).filter(h => tabOf(h) === currentBookingTab);
                 const total = list.length;
                 const pending = list.filter(h => h.overallStatus === 'Pending').length;
                 const partial = list.filter(h => h.overallStatus === 'Partially Collected').length;
@@ -2230,7 +2250,7 @@
 
             function renderFilteredHeaders() {
                 const currentStatus = $('.btn-filter-status.active').data('status') || 'All';
-                let list = (allHeadersCache || []).filter(h => currentBookingTab === 'B2B' ? h.isB2B : !h.isB2B);
+                let list = (allHeadersCache || []).filter(h => tabOf(h) === currentBookingTab);
 
                 if (currentStatus !== 'All') {
                     list = list.filter(h => {
@@ -2273,9 +2293,7 @@
                 tbody.empty();
 
                 if (!headers || headers.length === 0) {
-                    const emptyMsg = currentBookingTab === 'B2B'
-                        ? 'No lab orders found for B2B bookings.'
-                        : 'No lab orders found for B2C patients.';
+                    const emptyMsg = (TAB_LABEL[currentBookingTab] || TAB_LABEL.B2C).empty;
                     tbody.html(`
                         <tr>
                             <td colspan="4" class="text-center py-5 text-muted">
@@ -2309,6 +2327,7 @@
                     if (h.paymentStatus === 'P') { payBadge = 'badge-subtle-success'; payText = 'Paid'; }
                     else if (h.paymentStatus === 'Partial') { payBadge = 'badge-subtle-info'; payText = 'Partial'; }
                     else if (h.paymentStatus === 'B') { payBadge = 'badge-subtle-primary'; payText = 'Credit'; } // B2B Credit
+                    if (h.isIPD) { payBadge = 'ipd-chip'; payText = 'IP bill'; }   // 2640: charged to the IP bill, no counter payment
 
                     const colTypeLcVs = (h.collectionType || '').toLowerCase();
                     let typeBadge;
@@ -2321,6 +2340,10 @@
                     }
 
                     let partnerHtml = '';
+                    if (h.isIPD) {   // 2640: IP no. and the bed now
+                        partnerHtml = `<div class="fs-9 fw-semibold text-truncate" style="max-width: 160px; color:#0e7490;" title="${escapeHtml((h.ipNo || '') + (h.wardBed ? ' · ' + h.wardBed : ''))}"><i class="bi bi-hospital me-1"></i>${escapeHtml(h.ipNo || 'IPD')}</div>`
+                            + (h.wardBed ? `<div class="fs-9 text-muted text-truncate" style="max-width: 160px;" title="${escapeHtml(h.wardBed)}"><i class="bi bi-hospital-fill me-1"></i>${escapeHtml(h.wardBed)}</div>` : '');
+                    }
                     if (h.isB2B && h.partnerName) {
                         partnerHtml = `<div class="fs-9 text-info fw-semibold text-truncate" style="max-width: 140px;" title="${escapeHtml(h.partnerName)}"><i class="bi bi-building me-1"></i>${escapeHtml(h.partnerName)}</div>`;
                     }

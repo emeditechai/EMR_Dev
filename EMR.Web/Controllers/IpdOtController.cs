@@ -70,7 +70,8 @@ public class IpdOtController(IpdApiClient api, IActionPermissionGuard permission
     public Task<IActionResult> ScheduleData(DateTime? date, int? otId, bool includeCancelled = false) => Read(async () =>
     {
         var s = await api.SetsAsync("/ot/schedule" + IpdApiClient.Q(("date", (date ?? DateTime.Today).ToString("yyyy-MM-dd")), ("otId", otId), ("includeCancelled", includeCancelled)));
-        return new { ots = s.ElementAtOrDefault(0), bookings = s.ElementAtOrDefault(1) };
+        // a booking opens the patient on the OT tab: links encrypted (CLAUDE.md)
+        return new { ots = s.ElementAtOrDefault(0), bookings = s.ElementAtOrDefault(1), links = Url.IpdPatientLinks(s.ElementAtOrDefault(1), "ot") };
     });
 
     /// <summary>Admitted patients for booking from the schedule (search by name, UHID, IP no. or mobile).</summary>

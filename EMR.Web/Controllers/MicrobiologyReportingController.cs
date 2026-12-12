@@ -128,7 +128,8 @@ namespace EMR.Web.Controllers
             string? search = null,
             int? departmentId = null,
             int? categoryId = null,
-            int? subCategoryId = null)
+            int? subCategoryId = null,
+            string? patientSource = null)
         {
             int branchId = CurrentBranchId();
             var (effectiveFrom, effectiveTo) = EffectiveRange(fromDate, toDate);
@@ -137,7 +138,7 @@ namespace EMR.Web.Controllers
             if (departmentId.HasValue && !scope.Allows(departmentId)) departmentId = null;
 
             var headerResult = await labReportingApiClient.GetHeaderListAsync(
-                branchId, effectiveFrom, effectiveTo, dateFilterType, statusFilter, search, departmentId, categoryId, subCategoryId, scope.Csv, reportingType: ReportingType);
+                branchId, effectiveFrom, effectiveTo, dateFilterType, statusFilter, search, departmentId, categoryId, subCategoryId, scope.Csv, reportingType: ReportingType, patientSource: patientSource);
             LabImageReportingController.RelabelDraftAsInProgress(headerResult);
 
             var statuses = await labReportingApiClient.GetStatusesAsync();
@@ -179,7 +180,8 @@ namespace EMR.Web.Controllers
             string? search = null,
             int? departmentId = null,
             int? categoryId = null,
-            int? subCategoryId = null)
+            int? subCategoryId = null,
+            string? patientSource = null)
         {
             int branchId = CurrentBranchId();
             var (effectiveFrom, effectiveTo) = EffectiveRange(fromDate, toDate);
@@ -188,7 +190,7 @@ namespace EMR.Web.Controllers
             if (departmentId.HasValue && !scope.Allows(departmentId)) departmentId = null;
 
             var headerResult = await labReportingApiClient.GetHeaderListAsync(
-                branchId, effectiveFrom, effectiveTo, dateFilterType, statusFilter, search, departmentId, categoryId, subCategoryId, scope.Csv, reportingType: ReportingType);
+                branchId, effectiveFrom, effectiveTo, dateFilterType, statusFilter, search, departmentId, categoryId, subCategoryId, scope.Csv, reportingType: ReportingType, patientSource: patientSource);
             LabImageReportingController.RelabelDraftAsInProgress(headerResult);
 
             return Json(new

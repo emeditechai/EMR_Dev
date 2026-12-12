@@ -133,6 +133,17 @@ namespace EMR.Web.Controllers
                 .FirstOrDefaultAsync() ?? false;
         }
 
+        /// <summary>Hospital Settings > LAB > Custom Print on LAB Report Print Button for the current branch (SQLScripts/2635).</summary>
+        private async Task<bool> CustomPrintAsync()
+        {
+            var branchId = CurrentBranchId();
+            return await dbContext.HospitalSettings
+                .AsNoTracking()
+                .Where(s => s.BranchId == branchId)
+                .Select(s => (bool?)s.LabReportCustomPrint)
+                .FirstOrDefaultAsync() ?? true;
+        }
+
         /// <summary>
         /// The branch whose samples the Report Entry screen works on. On a partially transferred bill each branch
         /// only sees its own tests: the ones it kept, plus the ones transferred to it and received.
@@ -349,6 +360,7 @@ namespace EMR.Web.Controllers
             var viewModel = new LabReportingEntryPageViewModel
             {
                 PathologistApprovalRequired = await PathologistApprovalRequiredAsync(),
+                CustomPrint = await CustomPrintAsync(),
                 B2BClient = b2bClientTask.Result,
                 Detail = detail,
                 Statuses = statusesTask.Result,
@@ -373,7 +385,8 @@ namespace EMR.Web.Controllers
             string? search = null,
             int? departmentId = null,
             int? categoryId = null,
-            int? subCategoryId = null)
+            int? subCategoryId = null,
+            string? patientSource = null)
         {
             int branchId = User.GetCurrentBranchId() ?? HttpContext.Session.GetInt32("SelectedBranchId") ?? 1;
 
@@ -387,7 +400,7 @@ namespace EMR.Web.Controllers
             if (departmentId.HasValue && !scope.Allows(departmentId)) departmentId = null;
 
             var headerResult = await labReportingApiClient.GetHeaderListAsync(
-                branchId, effectiveFrom, effectiveTo, dateFilterType, statusFilter, search, departmentId, categoryId, subCategoryId, scope.Csv);
+                branchId, effectiveFrom, effectiveTo, dateFilterType, statusFilter, search, departmentId, categoryId, subCategoryId, scope.Csv, reportingType: "Numeric", patientSource: patientSource);
             // Save Draft is no longer part of the flow (entry starts at Submit): the "Draft" bucket now means
             // "some tests further along than others on this bill", shown as In Progress as on Image Reporting.
             LabImageReportingController.RelabelDraftAsInProgress(headerResult);
@@ -911,10 +924,16 @@ namespace EMR.Web.Controllers
         /// "auto" (the shared print modal on list pages) = whichever the bill can print, the Lab Report first -
         /// X-Report-Available then names every report of the bill so the modal can offer the other one.
         [HttpGet]
-        public async Task<IActionResult> PrintReportPdf(int labOrderId, bool download = false, bool conditions = true, string? scope = null, string? reportingType = null)
+        /// tests / samePage (SQLScripts/2635, Custom Print): only the tests ticked in the test picker (SampleCollection ids) -
+        /// samePage = one after another on the same page, else each Test Category on a new page. Without tests: as always.
+        public async Task<IActionResult> PrintReportPdf(int labOrderId, bool download = false, bool conditions = true, string? scope = null, string? reportingType = null,
+            string? tests = null, bool samePage = false)
         {
             if (labOrderId <= 0)
                 return BadRequest(new { message = "Valid LabOrderId is required." });
+            var sampleIds = LabReportPrintBuilder.ParseSampleIds(tests);
+            if (sampleIds is { Count: 0 })
+                return BadRequest(new { message = "Tick at least one test to print." });
 
             try
             {
@@ -931,9 +950,10 @@ namespace EMR.Web.Controllers
                     reportType = LabReportTypes.Normalize(reportingType);
                 }
 
-                var vm = await reportPdfService.BuildAsync(labOrderId, User, scope, reportType);
+                var vm = await reportPdfService.BuildAsync(labOrderId, User, scope, reportType, sampleIds);
                 if (vm == null)
                     return NotFound(new { message = "Lab report details not found." });
+                vm.SamePage = samePage && sampleIds != null;
 
                 if (vm.IncludedTestCount == 0)
                     return Conflict(new
@@ -969,6 +989,30 @@ namespace EMR.Web.Controllers
             catch (HttpRequestException)
             {
                 return StatusCode(503, new { message = "The reporting service is unreachable. Please try again." });
+            }
+        }
+
+        /// <summary>
+        /// Custom Print's test picker on Lab Report Entry (SQLScripts/2635; the picker of Lab Report Dispatch, 2613): the tests the
+        /// report prints in this scope, Department > Category, each with its SampleCollection ids.
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> GetReportTestsJson(int labOrderId, string? scope = null)
+        {
+            if (labOrderId <= 0) return Json(new { success = false, message = "Valid LabOrderId is required." });
+            scope = LabReportPrintBuilder.NormalizeScope(scope);
+            try
+            {
+                var detail = await labReportingApiClient.GetDetailAsync(labOrderId, null, LabReportTypes.Numeric);
+                if (detail == null) return Json(new { success = false, message = "Lab report details not found." });
+                LabReportPrintMetaDto? meta = null;
+                try { meta = await labReportingApiClient.GetPrintMetaAsync(labOrderId); }
+                catch (HttpRequestException) { /* sections fall back to the tests' own department */ }
+                return Json(new { success = true, billNo = detail.BillNo, sections = LabReportPrintBuilder.PickerSections(detail, meta, scope) });
+            }
+            catch (HttpRequestException)
+            {
+                return Json(new { success = false, message = "The reporting service is unreachable. Please try again." });
             }
         }
 

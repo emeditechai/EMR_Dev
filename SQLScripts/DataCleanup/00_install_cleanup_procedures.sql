@@ -742,11 +742,11 @@ BEGIN
 
     -- LAB bills and tokens (B2C and B2B)
     UPDATE s SET s.LastSeq = 0 FROM dbo.OPDBillSequence s INNER JOIN #B b ON b.BranchId = s.BranchId
-    WHERE s.ModuleCode = 'LAB' AND NOT EXISTS (SELECT 1 FROM dbo.LabOrder x WHERE x.BranchId = s.BranchId);
-                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'OPDBillSequence (LAB)', 'RESET', @n, 'LAB bill numbers restart at 1';
+    WHERE s.ModuleCode IN ('LAB', 'IPDLAB') AND NOT EXISTS (SELECT 1 FROM dbo.LabOrder x WHERE x.BranchId = s.BranchId);   -- IPDLAB: IPD LAB bills (2637)
+                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'OPDBillSequence (LAB)', 'RESET', @n, 'LAB and IPD LAB bill numbers restart at 1';
     DELETE s FROM dbo.OPDTokenSequence s INNER JOIN #B b ON b.BranchId = s.BranchId
-    WHERE s.ModuleCode IN ('LAB', 'B2B_LAB') AND NOT EXISTS (SELECT 1 FROM dbo.LabOrder x WHERE x.BranchId = s.BranchId);
-                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'OPDTokenSequence (LAB)', 'RESET', @n, 'LAB / B2B tokens';
+    WHERE s.ModuleCode IN ('LAB', 'B2B_LAB', 'IPD_LAB') AND NOT EXISTS (SELECT 1 FROM dbo.LabOrder x WHERE x.BranchId = s.BranchId);
+                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'OPDTokenSequence (LAB)', 'RESET', @n, 'LAB / B2B / IPD LAB tokens';
     UPDATE s SET s.LastSeq = 0 FROM dbo.LabBarcodeSequence s INNER JOIN #B b ON b.BranchId = s.BranchId
     WHERE NOT EXISTS (SELECT 1 FROM dbo.SampleCollection x WHERE x.BranchID = s.BranchId);              SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'LabBarcodeSequence', 'RESET', @n, 'sample barcodes';
     UPDATE s SET s.LastSeq = 0 FROM dbo.CancellationSequence s INNER JOIN #B b ON b.BranchId = s.BranchId

@@ -123,6 +123,14 @@ public class IpdMasterApiClient(IHttpClientFactory factory) : IIpdMasterApiClien
         return response?.Data ?? [];
     }
 
+    // SQLScripts/2646: the bed categories each room of the branch can be charged at
+    public async Task<IEnumerable<BedRoomTariffRoomCategoryViewModel>> GetBedRoomTariffRoomCategoriesAsync(int? companyId, int branchId)
+    {
+        var url = $"api/ipd-masters/bedroom-tariffs/room-categories?branchId={branchId}" + (companyId is > 0 ? $"&companyId={companyId.Value}" : string.Empty);
+        var response = await _http.GetFromJsonAsync<ApiResponse<List<BedRoomTariffRoomCategoryViewModel>>>(url);
+        return response?.Data ?? [];
+    }
+
     // ── 8. Hospital Services ──────────────────────────────────────────────────
     public async Task<IEnumerable<HospitalServiceListItemViewModel>> GetHospitalServicesAsync(
         int? branchId = null, int? departmentId = null, string? serviceType = null, int? companyId = null)

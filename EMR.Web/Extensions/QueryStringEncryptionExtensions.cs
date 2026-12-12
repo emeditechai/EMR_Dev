@@ -55,6 +55,11 @@ public static class QueryStringEncryptionExtensions
         return AppendEncrypted(baseUrl, Service(url.ActionContext.HttpContext), routeValues);
     }
 
+    /// <summary>Url.Content(path) with the values encrypted into ?q=. For a link to the page being shown: there
+    /// Url.Action keeps the current /id in the path (an ambient route value); a fixed path does not.</summary>
+    public static string ContentEncrypted(this IUrlHelper url, string contentPath, object? routeValues) =>
+        AppendEncrypted(url.Content(contentPath), Service(url.ActionContext.HttpContext), routeValues);
+
     /// <summary>RedirectToAction with the route values encrypted into ?q=.</summary>
     public static RedirectResult RedirectToActionEncrypted(this Controller c, string? action, object? routeValues) =>
         c.RedirectToActionEncrypted(action, null, routeValues);

@@ -64,10 +64,12 @@
                             </label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-bookmark-star text-muted"></i></span>
-                                <select asp-for="BedCategoryId" asp-items="Model.BedCategoryOptions" class="form-select" required>
-                                    <option value="">-- Select Bed Category --</option>
+                                <select id="bedCatSelect" asp-for="BedCategoryId" asp-items="Model.BedCategoryOptions" class="form-select" required>
+                                    <option value="">@(Model.RoomId is null && Model.RoomCategories.Any() ? "-- Choose the IPD Room first --" : "-- Select Bed Category --")</option>
                                 </select>
                             </div>
+                            @* 2646: filled from the room's beds - billing charges a bed at its own category *@
+                            <div class="form-text" id="bedCatHint">@(Model.RoomCategories.Any() ? "Filled from the beds of the chosen room." : "")</div>
                             <span asp-validation-for="BedCategoryId" class="text-danger small d-block mt-1"></span>
                         </div>
 
@@ -213,5 +215,12 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script src="~/js/views/BedRoomTariffs/Create.js" asp-append-version="true"></script>
+    @* 2646: the bed categories of each room of the branch - Ward -> Room -> Bed Category without a server round trip *@
+    <script>window.tariffRooms = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RoomCategories.GroupBy(r => r.RoomId).Select(g => new
+    {
+        id = g.Key, ward = g.First().WardId, rc = g.First().RoomCategory,
+        text = $"Room {g.First().RoomNumber} ({g.First().RoomType} - {g.First().RoomCategory})",
+        cats = g.Select(c => new { id = c.BedCategoryId, name = c.CategoryName, beds = c.Beds, text = EMR.Web.Controllers.BedRoomTariffsController.RoomCategoryText(c) })
+    })));</script>
+    <script src="~/js/views/BedRoomTariffs/tariff-form.js" asp-append-version="true"></script>
 }

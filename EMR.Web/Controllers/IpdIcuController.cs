@@ -66,7 +66,8 @@ public class IpdIcuController(IpdApiClient api, IActionPermissionGuard permissio
     public Task<IActionResult> BoardData() => Read(async () =>
     {
         var s = await api.SetsAsync("/icu/board");
-        return new { patients = s.ElementAtOrDefault(0), beds = s.ElementAtOrDefault(1), returns = s.ElementAtOrDefault(2) };
+        // a card opens the patient on the ICU tab: links encrypted (CLAUDE.md)
+        return new { patients = s.ElementAtOrDefault(0), beds = s.ElementAtOrDefault(1), returns = s.ElementAtOrDefault(2), links = Url.IpdPatientLinks(s.ElementAtOrDefault(0), "icu") };
     });
 
     // ── ICU Chart tab ───────────────────────────────────────────────────────────────────────────────────────────

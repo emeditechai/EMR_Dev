@@ -5,6 +5,7 @@ using EMR.Web.Models.ViewModels;
 using EMR.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace EMR.Web.Controllers;
 
@@ -55,12 +56,9 @@ public class BedRoomTariffsController(
             RoomId = roomId,
             BedCategoryId = bedCategoryId,
             TariffCategoryId = tariffCategoryId,
-            EffectiveFrom = DateTime.Today,
-            WardOptions = await tariffService.GetWardOptionsAsync(wardId),
-            RoomOptions = await tariffService.GetRoomOptionsAsync(wardId, roomId),
-            BedCategoryOptions = await tariffService.GetBedCategoryOptionsAsync(bedCategoryId),
-            TariffCategoryOptions = await tariffService.GetTariffCategoryOptionsAsync(tariffCategoryId)
+            EffectiveFrom = DateTime.Today
         };
+        await FillOptionsAsync(model);
         return View(model);
     }
 
@@ -70,6 +68,8 @@ public class BedRoomTariffsController(
         var companyId = User.GetCompanyId();
         var branchId = User.GetCurrentBranchId() ?? model.BranchId;
         model.BranchId = branchId;
+        await FillOptionsAsync(model);
+        CheckRoomAndCategory(model, savedBedCategoryId: null);
 
         // Check for overlapping effective date ranges
         if (model.WardId.HasValue && model.RoomId.HasValue && model.BedCategoryId.HasValue && model.TariffCategoryId.HasValue)
@@ -85,13 +85,7 @@ public class BedRoomTariffsController(
         }
 
         if (!ModelState.IsValid)
-        {
-            model.WardOptions = await tariffService.GetWardOptionsAsync(model.WardId);
-            model.RoomOptions = await tariffService.GetRoomOptionsAsync(model.WardId, model.RoomId);
-            model.BedCategoryOptions = await tariffService.GetBedCategoryOptionsAsync(model.BedCategoryId);
-            model.TariffCategoryOptions = await tariffService.GetTariffCategoryOptionsAsync(model.TariffCategoryId);
             return View(model);
-        }
 
         var newId = await tariffService.CreateAsync(new BedRoomTariffMaster
         {
@@ -127,7 +121,7 @@ public class BedRoomTariffsController(
         var entity = await tariffService.GetByIdAsync(id);
         if (entity is null) return NotFound();
 
-        return View(new BedRoomTariffFormViewModel
+        var model = new BedRoomTariffFormViewModel
         {
             BedRateId = entity.BedRateId,
             CompanyId = entity.CompanyId,
@@ -145,12 +139,10 @@ public class BedRoomTariffsController(
             AttendantCharge = entity.AttendantCharge,
             IsolationCharge = entity.IsolationCharge,
             GstPercentage = entity.GstPercentage,
-            IsActive = entity.IsActive,
-            WardOptions = await tariffService.GetWardOptionsAsync(entity.WardId),
-            RoomOptions = await tariffService.GetRoomOptionsAsync(entity.WardId, entity.RoomId),
-            BedCategoryOptions = await tariffService.GetBedCategoryOptionsAsync(entity.BedCategoryId),
-            TariffCategoryOptions = await tariffService.GetTariffCategoryOptionsAsync(entity.TariffCategoryId)
-        });
+            IsActive = entity.IsActive
+        };
+        await FillOptionsAsync(model);
+        return View(model);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -159,6 +151,9 @@ public class BedRoomTariffsController(
         var companyId = User.GetCompanyId();
         var branchId = User.GetCurrentBranchId() ?? model.BranchId;
         model.BranchId = branchId;
+        await FillOptionsAsync(model);
+        var saved = await tariffService.GetByIdAsync(model.BedRateId);
+        CheckRoomAndCategory(model, savedBedCategoryId: saved?.RoomId == model.RoomId ? saved?.BedCategoryId : null);
 
         // Check for overlapping effective date ranges excluding self
         if (model.WardId.HasValue && model.RoomId.HasValue && model.BedCategoryId.HasValue && model.TariffCategoryId.HasValue)
@@ -174,13 +169,7 @@ public class BedRoomTariffsController(
         }
 
         if (!ModelState.IsValid)
-        {
-            model.WardOptions = await tariffService.GetWardOptionsAsync(model.WardId);
-            model.RoomOptions = await tariffService.GetRoomOptionsAsync(model.WardId, model.RoomId);
-            model.BedCategoryOptions = await tariffService.GetBedCategoryOptionsAsync(model.BedCategoryId);
-            model.TariffCategoryOptions = await tariffService.GetTariffCategoryOptionsAsync(model.TariffCategoryId);
             return View(model);
-        }
 
         await tariffService.UpdateAsync(new BedRoomTariffMaster
         {
@@ -227,6 +216,56 @@ public class BedRoomTariffsController(
             ? "Bed/Room Tariff deleted successfully."
             : "Cannot delete this Bed/Room Tariff.";
         return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>
+    /// SQLScripts/2646: Bed Category comes from the chosen room. Billing (fn_Ipd_BedRate) matches a rate on the BED's category,
+    /// so the form offers the categories of the room's beds (the room's own category before it has beds); wards and rooms are
+    /// those of the current branch. When the API is not reachable the form falls back to the full lists.
+    /// </summary>
+    private async Task FillOptionsAsync(BedRoomTariffFormViewModel model)
+    {
+        var branchId = User.GetCurrentBranchId() ?? model.BranchId;
+        try { model.RoomCategories = (await ipdMasterApiClient.GetBedRoomTariffRoomCategoriesAsync(User.GetCompanyId(), branchId)).ToList(); }
+        catch (HttpRequestException) { model.RoomCategories = []; }
+
+        var wards = await tariffService.GetWardOptionsAsync(model.WardId);
+        var rooms = await tariffService.GetRoomOptionsAsync(model.WardId, model.RoomId);
+        var cats = await tariffService.GetBedCategoryOptionsAsync(model.BedCategoryId);
+        model.TariffCategoryOptions = await tariffService.GetTariffCategoryOptionsAsync(model.TariffCategoryId);
+        if (!model.RoomCategories.Any())
+        {
+            model.WardOptions = wards; model.RoomOptions = rooms; model.BedCategoryOptions = cats;
+            return;
+        }
+
+        var wardIds = model.RoomCategories.Select(r => r.WardId.ToString()).ToHashSet();
+        var roomIds = model.RoomCategories.Select(r => r.RoomId.ToString()).ToHashSet();
+        model.WardOptions = wards.Where(w => wardIds.Contains(w.Value) || w.Selected).ToList();
+        model.RoomOptions = model.WardId is null ? [] : rooms.Where(r => roomIds.Contains(r.Value) || r.Selected).ToList();
+
+        // the categories of the chosen room; a saved category no bed of the room has any more stays visible (Edit)
+        var forRoom = model.RoomCategories.Where(r => r.RoomId == model.RoomId).ToList();
+        var options = forRoom.Select(c => new SelectListItem(RoomCategoryText(c), c.BedCategoryId.ToString(), c.BedCategoryId == model.BedCategoryId)).ToList();
+        if (model.BedCategoryId is int sel && forRoom.All(c => c.BedCategoryId != sel) && cats.FirstOrDefault(c => c.Value == sel.ToString()) is { } old)
+            options.Add(new SelectListItem(old.Text + " - no bed of this room", old.Value, true));
+        model.BedCategoryOptions = options;
+    }
+
+    public static string RoomCategoryText(BedRoomTariffRoomCategoryViewModel c) =>
+        c.Beds > 0 ? $"{c.CategoryName} - {c.Beds} bed{(c.Beds == 1 ? "" : "s")}" : $"{c.CategoryName} - room category (no bed yet)";
+
+    /// <summary>The room must be in the chosen ward and the bed category one the room can be charged at (a saved one may stay on Edit).</summary>
+    private void CheckRoomAndCategory(BedRoomTariffFormViewModel model, int? savedBedCategoryId)
+    {
+        if (!model.RoomCategories.Any() || model.RoomId is not int roomId) return;
+        var forRoom = model.RoomCategories.Where(r => r.RoomId == roomId).ToList();
+        if (forRoom.Count == 0) return;   // a room of another setup the list does not cover: leave it to the old checks
+        if (model.WardId is int wardId && forRoom[0].WardId != wardId)
+            ModelState.AddModelError(nameof(model.RoomId), "This room is not in the selected ward.");
+        if (model.BedCategoryId is int cat && cat != savedBedCategoryId && forRoom.All(c => c.BedCategoryId != cat))
+            ModelState.AddModelError(nameof(model.BedCategoryId),
+                $"Room {forRoom[0].RoomNumber} has no bed of this category, so the rate would never be charged. Choose one of: {string.Join(", ", forRoom.Select(c => c.CategoryName))}.");
     }
 
     [HttpGet]

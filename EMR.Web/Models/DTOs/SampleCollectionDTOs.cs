@@ -46,6 +46,11 @@ namespace EMR.Web.Models.DTOs
         // B2B partner info
         public bool IsB2B { get; set; }
         public string? PartnerName { get; set; }
+        // SQLScripts/2640: an IPD order (LabOrder.IsIPD, IPD Patient tab), its IP no. and the bed now
+        public bool IsIPD { get; set; }
+        public string? IpNo { get; set; }
+        public int? AdmissionId { get; set; }
+        public string? WardBed { get; set; }
     }
 
     public class SampleCollectionHeaderListResult
@@ -88,6 +93,11 @@ namespace EMR.Web.Models.DTOs
         public string? AgentType { get; set; }
         public int? B2BAgentId { get; set; }
         public string? PartnerName { get; set; }
+        // SQLScripts/2640: an IPD order (LabOrder.IsIPD, IPD Patient tab), its IP no. and the bed now
+        public bool IsIPD { get; set; }
+        public string? IpNo { get; set; }
+        public int? AdmissionId { get; set; }
+        public string? WardBed { get; set; }
         public List<SampleCollectionItemDto> Items { get; set; } = new();
     }
 

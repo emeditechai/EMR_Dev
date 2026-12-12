@@ -3,6 +3,21 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace EMR.Web.Models.ViewModels;
 
+/// <summary>A bed category a room can be charged at (SQLScripts/2646).</summary>
+public class BedRoomTariffRoomCategoryViewModel
+{
+    public int RoomId { get; set; }
+    public int WardId { get; set; }
+    public string RoomNumber { get; set; } = string.Empty;
+    public string? RoomType { get; set; }
+    public string? RoomCategory { get; set; }
+    public int BedCategoryId { get; set; }
+    public string CategoryName { get; set; } = string.Empty;
+    public string? CategoryCode { get; set; }
+    public int Beds { get; set; }
+    public bool IsRoomCategory { get; set; }
+}
+
 public class BedRoomTariffListItemViewModel
 {
     public int BedRateId { get; set; }
@@ -109,6 +124,8 @@ public class BedRoomTariffFormViewModel : IValidatableObject
     public IEnumerable<SelectListItem> RoomOptions { get; set; } = new List<SelectListItem>();
     public IEnumerable<SelectListItem> BedCategoryOptions { get; set; } = new List<SelectListItem>();
     public IEnumerable<SelectListItem> TariffCategoryOptions { get; set; } = new List<SelectListItem>();
+    /// <summary>Bed categories per room of the branch (SQLScripts/2646): the form fills Bed Category from the chosen room.</summary>
+    public IEnumerable<BedRoomTariffRoomCategoryViewModel> RoomCategories { get; set; } = new List<BedRoomTariffRoomCategoryViewModel>();
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

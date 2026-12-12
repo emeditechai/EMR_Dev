@@ -26,7 +26,7 @@
     async function initForm() {
         if (!P.can.indent) { box.innerHTML = '<div class="small text-muted">You can see the indents; raising one needs the IPD Patient › Raise medicine indent permission.</div>'; return; }
         if (!P.open) { box.innerHTML = '<div class="small text-muted"><i class="bi bi-lock me-1"></i>The patient is not admitted (or the final bill is made): no indent can be raised.</div>'; return; }
-        try { doctors = (await Ipd.get(window.IpdBill.base + 'ChargeLookups?id=' + P.id)).doctors || []; } catch { doctors = []; }
+        try { doctors = (await Ipd.getOnce(window.IpdBill.base + 'ChargeLookups?id=' + P.id)).doctors || []; } catch { doctors = []; }
         try { stores = (await Ipd.get(P.base + 'IndentItems?id=' + P.id + '&q=')).stores || []; } catch { stores = []; }
         box.innerHTML = `<div class="row g-2 align-items-end">
             <div class="col-12 col-lg-4 position-relative"><label class="form-label small fw-semibold">Find a medicine (name, code or barcode)</label>
@@ -177,6 +177,5 @@
         Ipd.toast('Cancelled'); loadIndents();
     });
 
-    initForm();
-    loadIndents();
+    Ipd.onShow(['tab-indent', 'tab-consumables'], () => { initForm(); loadIndents(); });   // on first open
 })();

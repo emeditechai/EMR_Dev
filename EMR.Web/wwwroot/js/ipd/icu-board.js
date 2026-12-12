@@ -1,4 +1,4 @@
-/* IPD > ICU Board (Phase 8, SQLScripts/2493). Config window.IcuBoard = { base, patient, canPatient }. Refreshes every minute. */
+/* IPD > ICU Board (Phase 8, SQLScripts/2493). Config window.IcuBoard = { base, canPatient }. Refreshes every minute. */
 (function () {
     'use strict';
     const P = window.IcuBoard, E = v => Ipd.esc(v), $ = id => document.getElementById(id);
@@ -6,9 +6,10 @@
     const bad = (k, x) => x != null && ABN[k] && (Number(x) < ABN[k][0] || Number(x) > ABN[k][1]);
     const vt = (label, k, val, raw) => `<div><small>${label}</small><span class="${bad(k, raw) ? 'abn' : ''}">${val == null || val === '' ? '—' : E(val)}</span></div>`;
 
+    let links = {};   // admission id -> patient page on the ICU tab, encrypted by the server (CLAUDE.md)
     async function load() {
         let D;
-        try { D = await Ipd.get(P.base + 'BoardData'); } catch (e) { $('cards').innerHTML = `<div class="alert alert-danger">${E(e.message)}</div>`; return; }
+        try { D = await Ipd.get(P.base + 'BoardData'); links = D.links || {}; } catch (e) { $('cards').innerHTML = `<div class="alert alert-danger">${E(e.message)}</div>`; return; }
         const pts = D.patients || [], beds = (D.beds || [])[0] || {}, rets = D.returns || [];
         const late = pts.filter(p => p.MinutesSinceObs == null || p.MinutesSinceObs > 60);
         const k = (c, label, val, sub) => `<div class="ipdx-kpi"><small>${label}</small><b style="color:${c}">${val}</b><span class="small text-muted">${sub}</span></div>`;
@@ -30,7 +31,7 @@
             : '<tr><td colspan="5" class="text-muted small">None in the last 30 days.</td></tr>';
         $('asOf').textContent = 'As of ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
     }
-    $('cards').addEventListener('click', e => { const c = e.target.closest('.icu-card'); if (c && P.canPatient) window.location.href = P.patient + c.dataset.id + '?tab=icu'; });
+    $('cards').addEventListener('click', e => { const c = e.target.closest('.icu-card'); const u = c && P.canPatient && links[c.dataset.id]; if (u) window.location.href = u; });
     $('refresh').addEventListener('click', load);
     load(); setInterval(load, 60000);
 })();

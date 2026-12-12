@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace EMR.Web.Controllers;
 
@@ -478,12 +479,14 @@ public class HospitalSettingsController(
                 BranchName = branch?.BranchName ?? string.Empty,
                 EnableAbha = governmentIds.Abha,
                 EnableAyushmanBharat = governmentIds.AyushmanBharat,
-                BillChangeApprovalRequired = await BillChangeApprovalForCompanyAsync()
+                BillChangeApprovalRequired = await BillChangeApprovalForCompanyAsync(),
+                PhoneApprovalRequired = await PhoneApprovalForCompanyAsync()
             };
             return View(empty);
         }
 
         var model = MapToViewModel(settings, branch?.BranchName ?? string.Empty);
+        model.PhoneApprovalRequired = await PhoneApprovalForCompanyAsync();
         return View(model);
     }
 
@@ -556,11 +559,14 @@ public class HospitalSettingsController(
                 EnableAbha = governmentIds.Abha,
                 EnableAyushmanBharat = governmentIds.AyushmanBharat,
                 BillChangeApprovalRequired = await BillChangeApprovalForCompanyAsync(),
+                PhoneApprovalRequired = await PhoneApprovalForCompanyAsync(),
                 IsActive = true
             });
         }
 
-        return View(MapToViewModel(settings, branch?.BranchName ?? string.Empty));
+        var editModel = MapToViewModel(settings, branch?.BranchName ?? string.Empty);
+        editModel.PhoneApprovalRequired = await PhoneApprovalForCompanyAsync();
+        return View(editModel);
     }
 
     [HttpPost]
@@ -599,6 +605,7 @@ public class HospitalSettingsController(
             await dbContext.SaveChangesAsync();
             await SaveGovernmentIdOptionsForCompanyAsync(model);
             await SaveBillChangeApprovalForCompanyAsync(model);
+            await SavePhoneApprovalForCompanyAsync(model);
             await auditLogService.LogAsync("Create", "HospitalSettings",
                 $"Hospital settings created for branch {branchId}", userId, branchId);
             TempData["Success"] = "Hospital settings saved successfully.";
@@ -668,6 +675,7 @@ public class HospitalSettingsController(
             existing.IsPhlebotomistAppRequired = model.IsPhlebotomistAppRequired;
             existing.AllowPrintLabReportInDue = model.AllowPrintLabReportInDue;   // SQLScripts/2464
             existing.IsLabSerialNoReq = model.IsLabSerialNoReq;                   // SQLScripts/2513
+            existing.LabReportCustomPrint = model.LabReportCustomPrint;           // SQLScripts/2635
             existing.OpdFollowUpNotificationRequired = model.OpdFollowUpNotificationRequired;
             existing.OpdCertificateNotificationRequired = model.OpdCertificateNotificationRequired;
             existing.ShowQrOnB2BInvoice = model.ShowQrOnB2BInvoice;   // SQLScripts/2452
@@ -712,6 +720,7 @@ public class HospitalSettingsController(
             existing.IpdConsentRequired = model.IpdConsentRequired;
             existing.IpdReleaseBedTo = model.IpdReleaseBedTo == "AVAILABLE" ? "AVAILABLE" : "CLEANING";
             existing.IpdReservationHoldHours = Math.Clamp(model.IpdReservationHoldHours, 1, 168);
+            existing.IpdGatePassStaleBillCheck = model.IpdGatePassStaleBillCheck;   // SQLScripts/2643
             existing.PharmacyRoundOffBill = model.PharmacyRoundOffBill;
             existing.PharmacyBillPrintFormat = model.PharmacyBillPrintFormat is "A5" or "80MM" ? model.PharmacyBillPrintFormat : "A4";
             existing.PharmacyBillNotificationRequired = model.PharmacyBillNotificationRequired;
@@ -767,6 +776,7 @@ public class HospitalSettingsController(
             await dbContext.SaveChangesAsync();
             await SaveGovernmentIdOptionsForCompanyAsync(model);
             await SaveBillChangeApprovalForCompanyAsync(model);
+            await SavePhoneApprovalForCompanyAsync(model);
             await auditLogService.LogAsync("Update", "HospitalSettings",
                 $"Hospital settings updated for branch {branchId}", userId, branchId);
             TempData["Success"] = "Hospital settings updated successfully.";
@@ -793,6 +803,55 @@ public class HospitalSettingsController(
         var companyId = User.GetCompanyId();
         await dbContext.HospitalSettings.Where(s => s.CompanyId == companyId).ExecuteUpdateAsync(u => u
             .SetProperty(s => s.BillChangeApprovalRequired, model.BillChangeApprovalRequired));
+    }
+
+    // Phone approval for the Phlebotomist / Marketing app is one setting for all branches of the company
+    // (PhleboSettings.RequireDeviceApproval, SQLScripts/2646). Until 2646 is run the screen shows "Yes" and saving it does nothing.
+    private async Task<bool> PhoneApprovalForCompanyAsync()
+    {
+        const string sql = """
+            IF COL_LENGTH('dbo.PhleboSettings', 'RequireDeviceApproval') IS NULL
+                SELECT CAST(1 AS BIT);
+            ELSE
+                EXEC sys.sp_executesql N'SELECT ISNULL((SELECT RequireDeviceApproval FROM dbo.PhleboSettings WHERE CompanyId = @c), CAST(1 AS BIT));',
+                     N'@c INT', @c = @CompanyId;
+            """;
+        var con = dbContext.Database.GetDbConnection();
+        var opened = con.State != System.Data.ConnectionState.Open;
+        if (opened) await con.OpenAsync();
+        try
+        {
+            await using var cmd = con.CreateCommand();
+            cmd.CommandText = sql;
+            cmd.Transaction = dbContext.Database.CurrentTransaction?.GetDbTransaction();
+            var p = cmd.CreateParameter();
+            p.ParameterName = "@CompanyId";
+            p.Value = User.GetCompanyId();
+            cmd.Parameters.Add(p);
+            return await cmd.ExecuteScalarAsync() is not bool b || b;
+        }
+        finally
+        {
+            if (opened) await con.CloseAsync();
+        }
+    }
+
+    // Turning approval off also approves the phones waiting now; a phone the office revoked stays blocked
+    private async Task SavePhoneApprovalForCompanyAsync(HospitalSettingsViewModel model)
+    {
+        var before = await PhoneApprovalForCompanyAsync();
+        if (before == model.PhoneApprovalRequired) return;
+        await dbContext.Database.ExecuteSqlRawAsync("""
+            IF COL_LENGTH('dbo.PhleboSettings', 'RequireDeviceApproval') IS NOT NULL
+                EXEC sys.sp_executesql N'
+                    IF NOT EXISTS (SELECT 1 FROM dbo.PhleboSettings WHERE CompanyId = @c) INSERT dbo.PhleboSettings (CompanyId) VALUES (@c);
+                    UPDATE dbo.PhleboSettings SET RequireDeviceApproval = @r, ModifiedBy = @u, ModifiedDate = GETDATE() WHERE CompanyId = @c;
+                    IF @r = 0
+                        UPDATE dbo.PhleboDevice SET Status = ''APPROVED'', ApprovedDate = GETDATE() WHERE CompanyId = @c AND Status = ''PENDING'';',
+                     N'@c INT, @r BIT, @u INT', @c = {0}, @r = {1}, @u = {2};
+            """, User.GetCompanyId(), model.PhoneApprovalRequired, User.GetUserId());
+        await auditLogService.LogAsync("Update", "HospitalSettings",
+            $"Phone approval for the phlebotomist app turned {(model.PhoneApprovalRequired ? "on" : "off")}", User.GetUserId(), User.GetCurrentBranchId());
     }
 
     // ABHA / Ayushman Bharat are one setting for all branches of the company (SQLScripts/2355)
@@ -876,6 +935,7 @@ public class HospitalSettingsController(
             IsPhlebotomistAppRequired = s.IsPhlebotomistAppRequired,
             AllowPrintLabReportInDue = s.AllowPrintLabReportInDue,
             IsLabSerialNoReq = s.IsLabSerialNoReq,
+            LabReportCustomPrint = s.LabReportCustomPrint,
             OpdFollowUpNotificationRequired = s.OpdFollowUpNotificationRequired,
             OpdCertificateNotificationRequired = s.OpdCertificateNotificationRequired,
             ShowQrOnB2BInvoice = s.ShowQrOnB2BInvoice,
@@ -910,6 +970,7 @@ public class HospitalSettingsController(
             IpdEstimateValidityDays = s.IpdEstimateValidityDays, IpdDefaultDischargeHour = s.IpdDefaultDischargeHour,
             IpdBlockWardGenderMismatch = s.IpdBlockWardGenderMismatch, IpdConsentRequired = s.IpdConsentRequired,
             IpdReleaseBedTo = s.IpdReleaseBedTo, IpdReservationHoldHours = s.IpdReservationHoldHours,
+            IpdGatePassStaleBillCheck = s.IpdGatePassStaleBillCheck,
             PharmacyRoundOffBill = s.PharmacyRoundOffBill,
             PharmacyBillPrintFormat = s.PharmacyBillPrintFormat,
             PharmacyBillNotificationRequired = s.PharmacyBillNotificationRequired,
@@ -1029,6 +1090,7 @@ public class HospitalSettingsController(
             IsPhlebotomistAppRequired = m.IsPhlebotomistAppRequired,
             AllowPrintLabReportInDue = m.AllowPrintLabReportInDue,
             IsLabSerialNoReq = m.IsLabSerialNoReq,
+            LabReportCustomPrint = m.LabReportCustomPrint,
             OpdFollowUpNotificationRequired = m.OpdFollowUpNotificationRequired,
             OpdCertificateNotificationRequired = m.OpdCertificateNotificationRequired,
             ShowQrOnB2BInvoice = m.ShowQrOnB2BInvoice,
@@ -1065,6 +1127,7 @@ public class HospitalSettingsController(
             IpdEstimateValidityDays = Math.Clamp(m.IpdEstimateValidityDays, 1, 90), IpdDefaultDischargeHour = Math.Clamp(m.IpdDefaultDischargeHour, 0, 23),
             IpdBlockWardGenderMismatch = m.IpdBlockWardGenderMismatch, IpdConsentRequired = m.IpdConsentRequired,
             IpdReleaseBedTo = m.IpdReleaseBedTo == "AVAILABLE" ? "AVAILABLE" : "CLEANING", IpdReservationHoldHours = Math.Clamp(m.IpdReservationHoldHours, 1, 168),
+            IpdGatePassStaleBillCheck = m.IpdGatePassStaleBillCheck,
             PharmacyRoundOffBill = m.PharmacyRoundOffBill,
             PharmacyBillPrintFormat = m.PharmacyBillPrintFormat is "A5" or "80MM" ? m.PharmacyBillPrintFormat : "A4",
             PharmacyBillNotificationRequired = m.PharmacyBillNotificationRequired,

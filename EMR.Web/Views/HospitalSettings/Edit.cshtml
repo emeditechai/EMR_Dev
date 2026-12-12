@@ -664,6 +664,16 @@
                     <div class="form-text">An unused reservation is released after this.</div>
                 </div>
 
+                <div class="col-12 small fw-bold text-uppercase mt-4" style="color:#198754;letter-spacing:.05em">Discharge</div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="IpdGatePassStaleBillCheck">
+                        <label class="form-check-label fw-semibold small" asp-for="IpdGatePassStaleBillCheck"></label>
+                    </div>
+                    <div class="form-text">On: bed days that run after the final bill's "billed up to" time stop the gate pass. Cancel the bill and bill again, or a user allowed "Gate pass on an older bill" gives the reason.
+                        Off: the final bill can be made earlier and the patient leave later. The gate pass goes on the final bill, the later days are not charged, and the admission log notes them.</div>
+                </div>
+
                 <div class="col-12 small fw-bold text-uppercase mt-4" style="color:#198754;letter-spacing:.05em">Advance &amp; estimate</div>
                 <div class="col-md-3">
                     <label asp-for="IpdMinAdvanceDays" class="form-label fw-semibold small"></label>
@@ -739,6 +749,19 @@
                                 <label class="form-check-label" asp-for="BillChangeApprovalRequired">Bill change approval required</label>
                             </div>
                             <span asp-validation-for="BillChangeApprovalRequired" class="text-danger small d-block mt-1"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="lab-param" style="--lp:#0f766e;--lp-bg:#ccfbf1;">
+                        <div class="lp-icon"><i class="bi bi-phone"></i></div>
+                        <div class="lp-body">
+                            <div class="lp-label">Phone Approval Required</div>
+                            <div class="lp-desc">Yes: a new phone on the phlebotomist / marketing app waits for LAB &gt; Phlebotomist Phones. No: every phone is let in, and phones waiting now are approved; revoked phones stay blocked. Applies to all branches.</div>
+                            <div class="form-check form-switch lp-switch ps-0">
+                                <input class="form-check-input" type="checkbox" role="switch" asp-for="PhoneApprovalRequired">
+                                <label class="form-check-label" asp-for="PhoneApprovalRequired">Phone approval required</label>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1042,6 +1065,21 @@
                                 <label class="form-check-label" asp-for="IsLabSerialNoReq">Lab Serial No is required at this branch</label>
                             </div>
                             <span asp-validation-for="IsLabSerialNoReq" class="text-danger small d-block mt-1"></span>
+                        </div>
+                    </div>
+                </div>
+                @* SQLScripts/2635 *@
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="lab-param" style="--lp:#7c3aed;--lp-bg:#ede9fe;">
+                        <div class="lp-icon"><i class="bi bi-ui-checks"></i></div>
+                        <div class="lp-body">
+                            <div class="lp-label">Custom Print on LAB Report Print Button</div>
+                            <div class="lp-desc">Yes: the report's Print button on Lab Report Dispatch and Print Report on Lab Report Entry open Custom Print for a bill with more than one test - the whole report, or only the ticked tests on the same page / category-wise. No: Print prints the whole report straight away, as before.</div>
+                            <div class="form-check form-switch lp-switch ps-0">
+                                <input class="form-check-input" type="checkbox" role="switch" asp-for="LabReportCustomPrint">
+                                <label class="form-check-label" asp-for="LabReportCustomPrint">Open Custom Print on the Print button</label>
+                            </div>
+                            <span asp-validation-for="LabReportCustomPrint" class="text-danger small d-block mt-1"></span>
                         </div>
                     </div>
                 </div>

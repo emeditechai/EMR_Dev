@@ -306,6 +306,7 @@ public class RoomService(IDbConnectionFactory db) : IRoomService
             "Double Sharing Room",
             "Triple Sharing Room",
             "Four Bedded Room",
+            "Multi Bed Room",            // wards / dormitories with more than four beds
             "Suite Room",
             "ICU Isolation Room",
             "Deluxe Room",

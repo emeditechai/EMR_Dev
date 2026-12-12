@@ -7,7 +7,7 @@
 
     async function loadDoctors() {
         if (doctors) return doctors;
-        try { const d = await Ipd.get(window.IpdBill.base + 'ChargeLookups?id=' + P.id); doctors = d.doctors || []; } catch { doctors = []; }
+        try { const d = await Ipd.getOnce(window.IpdBill.base + 'ChargeLookups?id=' + P.id); doctors = d.doctors || []; } catch { doctors = []; }
         return doctors;
     }
     async function initForm(box) {
@@ -181,6 +181,5 @@
         if (ri && window.IpdReIndent) window.IpdReIndent({ itemId: Number(ri.dataset.item), name: ri.dataset.name, qty: Number(ri.dataset.qty), uom: ri.dataset.uom, issueLineId: Number(ri.dataset.line) });
     });
 
-    document.querySelectorAll('.ipd-ph-form').forEach(initForm);
-    loadRows();
+    Ipd.onShow(['tab-indent', 'tab-consumables'], () => { document.querySelectorAll('.ipd-ph-form').forEach(initForm); loadRows(); });   // on first open
 })();
