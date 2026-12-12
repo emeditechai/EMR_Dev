@@ -17,54 +17,57 @@
         .select2-container { width:100% !important; }
         .pay-row .form-select, .pay-row .form-control { font-size:.85rem; }
     </style>
+    <link rel="stylesheet" href="~/css/ipd-admission.css" asp-append-version="true" />
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-    <div>
-        <h1 class="h3 mb-0 fw-bold"><i class="bi bi-hospital me-2 text-success"></i>IPD Admission</h1>
-        <small class="text-muted">Find the patient by mobile number (or register a new one), then admit to a bed</small>
+<div class="adm-page">
+<div class="adm-head">
+    <div class="min-w-0">
+        <h1 class="h4 mb-0 fw-bold"><i class="bi bi-hospital me-2 text-success"></i>IPD Admission</h1>
+        <small class="text-muted">Find the patient (or register a new one), fill the admission, pick a bed and admit</small>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 align-items-center">
         <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-card-list me-1"></i>Admission List</a>
         <a asp-controller="IPD" asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a>
-        <span class="badge text-bg-success fs-6 px-3 py-2"><i class="bi bi-hospital me-1"></i>IPD</span>
     </div>
 </div>
 
 @Html.AntiForgeryToken()
 
-@* ── Search existing patient (as OPD / LAB) ── *@
-<div class="reg-section search-card">
-    <div class="reg-section-header">
-        <div class="sec-icon blue"><i class="bi bi-search"></i></div>
-        <div class="flex-grow-1">
-            <div class="fw-bold">Search Existing Patient</div>
-            <div class="text-muted small">Old patient: pick from the list. New patient: type the mobile number in Patient Demography below.</div>
+@* ── Find existing patient (as OPD / LAB): one compact row; a new patient is typed in Patient Demography ── *@
+<div class="adm-find search-card">
+    <div class="adm-find-row">
+        <div class="adm-find-title">
+            <span class="adm-find-ico"><i class="bi bi-person-bounding-box"></i></span>
+            <div class="lh-sm"><div class="fw-bold text-dark">Find existing patient</div><div class="text-muted adm-hint">New patient? Fill Patient Demography below</div></div>
+        </div>
+        <select id="searchType" class="form-select form-select-sm adm-find-type" aria-label="Search by">
+            <option value="phone">Mobile No</option>
+            <option value="code">Patient ID (UHID)</option>
+            <option value="name">Patient Name</option>
+        </select>
+        <div class="adm-find-input position-relative">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white text-primary"><i class="bi bi-search"></i></span>
+                <input type="text" id="searchInput" class="form-control" placeholder="10-digit mobile, UHID or name…" maxlength="50" autocomplete="off" aria-label="Search patient" />
+                <button class="btn btn-outline-secondary" type="button" id="btnClearPatient" title="Clear the loaded patient (new patient)" aria-label="Clear the loaded patient"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div id="topSug" class="sug-list list-group"></div>
         </div>
     </div>
-    <div class="reg-section-body py-3">
-        <div class="row g-3 align-items-end">
-            <div class="col-12 col-md-3">
-                <label class="form-label" for="searchType">Search By</label>
-                <select id="searchType" class="form-select">
-                    <option value="phone">Mobile No</option>
-                    <option value="code">Patient ID (UHID)</option>
-                    <option value="name">Patient Name</option>
-                </select>
-            </div>
-            <div class="col-12 col-md-9 position-relative">
-                <label class="form-label" for="searchInput">Search</label>
-                <div class="input-group">
-                    <span class="input-group-text bg-white text-primary"><i class="bi bi-person-search"></i></span>
-                    <input type="text" id="searchInput" class="form-control" placeholder="10-digit mobile, UHID or name…" maxlength="50" autocomplete="off" />
-                    <button class="btn btn-outline-secondary" type="button" id="btnClearPatient" title="Clear the loaded patient (new patient)"><i class="bi bi-x-lg"></i></button>
-                </div>
-                <div id="topSug" class="sug-list list-group"></div>
-            </div>
-        </div>
-        <div id="patientStatus" class="mt-3 d-none"></div>
-    </div>
+    <div id="patientStatus" class="mt-2 d-none"></div>
 </div>
+
+@* ── jump to a part of the form (js/ipd/admission-new.js marks the part on screen) ── *@
+<nav class="adm-steps" id="admSteps" aria-label="Parts of the admission">
+    <a href="#secPatient" data-sec="secPatient"><i class="bi bi-person-vcard"></i>Patient</a>
+    <a href="#secAdmission" data-sec="secAdmission"><i class="bi bi-clipboard2-pulse"></i>Admission</a>
+    <a href="#secPayer" data-sec="secPayer"><i class="bi bi-shield-check"></i>Payer</a>
+    <a href="#secBed" data-sec="secBed"><i class="bi bi-hospital"></i>Bed</a>
+    <a href="#secAttendant" data-sec="secAttendant"><i class="bi bi-people"></i>Attendant</a>
+    <a href="#secConsent" data-sec="secConsent"><i class="bi bi-pen"></i>Consent</a>
+    <a href="#secAdvance" data-sec="secAdvance"><i class="bi bi-cash-coin"></i>Advance</a>
+</nav>
 
 <form id="admForm" autocomplete="off" novalidate>
     <input type="hidden" name="PatientId" id="PatientId" value="0" />
@@ -75,7 +78,7 @@
     <input type="hidden" name="IdentificationFilePath" id="IdentificationFilePath" />
 
     @* ── 1. Patient demography ── *@
-    <div class="reg-section">
+    <div class="reg-section" id="secPatient">
         <div class="reg-section-header">
             <div class="sec-icon blue"><i class="bi bi-person-vcard-fill"></i></div>
             <div class="flex-grow-1">
@@ -192,7 +195,7 @@
     </div>
 
     @* ── 2. Admission ── *@
-    <div class="reg-section">
+    <div class="reg-section" id="secAdmission">
         <div class="reg-section-header">
             <div class="sec-icon green"><i class="bi bi-clipboard2-pulse-fill"></i></div>
             <div class="flex-grow-1"><h6 class="fw-bold mb-0">Admission Details</h6><small class="text-muted">Doctors, diagnosis and the expected stay</small></div>
@@ -276,7 +279,7 @@
     </div>
 
     @* ── 3. Payer & tariff ── *@
-    <div class="reg-section">
+    <div class="reg-section" id="secPayer">
         <div class="reg-section-header">
             <div class="sec-icon violet"><i class="bi bi-shield-check"></i></div>
             <div class="flex-grow-1"><h6 class="fw-bold mb-0">Payer &amp; Tariff</h6><small class="text-muted">Who pays, and which rates apply to the stay</small></div>
@@ -321,7 +324,7 @@
     </div>
 
     @* ── 4. Bed ── *@
-    <div class="reg-section">
+    <div class="reg-section" id="secBed">
         <div class="reg-section-header flex-wrap">
             <div class="sec-icon red"><i class="bi bi-hospital-fill"></i></div>
             <div class="flex-grow-1"><h6 class="fw-bold mb-0">Bed Allocation <span class="text-danger">*</span></h6><small class="text-muted">Live beds of this branch; the daily rate is for the chosen tariff category</small></div>
@@ -341,7 +344,7 @@
     </div>
 
     @* ── 5. Attendant ── *@
-    <div class="reg-section">
+    <div class="reg-section" id="secAttendant">
         <div class="reg-section-header">
             <div class="sec-icon amber"><i class="bi bi-people-fill"></i></div>
             <div class="flex-grow-1"><h6 class="fw-bold mb-0">Attendant / Next of Kin</h6><small class="text-muted">Person to contact; an attendant pass is printed with this name</small></div>
@@ -351,7 +354,7 @@
     </div>
 
     @* ── 6. Consent ── *@
-    <div class="reg-section">
+    <div class="reg-section" id="secConsent">
         <div class="reg-section-header">
             <div class="sec-icon blue"><i class="bi bi-pen-fill"></i></div>
             <div class="flex-grow-1"><h6 class="fw-bold mb-0">General Admission Consent <span id="consentReq" class="text-danger d-none">*</span></h6><small class="text-muted">From Master &gt; Consent Master; the patient's details are filled in when it is saved</small></div>
@@ -381,7 +384,7 @@
     </div>
 
     @* ── 7. Advance ── *@
-    <div class="reg-section">
+    <div class="reg-section" id="secAdvance">
         <div class="reg-section-header">
             <div class="sec-icon green"><i class="bi bi-cash-coin"></i></div>
             <div class="flex-grow-1"><h6 class="fw-bold mb-0">Advance / Deposit</h6><small class="text-muted">Money receipt in the same series as OPD and LAB</small></div>
@@ -407,6 +410,7 @@
         <button type="submit" class="btn btn-success px-4" id="btnAdmit"><i class="bi bi-hospital me-2"></i>Admit Patient</button>
     </div>
 </form>
+</div>
 
 @* consent preview *@
 <div class="modal fade" id="consentModal" tabindex="-1" aria-hidden="true">

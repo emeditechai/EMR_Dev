@@ -523,3 +523,37 @@ $('#AdmittingDoctorId').on('change', function () {
     }
     loadLookups().then(async () => { if (presetPatient) await loadPatient(presetPatient); applyAdvice(C.presetAdvice); }).catch(e => Ipd.error(e.message));
 })();
+
+/* Parts bar (#admSteps, 2026-12-12): a chip jumps to its section, the section on screen is marked, and a section with a field
+   marked wrong (.ipd-invalid, Ipd.form) shows its chip in red. */
+(function () {
+    'use strict';
+    const nav = document.getElementById('admSteps'); if (!nav) return;
+    const chips = [...nav.querySelectorAll('a[data-sec]')], secs = chips.map(a => document.getElementById(a.dataset.sec)).filter(Boolean);
+    const mark = id => chips.forEach(a => { const on = a.dataset.sec === id; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    nav.addEventListener('click', e => {
+        const a = e.target.closest('a[data-sec]'), sec = a && document.getElementById(a.dataset.sec); if (!sec) return;
+        e.preventDefault(); mark(a.dataset.sec);
+        sec.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth', block: 'start' });
+        const f = sec.querySelector('input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])');
+        if (f) setTimeout(() => f.focus({ preventScroll: true }), 350);
+    });
+    // the section nearest the top of the screen (below the sticky bar) is the current one
+    function spy() {
+        const top = nav.getBoundingClientRect().bottom + 12;
+        let cur = secs[0];
+        secs.forEach(s => { if (s.offsetParent !== null && s.getBoundingClientRect().top <= top) cur = s; });
+        if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 4) cur = secs[secs.length - 1];
+        if (cur) mark(cur.id);
+    }
+    let raf = 0;
+    window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; spy(); }); }, { passive: true });
+    function errors() { chips.forEach(a => { const s = document.getElementById(a.dataset.sec); a.classList.toggle('has-error', !!(s && s.querySelector('.ipd-invalid, .is-invalid'))); }); }
+    const form = document.getElementById('admForm');
+    if (form && window.MutationObserver) {
+        let pending = 0;
+        new MutationObserver(() => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; errors(); }); })
+            .observe(form, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    }
+    spy();
+})();
