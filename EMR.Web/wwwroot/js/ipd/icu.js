@@ -1,4 +1,4 @@
-/* IPD Patient > ICU Chart (Phase 8, SQLScripts/2493; daily care checks of lines & tubes 2650). Config window.IpdIcu = { id, base, open, billOpen, can: { chart, correct, transfer } }.
+/* IPD Patient > ICU Chart (Phase 8, SQLScripts/2493; daily care checks of lines & tubes 2653). Config window.IpdIcu = { id, base, open, billOpen, can: { chart, correct, transfer } }.
    Flowsheet entries are never edited: a wrong one is struck out with a reason (ICU_CORRECT) and entered again. */
 (function () {
     'use strict';
@@ -22,7 +22,7 @@
         if (k === 'Gcs') return o.Gcs != null ? `${o.Gcs} (${o.GcsE}/${o.GcsV}/${o.GcsM})` : '';
         const x = o[k]; return x == null ? '' : (typeof x === 'number' ? String(Number(x)) : x);
     };
-    // daily care checks of lines & tubes (NABH bundles, SQLScripts/2650), in plain words
+    // daily care checks of lines & tubes (NABH bundles, SQLScripts/2653), in plain words
     const CARE = {
         VAP: { name: 'Breathing tube care', why: 'for a patient on a ventilator, breathing tube or tracheostomy: prevents chest infection (VAP)', steps: [
             ['head', 'Head end of the bed raised 30-45°'], ['sedation', 'Sedation lowered once today to check if the patient can breathe alone'],

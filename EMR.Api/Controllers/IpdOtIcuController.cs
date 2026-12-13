@@ -169,7 +169,7 @@ public class IpdOtIcuController(IIpdProcService ipd) : ControllerBase
     [HttpGet("icu/board")]
     public Task<IActionResult> IcuBoard() => Run(async c => Sets(await ipd.SetsAsync("dbo.usp_Api_IpdIcu_Board", new { c.CompanyId, c.BranchId }, 5)));
 
-    /// <summary>Daily care check of a line / tube (SQLScripts/2650): VAP, CLABSI or CAUTI bundle steps done.</summary>
+    /// <summary>Daily care check of a line / tube (SQLScripts/2653): VAP, CLABSI or CAUTI bundle steps done.</summary>
     [HttpPost("admissions/{id:int}/icu/carechecks")]
     public Task<IActionResult> IcuCareCheck(int id, [FromBody] IpdIcuCareCheckRequest r) => Run(async c =>
         Row(await ipd.RowAsync("dbo.usp_Api_IpdIcu_CareCheck", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.Bundle, r.Items, r.DoneCount, r.TotalCount, r.At, r.Remarks })));

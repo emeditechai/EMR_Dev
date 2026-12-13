@@ -1,4 +1,4 @@
-/* IPD > ICU Board (Phase 8, SQLScripts/2493; plain words, warning score, safety flags, lines & care checks, fluid: 2650).
+/* IPD > ICU Board (Phase 8, SQLScripts/2493; plain words, warning score, safety flags, lines & care checks, fluid: 2653).
    Config window.IcuBoard = { base, canPatient }. Refreshes every minute. */
 (function () {
     'use strict';

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-   2650 · ICU Board in plain words: warning score (NEWS2) with trends, safety flags, lines & tubes with daily care checks
+   2653 · ICU Board in plain words: warning score (NEWS2) with trends, safety flags, lines & tubes with daily care checks
           (NABH VAP / CLABSI / CAUTI bundles, device-days), fluid in / out.
    - IpdIcuCareCheck: one row per daily care check of a line / tube (Bundle VAP = breathing tube or ventilator,
      CLABSI = central line, CAUTI = urinary catheter). Items = JSON array of the steps that were done.
@@ -70,7 +70,7 @@ BEGIN
 END;
 GO
 
--- ── ICU chart data (2650: lines & tubes always offered; set 9 care checks) ──────────────────────────────────────────
+-- ── ICU chart data (2653: lines & tubes always offered; set 9 care checks) ──────────────────────────────────────────
 CREATE OR ALTER PROCEDURE dbo.usp_Api_IpdIcu_Data @CompanyId INT, @BranchId INT, @AdmissionId INT, @FromAt DATETIME = NULL, @ToAt DATETIME = NULL
 AS
 BEGIN
@@ -135,7 +135,7 @@ BEGIN
     FROM dbo.IpdIcuObservation o
     WHERE o.AdmissionId = @adm AND o.Status = 'ACTIVE' AND o.ObservedAt >= DATEADD(DAY, -7, @now)
     GROUP BY CAST(DATEADD(HOUR, -8, o.ObservedAt) AS DATE) ORDER BY 1 DESC;
-    -- 9 daily care checks of the lines & tubes, last 7 days (2650)
+    -- 9 daily care checks of the lines & tubes, last 7 days (2653)
     SELECT k.CheckId, k.Bundle, k.CheckDate, k.CheckedAt, k.Items, k.DoneCount, k.TotalCount, k.Remarks, u.FullName AS CheckedByName
     FROM dbo.IpdIcuCareCheck k LEFT JOIN dbo.Users u ON u.Id = k.CheckedBy
     WHERE k.AdmissionId = @adm AND k.Status = 'ACTIVE' AND k.CheckDate >= DATEADD(DAY, -7, CAST(@now AS DATE))

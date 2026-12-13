@@ -96,7 +96,7 @@ public class IpdIcuController(IpdApiClient api, IActionPermissionGuard permissio
         Write("ICU_CHART", () => api.PostAsync($"/admissions/{id}/icu/devices", b), "IPD.IcuDevice",
             $"Admission {id}: {(b.Prop("deviceId") is null ? "device started " + b.S("headName") : "device stopped")}", id);
 
-    /// <summary>Daily care check of a line / tube (SQLScripts/2650).</summary>
+    /// <summary>Daily care check of a line / tube (SQLScripts/2653).</summary>
     [HttpPost, ValidateAntiForgeryToken]
     public Task<IActionResult> CareCheck(int id, [FromBody] JsonElement b) =>
         Write("ICU_CHART", () => api.PostAsync($"/admissions/{id}/icu/carechecks", b), "IPD.IcuCareCheck",

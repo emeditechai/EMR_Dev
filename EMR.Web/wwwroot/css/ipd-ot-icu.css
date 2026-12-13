@@ -172,7 +172,7 @@ a.ots-pt:hover { color:#be123c; text-decoration:underline; }
     .ots-kpi { box-shadow:none; } .ots-block { box-shadow:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 }
 
-/* ICU Board in plain words (SQLScripts/2650) */
+/* ICU Board in plain words (SQLScripts/2653) */
 .icu-card.danger { border-left-color: #dc2626; background: #fffafa; }
 .icu-score { margin-top: 6px; padding: 4px 8px; border-radius: 8px; font-size: .78rem; font-weight: 600; }
 .icu-score b { font-size: 1rem; margin-right: 2px; }
