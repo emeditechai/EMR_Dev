@@ -1,0 +1,107 @@
+@{
+    // IPD > Nurse Assignment (SQLScripts/2657): which nurse looks after which bed, by date / date range and shift.
+    // Bed view (pick beds, assign), nurse-wise count, assignment list (end early / cancel), copy a day. js/ipd/nurse-assign.js
+    ViewData["Title"] = "Nurse Assignment";
+    bool Can(string c) => ViewData["Can" + c] as bool? ?? false;
+}
+@section HeadStyles {
+    <link rel="stylesheet" href="~/lib/select2/dist/css/select2.min.css" />
+    <link rel="stylesheet" href="~/lib/select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.min.css" />
+    <link rel="stylesheet" href="~/css/ipd.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ipd-nurse.css" asp-append-version="true" />
+}
+@Html.AntiForgeryToken()
+<div class="ipdx-section-head mb-3">
+    <div><h2 class="fs-4"><i class="bi bi-person-badge me-2 text-primary"></i>Nurse Assignment</h2>
+        <p>Give each nurse the beds she or he looks after, for a day or a date range, for one shift or the whole day.</p></div>
+    <div class="d-flex gap-2 flex-wrap">
+        @if (Can("ASSIGN")) {
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="copyBtn"><i class="bi bi-copy me-1"></i>Copy a day</button>
+            <button type="button" class="btn btn-sm btn-primary" id="assignBtn"><i class="bi bi-person-plus me-1"></i>Assign nurse</button>
+        }
+    </div>
+</div>
+
+<div class="ipdx-card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-2"><label class="form-label small fw-semibold" for="fDate">Date</label><input type="date" id="fDate" class="form-control form-control-sm" /></div>
+        <div class="col-6 col-md-3"><label class="form-label small fw-semibold" for="fWard">Ward</label><select id="fWard" class="form-select form-select-sm"><option value="">All wards</option></select></div>
+        <div class="col-6 col-md-3"><label class="form-label small fw-semibold" for="fShift">Shift</label><select id="fShift" class="form-select form-select-sm"><option value="">All shifts</option></select></div>
+        <div class="col-6 col-md-4 d-flex gap-2 justify-content-md-end">
+            <div class="btn-group btn-group-sm" role="group" aria-label="View">
+                <input type="radio" class="btn-check" name="view" id="vBeds" value="beds" checked /><label class="btn btn-outline-primary" for="vBeds"><i class="bi bi-grid-3x3-gap me-1"></i>Beds</label>
+                <input type="radio" class="btn-check" name="view" id="vList" value="list" /><label class="btn btn-outline-primary" for="vList"><i class="bi bi-list-ul me-1"></i>List</label>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="bedsView">
+    <div class="row g-3">
+        <div class="col-xl-9">
+            <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                <span class="small text-muted" id="bedSummary">Loading…</span>
+                @if (Can("ASSIGN")) { <button type="button" class="btn btn-sm btn-success ms-auto d-none" id="assignSelBtn"><i class="bi bi-check2-square me-1"></i>Assign the <span id="selCount">0</span> picked bed(s)</button>
+                    <button type="button" class="btn btn-sm btn-link d-none" id="clearSelBtn">Clear</button> }
+            </div>
+            <div id="wards"></div>
+        </div>
+        <div class="col-xl-3">
+            <div class="ipdx-card p-3 nu-side">
+                <h6 class="fw-bold mb-1"><i class="bi bi-people me-1"></i>Nurses on duty</h6>
+                <small class="text-muted d-block mb-2">Beds each nurse has on the chosen date and shift.</small>
+                <div id="nurseLoad"></div>
+                <hr />
+                <div class="small text-muted"><b>Tip:</b> tick beds on the left, then <b>Assign the picked beds</b>. A bed can have more than one nurse (e.g. one per shift).</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="listView" class="d-none">
+    <div class="ipdx-card">
+        <div class="p-3 pb-2 row g-2 align-items-end">
+            <div class="col-6 col-md-2"><label class="form-label small fw-semibold" for="lFrom">From</label><input type="date" id="lFrom" class="form-control form-control-sm" /></div>
+            <div class="col-6 col-md-2"><label class="form-label small fw-semibold" for="lTo">To</label><input type="date" id="lTo" class="form-control form-control-sm" /></div>
+            <div class="col-8 col-md-4"><label class="form-label small fw-semibold" for="lNurse">Nurse</label><select id="lNurse" class="form-select form-select-sm"><option value="">All nurses</option></select></div>
+            <div class="col-4 col-md-2"><div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="lCancelled" /><label class="form-check-label small" for="lCancelled">Show cancelled</label></div></div>
+        </div>
+        <div class="table-responsive"><table class="table ipdx-table mb-0"><thead><tr><th>Nurse</th><th>Bed</th><th>Ward</th><th>From</th><th>To</th><th>Shift</th><th>Remarks</th><th>By</th><th></th></tr></thead>
+            <tbody id="listBody"><tr><td colspan="9" class="text-muted small">Loading…</td></tr></tbody></table></div>
+    </div>
+</div>
+
+<div class="modal fade" id="assignModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h6 class="modal-title fw-bold"><i class="bi bi-person-plus me-1"></i>Assign nurse to beds</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body"><div class="row g-2">
+        <div class="col-md-8"><label class="form-label small fw-semibold" for="aNurse">Nurse *</label><select id="aNurse" class="form-select form-select-sm" required></select></div>
+        <div class="col-md-4 d-flex align-items-end"><div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="aAll" /><label class="form-check-label small" for="aAll">Show all staff (not only nursing staff)</label></div></div>
+        <div class="col-12"><label class="form-label small fw-semibold" for="aBeds">Beds *</label><select id="aBeds" class="form-select form-select-sm" multiple required></select>
+            <div class="d-flex gap-2 mt-1 flex-wrap" id="aWardPick"></div></div>
+        <div class="col-6 col-md-3"><label class="form-label small fw-semibold" for="aFrom">From date *</label><input type="date" id="aFrom" class="form-control form-control-sm" required /></div>
+        <div class="col-6 col-md-3"><label class="form-label small fw-semibold" for="aTo">To date *</label><input type="date" id="aTo" class="form-control form-control-sm" required /></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold" for="aShift">Shift</label><select id="aShift" class="form-select form-select-sm"><option value="">Whole day</option></select></div>
+        <div class="col-12"><label class="form-label small fw-semibold" for="aRem">Remarks</label><input id="aRem" class="form-control form-control-sm" maxlength="300" /></div>
+        <div class="col-12 small text-muted">Same day only: keep both dates the same. A bed the nurse already has for those days and shift is skipped.</div>
+    </div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button><button type="button" class="btn btn-primary" id="aSave"><i class="bi bi-check2 me-1"></i>Assign</button></div>
+</div></div></div>
+
+<div class="modal fade" id="copyModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h6 class="modal-title fw-bold"><i class="bi bi-copy me-1"></i>Copy a day's assignments</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body"><div class="row g-2">
+        <div class="col-12"><label class="form-label small fw-semibold" for="cSrc">Copy the nurses of *</label><input type="date" id="cSrc" class="form-control form-control-sm" required /></div>
+        <div class="col-6"><label class="form-label small fw-semibold" for="cFrom">To the days from *</label><input type="date" id="cFrom" class="form-control form-control-sm" required /></div>
+        <div class="col-6"><label class="form-label small fw-semibold" for="cTo">up to *</label><input type="date" id="cTo" class="form-control form-control-sm" required /></div>
+        <div class="col-12"><label class="form-label small fw-semibold" for="cWard">Ward</label><select id="cWard" class="form-select form-select-sm"><option value="">All wards</option></select></div>
+        <div class="col-12 small text-muted">Each nurse keeps the same beds and shift. Pairs already assigned on those days are skipped.</div>
+    </div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button><button type="button" class="btn btn-primary" id="cSave">Copy</button></div>
+</div></div></div>
+
+@section Scripts {
+    <script src="~/lib/select2/dist/js/select2.min.js"></script>
+    <script src="~/js/ipd.js" asp-append-version="true"></script>
+    <script>window.IpdNurse = { base: '@Url.Content("~/IpdNurse/")', canAssign: @(Can("ASSIGN") ? "true" : "false"), canCancel: @(Can("CANCEL") ? "true" : "false") };</script>
+    <script src="~/js/ipd/nurse-assign.js" asp-append-version="true"></script>
+}

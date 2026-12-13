@@ -1,0 +1,16 @@
+/* IPD > Nurse Assignment (SQLScripts/2657) */
+.nu-ward { margin-bottom: 16px; }
+.nu-ward-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.nu-ward-head h6 { margin: 0; font-weight: 700; }
+.nu-beds { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.nu-bed { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px 10px; position: relative; border-left: 4px solid #cbd5e1; }
+.nu-bed.occ { border-left-color: #2563eb; } .nu-bed.icu { border-left-color: #dc2626; }
+.nu-bed.none { background: #fffbeb; }
+.nu-bed.sel { outline: 2px solid #16a34a; background: #f0fdf4; }
+.nu-bed .no { font-weight: 700; font-size: .85rem; } .nu-bed .pt { font-size: .72rem; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nu-bed .pick { position: absolute; top: 8px; right: 8px; }
+.nu-chip { display: inline-flex; align-items: center; gap: 3px; background: #ede9fe; color: #5b21b6; font-size: .68rem; font-weight: 600; padding: .1rem .4rem; border-radius: 6px; margin: 3px 3px 0 0; }
+.nu-chip small { color: #7c3aed; font-weight: 500; }
+.nu-empty { font-size: .68rem; color: #b45309; font-weight: 600; margin-top: 3px; }
+.nu-side .nl { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px dashed #e5e7eb; font-size: .82rem; }
+.nu-side .nl b { background: #ede9fe; color: #5b21b6; border-radius: 999px; padding: 0 .5rem; font-size: .75rem; }

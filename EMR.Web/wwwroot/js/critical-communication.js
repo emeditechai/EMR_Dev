@@ -62,6 +62,8 @@ window.CriticalComm = (function () {
 
         // who can be informed: quick picks from the bill
         const picks = [];
+        // IPD bill: the under-care doctor first (SQLScripts/2658)
+        if (c.careDoctorName) picks.push({ key: 'TREATDOCTOR', label: 'Under-care doctor' + (c.ipNo ? ' (' + c.ipNo + ')' : ''), name: c.careDoctorName, phone: c.careDoctorPhone, email: c.careDoctorEmail });
         if (c.refDoctorName) picks.push({ key: 'REFDOCTOR', label: 'Referring doctor', name: c.refDoctorName, phone: c.refDoctorPhone, email: c.refDoctorEmail });
         picks.push({ key: 'PATIENT', label: 'Patient', name: c.patientName, phone: c.patientPhone, email: c.patientEmail });
         if (c.isB2B && c.partnerName) picks.push({ key: 'PARTNER', label: 'B2B partner', name: c.partnerName, phone: c.partnerPhone, email: c.partnerEmail });

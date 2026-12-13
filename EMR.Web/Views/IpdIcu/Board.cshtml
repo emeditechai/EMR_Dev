@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="~/css/ipd.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/ipd-ot-icu.css" asp-append-version="true" />
 }
+@Html.AntiForgeryToken()
 <div class="ipdx-section-head mb-3">
     <div><h2 class="fs-4"><i class="bi bi-activity me-2 text-danger"></i>ICU Board</h2><p>Every patient in an ICU bed of this branch, sickest first. Updates by itself every minute. <span id="asOf"></span></p></div>
     <div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-light border" data-bs-toggle="collapse" data-bs-target="#icuHelp" aria-expanded="false"><i class="bi bi-question-circle me-1"></i>How to read this board</button><button type="button" class="btn btn-sm btn-light border" id="refresh" title="Refresh"><i class="bi bi-arrow-clockwise"></i></button></div>
@@ -19,10 +20,12 @@
         <div class="col-md-6 col-xl-3"><b>Readings</b><br>Red = outside the safe range. An arrow <i class="bi bi-arrow-up-short"></i><i class="bi bi-arrow-down-short"></i> means it moved a lot since the reading before.
             The small graph shows the last 24 hours of heart rate (red), BP (blue) and oxygen (green).</div>
         <div class="col-md-6 col-xl-3"><b>Safety flags</b><br>Allergy, DNR / DNI, isolation, high fall risk and high bed-sore risk, taken from the patient record and the nursing risk scores. Check them before every medicine and procedure.</div>
+        <div class="col-md-6 col-xl-3"><b>Critical lab values</b><br>A critical result from the LAB shows in red on the card. <b>Inform doctor</b> sends a WhatsApp to the under-care doctor (or records a phone call), in the same register the LAB uses.</div>
+        <div class="col-md-6 col-xl-3"><b>Care today</b><br>Medicine doses missed (late and not charted in the medication chart) or due within the hour, whether the doctor's round note is written today, the nurse on duty now (IPD &gt; Nurse Assignment) and the last shift handover.</div>
         <div class="col-md-6 col-xl-3"><b>Lines &amp; tubes and care checks</b><br>Each running line shows how many days it has been in. A central line, urine catheter or breathing tube needs a <b>care check every day</b> (ICU Chart tab of the patient), to prevent infection.
             Fluid shows what went in and out since 8 AM; urine below 0.5 ml per kg per hour is low (needs the weight).</div>
     </div></div></div>
-<div class="ipdx-kpis mb-3" id="kpis" style="grid-template-columns:repeat(6, minmax(0, 1fr))"></div>
+<div class="ipdx-kpis mb-3" id="kpis" style="grid-template-columns:repeat(auto-fit, minmax(150px, 1fr))"></div>
 <div id="cards" class="icu-cards"><div class="text-muted small p-3">Loading…</div></div>
 <div class="ipdx-card mt-3"><div class="px-3 pt-3"><h6 class="fw-bold mb-1"><i class="bi bi-arrow-repeat me-1 text-danger"></i>Returns to ICU within 48 hours (last 30 days)</h6><small class="text-muted">NABH quality indicator</small></div>
     <div class="table-responsive"><table class="table ipdx-table mb-0"><thead><tr><th>Patient</th><th>IP No.</th><th>Left ICU</th><th>Back in ICU</th><th class="text-end">Hours between</th></tr></thead><tbody id="returns"></tbody></table></div></div>
@@ -30,6 +33,6 @@
     <div class="table-responsive"><table class="table ipdx-table mb-0"><thead><tr><th>Care check</th><th class="text-end">Line days</th><th class="text-end">Days fully checked</th><th class="text-end">Done</th></tr></thead><tbody id="nabh"></tbody></table></div></div>
 @section Scripts {
     <script src="~/js/ipd.js" asp-append-version="true"></script>
-    <script>window.IcuBoard = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @base = Url.Content("~/IpdIcu/"), canPatient = ViewData["CanPatient"] as bool? ?? false }));</script>
+    <script>window.IcuBoard = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @base = Url.Content("~/IpdIcu/"), canPatient = ViewData["CanPatient"] as bool? ?? false, canInform = ViewData["CanInform"] as bool? ?? false }));</script>
     <script src="~/js/ipd/icu-board.js" asp-append-version="true"></script>
 }

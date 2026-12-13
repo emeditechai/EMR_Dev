@@ -14,7 +14,8 @@ namespace EMR.Web.Controllers;
 /// Web -> EMR.Api api/ipd -> procedures.
 /// </summary>
 [Authorize]
-public class IpdIcuController(IpdApiClient api, IActionPermissionGuard permissionGuard, IAuditLogService auditLogService, IPrintTemplateRuntime printRuntime, ILogger<IpdIcuController> logger) : Controller
+public class IpdIcuController(IpdApiClient api, IActionPermissionGuard permissionGuard, IAuditLogService auditLogService, IPrintTemplateRuntime printRuntime,
+    ILabCriticalNotificationService critical, ILogger<IpdIcuController> logger) : Controller
 {
     public const string BoardPage = "IPD.ICUBOARD";
     private const string PatientPage = IpdAdmissionController.PatientPage;
@@ -60,6 +61,7 @@ public class IpdIcuController(IpdApiClient api, IActionPermissionGuard permissio
     {
         if (User.GetCurrentBranchId() is null) return RedirectToAction("SelectBranch", "Account");
         ViewData["CanPatient"] = await permissionGuard.AllowsAsync(HttpContext, PatientPage, "VIEW");
+        ViewData["CanInform"] = await permissionGuard.AllowsAsync(HttpContext, BoardPage, "INFORM");
         return View();
     }
 
@@ -68,7 +70,7 @@ public class IpdIcuController(IpdApiClient api, IActionPermissionGuard permissio
     {
         var s = await api.SetsAsync("/icu/board");
         // a card opens the patient on the ICU tab: links encrypted (CLAUDE.md)
-        return new { patients = s.ElementAtOrDefault(0), beds = s.ElementAtOrDefault(1), returns = s.ElementAtOrDefault(2), series = s.ElementAtOrDefault(3), nabh = s.ElementAtOrDefault(4),
+        return new { patients = s.ElementAtOrDefault(0), beds = s.ElementAtOrDefault(1), returns = s.ElementAtOrDefault(2), series = s.ElementAtOrDefault(3), nabh = s.ElementAtOrDefault(4), criticals = s.ElementAtOrDefault(5),
             links = Url.IpdPatientLinks(s.ElementAtOrDefault(0), "icu") };
     });
 
@@ -95,6 +97,25 @@ public class IpdIcuController(IpdApiClient api, IActionPermissionGuard permissio
     public Task<IActionResult> Device(int id, [FromBody] JsonElement b) =>
         Write("ICU_CHART", () => api.PostAsync($"/admissions/{id}/icu/devices", b), "IPD.IcuDevice",
             $"Admission {id}: {(b.Prop("deviceId") is null ? "device started " + b.S("headName") : "device stopped")}", id);
+
+    /// <summary>Inform the under-care doctor of a critical LAB value from the ICU Board (SQLScripts/2658). WhatsApp / e-mail
+    /// messages are sent by the LAB's critical value sender.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> InformDoctor([FromBody] JsonElement b)
+    {
+        if (!await permissionGuard.AllowsAsync(HttpContext, BoardPage, "INFORM")) return Fail(PermissionFilter.DeniedMessage);
+        try
+        {
+            var row = await api.PostAsync("/lab-critical/inform", b);
+            if (!row.B("Success")) return Fail(row.S("Error") is { Length: > 0 } e ? e : "The request could not be completed.");
+            if (row.B("Queued") && long.TryParse(row.S("CommunicationId"), out var cid)) critical.QueueSend(new[] { cid });
+            await auditLogService.LogActivityAsync(eventType: "IPD ICU", actionName: "IPD.CriticalInform", description: $"Critical value {b.S("labEntryDetailId")}: doctor informed by {b.S("mode")}",
+                userId: User.GetUserId(), branchId: User.GetCurrentBranchId(), moduleCode: "IPD", referenceId: 0);
+            return Json(new { success = true, data = row });
+        }
+        catch (InvalidOperationException ex) { return Fail(ex.Message); }
+        catch (HttpRequestException ex) { logger.LogWarning(ex, "IPD API unreachable"); return Fail("The EMR API is not reachable. Nothing was saved; try again in a moment."); }
+    }
 
     /// <summary>Daily care check of a line / tube (SQLScripts/2653).</summary>
     [HttpPost, ValidateAntiForgeryToken]

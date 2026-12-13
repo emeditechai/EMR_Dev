@@ -26,6 +26,7 @@ public record IpdIcuStrikeRequest(string Kind, long Id, string? Reason);
 public record IpdIcuInfusionRequest(int? InfusionId, string? EventType, string? Drug, string? Concentration, decimal? RateMlHr, string? Dose,
     string? Route, DateTime? EventAt, string? Remarks);
 public record IpdIcuDeviceRequest(int? DeviceId, string? HeadCode, string? HeadName, DateTime? At, string? Remarks);
+public record IpdCriticalInformRequest(int LabEntryDetailId, string Mode, string? ContactNo, string? InformedName, bool ReadBack, string? Remarks, bool SendMessage);
 public record IpdIcuCareCheckRequest(string Bundle, string? Items, int DoneCount, int TotalCount, DateTime? At, string? Remarks);
 
 /// <summary>
@@ -167,7 +168,12 @@ public class IpdOtIcuController(IIpdProcService ipd) : ControllerBase
         Row(await ipd.RowAsync("dbo.usp_Api_IpdIcu_Device", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.DeviceId, r.HeadCode, r.HeadName, r.At, r.Remarks })));
 
     [HttpGet("icu/board")]
-    public Task<IActionResult> IcuBoard() => Run(async c => Sets(await ipd.SetsAsync("dbo.usp_Api_IpdIcu_Board", new { c.CompanyId, c.BranchId }, 5)));
+    public Task<IActionResult> IcuBoard() => Run(async c => Sets(await ipd.SetsAsync("dbo.usp_Api_IpdIcu_Board", new { c.CompanyId, c.BranchId }, 6)));
+
+    /// <summary>Record that the under-care doctor was informed of a critical LAB value (SQLScripts/2658; LAB register, role TREATDOCTOR).</summary>
+    [HttpPost("lab-critical/inform")]
+    public Task<IActionResult> InformDoctor([FromBody] IpdCriticalInformRequest r) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdLabCritical_Inform", new { c.CompanyId, c.BranchId, c.UserId, r.LabEntryDetailId, r.Mode, r.ContactNo, r.InformedName, r.ReadBack, r.Remarks, r.SendMessage })));
 
     /// <summary>Daily care check of a line / tube (SQLScripts/2653): VAP, CLABSI or CAUTI bundle steps done.</summary>
     [HttpPost("admissions/{id:int}/icu/carechecks")]

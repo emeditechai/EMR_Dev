@@ -56,6 +56,11 @@ public class LabCriticalContactsDto
     public string? PartnerName { get; set; }
     public string? PartnerPhone { get; set; }
     public string? PartnerEmail { get; set; }
+    /// <summary>IPD bill: the admission and its under-care (consultant) doctor (SQLScripts/2658).</summary>
+    public string? IpNo { get; set; }
+    public string? CareDoctorName { get; set; }
+    public string? CareDoctorPhone { get; set; }
+    public string? CareDoctorEmail { get; set; }
     public int TargetMinutes { get; set; } = 30;
     /// <summary>Hospital Settings > LAB > Critical Value Communication Required for the branch (off = approval as before).</summary>
     public bool CommunicationEnabled { get; set; }

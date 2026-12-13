@@ -194,3 +194,6 @@ a.ots-pt:hover { color:#be123c; text-decoration:underline; }
 .icu-help .icu-score { margin: 2px 0; }
 .icu-steps label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 6px; cursor: pointer; }
 .icu-steps label:hover { background: #f8fafc; } .icu-steps small { display: block; color: #64748b; }
+
+/* ICU Board: critical values, care today (SQLScripts/2658) */
+.icu-crit { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: #fef2f2; border: 1px solid #fecaca; font-size: .74rem; display: grid; gap: 4px; }
