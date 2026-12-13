@@ -143,7 +143,7 @@ public class PhInvLine
     public string? BatchNo { get; set; }
     public DateTime? ExpiryDate { get; set; }
     public decimal Mrp { get; set; }
-    public DateTime? MfgDate { get; set; }         // opening stock (SQLScripts/2649): the batch it brings
+    public DateTime? MfgDate { get; set; }         // opening stock (SQLScripts/2655): the batch it brings
     public decimal? PurchaseRate { get; set; }     // opening stock: per pack, before GST
     public decimal? GstPercent { get; set; }
     public string? PackSize { get; set; }
@@ -162,7 +162,7 @@ public class PhInvLine
     public string? RecountedByName { get; set; }
 }
 
-/// <summary>Opening stock state of the branch (SQLScripts/2649): banner "start with opening stock".</summary>
+/// <summary>Opening stock state of the branch (SQLScripts/2655): banner "start with opening stock".</summary>
 public class PhOpeningStatus
 {
     public bool HasStock { get; set; }
@@ -530,7 +530,7 @@ public class PharmacyInventoryService(PharmacyApiClient api) : IPharmacyInventor
     public async Task<string?> AdjustmentActionAsync(int companyId, int branchId, int id, string action, string? remarks, int userId) =>
         (await api.PostAsync<Res>($"{Base}/adjustment/action", new { companyId, branchId, userId, id, action, remarks })).Error;
 
-    // ── opening stock (SQLScripts/2649) ──────────────────────────────────────────────────────────────────
+    // ── opening stock (SQLScripts/2655) ──────────────────────────────────────────────────────────────────
     public Task<PhInvDoc?> GetOpeningAsync(int companyId, int branchId, int id) => DocAsync($"{Base}/opening/{id}" + Q(("companyId", companyId), ("branchId", branchId)));
 
     public async Task<(int Id, string? Error)> SaveOpeningAsync(int companyId, int branchId, PhInvDoc d, int userId)

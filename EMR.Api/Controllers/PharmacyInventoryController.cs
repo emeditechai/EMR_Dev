@@ -10,7 +10,7 @@ public record PhInvReceiveRequest(int CompanyId, int BranchId, int UserId, int I
 public record PhInvActionRequest(int CompanyId, int BranchId, int UserId, int Id, string? Action, string? Remarks);
 public record PhInvAdjustmentSave(int Id, int CompanyId, int BranchId, int UserId, string Kind, DateTime DocDate, int ReasonId, string? Remarks, string? DisposalMethod,
     string? DisposalAgency, DateTime? DisposalDate, string? Witness1, string? Witness2, string? CertificateNo, string Lines, int? StoreId = null);
-public record PhInvOpeningSave(int Id, int CompanyId, int BranchId, int UserId, DateTime DocDate, string? Remarks, string Lines, int? StoreId = null);   // SQLScripts/2649
+public record PhInvOpeningSave(int Id, int CompanyId, int BranchId, int UserId, DateTime DocDate, string? Remarks, string Lines, int? StoreId = null);   // SQLScripts/2655
 public record PhInvOpeningItems(int CompanyId, int BranchId, string Codes);
 public record PhInvCountCreate(int CompanyId, int BranchId, int UserId, string? RackPrefix, int? CategoryId, bool IncludeZero, string? Remarks, int? StoreId = null);
 
@@ -96,7 +96,7 @@ public class PharmacyInventoryController(IPharmacyProcService ph) : ControllerBa
     public async Task<IActionResult> AdjustmentAction([FromBody] PhInvActionRequest r) =>
         Row(await ph.RowAsync("dbo.usp_Api_PhInv_AdjustmentAction", new { r.CompanyId, r.BranchId, r.UserId, r.Id, r.Action, r.Remarks }));
 
-    // ── opening stock (SQLScripts/2649): Kind OPENING of the adjustment; submit / approve go through adjustment/action ──
+    // ── opening stock (SQLScripts/2655): Kind OPENING of the adjustment; submit / approve go through adjustment/action ──
     [HttpGet("opening/{id:int}")]
     public async Task<IActionResult> Opening(int id, [FromQuery] int companyId, [FromQuery] int branchId) =>
         Sets(await ph.SetsAsync("dbo.usp_Api_PhInv_GetOpening", new { CompanyId = companyId, BranchId = branchId, Id = id }, 2));

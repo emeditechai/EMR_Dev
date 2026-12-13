@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════════════════════════════════════════════════
-   2649  Pharmacy > Inventory > Opening Stock
+   2655  Pharmacy > Inventory > Opening Stock
    The stock a pharmacy already holds on the day it starts using the module (or a new store / branch starts).
    Same document as Stock Adjustment (PhAdjustment, Kind = 'OPENING'): draft -> submit -> approve (maker-checker),
    but each line brings a NEW batch (item, batch no, expiry, MRP, purchase rate, quantity) instead of picking one.
@@ -402,5 +402,5 @@ GO
 UPDATE dbo.Users SET Permission_Version = Permission_Version + 1;
 GO
 
-PRINT 'Script 2649 applied: Pharmacy > Inventory > Opening Stock (new batches on approval, ledger OPEN, Dr Pharmacy Inventory / Cr Opening Balance Difference).';
+PRINT 'Script 2655 applied: Pharmacy > Inventory > Opening Stock (new batches on approval, ledger OPEN, Dr Pharmacy Inventory / Cr Opening Balance Difference).';
 GO

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
-   2653  IPD Patient > LAB / Radiology: the view (eye) icon works on the LAB order (IPD bill no, e.g. IPD/HO2627000004)
+   2656  IPD Patient > LAB / Radiology: the view (eye) icon works on the LAB order (IPD bill no, e.g. IPD/HO2627000004)
          and the report prints by the B2C report rule (B2C Order List > Print Lab Report: approved tests only, the report
          the approved tests make - Lab Report first, then Microbiology Report).
          Web only: IpdLab/OrderResults and IpdLab/ReportPdf, both under the existing control IPD.PATIENT > LAB_REPORT

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EMR.Web.Controllers;
 
-/// <summary>Pharmacy > Inventory > Opening Stock (PHARMACY.OPENINGSTOCK, SQLScripts/2649): the stock held on the day the pharmacy
+/// <summary>Pharmacy > Inventory > Opening Stock (PHARMACY.OPENINGSTOCK, SQLScripts/2655): the stock held on the day the pharmacy
 /// (or a new store) starts using the module. Each line brings a new batch (item, batch no, expiry, MRP, purchase rate, quantity).
 /// Same maker-checker flow as Stock Adjustment: draft -> submit -> approve, where approval creates the batches, brings the stock in
 /// (ledger OPEN) and posts Dr Pharmacy Inventory / Cr Opening Balance Difference.</summary>

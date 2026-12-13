@@ -1,4 +1,4 @@
-/* Pharmacy > Inventory > Opening Stock form (SQLScripts/2649). Scoped to .op-page. */
+/* Pharmacy > Inventory > Opening Stock form (SQLScripts/2655). Scoped to .op-page. */
 .op-page .op-card { border: 0; border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, .08); }
 .op-page .op-head .form-label { font-size: .75rem; font-weight: 600; color: #475569; margin-bottom: 2px; }
 .op-page .op-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-top: 1px solid #eef2f7; background: #fafbff; border-radius: 0 0 12px 12px; }

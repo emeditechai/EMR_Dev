@@ -1,7 +1,7 @@
 /* IPD Patient workspace > LAB and Radiology tabs (Phase 4, SQLScripts/2436): order at IPD rates, follow sample / report, cancel.
    SQLScripts/2637: the orders are IPD bills (IPD/<BranchCode><FY><serial>); one block per order with Collect samples (LAB, at the
    order or later) and its report prints (Lab Report / Microbiology / image report).
-   SQLScripts/2653: the view (eye) icon is on the order (IPD bill no): every test of the order with its values, and the report by the
+   SQLScripts/2656: the view (eye) icon is on the order (IPD bill no): every test of the order with its values, and the report by the
    B2C report rule (B2C Order List > Print Lab Report): the approved tests only, offered once a test is approved (IpdLab/ReportPdf). */
 (function () {
     'use strict';

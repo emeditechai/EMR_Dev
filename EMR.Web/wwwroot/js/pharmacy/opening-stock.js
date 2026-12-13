@@ -1,4 +1,4 @@
-/* Pharmacy > Inventory > Opening Stock form (SQLScripts/2649).
+/* Pharmacy > Inventory > Opening Stock form (SQLScripts/2655).
    Each line is a batch brought in: item, batch no, mfg / expiry (month), MRP and purchase rate per pack, packs + loose units.
    Lines can be added by search or read from a CSV file (Excel "Save as CSV"); codes are matched on the server.
    Save is a fetch call: a refused line is marked on the form (red + reason + focus) and nothing typed is lost. */
