@@ -1,0 +1,21 @@
+@model EMR.Web.Models.ViewModels.NursingStationFormViewModel
+@* SQLScripts/2657: room-wise in-charge nurse of the station's ward; filled by js/nursing-station-rooms.js *@
+<div class="col-12">
+    <div class="nsr-card">
+        <div class="nsr-head">
+            <span class="nsr-ico"><i class="bi bi-door-open"></i></span>
+            <div class="flex-grow-1">
+                <div class="fw-semibold">Room-wise In-Charge Nurse</div>
+                <small class="text-muted">Allot the responsible in-charge nurse room by room (one nurse can look after many rooms). <b>Set for all rooms</b> gives every room the same nurse.</small>
+            </div>
+            <div class="nsr-tools d-none" id="nsrTools">
+                <select class="form-select form-select-sm" id="nsrAll" aria-label="Nurse for all rooms"></select>
+                <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" id="nsrApply"><i class="bi bi-check2-all me-1"></i>Set for all rooms</button>
+            </div>
+        </div>
+        <div class="nsr-body" id="nsrBody"><div class="nsr-empty"><i class="bi bi-building"></i>Select the parent ward to see its rooms.</div></div>
+    </div>
+    <input type="hidden" asp-for="RoomNursesJson" id="nsrJson" />
+    <input type="hidden" name="RoomsLoaded" id="nsrLoaded" value="@(Model.RoomsLoaded ? "true" : "false")" />
+    <span asp-validation-for="RoomNursesJson" class="text-danger small d-block mt-1"></span>
+</div>

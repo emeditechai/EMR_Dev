@@ -125,8 +125,51 @@ public sealed class CentralCompanyRegistry(
         }
     }
 
-    /// <summary>This instance's EMR.Api address (ApiSettings:BaseUrl - what this application calls), no trailing slash.</summary>
-    private string? ApiUrl => configuration["ApiSettings:BaseUrl"]?.Trim().TrimEnd('/') is { Length: > 0 } u ? u : null;
+    /// <summary>
+    /// This installation's EMR.Api address as published centrally, no trailing slash. Taken from the host the application runs on:
+    /// ApiSettings:BaseUrl (what this web application calls) when it is a public address; when it is a local one (a server whose
+    /// web application calls its API on localhost) the API's scheme and port on the host this application is reached at -
+    /// Licensing:AppUrl, else the current request (e.g. web https://ecare.hospital.in, API http://localhost:9011 ->
+    /// http://ecare.hospital.in:9011). On a laptop (local web address) it stays local. Licensing:PublicApiUrl, when set, overrides it.
+    /// </summary>
+    private string? ApiUrl
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(_o.PublicApiUrl)) return _o.PublicApiUrl.Trim().TrimEnd('/');
+            var api = configuration["ApiSettings:BaseUrl"]?.Trim().TrimEnd('/');
+            if (string.IsNullOrEmpty(api)) return null;
+            if (!IsLocalAddress(api)) return api;
+            var web = WebUrl;
+            if (web is null || IsLocalAddress(web) || !Uri.TryCreate(web, UriKind.Absolute, out var w) || !Uri.TryCreate(api, UriKind.Absolute, out var a)) return api;
+            return new UriBuilder(a) { Host = w.Host }.Uri.GetLeftPart(UriPartial.Path).TrimEnd('/');
+        }
+    }
+
+    /// <summary>A local address: localhost, *.localhost, 127.x.x.x, ::1 or 0.0.0.0 - reachable only on the machine itself.</summary>
+    internal static bool IsLocalAddress(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var u)) return false;
+        var host = u.Host.Trim('[', ']').ToLowerInvariant();
+        if (host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) || host == "0.0.0.0") return true;
+        return System.Net.IPAddress.TryParse(host, out var ip) && System.Net.IPAddress.IsLoopback(ip);
+    }
+
+    /// <summary>
+    /// The addresses this push / status check stands for. The laptop and the hosted server can share the application database
+    /// (the same InstanceKey, so the same central row): a local address never replaces a hosted (public) one stored centrally -
+    /// the hosted server's addresses are kept - while a hosted address always replaces a local one. A local address is stored
+    /// only while the register holds no hosted address (an installation used on a laptop only).
+    /// Api null / Web null = keep what is stored. KeptHosted: a local run kept the hosted addresses.
+    /// </summary>
+    private (string? Api, string? Web, bool KeptHosted) Effective(string? storedApi, string? storedWeb)
+    {
+        string? api = ApiUrl, web = WebUrl;
+        var kept = false;
+        if (IsLocalAddress(api) && !string.IsNullOrWhiteSpace(storedApi) && !IsLocalAddress(storedApi)) { api = storedApi; kept = true; }
+        if (IsLocalAddress(web) && !string.IsNullOrWhiteSpace(storedWeb) && !IsLocalAddress(storedWeb)) { web = null; kept = true; }
+        return (api, web, kept);
+    }
 
     /// <summary>
     /// SQLScripts/2473: this installation's web address - Licensing:AppUrl when configured (the address the licence is bound
@@ -210,16 +253,17 @@ public sealed class CentralCompanyRegistry(
             {
                 // the name, the API address or the web address changed here and was not pushed yet (e.g. the central server was down);
                 // the web address only counts when it is known now (a request or Licensing:AppUrl)
-                var web = WebUrl;
+                var (api, web, keptHosted) = Effective(byCode.ApiUrl, byCode.WebUrl);
                 var (from, to) = await ValidityAsync(companyId);
                 var stale = (companyName is not null && !string.Equals(byCode.CompanyName, companyName.Trim(), StringComparison.Ordinal))
-                            || !string.Equals(byCode.ApiUrl ?? "", ApiUrl ?? "", StringComparison.OrdinalIgnoreCase)
+                            || !string.Equals(byCode.ApiUrl ?? "", api ?? "", StringComparison.OrdinalIgnoreCase)
                             || (web is not null && !string.Equals(byCode.WebUrl ?? "", web, StringComparison.OrdinalIgnoreCase))
                             || (from is not null && byCode.ValidFrom?.Date != from) || (to is not null && byCode.ValidTo?.Date != to);
                 return new CentralCompanyStatus { State = stale ? "OUTDATED" : "SYNCED", CentralCompanyName = byCode.CompanyName, ApiUrl = byCode.ApiUrl, WebUrl = byCode.WebUrl,
                     ValidFrom = byCode.ValidFrom, ValidTo = byCode.ValidTo,
                     CentralCompanyId = byCode.ID, CreatedDate = byCode.CreatedDate, ModifiedDate = byCode.ModifiedDate,
-                    Message = stale ? "Registered centrally, but the name, validity, API or web address there is out of date. Push to update it." : "In the central company register." };
+                    Message = (stale ? "Registered centrally, but the name, validity, API or web address there is out of date. Push to update it." : "In the central company register.")
+                              + (keptHosted ? " This copy runs on a local address, so the hosted server's web and API addresses are kept." : "") };
             }
             // another installation's company: nothing about it is shown (SQLScripts/2491)
             if (byCode is not null)
@@ -247,15 +291,22 @@ public sealed class CentralCompanyRegistry(
         try
         {
             var (validFrom, validTo) = await ValidityAsync(companyId);
+            // what the register holds for this company now (same installation): a local run must not overwrite hosted addresses
+            var rows = await GetRowsAsync(code, companyId);
+            var stored = rows.FirstOrDefault(x => x.Match == "CODE" && x.SameInstance && x.ApplicationCompanyID == companyId) ?? rows.FirstOrDefault(x => x.Match == "INSTANCE");
+            var (api, web, keptHosted) = Effective(stored?.ApiUrl, stored?.WebUrl);
+            if (keptHosted)
+                logger.LogInformation("Central company register: company {CompanyId} ({Code}) pushed from a local address - hosted addresses kept ({Api}, {Web})", companyId, code, stored?.ApiUrl, stored?.WebUrl);
             await using var cn = Open();
             var r = await cn.QueryFirstAsync<PushRow>("dbo.usp_CentralCompany_Push",
                 new { CompanyCode = code, CompanyName = (companyName ?? string.Empty).Trim(), ApplicationCompanyID = companyId,
-                      ConnectionString = EncryptedConnectionString, InstanceKey, ApiUrl, DecryptedConnectionString, WebUrl,
+                      ConnectionString = EncryptedConnectionString, InstanceKey, ApiUrl = api, DecryptedConnectionString, WebUrl = web,
                       ValidFrom = validFrom, ValidTo = validTo },
                 commandType: CommandType.StoredProcedure, commandTimeout: Timeout);
             if (r.Status == "CONFLICT")
                 logger.LogWarning("Central company register: company {CompanyId} ({Code}) not pushed - {Message}", companyId, code, r.Message);
-            return new(r.Status, r.Message, r.Status == "CONFLICT" ? null : r.ID);
+            var note = r.Status == "CONFLICT" ? "" : (keptHosted ? " Run from a local address: the hosted server's web and API addresses were kept." : "");
+            return new(r.Status, r.Message + note, r.Status == "CONFLICT" ? null : r.ID);
         }
         catch (Exception ex)
         {

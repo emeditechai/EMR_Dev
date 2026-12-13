@@ -17,6 +17,9 @@ public class NursingStationListItemViewModel
     public string? Description { get; set; }
     public bool IsActive { get; set; }
     public DateTime CreatedDate { get; set; }
+    /// <summary>2657: active rooms of the ward, and how many have their own in-charge nurse on this station.</summary>
+    public int RoomsInWard { get; set; }
+    public int RoomsAllotted { get; set; }
 }
 
 public class NursingStationFormViewModel
@@ -56,6 +59,23 @@ public class NursingStationFormViewModel
     // Dropdown SelectLists
     public IEnumerable<SelectListItem> WardOptions { get; set; } = new List<SelectListItem>();
     public IEnumerable<SelectListItem> NurseOptions { get; set; } = new List<SelectListItem>();
+
+    /// <summary>2657: room-wise in-charge nurse, as the room grid posts it: [{ roomId, nurseUserId }] (rooms with their own nurse only).</summary>
+    public string? RoomNursesJson { get; set; }
+    /// <summary>2657: the room grid was loaded (false = leave the allotment as it is, e.g. the API was down).</summary>
+    public bool RoomsLoaded { get; set; }
+}
+
+/// <summary>2657: one room of the station's ward with its in-charge nurse (Details page).</summary>
+public sealed class NursingStationRoomNurseRow
+{
+    public string RoomNumber { get; set; } = string.Empty;
+    public string? RoomType { get; set; }
+    public string? RoomCategory { get; set; }
+    public int BedCapacity { get; set; }
+    public int Patients { get; set; }
+    public string? NurseName { get; set; }
+    public string? OtherStation { get; set; }
 }
 
 public class NursingStationDetailsViewModel

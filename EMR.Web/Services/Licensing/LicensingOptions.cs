@@ -89,6 +89,9 @@ public sealed class LicensingOptions
     /// <summary>The address the licence is bound to, e.g. https://ecare.hospital.in (recommended in production). Empty:
     /// taken from each request, which trusts the browser's Host header.</summary>
     public string? AppUrl { get; set; }
+    /// <summary>Optional override of the EMR.Api address published in the central company register. Empty (normal): taken from the
+    /// host the application runs on (CentralCompanyRegistry.ApiUrl).</summary>
+    public string? PublicApiUrl { get; set; }
     /// <summary>Accept the licence server's self-signed TLS certificate. Set false once the server has a trusted certificate.</summary>
     public bool CentralTrustServerCertificate { get; set; } = true;
     /// <summary>Development only: write licence e-mails to this folder (.eml) instead of sending them.</summary>
@@ -166,6 +169,12 @@ public sealed class LicensingOptions
             if (!Uri.TryCreate(o.AppUrl.Trim(), UriKind.Absolute, out var u) || (u.Scheme != "http" && u.Scheme != "https") || !string.IsNullOrEmpty(u.Query))
                 errors.Add("Licensing:AppUrl must be scheme://host[:port][/path], e.g. https://ecare.hospital.in.");
             else o.AppUrl = o.AppUrl.Trim().TrimEnd('/').ToLowerInvariant();
+        }
+        if (!string.IsNullOrWhiteSpace(o.PublicApiUrl))
+        {
+            if (!Uri.TryCreate(o.PublicApiUrl.Trim(), UriKind.Absolute, out var u) || (u.Scheme != "http" && u.Scheme != "https") || !string.IsNullOrEmpty(u.Query))
+                errors.Add("Licensing:PublicApiUrl must be scheme://host[:port][/path], e.g. https://api.hospital.in.");
+            else o.PublicApiUrl = o.PublicApiUrl.Trim().TrimEnd('/');
         }
 
         // local keys: configured ones win (both or neither); otherwise this machine's own, created on first start

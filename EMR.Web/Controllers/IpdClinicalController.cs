@@ -134,6 +134,36 @@ public class IpdClinicalController(IpdApiClient api, IActionPermissionGuard perm
         catch (HttpRequestException ex) { logger.LogWarning(ex, "IPD API unreachable"); return Fail("The EMR API is not reachable. Try again in a moment."); }
     }
 
+    // critical LAB values of the admitted patients (SQLScripts/2660): the LAB rule of Report Entry (2202), from the result's
+    // submission; links (encrypted) open the patient's LAB tab and the order's report view
+    [HttpGet]
+    public Task<IActionResult> StationLabCritical(int? stationId) => Read(async () =>
+    {
+        var rows = await api.GetAsync("/nursing-station/lab-critical" + IpdApiClient.Q(("stationId", stationId)));
+        return rows.ValueKind != JsonValueKind.Array ? Array.Empty<object>() : rows.EnumerateArray().Select(r => (object)new
+        {
+            row = r,
+            open = Url.ActionEncrypted("Patient", "IpdAdmission", new { id = r.I("AdmissionId"), tab = "lab" })
+        }).ToList();
+    });
+
+    public sealed class LabCriticalAckBody { public int EntryId { get; set; } public string? Note { get; set; } }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AckLabCritical([FromBody] LabCriticalAckBody b)
+    {
+        if (!await permissionGuard.AllowsAsync(HttpContext, StationPage, "VIEW")) return Fail(PermissionFilter.DeniedMessage);
+        try
+        {
+            var note = string.IsNullOrWhiteSpace(b.Note) ? null : b.Note.Trim();
+            if (note is { Length: > 300 }) return Fail("Keep the note within 300 characters.");
+            var row = await api.PostAsync($"/nursing-station/lab-critical/{b.EntryId}/ack", new { Note = note });
+            return row.B("Success") ? Json(new { success = true, data = row }) : Fail(row.S("Error") is { Length: > 0 } e ? e : "The critical value could not be acknowledged.");
+        }
+        catch (InvalidOperationException ex) { return Fail(ex.Message); }
+        catch (HttpRequestException ex) { logger.LogWarning(ex, "IPD API unreachable"); return Fail("The EMR API is not reachable. Try again in a moment."); }
+    }
+
     [HttpGet]
     public Task<IActionResult> StationData(int? stationId) => Read(async () =>
     {
@@ -143,7 +173,8 @@ public class IpdClinicalController(IpdApiClient api, IActionPermissionGuard perm
         var links = rows.ValueKind == JsonValueKind.Array
             ? rows.EnumerateArray().Select(r => new { id = r.I("AdmissionId"), url = Url.ActionEncrypted("Patient", "IpdAdmission", new { id = r.I("AdmissionId"), tab = "nursing" }) }).ToList()
             : [];
-        return new { stations = s.ElementAtOrDefault(0), patients = rows, links };
+        var scope = s.ElementAtOrDefault(2).Items().FirstOrDefault();   // 2659: what this user may see (absent from an older API)
+        return new { stations = s.ElementAtOrDefault(0), patients = rows, links, scope = scope.ValueKind == JsonValueKind.Object ? (object)scope : null };
     });
 
     // ── doctor ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -228,8 +259,8 @@ public class IpdClinicalController(IpdApiClient api, IActionPermissionGuard perm
     public sealed class VisitRxNotifyBody { public long ChargeId { get; set; } public List<int> ItemIds { get; set; } = []; public bool AdviceChanged { get; set; } public bool Urgent { get; set; } }
 
     /// <summary>After a prescription is sent: the ward alert on the Nursing Station of the patient's ward, and a bell notification
-    /// (pushed live; a desktop notification when the tab is in the background) to every user of the branch who may open
-    /// IPD > Nursing Station, except the sender. A failure here never undoes the prescription.</summary>
+    /// (pushed live; a desktop notification when the tab is in the background) to the users of the branch who may open
+    /// IPD > Nursing Station and see this patient there (2659: super admin / Administrator, the room's in-charge nurse), except the sender. A failure here never undoes the prescription.</summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> VisitRxNotify(int id, [FromBody] VisitRxNotifyBody b)
     {
@@ -242,6 +273,12 @@ public class IpdClinicalController(IpdApiClient api, IActionPermissionGuard perm
             if (!a.B("Success")) return Fail(a.S("Error") is { Length: > 0 } e ? e : "The ward could not be alerted.");
             var me = User.GetUserId();
             var to = s.ElementAtOrDefault(1).Items().Select(r => r.I("UserId")).Where(u => u > 0 && u != me).ToList();
+            // 2659: only those who may see this patient on the Nursing Station (super admin / Administrator, the room's in-charge nurse)
+            if (s.ElementAtOrDefault(2) is { ValueKind: JsonValueKind.Array } seeing)
+            {
+                var may = seeing.Items().Select(r => r.I("UserId")).ToHashSet();
+                to = to.Where(may.Contains).ToList();
+            }
             var station = a.NI("NursingStationId");
             var link = station is > 0 ? Url.ActionEncrypted("Station", "IpdClinical", new { stationId = station }) : Url.Action("Station", "IpdClinical");
             await notifications.NotifyUsersAsync(to, "IPD_WARD", a.S("Severity") is { Length: > 0 } sev ? sev : "INFO", a.S("Title"), a.S("Message"),

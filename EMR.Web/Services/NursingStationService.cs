@@ -146,8 +146,7 @@ public class NursingStationService(IDbConnectionFactory db) : INursingStationSer
                 WardId           = @WardId,
                 StationCode      = @StationCode,
                 StationName      = @StationName,
-                ResponsibleNurse = @ResponsibleNurse,
-                Description      = @Description,
+                Description      = @Description,   -- ResponsibleNurse: a summary of the room-wise nurses (usp_NsRoomNurse_Summary, 2658)
                 IsActive         = @IsActive,
                 ModifiedBy       = @userId,
                 ModifiedDate     = GETDATE()
@@ -158,7 +157,6 @@ public class NursingStationService(IDbConnectionFactory db) : INursingStationSer
             model.WardId,
             model.StationCode,
             model.StationName,
-            model.ResponsibleNurse,
             model.Description,
             model.IsActive,
             userId,

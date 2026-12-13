@@ -18,6 +18,7 @@ public record IpdUpdateRequest(string AdmissionType, string AdmissionSource, int
 public record IpdReasonRequest(string? Reason);
 public record IpdChargeAddRequest(string Lines, bool CanEditRate, bool CanDiscount);
 public record WardVisitingRequest(int? VisitorsAtATime, int? CardsPerPatient, string? Rules, string? Slots);   // SQLScripts/2630
+public record NsRoomNurseRequest(string? Rooms);   // SQLScripts/2657: [{ roomId, nurseUserId }]
 public record IpdVisitorCardRequest(string? HolderName, string? Relation, string? Phone);
 public record IpdVisitorCardCancelRequest(string? Reason);
 public record IpdDoctorFeeRequest(int? FeeId, int? WardId, int? DoctorId, string? VisitType, int? TariffCategoryId, decimal Rate, DateTime EffectiveFrom, DateTime? EffectiveTo, string? Remarks);
@@ -359,6 +360,15 @@ public class IpdController(IIpdProcService ipd) : ControllerBase
             c.CompanyId, c.BranchId, c.UserId, r.FeeId, r.WardId, r.DoctorId, r.VisitType, r.TariffCategoryId, r.Rate,
             EffectiveFrom = r.EffectiveFrom.Date, EffectiveTo = r.EffectiveTo?.Date, r.Remarks
         })));
+
+    // ── Nursing station: room-wise in-charge nurse (SQLScripts/2657) ──
+    [HttpGet("nursing-stations/rooms")]
+    public Task<IActionResult> NsRoomNurses([FromQuery] int wardId, [FromQuery] int? stationId) => Run(async c =>
+        Sets(await ipd.SetsAsync("dbo.usp_Api_NsRoomNurse_Get", new { c.CompanyId, c.BranchId, WardId = wardId, NursingStationId = stationId }, 3)));
+
+    [HttpPost("nursing-stations/{id:int}/rooms")]
+    public Task<IActionResult> NsRoomNursesSave(int id, [FromBody] NsRoomNurseRequest r) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_NsRoomNurse_Save", new { c.CompanyId, c.BranchId, c.UserId, NursingStationId = id, r.Rooms })));
 
     // ── Ward visiting hours and IPD visiting cards (SQLScripts/2630) ──
     [HttpGet("wards/{wardId:int}/visiting")]

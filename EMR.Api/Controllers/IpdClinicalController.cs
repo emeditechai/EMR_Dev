@@ -28,6 +28,7 @@ public record IpdClinicalStrikeRequest(string Kind, long Id, string? Reason);
 public record IpdVisitRxLinkRequest(long ChargeId, string Kind, int RefId, string? Summary);
 public record IpdVisitRxAdviceRequest(long ChargeId, string? Advice);
 public record IpdVisitRxAlertRequest(long ChargeId, string? ItemIds, bool AdviceChanged, bool Urgent);
+public record IpdLabCriticalAckRequest(string? Note);
 public record IpdTransferReqRequest(int? ReqId, int? DoctorId, int? ToWardId, int? ToBedCategoryId, string? Urgency, string? Reason, bool Cancel, string? CancelReason);
 
 /// <summary>
@@ -70,7 +71,7 @@ public class IpdClinicalController(IIpdProcService ipd) : ControllerBase
 
     [HttpGet("nursing-station")]
     public Task<IActionResult> Station([FromQuery] int? stationId) => Run(async c =>
-        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdNursingStation_Board", new { c.CompanyId, c.BranchId, c.UserId, StationId = stationId }, 2)));
+        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdNursingStation_Board", new { c.CompanyId, c.BranchId, c.UserId, StationId = stationId }, 3)));   // 2659: set 2 = what the user may see
 
     // ── doctor ─────────────────────────────────────────────────────────────────────────────────────────────────
     [HttpPost("admissions/{id:int}/assessment")]
@@ -121,20 +122,29 @@ public class IpdClinicalController(IIpdProcService ipd) : ControllerBase
     /// the branch who may open IPD > Nursing Station (the web app notifies them).</summary>
     [HttpPost("admissions/{id:int}/visit-rx/alert")]
     public Task<IActionResult> VisitRxAlert(int id, [FromBody] IpdVisitRxAlertRequest r) => Run(async c =>
-        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdVisitRx_Alert", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.ChargeId, r.ItemIds, r.AdviceChanged, r.Urgent }, 2)));
+        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdVisitRx_Alert", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.ChargeId, r.ItemIds, r.AdviceChanged, r.Urgent }, 3)));   // 2659: set 2 = who may see the patient
 
     [HttpGet("nursing-station/alerts")]
     public Task<IActionResult> WardAlerts([FromQuery] int? stationId) => Run(async c =>
-        Rows(await ipd.RowsAsync("dbo.usp_Api_IpdWardAlert_List", new { c.CompanyId, c.BranchId, StationId = stationId })));
+        Rows(await ipd.RowsAsync("dbo.usp_Api_IpdWardAlert_List", new { c.CompanyId, c.BranchId, StationId = stationId, c.UserId })));
 
     // one alert for the Nursing Station's View (SQLScripts/2629): 0 the alert + visit, 1 the prescription's items
     [HttpGet("ward-alerts/{alertId:int}")]
     public Task<IActionResult> WardAlert(int alertId) => Run(async c =>
-        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdWardAlert_Detail", new { c.CompanyId, c.BranchId, AlertId = alertId }, 2)));
+        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdWardAlert_Detail", new { c.CompanyId, c.BranchId, AlertId = alertId, c.UserId }, 2)));
 
     [HttpPost("ward-alerts/{alertId:int}/ack")]
     public Task<IActionResult> WardAlertAck(int alertId) => Run(async c =>
         Row(await ipd.RowAsync("dbo.usp_Api_IpdWardAlert_Ack", new { c.CompanyId, c.BranchId, c.UserId, AlertId = alertId })));
+
+    // critical LAB values of the admitted patients (SQLScripts/2660; the LAB rule of 2202, the room-wise access of 2659)
+    [HttpGet("nursing-station/lab-critical")]
+    public Task<IActionResult> LabCritical([FromQuery] int? stationId) => Run(async c =>
+        Rows(await ipd.RowsAsync("dbo.usp_Api_IpdLabCritical_List", new { c.CompanyId, c.BranchId, c.UserId, StationId = stationId })));
+
+    [HttpPost("nursing-station/lab-critical/{entryId:int}/ack")]
+    public Task<IActionResult> LabCriticalAck(int entryId, [FromBody] IpdLabCriticalAckRequest r) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdLabCritical_Ack", new { c.CompanyId, c.BranchId, c.UserId, LabEntryDetailId = entryId, r.Note })));
 
     [HttpGet("admissions/{id:int}/transfer-requests")]
     public Task<IActionResult> TransferRequests(int id) => Run(async c =>

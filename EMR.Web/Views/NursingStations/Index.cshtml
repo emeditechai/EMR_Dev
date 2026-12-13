@@ -101,7 +101,7 @@
                 <th>Station Name</th>
                 <th>Parent Ward</th>
                 <th>Floor</th>
-                <th>Responsible In-Charge Nurse</th>
+                <th>In-Charge Nurse(s)</th>
                 <th>Status</th>
                 <th>Created</th>
                 <th class="text-end" style="width: 140px;">Actions</th>
@@ -139,6 +139,11 @@
                         else
                         {
                             <span class="text-muted small">—</span>
+                        }
+                        @if (item.RoomsInWard > 0)
+                        {
+                            @* SQLScripts/2657: rooms of the ward with their own in-charge nurse *@
+                            <div class="small mt-1 @(item.RoomsAllotted > 0 ? "text-success" : "text-muted")" title="Rooms of the ward with their own in-charge nurse"><i class="bi bi-door-open me-1"></i>@item.RoomsAllotted of @item.RoomsInWard room(s) allotted</div>
                         }
                     </td>
                     <td>

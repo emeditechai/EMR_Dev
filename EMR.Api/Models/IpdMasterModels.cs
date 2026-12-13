@@ -33,6 +33,9 @@ public class NursingStationListItem
     public string? Description { get; set; }
     public bool IsActive { get; set; }
     public DateTime CreatedDate { get; set; }
+    /// <summary>2657: active rooms of the ward, and how many have their own in-charge nurse on this station.</summary>
+    public int RoomsInWard { get; set; }
+    public int RoomsAllotted { get; set; }
 }
 
 public class RoomListItem
