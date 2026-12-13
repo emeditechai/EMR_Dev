@@ -42802,7 +42802,7 @@
    "descr": null,
    "ident": false,
    "len": 4,
-   "nullable": false,
+   "nullable": true,
    "ord": 3,
    "prec": 10,
    "scale": 0,
@@ -42860,6 +42860,84 @@
    "scale": 0,
    "tbl": "PhAdjustmentDtl",
    "type": "nvarchar"
+  },
+  {
+   "col": "BatchNo",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 60,
+   "nullable": true,
+   "ord": 8,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "PhAdjustmentDtl",
+   "type": "nvarchar"
+  },
+  {
+   "col": "MfgDate",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 3,
+   "nullable": true,
+   "ord": 9,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "PhAdjustmentDtl",
+   "type": "date"
+  },
+  {
+   "col": "ExpiryDate",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 3,
+   "nullable": true,
+   "ord": 10,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "PhAdjustmentDtl",
+   "type": "date"
+  },
+  {
+   "col": "Mrp",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 9,
+   "nullable": true,
+   "ord": 11,
+   "prec": 12,
+   "scale": 2,
+   "tbl": "PhAdjustmentDtl",
+   "type": "decimal"
+  },
+  {
+   "col": "PurchaseRate",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 9,
+   "nullable": true,
+   "ord": 12,
+   "prec": 12,
+   "scale": 4,
+   "tbl": "PhAdjustmentDtl",
+   "type": "decimal"
+  },
+  {
+   "col": "GstPercent",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 5,
+   "nullable": true,
+   "ord": 13,
+   "prec": 5,
+   "scale": 2,
+   "tbl": "PhAdjustmentDtl",
+   "type": "decimal"
   },
   {
    "col": "LogId",
@@ -62779,7 +62857,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-11T23:34:17",
+ "extracted_on": "2026-12-13T09:57:32",
  "fk": [
   {
    "col": "LedgerId",
@@ -66716,6 +66794,11 @@
     "Sort_Order": 140
    },
    {
+    "Module_Code": "PHARMACY.OPENINGSTOCK",
+    "Module_Name": "Pharmacy Opening Stock",
+    "Sort_Order": 105
+   },
+   {
     "Module_Code": "PHARMACY.PURCHASEINDENT",
     "Module_Name": "Pharmacy Purchase Indent",
     "Sort_Order": 100
@@ -68289,6 +68372,11 @@
    "col": "HandoverId",
    "k": 1,
    "tbl": "IpdHandover"
+  },
+  {
+   "col": "CheckId",
+   "k": 1,
+   "tbl": "IpdIcuCareCheck"
   },
   {
    "col": "DeviceId",
@@ -70210,6 +70298,7 @@
   "IpdFollowUp",
   "IpdFrequency",
   "IpdHandover",
+  "IpdIcuCareCheck",
   "IpdIcuDevice",
   "IpdIcuInfusion",
   "IpdIcuInfusionEvent",

@@ -651,5 +651,15 @@
   ],
   "date": "11 Dec 2026",
   "version": "1.57"
+ },
+ {
+  "by": "abhikporel",
+  "changes": [
+   "PhAdjustmentDtl: new column(s) BatchNo, MfgDate, ExpiryDate, Mrp, PurchaseRate, GstPercent",
+   "PhAdjustmentDtl.BatchId: now nullable",
+   "Lookup values changed: ApprovalModule"
+  ],
+  "date": "13 Dec 2026",
+  "version": "1.58"
  }
 ]

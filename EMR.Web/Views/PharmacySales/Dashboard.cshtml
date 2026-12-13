@@ -160,6 +160,91 @@
         </div>
     </div>
 
+    @* ── IPD issues: medicine to admitted patients (SQLScripts/2651) ── *@
+    @if (d.Ipd is { } ip)
+    {
+        var sm = ip.Summary; var wardMax = ip.Wards.Count == 0 ? 1 : Math.Max(1, ip.Wards.Max(w => w.Net));
+        string Reason(string r) { var t = r.Replace('_', ' ').ToLowerInvariant(); return t.Length == 0 ? t : char.ToUpperInvariant(t[0]) + t[1..]; }
+        string Pct(decimal v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        <div class="card-x ipd-sec mb-3">
+            <div class="hd flex-wrap"><i class="bi bi-hospital"></i>IPD issues · medicine to admitted patients
+                <span class="ms-auto small d-flex gap-2 align-items-center">
+                    <a href="@Link("IPD")" class="ipd-link">Show IPD issues in the list</a>
+                    <a asp-controller="PhIpdIssue" asp-action="Index" asp-permission="PHARMACY.IPDISSUE:VIEW" class="btn btn-sm btn-outline-success py-0"><i class="bi bi-box-arrow-up-right me-1"></i>IPD Issue</a>
+                </span>
+            </div>
+            <div class="bd">
+                <div class="ipd-tiles">
+                    <div class="t"><span>Net issued</span><b>@N(sm.Net)</b><small>@sm.Issues issue(s) · @sm.Patients patient(s)</small></div>
+                    <div class="t"><span>Margin</span><b>@N(sm.Margin)</b><small>@sm.MarginPct.ToString("0.0")% on @N(sm.Net)</small></div>
+                    <div class="t"><span>Returned from wards</span><b>@N(sm.Returns)</b><small>of @N(sm.Gross) issued</small></div>
+                    <div class="t"><span>On final IP bills</span><b>@N(sm.BilledNet)</b><small>@N(sm.UnbilledNet) not yet billed (patients in the ward)</small></div>
+                    <a class="t @(sm.OpenIndents > 0 ? "warn" : "")" asp-controller="PhIpdIssue" asp-action="Index" asp-permission="PHARMACY.IPDISSUE:VIEW">
+                        <span>Indents waiting now</span><b>@sm.OpenIndents</b>
+                        <small>@(sm.OpenIndents == 0 ? "Nothing waiting" : $"{sm.OpenLines} line(s)" + (sm.UrgentIndents > 0 ? $" · {sm.UrgentIndents} urgent" : "") + (sm.OldestOpenAt is { } o ? $" · oldest {o:dd MMM HH:mm}" : ""))</small></a>
+                    <div class="t @(sm.AwaitingReceipt > 0 ? "warn" : "")"><span>Ward to confirm receipt</span><b>@sm.AwaitingReceipt</b><small>@sm.NotIssuedLines line(s) not issued in the period</small></div>
+                </div>
+                @if (sm.Issues == 0)
+                {
+                    <div class="empty">No medicine was issued to admitted patients in this period.</div>
+                }
+                else
+                {
+                    <div class="row g-3 mt-1">
+                        <div class="col-12 col-xl-4">
+                            <div class="sub-hd">By ward</div>
+                            @foreach (var w in ip.Wards)
+                            {
+                                <div class="rowline"><span class="me-auto text-truncate" title="@w.WardName">@w.WardName</span><span class="text-muted small">@w.Patients pt · @w.Issues iss.</span><b class="num">@N(w.Net)</b></div>
+                                <div class="meter mb-1"><span class="c-ipd" style="width:@Pct(Math.Max(0, w.Net) * 100 / wardMax)%;background:var(--c)"></span></div>
+                            }
+                            <div class="sub-hd mt-3">Medicines and consumables</div>
+                            @foreach (var h in ip.Heads)
+                            {
+                                var hm = h.Net == 0 ? 0 : (h.Net - h.Cost) * 100 / h.Net;
+                                <div class="rowline"><span class="me-auto">@h.Head</span><span class="text-muted small">@h.Issues issue(s) · margin @hm.ToString("0")%</span><b class="num">@N(h.Net)</b></div>
+                            }
+                            @if (ip.NotIssued.Count > 0)
+                            {
+                                <div class="sub-hd mt-3">Not issued (why)</div>
+                                @foreach (var r in ip.NotIssued)
+                                {
+                                    <div class="rowline"><span class="me-auto">@Reason(r.Reason)</span><b class="num">@r.Lines</b></div>
+                                }
+                            }
+                        </div>
+                        <div class="col-12 col-xl-8">
+                            <div class="sub-hd">Top patients by medicine value</div>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0 docs">
+                                    <thead><tr><th>Patient</th><th>IP no.</th><th>Ward · bed</th><th class="text-end">Issues</th><th class="text-end">Returned</th><th class="text-end">Net</th><th>Last issue</th><th>Status</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var pt in ip.Patients)
+                                        {
+                                            <tr data-href="@Url.ActionEncrypted("Patient", "IpdAdmission", new { id = pt.AdmissionId, tab = "indent" })">
+                                                <td class="fw-semibold">@(pt.PatientName ?? "—")<div class="small text-muted fw-normal">@pt.PatientCode</div></td>
+                                                <td class="num small">@pt.IpNo</td>
+                                                <td class="small">@pt.Bed</td>
+                                                <td class="text-end num">@pt.Issues</td>
+                                                <td class="text-end num">@(pt.Returns == 0 ? "—" : N2(pt.Returns))</td>
+                                                <td class="text-end num fw-semibold">@N2(pt.Net)</td>
+                                                <td class="num small">@pt.LastIssueAt.ToString("dd MMM HH:mm")</td>
+                                                <td>
+                                                    <span class="st @(pt.Status == "ADMITTED" ? "ADMITTED" : "")">@(pt.Status == "ADMITTED" ? "In ward" : pt.Status.ToLowerInvariant())</span>
+                                                    <span class="st @(pt.Billed ? "BILLED" : "UNBILLED")">@(pt.Billed ? "billed" : "not billed")</span>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
     @* ── top items ── *@
     <div class="card-x mb-3">
         <div class="hd"><i class="bi bi-trophy"></i>Top 10 items by net value<span class="ms-auto small"><span class="chan c-pos">POS</span> <span class="chan c-direct">Direct</span> <span class="chan c-ipd">IPD</span></span></div>

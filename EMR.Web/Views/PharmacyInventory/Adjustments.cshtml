@@ -4,19 +4,47 @@
     string kind = ViewBag.Kind, title = ViewBag.Title, page = ViewBag.Page; string? status = ViewBag.Status;
     ViewData["Title"] = title;
     var stats = new List<KeyValuePair<string, int>> { new("Drafts", Model.Count(m => m.Status == "DRAFT")), new("Awaiting approval", Model.Count(m => m.Status == "SUBMITTED")), new("Approved", Model.Count(m => m.Status == "APPROVED")) };
-    var desc = kind == "WRITEOFF" ? "Expired or damaged stock destroyed, with the destruction record. Maker-checker: another user (Approval Matrix approver if set) approves; stock goes out and the cost is written off in the books."
-                                  : "Stock found more or less than the system shows (breakage, theft, count difference). Maker-checker approval; the value is posted to the stock adjustment ledger.";
+    var desc = kind switch
+    {
+        "WRITEOFF" => "Expired or damaged stock destroyed, with the destruction record. Maker-checker: another user (Approval Matrix approver if set) approves; stock goes out and the cost is written off in the books.",
+        "OPENING" => "The stock the pharmacy already holds when it starts using this module: item, batch, expiry, MRP, purchase rate and quantity. Maker-checker approval creates the batches, brings the stock in and posts it to the books (Pharmacy Inventory / Opening Balance Difference).",
+        _ => "Stock found more or less than the system shows (breakage, theft, count difference). Maker-checker approval; the value is posted to the stock adjustment ledger."
+    };
+    var icon = kind switch { "WRITEOFF" => "bi-trash3", "OPENING" => "bi-box-arrow-in-down", _ => "bi-plus-slash-minus" };
+    var opening = ViewBag.Opening as PhOpeningStatus;
 }
 <link rel="stylesheet" href="~/css/pharmacy-masters.css" asp-append-version="true" />
-<partial name="_PharmacyMasterHeader" model="@(new PhHeader(title, kind == "WRITEOFF" ? "bi-trash3" : "bi-plus-slash-minus", desc, null, null, Stats: stats, Section: "Pharmacy", Group: "Inventory"))" />
+<partial name="_PharmacyMasterHeader" model="@(new PhHeader(title, icon, desc, null, null, Stats: stats, Section: "Pharmacy", Group: "Inventory"))" />
+@if (opening != null && kind == "ADJUST" && opening.NeedsOpening)
+{
+    <div class="ph-open-banner mb-3" asp-permission="PHARMACY.OPENINGSTOCK:VIEW">
+        <i class="bi bi-box-arrow-in-down"></i>
+        <div class="flex-grow-1"><b>Starting with the pharmacy? Enter the opening stock first.</b>
+            <div class="small">This branch has no stock yet. Opening Stock brings in what is already on the shelves: new batches with expiry, MRP and purchase rate. Stock Adjustment only corrects batches that are already in stock.@(opening.Pending > 0 ? $" {opening.Pending} opening stock document(s) are waiting." : "")</div></div>
+        <a asp-controller="PhOpeningStock" asp-action="@(opening.Pending > 0 ? "Index" : "Form")" class="btn btn-primary btn-sm text-nowrap"><i class="bi bi-arrow-right-circle me-1"></i>@(opening.Pending > 0 ? "Open opening stock" : "Enter opening stock")</a>
+    </div>
+}
+@if (opening != null && kind == "OPENING")
+{
+    <div class="ph-open-banner @(opening.NeedsOpening ? "" : "is-done") mb-3">
+        <i class="bi @(opening.NeedsOpening ? "bi-info-circle" : "bi-check2-circle")"></i>
+        <div class="flex-grow-1">
+            @if (opening.NeedsOpening) { <b>Required the first time: this branch has no pharmacy stock yet.</b> }
+            else { <b>@opening.Approved opening stock document(s) approved · @EmrCurrency.Format(opening.ApprovedValue) at cost.</b> }
+            <div class="small">Enter it in parts if you like (rack by rack or one per store), or read a file (Excel saved as CSV). A batch that is already in stock is corrected with Stock Adjustment, not here.</div>
+        </div>
+        <a asp-controller="PhAdjustments" asp-action="Index" asp-permission="PHARMACY.STOCKADJUST:VIEW" class="btn btn-outline-secondary btn-sm text-nowrap">Stock Adjustment</a>
+    </div>
+}
 <div class="card shadow-sm border-0">
     <form method="get" class="card-body py-2 ph-toolbar border-bottom d-flex flex-wrap gap-2 align-items-center">
         <select name="status" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()"><option value="">All statuses</option>@foreach (var (v, t) in new[] { ("DRAFT", "Draft"), ("SUBMITTED", "Awaiting approval"), ("APPROVED", "Approved"), ("REJECTED", "Rejected"), ("CANCELLED", "Cancelled") }) { <option value="@v" selected="@(v == status)">@t</option> }</select>
+        @if (kind == "ADJUST" && opening != null && !opening.NeedsOpening) { <a asp-controller="PhOpeningStock" asp-action="Index" asp-permission="PHARMACY.OPENINGSTOCK:VIEW" class="btn btn-sm btn-outline-primary"><i class="bi bi-box-arrow-in-down me-1"></i>Opening stock</a> }
         @if (kind == "WRITEOFF") { <a asp-action="Expiry" class="btn btn-sm btn-outline-warning"><i class="bi bi-calendar-x me-1"></i>Expiry list</a> }
         <a asp-action="Form" asp-permission="@($"{page}:SAVE")" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-plus-circle me-1"></i>New</a>
     </form>
     <div class="ph-wrap"><table class="table table-hover mb-0 ph-table ph-editable">
-        <thead><tr><th>#</th><th>Number</th><th>Date</th><th>Reason</th><th>Remarks</th><th class="text-end">Batches</th><th class="text-end">Value (cost)</th><th>By</th><th>Status</th></tr></thead>
+        <thead><tr><th>#</th><th>Number</th><th>Date</th><th>@(kind == "OPENING" ? "Store" : "Reason")</th><th>Remarks</th><th class="text-end">@(kind == "OPENING" ? "Lines" : "Batches")</th><th class="text-end">Value (cost)</th><th>By</th><th>Status</th></tr></thead>
         <tbody>@for (var i = 0; i < Model.Count; i++) { var r = Model[i];
             <tr onclick="location.href='@Url.ActionEncrypted("Form", new { id = r.Id })'"><td class="text-muted small">@(i + 1)</td><td class="font-monospace small fw-semibold">@(r.DocNo ?? "Draft #" + r.Id)</td><td>@r.DocDate.ToString("dd-MMM-yyyy")</td><td>@r.Party</td><td class="small text-muted">@r.Ref</td>
                 <td class="text-end">@r.Lines</td><td class="text-end @(r.Value < 0 ? "text-danger" : "text-success")">@EmrCurrency.Number(r.Value)</td><td class="small">@r.CreatedByName</td><td><partial name="~/Views/PharmacyInventory/_InvStatus.cshtml" model="r.Status" /></td></tr> }</tbody>

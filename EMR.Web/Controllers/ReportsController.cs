@@ -348,6 +348,7 @@ public class ReportsController : Controller
         ["bom-register"]          = new[] { "appliesTo", "departmentId", "categoryId" },
         ["bom-coverage"]          = new[] { "coverage", "departmentId" },
         ["item-where-used"]       = new[] { "usage", "categoryId", "itemId" },
+        ["bom-item-stock"]        = new[] { "stockStatus", "usage", "categoryId", "storeId" },   // SQLScripts/2652
         ["bom-history"]           = new[] { "eventType", "departmentId", "changedBy" },
         ["test-cost-sheet"]       = new[] { "kind", "departmentId" },
         ["price-vs-cost"]         = new[] { "kind", "marginBand", "departmentId" },
@@ -416,6 +417,7 @@ public class ReportsController : Controller
     [HttpGet] public IActionResult LabBomRegister() => LabReportPage("LabBomRegister");
     [HttpGet] public IActionResult LabBomCoverage() => LabReportPage("LabBomCoverage");
     [HttpGet] public IActionResult LabItemWhereUsed() => LabReportPage("LabItemWhereUsed");
+    [HttpGet] public IActionResult LabBomItemStock() => LabReportPage("LabBomItemStock");   // SQLScripts/2652
     [HttpGet] public IActionResult LabBomHistory() => LabReportPage("LabBomHistory");
     [HttpGet] public IActionResult LabTestCostSheet() => LabReportPage("LabTestCostSheet");
     [HttpGet] public IActionResult LabPriceVsCost() => LabReportPage("LabPriceVsCost");

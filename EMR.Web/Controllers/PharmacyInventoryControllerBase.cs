@@ -40,6 +40,6 @@ public abstract class PharmacyInventoryControllerBase(IPharmacyInventoryService 
     protected IActionResult Back(string? error, string ok, object route, string action = "Form")
     {
         if (error != null) TempData["Error"] = error; else TempData["Success"] = ok;
-        return RedirectToAction(action, route);
+        return this.RedirectToActionEncrypted(action, route);
     }
 }

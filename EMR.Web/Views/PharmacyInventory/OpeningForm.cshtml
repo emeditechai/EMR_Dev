@@ -1,0 +1,81 @@
+@using System.Text.Json
+@using EMR.Web.Services
+@using EMR.Web.Extensions
+@model PhInvDoc
+@{
+    var d = Model; string page = ViewBag.Page, title = ViewBag.Title; int me = ViewBag.UserId; var approvers = (List<int>)ViewBag.Approvers;
+    var editable = d.Status == "DRAFT"; var isNew = d.Id == 0; var mine = d.CreatedBy == me;
+    ViewData["Title"] = isNew ? "New opening stock" : d.DocNo ?? "Opening stock draft";
+    var stores = ViewBag.Stores as List<PhStoreOption> ?? new();
+    string D(DateTime? v) => v?.ToString("yyyy-MM-dd") ?? "";
+    var cfg = new
+    {
+        id = d.Id, editable,
+        saveUrl = Url.Action("Save"), searchUrl = Url.Action("ItemSearch"), resolveUrl = Url.Action("Resolve"),
+        lines = d.Lines.Select(l => new
+        {
+            l.ItemId, l.ItemName, l.ItemCode, l.FormShort, l.PackSize, l.SaleUom, l.PurchaseUom, l.ConversionQty, l.BatchNo,
+            MfgDate = D(l.MfgDate), ExpiryDate = D(l.ExpiryDate), l.Mrp, l.PurchaseRate, l.GstPercent, l.Qty, l.Remarks
+        })
+    };
+}
+<link rel="stylesheet" href="~/css/pharmacy-masters.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/pharmacy-opening.css" asp-append-version="true" />
+<div class="op-page">
+<partial name="_PharmacyMasterHeader" model="@(new PhHeader(title, "bi-box-arrow-in-down", isNew ? "Stock already on the shelves when the pharmacy starts: each line is a batch with expiry, MRP, purchase rate and quantity." : $"by {d.CreatedByName}, {d.CreatedDate:dd-MMM-yyyy HH:mm}" + (d.ApprovedByName != null ? $" · decided by {d.ApprovedByName}, {d.ApprovedDate:dd-MMM HH:mm}" : ""), null, null, ViewData["Title"]!.ToString(), isNew ? "New" : d.DocNo ?? "Draft", Url.Action("Index"), Section: "Pharmacy", Group: "Inventory"))" />
+@if (d.ActionRemarks != null) { <div class="alert alert-light border small py-2"><b>Approver's note:</b> @d.ActionRemarks</div> }
+@if (d.Status == "SUBMITTED") { <div class="alert alert-info small py-2"><i class="bi bi-person-check me-1"></i>@(approvers.Count > 0 ? "Approval Matrix applies: only its named approvers can approve." : "Any other user with the Approve permission can approve.") @(mine ? "You made this document, so you cannot approve it." : "") On approval the batches are created, the stock comes in and the value is posted to the books.</div> }
+@if (d.Status == "APPROVED") { <div class="alert alert-success small py-2"><i class="bi bi-check2-circle me-1"></i>Stock is in: @EmrCurrency.Format(d.PlusValue) at cost, posted Dr Pharmacy Inventory / Cr Opening Balance Difference.</div> }
+
+<form id="opForm" onsubmit="return false">
+@Html.AntiForgeryToken()
+<div class="card op-card mb-3">
+    <div class="card-body op-head row g-2 align-items-end">
+        <div class="col-6 col-md-2"><label class="form-label">Status</label><div><partial name="~/Views/PharmacyInventory/_InvStatus.cshtml" model="d.Status" /></div></div>
+        <div class="col-6 col-md-2"><label class="form-label req" for="docDate">Opening date</label><input type="date" id="docDate" class="form-control form-control-sm" value="@D(d.DocDate)" max="@D(DateTime.Today)" disabled="@(!editable)" /></div>
+        <div class="col-6 col-md-3"><label class="form-label req" for="store">Store</label>
+            @if (!editable || stores.Count < 2) { <input class="form-control form-control-sm" value="@(d.StoreName ?? stores.FirstOrDefault(s => s.IsDefault)?.StoreName ?? stores.FirstOrDefault()?.StoreName)" disabled /> }
+            @if (editable) { <select id="store" class="form-select form-select-sm @(stores.Count < 2 ? "d-none" : "")">@foreach (var s in stores) { <option value="@s.StoreId" selected="@(d.StoreId == s.StoreId || (d.StoreId == null && s.IsDefault))">@s.StoreName</option> }</select> }
+        </div>
+        <div class="col-6 col-md-5"><label class="form-label" for="remarks">Remarks</label><input id="remarks" class="form-control form-control-sm" maxlength="300" value="@d.Remarks" disabled="@(!editable)" placeholder="e.g. Rack A to D, counted on 01-Apr" /></div>
+    </div>
+    <div class="op-tools">
+        @if (editable)
+        {
+            <div class="op-pick"><i class="bi bi-search"></i><input id="pick" class="form-control form-control-sm" placeholder="Add item: name, code or barcode (Enter adds the first)" autocomplete="off" /><div id="pickList" class="list-group shadow d-none"></div></div>
+            <button type="button" id="btnFile" class="btn btn-sm btn-outline-primary" asp-permission="@($"{page}:SAVE")"><i class="bi bi-file-earmark-arrow-up me-1"></i>Read file</button>
+            <input type="file" id="file" accept=".csv,text/csv,.txt" class="d-none" />
+            <button type="button" id="btnTemplate" class="btn btn-sm btn-link px-1"><i class="bi bi-download me-1"></i>File template</button>
+        }
+        <div class="op-kpis"><span class="op-kpi">Lines<b id="kLines">0</b></span><span class="op-kpi">Items<b id="kItems">0</b></span><span class="op-kpi">Value at cost<b id="kValue">0</b></span></div>
+    </div>
+    <div id="importReport" class="alert alert-warning small m-2 py-2 d-none"></div>
+</div>
+
+<div class="card op-card mb-2">
+    <div class="op-wrap"><table class="table table-sm op-table">
+        <thead><tr><th class="op-n">#</th><th>Item</th><th class="req">Batch no.</th><th>Mfg</th><th class="req">Expiry</th><th class="text-end req">MRP / pack</th><th class="text-end req">Rate / pack</th><th class="text-end">Packs</th><th class="text-end">Loose</th><th class="text-end">Qty</th><th class="text-end">Value</th><th>Remarks</th><th></th></tr></thead>
+        <tbody id="lines"></tbody>
+        <tfoot><tr><td colspan="10" class="text-end">Total at cost</td><td class="text-end" id="tot">0.00</td><td colspan="2"></td></tr></tfoot>
+    </table></div>
+</div>
+<div class="op-note mb-2"><i class="bi bi-info-circle me-1"></i>Rate is the purchase rate per pack before GST (it values the stock). Quantity = packs × units per pack + loose units. Expiry and Mfg are month / year. The same item + batch + MRP is one batch, as on a GRN. A batch already in stock in this store is corrected with Stock Adjustment.</div>
+</form>
+
+<div class="op-actions d-flex flex-wrap gap-2 justify-content-end align-items-center">
+    <a asp-action="Index" class="btn btn-outline-secondary me-auto">Back</a>
+    @if (!isNew && d.Status != "DRAFT") { <a asp-action="Print" asp-encrypted-route-id="@d.Id" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-printer me-1"></i>Print</a> }
+    @if (editable) { <button type="button" id="btnSave" asp-permission="@($"{page}:SAVE")" class="btn btn-outline-primary"><i class="bi bi-save me-1"></i>Save draft</button> }
+    @if (!isNew && d.Status == "DRAFT") { <form method="post" asp-action="Submit" asp-encrypted-route-id="@d.Id" asp-permission="@($"{page}:SUBMIT")" data-confirm="Submit the opening stock for approval? It cannot be changed after that." data-dirty-check="1"><button class="btn btn-primary"><i class="bi bi-send me-1"></i>Submit</button></form> }
+    @if (d.Status == "SUBMITTED" && !mine)
+    {
+        <form method="post" asp-action="Reject" asp-encrypted-route-id="@d.Id" asp-permission="@($"{page}:REJECT")" data-remarks="Reason for rejecting" data-required="1"><button class="btn btn-outline-danger">Reject</button></form>
+        <form method="post" asp-action="Approve" asp-encrypted-route-id="@d.Id" asp-permission="@($"{page}:APPROVE")" data-remarks="Approver's note (optional)"><button class="btn btn-success"><i class="bi bi-check2-circle me-1"></i>Approve</button></form>
+    }
+    @if (d.Status is "DRAFT" or "SUBMITTED" && !isNew) { <form method="post" asp-action="Cancel" asp-encrypted-route-id="@d.Id" asp-permission="@($"{page}:CANCEL")" data-confirm="Cancel this opening stock document?"><button class="btn btn-outline-danger">Cancel</button></form> }
+</div>
+</div>
+<script id="opConfig" type="application/json">@Html.Raw(JsonSerializer.Serialize(cfg).Replace("</", "<\\/"))</script>
+@section Scripts {
+<script src="~/js/pharmacy/opening-stock.js" asp-append-version="true"></script>
+}

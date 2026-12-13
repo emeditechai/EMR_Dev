@@ -143,7 +143,11 @@ public class PhInvLine
     public string? BatchNo { get; set; }
     public DateTime? ExpiryDate { get; set; }
     public decimal Mrp { get; set; }
-    public decimal Qty { get; set; }               // adjustment: change (+/-); transfer: request
+    public DateTime? MfgDate { get; set; }         // opening stock (SQLScripts/2649): the batch it brings
+    public decimal? PurchaseRate { get; set; }     // opening stock: per pack, before GST
+    public decimal? GstPercent { get; set; }
+    public string? PackSize { get; set; }
+    public decimal Qty { get; set; }               // adjustment: change (+/-); transfer: request; opening: sale units in
     public decimal DispatchQty { get; set; }
     public decimal? ReceivedQty { get; set; }
     public decimal UnitCost { get; set; }
@@ -156,6 +160,33 @@ public class PhInvLine
     public bool RecountRequired { get; set; }
     public DateTime? RecountedDate { get; set; }
     public string? RecountedByName { get; set; }
+}
+
+/// <summary>Opening stock state of the branch (SQLScripts/2649): banner "start with opening stock".</summary>
+public class PhOpeningStatus
+{
+    public bool HasStock { get; set; }
+    public int Approved { get; set; }
+    public int Pending { get; set; }
+    public decimal ApprovedValue { get; set; }
+    public bool NeedsOpening => !HasStock && Approved == 0;
+}
+
+/// <summary>An item found by code / barcode for a file of opening stock.</summary>
+public class PhOpeningItem
+{
+    public string Code { get; set; } = "";
+    public int ItemId { get; set; }
+    public string ItemCode { get; set; } = "";
+    public string ItemName { get; set; } = "";
+    public string? FormShort { get; set; }
+    public string? PackSize { get; set; }
+    public string PurchaseUom { get; set; } = "";
+    public string SaleUom { get; set; } = "";
+    public int ConversionQty { get; set; }
+    public decimal GstPercent { get; set; }
+    public decimal? LastRate { get; set; }
+    public decimal? LastMrp { get; set; }
 }
 
 /// <summary>A rack of the cycle count plan (SQLScripts/2405).</summary>
@@ -307,6 +338,10 @@ public interface IPharmacyInventoryService
     Task<PhInvDoc?> GetAdjustmentAsync(int companyId, int branchId, int id);
     Task<(int Id, string? Error)> SaveAdjustmentAsync(int companyId, int branchId, PhInvDoc d, int userId);
     Task<string?> AdjustmentActionAsync(int companyId, int branchId, int id, string action, string? remarks, int userId);
+    Task<PhInvDoc?> GetOpeningAsync(int companyId, int branchId, int id);
+    Task<(int Id, string? Error)> SaveOpeningAsync(int companyId, int branchId, PhInvDoc d, int userId);
+    Task<PhOpeningStatus> OpeningStatusAsync(int companyId, int branchId);
+    Task<List<PhOpeningItem>> OpeningItemsAsync(int companyId, int branchId, IEnumerable<string> codes);
 
     Task<List<PhInvDocRow>> CountsAsync(int companyId, int branchId);
     Task<PhInvDoc?> GetCountAsync(int companyId, int branchId, int id);
@@ -494,6 +529,28 @@ public class PharmacyInventoryService(PharmacyApiClient api) : IPharmacyInventor
 
     public async Task<string?> AdjustmentActionAsync(int companyId, int branchId, int id, string action, string? remarks, int userId) =>
         (await api.PostAsync<Res>($"{Base}/adjustment/action", new { companyId, branchId, userId, id, action, remarks })).Error;
+
+    // ── opening stock (SQLScripts/2649) ──────────────────────────────────────────────────────────────────
+    public Task<PhInvDoc?> GetOpeningAsync(int companyId, int branchId, int id) => DocAsync($"{Base}/opening/{id}" + Q(("companyId", companyId), ("branchId", branchId)));
+
+    public async Task<(int Id, string? Error)> SaveOpeningAsync(int companyId, int branchId, PhInvDoc d, int userId)
+    {
+        var lines = d.Lines.Where(l => l.ItemId > 0).ToList();
+        if (lines.Count == 0) return (0, "Add at least one item.");
+        if (lines.Count > 2000) return (0, "At most 2000 lines on one document: split the opening stock into more documents (for example rack by rack).");
+        var r = await api.PostAsync<Res>($"{Base}/opening/save", new
+        {
+            d.Id, companyId, branchId, userId, d.DocDate, d.Remarks, d.StoreId,
+            Lines = Json(lines.Select(l => new { l.ItemId, l.BatchNo, MfgDate = l.MfgDate?.ToString("yyyy-MM-dd"), ExpiryDate = l.ExpiryDate?.ToString("yyyy-MM-dd"), l.Mrp, Rate = l.PurchaseRate, l.Qty, l.Remarks }))
+        });
+        return (r.Id, r.Error);
+    }
+
+    public async Task<PhOpeningStatus> OpeningStatusAsync(int companyId, int branchId) =>
+        await api.GetAsync<PhOpeningStatus?>($"{Base}/opening/status" + Q(("companyId", companyId), ("branchId", branchId))) ?? new PhOpeningStatus { HasStock = true };
+
+    public Task<List<PhOpeningItem>> OpeningItemsAsync(int companyId, int branchId, IEnumerable<string> codes) =>
+        api.PostAsync<List<PhOpeningItem>>($"{Base}/opening/items", new { companyId, branchId, Codes = Json(codes.Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()).Distinct().Take(3000)) });
 
     // ── physical stock verification ─────────────────────────────────────────────────────────────────────
     public Task<List<PhInvDocRow>> CountsAsync(int companyId, int branchId) =>

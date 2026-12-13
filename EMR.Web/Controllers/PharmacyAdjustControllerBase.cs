@@ -18,6 +18,7 @@ public abstract class PharmacyAdjustControllerBase(IPharmacyInventoryService inv
     public async Task<IActionResult> Index(string? status)
     {
         ViewBag.Kind = Kind; ViewBag.Title = Title; ViewBag.Status = status; ViewBag.Page = Module;
+        if (Kind == "ADJUST") ViewBag.Opening = await Inventory.OpeningStatusAsync(CompanyId, BranchId);   // SQLScripts/2649: "start with opening stock"
         return View("~/Views/PharmacyInventory/Adjustments.cshtml", await Inventory.AdjustmentsAsync(CompanyId, BranchId, Kind, status));
     }
 
@@ -30,6 +31,7 @@ public abstract class PharmacyAdjustControllerBase(IPharmacyInventoryService inv
         ViewBag.Stores = await Inventory.StoresAsync(CompanyId, BranchId, "ANY");
         ViewBag.Page = Module; ViewBag.Title = Title; ViewBag.UserId = UserId;
         ViewBag.Approvers = await Inventory.MatrixApproversAsync(CompanyId, Module, BranchId);
+        if (Kind == "ADJUST" && id == 0) ViewBag.Opening = await Inventory.OpeningStatusAsync(CompanyId, BranchId);
         return View("~/Views/PharmacyInventory/AdjustForm.cshtml", d);
     }
 

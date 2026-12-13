@@ -25,3 +25,8 @@
 .req::after { content: " *"; color: #dc2626; }
 .ph-dialog-head { background: #f5f0ff; }
 .ph-dialog-head .bi { color: var(--emr-primary, #644098); }
+/* opening stock banner (SQLScripts/2649): Stock Adjustment / Opening Stock lists, adjustment form */
+.ph-open-banner { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid #c7d7fe; background: linear-gradient(90deg, #eef4ff, #f8faff); color: #1e3a8a; }
+.ph-open-banner > .bi { font-size: 1.5rem; color: #2563eb; flex: none; }
+.ph-open-banner.is-done { border-color: #bbf7d0; background: linear-gradient(90deg, #f0fdf4, #fbfffc); color: #14532d; }
+.ph-open-banner.is-done > .bi { color: #16a34a; }

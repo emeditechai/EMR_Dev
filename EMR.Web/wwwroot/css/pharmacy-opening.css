@@ -1,0 +1,34 @@
+/* Pharmacy > Inventory > Opening Stock form (SQLScripts/2649). Scoped to .op-page. */
+.op-page .op-card { border: 0; border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, .08); }
+.op-page .op-head .form-label { font-size: .75rem; font-weight: 600; color: #475569; margin-bottom: 2px; }
+.op-page .op-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-top: 1px solid #eef2f7; background: #fafbff; border-radius: 0 0 12px 12px; }
+.op-page .op-pick { position: relative; flex: 1 1 320px; max-width: 520px; }
+.op-page .op-pick .bi-search { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
+.op-page .op-pick input { padding-left: 32px; }
+.op-page .op-pick .list-group { position: absolute; z-index: 40; width: 100%; max-height: 320px; overflow: auto; }
+.op-page .op-pick .list-group-item.active { background: #eef2ff; color: inherit; border-color: #c7d2fe; }
+.op-page .op-kpis { display: flex; gap: 8px; margin-left: auto; }
+.op-page .op-kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 3px 10px; font-size: .75rem; color: #64748b; white-space: nowrap; }
+.op-page .op-kpi b { color: #0f172a; font-size: .9rem; margin-left: 4px; }
+.op-page .op-wrap { max-height: calc(100vh - 330px); min-height: 180px; overflow: auto; }
+.op-page .op-table { margin: 0; }
+.op-page .op-table thead th { position: sticky; top: 0; z-index: 3; background: #f1f5f9; font-size: .7rem; text-transform: uppercase; letter-spacing: .03em; color: #475569; white-space: nowrap; padding: 6px; }
+.op-page .op-table td { padding: 4px 6px; vertical-align: middle; font-size: .85rem; }
+.op-page .op-table .form-control { height: 30px; padding: 2px 6px; font-size: .85rem; }
+.op-page .op-table .op-n { width: 34px; color: #94a3b8; font-size: .75rem; }
+.op-page .op-table .op-item { min-width: 210px; }
+.op-page .op-table .op-item small { display: block; color: #64748b; font-size: .72rem; }
+.op-page .op-table .w-batch { width: 120px; }
+.op-page .op-table .w-month { width: 128px; }
+.op-page .op-table .w-money { width: 96px; }
+.op-page .op-table .w-qty { width: 78px; }
+.op-page .op-table .op-calc { white-space: nowrap; text-align: right; }
+.op-page .op-table tr.op-err td { background: #fff1f2; }
+.op-page .op-table .invalid-feedback { display: block; font-size: .7rem; margin: 1px 0 0; }
+.op-page .op-table tfoot td { position: sticky; bottom: 0; background: #f8fafc; font-weight: 700; border-top: 2px solid #e2e8f0; }
+.op-page .op-empty { text-align: center; color: #94a3b8; padding: 36px 10px; }
+.op-page .op-empty .bi { font-size: 2rem; display: block; margin-bottom: 6px; }
+.op-page .op-badge-exp { font-size: .65rem; background: #fee2e2; color: #b91c1c; border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+.op-page .op-note { font-size: .78rem; color: #64748b; }
+.op-page .op-import-report { max-height: 160px; overflow: auto; font-size: .8rem; }
+.op-page .op-actions { position: sticky; bottom: 0; z-index: 20; background: var(--bs-body-bg, #fff); padding: 10px 0; border-top: 1px solid #eef2f7; }

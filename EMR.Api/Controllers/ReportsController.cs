@@ -162,6 +162,7 @@ public class ReportsController : ControllerBase
             ["bom-register"]          = ("dbo.usp_Api_LabReport_BomRegister",          new[] { "AppliesTo" },             new[] { "DepartmentId", "CategoryId" }),
             ["bom-coverage"]          = ("dbo.usp_Api_LabReport_BomCoverage",          new[] { "Coverage" },              new[] { "DepartmentId" }),
             ["item-where-used"]       = ("dbo.usp_Api_LabReport_ItemWhereUsed",        new[] { "Usage" },                 new[] { "CategoryId", "ItemId" }),
+            ["bom-item-stock"]        = ("dbo.usp_Api_LabReport_BomItemStock",         new[] { "StockStatus", "Usage" },  new[] { "CategoryId", "StoreId" }),   // SQLScripts/2652
             ["bom-history"]           = ("dbo.usp_Api_LabReport_BomHistory",           new[] { "EventType" },             new[] { "DepartmentId", "ChangedBy" }),
             ["test-cost-sheet"]       = ("dbo.usp_Api_LabReport_TestCostSheet",        new[] { "Kind" },                  new[] { "DepartmentId" }),
             ["price-vs-cost"]         = ("dbo.usp_Api_LabReport_PriceVsCost",          new[] { "Kind", "MarginBand" },    new[] { "DepartmentId" }),
