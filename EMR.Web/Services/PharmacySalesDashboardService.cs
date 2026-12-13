@@ -81,6 +81,7 @@ public class PhSalesDashboard
     public List<PhSalesItem> TopItems { get; set; } = [];
     public List<PhSalesDoc> Docs { get; set; } = [];
     public PhSalesDocTotals Totals { get; set; } = new();
+    public PhSalesIpd? Ipd { get; set; }          // SQLScripts/2651; null when it could not be read
 
     public PhSalesChannel Of(string channel) => Channels.FirstOrDefault(c => c.Channel == channel) ?? new PhSalesChannel { Channel = channel, Label = channel };
     public decimal TotalNet => Channels.Sum(c => c.Net);
@@ -92,9 +93,56 @@ public class PhSalesDashboard
     public int Pages => PageSize <= 0 ? 1 : Math.Max(1, (int)Math.Ceiling(Totals.TotalRows / (double)PageSize));
 }
 
+/// <summary>IPD issue details of the period (SQLScripts/2651).</summary>
+public class PhSalesIpdSummary
+{
+    public int Issues { get; set; }
+    public int Patients { get; set; }
+    public decimal Gross { get; set; }
+    public decimal Returns { get; set; }
+    public decimal Net { get; set; }
+    public decimal Cost { get; set; }
+    public decimal BilledNet { get; set; }
+    public decimal UnbilledNet { get; set; }
+    public int OpenIndents { get; set; }
+    public int OpenLines { get; set; }
+    public int UrgentIndents { get; set; }
+    public DateTime? OldestOpenAt { get; set; }
+    public int NotIssuedLines { get; set; }
+    public int AwaitingReceipt { get; set; }
+    public decimal Margin => Net - Cost;
+    public decimal MarginPct => Net == 0 ? 0 : Margin * 100 / Net;
+}
+public class PhSalesIpdHead { public string Head { get; set; } = ""; public int Issues { get; set; } public decimal Net { get; set; } public decimal Cost { get; set; } }
+public class PhSalesIpdWard { public string WardName { get; set; } = ""; public int Patients { get; set; } public int Issues { get; set; } public decimal Net { get; set; } public decimal Returns { get; set; } public decimal Cost { get; set; } }
+public class PhSalesIpdPatient
+{
+    public int AdmissionId { get; set; }
+    public string? IpNo { get; set; }
+    public string? PatientName { get; set; }
+    public string? PatientCode { get; set; }
+    public string? Bed { get; set; }
+    public string Status { get; set; } = "";
+    public bool Billed { get; set; }
+    public int Issues { get; set; }
+    public decimal Net { get; set; }
+    public decimal Returns { get; set; }
+    public DateTime LastIssueAt { get; set; }
+}
+public class PhSalesIpdReason { public string Reason { get; set; } = ""; public int Lines { get; set; } }
+public class PhSalesIpd
+{
+    public PhSalesIpdSummary Summary { get; set; } = new();
+    public List<PhSalesIpdHead> Heads { get; set; } = [];
+    public List<PhSalesIpdWard> Wards { get; set; } = [];
+    public List<PhSalesIpdPatient> Patients { get; set; } = [];
+    public List<PhSalesIpdReason> NotIssued { get; set; } = [];
+}
+
 public interface IPharmacySalesDashboardService
 {
     Task<PhSalesDashboard> GetAsync(int companyId, int branchId, DateTime from, DateTime to, string? channel, string? search, int page, int pageSize);
+    Task<PhSalesIpd> GetIpdAsync(int companyId, int branchId, DateTime from, DateTime to);
 }
 
 /// <summary>Pharmacy > Sales > Sales Dashboard through EMR.Api (api/pharmacy/sales-dashboard, SQLScripts/2568).</summary>
@@ -116,6 +164,20 @@ public class PharmacySalesDashboardService(PharmacyApiClient api) : IPharmacySal
             TopItems = sets[3].Select(Row<PhSalesItem>).ToList(),
             Docs = sets[4].Select(Row<PhSalesDoc>).ToList(),
             Totals = sets[5].Count > 0 ? Row<PhSalesDocTotals>(sets[5][0]) : new()
+        };
+    }
+
+    public async Task<PhSalesIpd> GetIpdAsync(int companyId, int branchId, DateTime from, DateTime to)
+    {
+        var sets = await api.GetAsync<List<List<JsonElement>>>("api/pharmacy/sales-dashboard/ipd" + PharmacyApiClient.Q(
+            ("companyId", companyId), ("branchId", branchId), ("from", from), ("to", to)));
+        return new PhSalesIpd
+        {
+            Summary = sets[0].Count > 0 ? Row<PhSalesIpdSummary>(sets[0][0]) : new(),
+            Heads = sets[1].Select(Row<PhSalesIpdHead>).ToList(),
+            Wards = sets[2].Select(Row<PhSalesIpdWard>).ToList(),
+            Patients = sets[3].Select(Row<PhSalesIpdPatient>).ToList(),
+            NotIssued = sets[4].Select(Row<PhSalesIpdReason>).ToList()
         };
     }
 }

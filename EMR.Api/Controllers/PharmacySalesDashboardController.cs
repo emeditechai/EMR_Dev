@@ -25,4 +25,12 @@ public class PharmacySalesDashboardController(IPharmacyProcService ph) : Control
         }, 6);
         return Ok(ApiResponse<List<List<IDictionary<string, object?>>>>.Ok(sets));
     }
+
+    /// <summary>IPD issue details of the period (SQLScripts/2651): summary, by head, by ward, top patients, not-issued reasons.</summary>
+    [HttpGet("ipd")]
+    public async Task<IActionResult> Ipd([FromQuery] int companyId, [FromQuery] int branchId, [FromQuery] DateTime? from, [FromQuery] DateTime? to)
+    {
+        var sets = await ph.SetsAsync("dbo.usp_Api_PhSalesDash_Ipd", new { CompanyId = companyId, BranchId = branchId, From = from?.Date, To = to?.Date }, 5);
+        return Ok(ApiResponse<List<List<IDictionary<string, object?>>>>.Ok(sets));
+    }
 }

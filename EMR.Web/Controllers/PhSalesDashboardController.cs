@@ -42,9 +42,16 @@ public class PhSalesDashboardController(IPharmacySalesDashboardService dashboard
         pageSize = pageSize is 10 or 25 or 50 or 100 ? pageSize : 25;
 
         PhSalesDashboard model;
+        // IPD issue details read alongside; if only they fail the page still shows the sales
+        var ipdTask = dashboard.GetIpdAsync(CompanyId, BranchId, from.Value, to.Value);
         try
         {
             model = await dashboard.GetAsync(CompanyId, BranchId, from.Value, to.Value, channel, search?.Trim(), page, pageSize);
+            try { model.Ipd = await ipdTask; }
+            catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException or System.Text.Json.JsonException)
+            {
+                logger.LogWarning(ex, "Pharmacy sales dashboard IPD details could not be loaded");
+            }
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException)
         {

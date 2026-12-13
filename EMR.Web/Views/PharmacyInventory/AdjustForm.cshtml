@@ -12,6 +12,20 @@
 }
 <link rel="stylesheet" href="~/css/pharmacy-masters.css" asp-append-version="true" />
 <partial name="_PharmacyMasterHeader" model="@(new PhHeader(title, wo ? "bi-trash3" : "bi-plus-slash-minus", isNew ? (wo ? "Pick expired / damaged batches and record how they are destroyed." : "Pick batches and enter + found / − short.") : $"by {d.CreatedByName}, {d.CreatedDate:dd-MMM-yyyy HH:mm}" + (d.ApprovedByName != null ? $" · decided by {d.ApprovedByName}, {d.ApprovedDate:dd-MMM HH:mm}" : ""), null, null, ViewData["Title"]!.ToString(), isNew ? "New" : d.DocNo ?? "Draft", Url.Action("Index"), Section: "Pharmacy", Group: "Inventory"))" />
+@{ var opening = ViewBag.Opening as PhOpeningStatus; }
+@if (opening != null && opening.NeedsOpening)
+{
+    <div class="ph-open-banner mb-3" asp-permission="PHARMACY.OPENINGSTOCK:VIEW">
+        <i class="bi bi-box-arrow-in-down"></i>
+        <div class="flex-grow-1"><b>First time? This branch has no pharmacy stock yet, so there is nothing to adjust.</b>
+            <div class="small">Enter what is already on the shelves with Opening Stock: new batches with expiry, MRP and purchase rate (one by one or from a file).</div></div>
+        <a asp-controller="PhOpeningStock" asp-action="Form" class="btn btn-primary btn-sm text-nowrap"><i class="bi bi-arrow-right-circle me-1"></i>Enter opening stock</a>
+    </div>
+}
+else if (opening != null)
+{
+    <div class="small text-muted mb-2" asp-permission="PHARMACY.OPENINGSTOCK:VIEW"><i class="bi bi-info-circle me-1"></i>Stock Adjustment corrects batches already in stock. A batch that is not in the system yet comes in by GRN, or by <a asp-controller="PhOpeningStock" asp-action="Form">Opening Stock</a> when the pharmacy starts.</div>
+}
 @if (d.ActionRemarks != null) { <div class="alert alert-light border small"><b>Approver's note:</b> @d.ActionRemarks</div> }
 @if (d.Status == "SUBMITTED") { <div class="alert alert-info small py-2"><i class="bi bi-person-check me-1"></i>@(approvers.Count > 0 ? "Approval Matrix applies: only its named approvers can approve." : "Any other user with the Approve permission can approve.") @(mine ? "You made this document, so you cannot approve it." : "")</div> }
 <form method="post" asp-action="Save" id="adjForm">
