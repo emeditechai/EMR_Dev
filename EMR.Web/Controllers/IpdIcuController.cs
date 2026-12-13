@@ -98,7 +98,7 @@ public class IpdIcuController(IpdApiClient api, IActionPermissionGuard permissio
         Write("ICU_CHART", () => api.PostAsync($"/admissions/{id}/icu/devices", b), "IPD.IcuDevice",
             $"Admission {id}: {(b.Prop("deviceId") is null ? "device started " + b.S("headName") : "device stopped")}", id);
 
-    /// <summary>Inform the under-care doctor of a critical LAB value from the ICU Board (SQLScripts/2658). WhatsApp / e-mail
+    /// <summary>Inform the under-care doctor of a critical LAB value from the ICU Board (SQLScripts/2662). WhatsApp / e-mail
     /// messages are sent by the LAB's critical value sender.</summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> InformDoctor([FromBody] JsonElement b)

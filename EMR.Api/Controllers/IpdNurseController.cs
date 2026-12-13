@@ -11,7 +11,7 @@ public record IpdNurseCancelRequest(int AssignmentId, string? Reason);
 public record IpdNurseCopyRequest(DateTime SourceDate, DateTime FromDate, DateTime ToDate, int? WardId);
 
 /// <summary>
-/// IPD > Nurse Assignment (SQLScripts/2657): nurses given one or many beds for a date or a date range, for a shift or the
+/// IPD > Nurse Assignment (SQLScripts/2661): nurses given one or many beds for a date or a date range, for a shift or the
 /// whole day. Company, branch and user come from the caller's token.
 /// </summary>
 [ApiController]

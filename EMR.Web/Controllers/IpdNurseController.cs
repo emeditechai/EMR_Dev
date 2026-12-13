@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace EMR.Web.Controllers;
 
 /// <summary>
-/// IPD > Nurse Assignment (SQLScripts/2657): assign nurses (users marked Nursing staff, or any staff) to one or many beds
+/// IPD > Nurse Assignment (SQLScripts/2661): assign nurses (users marked Nursing staff, or any staff) to one or many beds
 /// for a date or a date range, for a shift or the whole day; end early, cancel, copy a day. Page IPD.NURSEASSIGN
 /// (VIEW, ASSIGN, CANCEL). Web -> EMR.Api api/ipd/nurses -> procedures.
 /// </summary>

@@ -1,4 +1,4 @@
-/* IPD > Nurse Assignment (SQLScripts/2657). Config window.IpdNurse = { base, canAssign, canCancel }.
+/* IPD > Nurse Assignment (SQLScripts/2661). Config window.IpdNurse = { base, canAssign, canCancel }.
    Bed view: beds of the ward(s) with their patient and nurses on the date / shift; tick beds and assign. List view: assignments
    of a period with End early / Cancel. */
 (function () {

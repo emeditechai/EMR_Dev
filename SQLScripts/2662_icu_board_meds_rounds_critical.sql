@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-   2658 · ICU Board, next items: medicines due / missed (eMAR), doctor round today, critical LAB values with
-          "inform the under-care doctor", nurse on duty now (2657), last shift handover.
+   2662 · ICU Board, next items: medicines due / missed (eMAR), doctor round today, critical LAB values with
+          "inform the under-care doctor", nurse on duty now (2661), last shift handover.
    - LAB critical value form (usp_LabCritical_GetPending RS2): for an IPD bill, the under-care (consultant) doctor of the
      admission is offered as a contact (Treating doctor), first in the list.
    - usp_Api_IpdLabCritical_Inform: record that the under-care doctor was informed of a critical value (same register
@@ -79,7 +79,7 @@ BEGIN
            CASE lo.AgentType WHEN 'F' THEN f.Franchise_Name WHEN 'C' THEN c.Corporate_Name END AS PartnerName,
            CASE lo.AgentType WHEN 'F' THEN NULLIF(LTRIM(RTRIM(f.Mobile_No)), '') WHEN 'C' THEN NULLIF(LTRIM(RTRIM(c.Contact_No)), '') END AS PartnerPhone,
            CASE lo.AgentType WHEN 'F' THEN NULLIF(LTRIM(RTRIM(f.Email)), '') WHEN 'C' THEN NULLIF(LTRIM(RTRIM(c.Email)), '') END AS PartnerEmail,
-           -- IPD bill: the under-care (consultant) doctor of the admission (2658)
+           -- IPD bill: the under-care (consultant) doctor of the admission (2662)
            ipd.IpNo, ipd.CareDoctorName, ipd.CareDoctorPhone, ipd.CareDoctorEmail,
            ISNULL((SELECT TOP 1 hs.CriticalValueInformMinutes FROM dbo.HospitalSettings hs WHERE hs.BranchID = @BranchId), 30) AS TargetMinutes,
            @Enabled AS CommunicationEnabled
@@ -148,7 +148,7 @@ BEGIN
 END;
 GO
 
--- ── ICU board (2653 + 2658 medicines, rounds, critical values, nurse, handover): every patient in an ICU bed now, and returns within 48 h in the last 30 days ─────────────────────────
+-- ── ICU board (2653 + 2662 medicines, rounds, critical values, nurse, handover): every patient in an ICU bed now, and returns within 48 h in the last 30 days ─────────────────────────
 CREATE OR ALTER PROCEDURE dbo.usp_Api_IpdIcu_Board @CompanyId INT, @BranchId INT
 AS
 BEGIN
@@ -225,7 +225,7 @@ BEGIN
            -- the under-care doctor
            LTRIM(RTRIM(ISNULL(cd.NamePrefix + ' ', '') + cd.FullName)) AS CareDoctorName, NULLIF(LTRIM(RTRIM(cd.PhoneNumber)), '') AS CareDoctorPhone,
            NULLIF(LTRIM(RTRIM(cd.EmailId)), '') AS CareDoctorEmail,
-           -- nurse on duty now (Nurse Assignment, 2657)
+           -- nurse on duty now (Nurse Assignment, 2661)
            (SELECT STRING_AGG(bn.NurseName, N', ') FROM dbo.fn_Ipd_BedNurses(@BranchId, @now) bn WHERE bn.BedId = a.CurrentBedId) AS NurseNow,
            -- last shift handover
            ho.HandoverAt AS LastHandoverAt, ho.Shift AS HandoverShift, CAST(CASE WHEN ho.HandoverId IS NOT NULL AND ho.ReceivedAt IS NULL THEN 1 ELSE 0 END AS BIT) AS HandoverPending
@@ -321,6 +321,6 @@ END
 GO
 UPDATE dbo.Users SET Permission_Version = Permission_Version + 1;
 GO
-PRINT '2658 ICU board: medicines, rounds, critical values, nurse, handover - done.';
+PRINT '2662 ICU board: medicines, rounds, critical values, nurse, handover - done.';
 GO
 

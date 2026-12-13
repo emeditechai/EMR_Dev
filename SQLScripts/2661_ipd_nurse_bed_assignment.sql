@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-   2657 · IPD > Nurse Assignment: nurses (users) given one or many beds for a date or a date range, for a shift or the
+   2661 · IPD > Nurse Assignment: nurses (users) given one or many beds for a date or a date range, for a shift or the
           whole day. Later the ICU Board and the ward screens read "who is looking after this bed" from here.
    - IpdNurseAssignment: one row per nurse + bed + date range (+ shift, NULL = whole day). Ended early by setting ToDate;
      cancelled when entered by mistake (kept, Status CANCELLED, with a reason).
@@ -274,5 +274,5 @@ GO
 
 UPDATE dbo.Users SET Permission_Version = Permission_Version + 1;
 GO
-PRINT '2657 IPD nurse assignment - done.';
+PRINT '2661 IPD nurse assignment - done.';
 GO

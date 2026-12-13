@@ -170,7 +170,7 @@ public class IpdOtIcuController(IIpdProcService ipd) : ControllerBase
     [HttpGet("icu/board")]
     public Task<IActionResult> IcuBoard() => Run(async c => Sets(await ipd.SetsAsync("dbo.usp_Api_IpdIcu_Board", new { c.CompanyId, c.BranchId }, 6)));
 
-    /// <summary>Record that the under-care doctor was informed of a critical LAB value (SQLScripts/2658; LAB register, role TREATDOCTOR).</summary>
+    /// <summary>Record that the under-care doctor was informed of a critical LAB value (SQLScripts/2662; LAB register, role TREATDOCTOR).</summary>
     [HttpPost("lab-critical/inform")]
     public Task<IActionResult> InformDoctor([FromBody] IpdCriticalInformRequest r) => Run(async c =>
         Row(await ipd.RowAsync("dbo.usp_Api_IpdLabCritical_Inform", new { c.CompanyId, c.BranchId, c.UserId, r.LabEntryDetailId, r.Mode, r.ContactNo, r.InformedName, r.ReadBack, r.Remarks, r.SendMessage })));

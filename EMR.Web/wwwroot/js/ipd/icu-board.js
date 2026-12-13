@@ -1,5 +1,5 @@
 /* IPD > ICU Board (Phase 8, SQLScripts/2493; plain words, warning score, safety flags, lines & care checks, fluid: 2653;
-   medicines, doctor round, critical LAB values with 'inform the under-care doctor', nurse on duty, handover: 2658).
+   medicines, doctor round, critical LAB values with 'inform the under-care doctor', nurse on duty, handover: 2662).
    Config window.IcuBoard = { base, canPatient, canInform }. Refreshes every minute. */
 (function () {
     'use strict';
@@ -73,7 +73,7 @@
         return `<div class="icu-sec"><small>Fluid since 8 AM</small><span>In <b>${inn}</b> ml · Out <b>${out}</b> ml · Balance <b class="${bal > 0 ? 'text-primary' : 'text-danger'}">${bal > 0 ? '+' : ''}${bal}</b> ml</span>${urine ? '<br>' + urine : ''}</div>`;
     }
 
-    // medicines, doctor round, nurse on duty, handover (2658)
+    // medicines, doctor round, nurse on duty, handover (2662)
     function care(p) {
         const it = [];
         if (p.MedsMissed) it.push(`<span class="icu-check due"><i class="bi bi-capsule"></i> ${p.MedsMissed} medicine dose(s) missed</span>`);
