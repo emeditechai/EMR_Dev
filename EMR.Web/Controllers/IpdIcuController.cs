@@ -47,7 +47,8 @@ public class IpdIcuController(IpdApiClient api, IActionPermissionGuard permissio
     private static object Sets(List<JsonElement> s) => new
     {
         state = s.ElementAtOrDefault(0), stays = s.ElementAtOrDefault(1), observations = s.ElementAtOrDefault(2), infusions = s.ElementAtOrDefault(3),
-        events = s.ElementAtOrDefault(4), devices = s.ElementAtOrDefault(5), deviceHeads = s.ElementAtOrDefault(6), io = s.ElementAtOrDefault(7)
+        events = s.ElementAtOrDefault(4), devices = s.ElementAtOrDefault(5), deviceHeads = s.ElementAtOrDefault(6), io = s.ElementAtOrDefault(7),
+        careChecks = s.ElementAtOrDefault(8)
     };
 
     private static string Window(DateTime? fromAt, DateTime? toAt) =>
@@ -67,7 +68,8 @@ public class IpdIcuController(IpdApiClient api, IActionPermissionGuard permissio
     {
         var s = await api.SetsAsync("/icu/board");
         // a card opens the patient on the ICU tab: links encrypted (CLAUDE.md)
-        return new { patients = s.ElementAtOrDefault(0), beds = s.ElementAtOrDefault(1), returns = s.ElementAtOrDefault(2), links = Url.IpdPatientLinks(s.ElementAtOrDefault(0), "icu") };
+        return new { patients = s.ElementAtOrDefault(0), beds = s.ElementAtOrDefault(1), returns = s.ElementAtOrDefault(2), series = s.ElementAtOrDefault(3), nabh = s.ElementAtOrDefault(4),
+            links = Url.IpdPatientLinks(s.ElementAtOrDefault(0), "icu") };
     });
 
     // ── ICU Chart tab ───────────────────────────────────────────────────────────────────────────────────────────
@@ -93,6 +95,12 @@ public class IpdIcuController(IpdApiClient api, IActionPermissionGuard permissio
     public Task<IActionResult> Device(int id, [FromBody] JsonElement b) =>
         Write("ICU_CHART", () => api.PostAsync($"/admissions/{id}/icu/devices", b), "IPD.IcuDevice",
             $"Admission {id}: {(b.Prop("deviceId") is null ? "device started " + b.S("headName") : "device stopped")}", id);
+
+    /// <summary>Daily care check of a line / tube (SQLScripts/2650).</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> CareCheck(int id, [FromBody] JsonElement b) =>
+        Write("ICU_CHART", () => api.PostAsync($"/admissions/{id}/icu/carechecks", b), "IPD.IcuCareCheck",
+            $"Admission {id}: {b.S("bundle")} care check {b.S("doneCount")}/{b.S("totalCount")}", id, audit: false);
 
     /// <summary>ICU chart print of a window (default the last 24 hours).</summary>
     [HttpGet]

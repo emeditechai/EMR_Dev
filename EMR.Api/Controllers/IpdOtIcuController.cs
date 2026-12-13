@@ -26,6 +26,7 @@ public record IpdIcuStrikeRequest(string Kind, long Id, string? Reason);
 public record IpdIcuInfusionRequest(int? InfusionId, string? EventType, string? Drug, string? Concentration, decimal? RateMlHr, string? Dose,
     string? Route, DateTime? EventAt, string? Remarks);
 public record IpdIcuDeviceRequest(int? DeviceId, string? HeadCode, string? HeadName, DateTime? At, string? Remarks);
+public record IpdIcuCareCheckRequest(string Bundle, string? Items, int DoneCount, int TotalCount, DateTime? At, string? Remarks);
 
 /// <summary>
 /// IPD Phase 8 (SQLScripts/2492-2494): OT booking, checklists, anaesthesia record, surgery note, implants and OT charges;
@@ -139,7 +140,7 @@ public class IpdOtIcuController(IIpdProcService ipd) : ControllerBase
     // ── ICU ─────────────────────────────────────────────────────────────────────────────────────────────────────
     [HttpGet("admissions/{id:int}/icu")]
     public Task<IActionResult> IcuData(int id, [FromQuery] DateTime? fromAt, [FromQuery] DateTime? toAt) => Run(async c =>
-        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdIcu_Data", new { c.CompanyId, c.BranchId, AdmissionId = id, FromAt = fromAt, ToAt = toAt }, 8)));
+        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdIcu_Data", new { c.CompanyId, c.BranchId, AdmissionId = id, FromAt = fromAt, ToAt = toAt }, 9)));
 
     [HttpPost("admissions/{id:int}/icu/observations")]
     public Task<IActionResult> IcuObservation(int id, [FromBody] IpdIcuObservationRequest r) => Run(async c =>
@@ -166,5 +167,10 @@ public class IpdOtIcuController(IIpdProcService ipd) : ControllerBase
         Row(await ipd.RowAsync("dbo.usp_Api_IpdIcu_Device", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.DeviceId, r.HeadCode, r.HeadName, r.At, r.Remarks })));
 
     [HttpGet("icu/board")]
-    public Task<IActionResult> IcuBoard() => Run(async c => Sets(await ipd.SetsAsync("dbo.usp_Api_IpdIcu_Board", new { c.CompanyId, c.BranchId }, 3)));
+    public Task<IActionResult> IcuBoard() => Run(async c => Sets(await ipd.SetsAsync("dbo.usp_Api_IpdIcu_Board", new { c.CompanyId, c.BranchId }, 5)));
+
+    /// <summary>Daily care check of a line / tube (SQLScripts/2650): VAP, CLABSI or CAUTI bundle steps done.</summary>
+    [HttpPost("admissions/{id:int}/icu/carechecks")]
+    public Task<IActionResult> IcuCareCheck(int id, [FromBody] IpdIcuCareCheckRequest r) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdIcu_CareCheck", new { c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.Bundle, r.Items, r.DoneCount, r.TotalCount, r.At, r.Remarks })));
 }

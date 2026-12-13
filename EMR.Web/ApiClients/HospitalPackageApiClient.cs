@@ -8,6 +8,15 @@ public class HospitalPackageApiClient(IHttpClientFactory factory) : IHospitalPac
 {
     private readonly HttpClient _http = factory.CreateClient("EmrApi");
 
+    /// <summary>On a failed call, throw with the API's own message (e.g. "Package code already exists") instead of "400 (Bad Request)".</summary>
+    private static async Task EnsureOkAsync(HttpResponseMessage response)
+    {
+        if (response.IsSuccessStatusCode) return;
+        string? message = null;
+        try { message = (await response.Content.ReadFromJsonAsync<ApiResponse<object>>())?.Message; } catch { /* not JSON */ }
+        throw new InvalidOperationException(string.IsNullOrWhiteSpace(message) ? $"The server refused the request ({(int)response.StatusCode})." : message);
+    }
+
     public async Task<IEnumerable<HospitalPackageItemViewModel>> GetListAsync(
         int? branchId = null, string? packageType = null, bool? status = null, string? search = null, int? companyId = null)
     {
@@ -49,7 +58,7 @@ public class HospitalPackageApiClient(IHttpClientFactory factory) : IHospitalPac
         };
 
         var response = await _http.PostAsJsonAsync("api/hospital-packages", payload);
-        response.EnsureSuccessStatusCode();
+        await EnsureOkAsync(response);
 
         var result = await response.Content.ReadFromJsonAsync<ApiResponse<int>>();
         return result?.Data ?? 0;
@@ -75,7 +84,7 @@ public class HospitalPackageApiClient(IHttpClientFactory factory) : IHospitalPac
         };
 
         var response = await _http.PutAsJsonAsync($"api/hospital-packages/{id}", payload);
-        response.EnsureSuccessStatusCode();
+        await EnsureOkAsync(response);
 
         var result = await response.Content.ReadFromJsonAsync<ApiResponse<bool>>();
         return result?.Data ?? true;
@@ -84,7 +93,7 @@ public class HospitalPackageApiClient(IHttpClientFactory factory) : IHospitalPac
     public async Task<bool> ToggleStatusAsync(int id, int userId)
     {
         var response = await _http.PatchAsync($"api/hospital-packages/{id}/toggle-status?userId={userId}", null);
-        response.EnsureSuccessStatusCode();
+        await EnsureOkAsync(response);
 
         var result = await response.Content.ReadFromJsonAsync<ApiResponse<bool>>();
         return result?.Data ?? true;
@@ -93,7 +102,7 @@ public class HospitalPackageApiClient(IHttpClientFactory factory) : IHospitalPac
     public async Task<bool> DeleteAsync(int id, int userId)
     {
         var response = await _http.DeleteAsync($"api/hospital-packages/{id}?userId={userId}");
-        response.EnsureSuccessStatusCode();
+        await EnsureOkAsync(response);
 
         var result = await response.Content.ReadFromJsonAsync<ApiResponse<bool>>();
         return result?.Data ?? true;

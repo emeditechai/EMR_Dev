@@ -1,4 +1,4 @@
-/* IPD Patient > ICU Chart (Phase 8, SQLScripts/2493). Config window.IpdIcu = { id, base, open, billOpen, can: { chart, correct, transfer } }.
+/* IPD Patient > ICU Chart (Phase 8, SQLScripts/2493; daily care checks of lines & tubes 2650). Config window.IpdIcu = { id, base, open, billOpen, can: { chart, correct, transfer } }.
    Flowsheet entries are never edited: a wrong one is struck out with a reason (ICU_CORRECT) and entered again. */
 (function () {
     'use strict';
@@ -21,6 +21,23 @@
         if (k === 'BP') return o.Sbp != null ? `${o.Sbp}/${o.Dbp}` : '';
         if (k === 'Gcs') return o.Gcs != null ? `${o.Gcs} (${o.GcsE}/${o.GcsV}/${o.GcsM})` : '';
         const x = o[k]; return x == null ? '' : (typeof x === 'number' ? String(Number(x)) : x);
+    };
+    // daily care checks of lines & tubes (NABH bundles, SQLScripts/2650), in plain words
+    const CARE = {
+        VAP: { name: 'Breathing tube care', why: 'for a patient on a ventilator, breathing tube or tracheostomy: prevents chest infection (VAP)', steps: [
+            ['head', 'Head end of the bed raised 30-45°'], ['sedation', 'Sedation lowered once today to check if the patient can breathe alone'],
+            ['mouth', 'Mouth cleaned with chlorhexidine'], ['ulcer', 'Stomach-ulcer medicine given'], ['clot', 'Clot-prevention given (injection or stockings)'],
+            ['cuff', 'Tube cuff pressure checked']] },
+        CLABSI: { name: 'Central line care', why: 'for a central line: prevents blood infection (CLABSI)', steps: [
+            ['hands', 'Hands cleaned before touching the line'], ['dressing', 'Dressing clean, dry and stuck down; date written'],
+            ['hub', 'Hub scrubbed with spirit before every use'], ['need', 'Doctor checked today that the line is still needed']] },
+        CAUTI: { name: 'Urine catheter care', why: 'for a urinary catheter: prevents urine infection (CAUTI)', steps: [
+            ['need', 'Doctor checked today that the catheter is still needed'], ['bag', 'Bag below the bladder and off the floor'],
+            ['closed', 'Tubing closed, no kinks, emptied before full'], ['clean', 'Catheter area cleaned today']] }
+    };
+    const careNeeded = devs => {
+        const on = c => devs.some(d => d.Status === 'ACTIVE' && !d.StopAt && c.includes(String(d.HeadCode).toUpperCase()));
+        return [on(['VENT', 'ETT', 'TRACH']) && 'VAP', on(['CVC']) && 'CLABSI', on(['FOLEY']) && 'CAUTI'].filter(Boolean);
     };
     const tm = d => new Date(d).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
 
@@ -103,6 +120,22 @@
                 <td class="text-nowrap">${d.Status === 'ACTIVE' && !d.StopAt && C.can.chart && C.billOpen ? `<button type="button" class="btn btn-sm btn-outline-secondary" data-devstop="${d.DeviceId}">Stop</button>` : ''}
                 ${d.Status === 'ACTIVE' && C.can.correct && C.billOpen ? ` <button type="button" class="btn btn-sm btn-link text-danger" data-strike="DEVICE:${d.DeviceId}" title="Entered by mistake">×</button>` : E(d.StruckReason || '')}</td></tr>`).join('')
                 : '<tr><td colspan="5" class="text-muted small">No device recorded.</td></tr>'}</tbody></table></div></div>`;
+        // daily care checks of lines & tubes
+        const need = careNeeded(dev), checks = D.careChecks || [], today = new Date().toDateString();
+        if (need.length || checks.length) {
+            h += `<div class="ipdx-card mb-3"><div class="px-3 pt-3"><h6 class="fw-bold mb-0"><i class="bi bi-clipboard-check me-1 text-success"></i>Daily care checks</h6>
+                <small class="text-muted">Lines and tubes need a care check every day to prevent infection. Start the line under Devices; its check appears here.</small></div><div class="p-3 pb-2">
+                ${need.map(b => {
+                    const last = checks.find(c => c.Bundle === b && new Date(c.CheckDate).toDateString() === today);
+                    const st = !last ? '<span class="icu-check due">Not done today</span>' : last.DoneCount === last.TotalCount ? '<span class="icu-check ok">Done today</span>'
+                        : `<span class="icu-check part">${last.DoneCount} of ${last.TotalCount} steps today</span>`;
+                    return `<div class="d-flex align-items-center gap-2 mb-2 flex-wrap"><b>${CARE[b].name}</b> ${st}
+                        ${canChart ? `<button type="button" class="btn btn-sm btn-outline-success ms-auto" data-care="${b}"><i class="bi bi-check2-square me-1"></i>Do care check</button>` : ''}</div>`;
+                }).join('')}</div>
+                ${checks.length ? `<div class="table-responsive"><table class="table ipdx-table mb-0"><thead><tr><th>Care check</th><th>When</th><th class="text-end">Steps done</th><th>By</th><th>Remarks</th></tr></thead><tbody>
+                ${checks.map(c => `<tr><td>${CARE[c.Bundle]?.name || E(c.Bundle)}</td><td>${Ipd.dt(c.CheckedAt)}</td><td class="text-end ${c.DoneCount === c.TotalCount ? 'text-success' : 'text-warning'} fw-semibold">${c.DoneCount} / ${c.TotalCount}</td>
+                    <td>${E(c.CheckedByName || '')}</td><td>${E(c.Remarks || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
+        }
         // stays and I/O
         const io = D.io || [];
         h += `<div class="row g-3"><div class="col-lg-7"><div class="ipdx-card"><div class="px-3 pt-3"><h6 class="fw-bold mb-2">ICU stays</h6></div><table class="table ipdx-table mb-0">
@@ -189,11 +222,31 @@
         };
     }
 
+    function careCheck(bundle) {
+        const cfg = CARE[bundle];
+        modal('icuCareModal', `<i class="bi bi-clipboard-check me-1"></i>${cfg.name}`, `<p class="small text-muted mb-2">Tick every step that was done today, ${E(cfg.why)}.</p>
+            <div class="icu-steps">${cfg.steps.map(([k, t]) => `<label><input type="checkbox" class="form-check-input mt-1" value="${k}" /><span>${E(t)}</span></label>`).join('')}</div>
+            <div class="row g-2 mt-1">${f('cAt', 'Time *', `<input type="datetime-local" id="cAt" class="form-control form-control-sm" value="${Ipd.local(new Date())}" />`, 'col-md-4')}
+            ${f('cRem', 'Remarks (why a step was not done)', '<input id="cRem" class="form-control form-control-sm" maxlength="300" />', 'col-md-8')}</div>`,
+            '<button type="button" class="btn btn-success" id="cSave"><i class="bi bi-check2 me-1"></i>Save check</button>');
+        $('cSave').onclick = async ev => {
+            if (!Ipd.form.check($('icuCareModal'))) return;
+            const done = [...$('icuCareModal').querySelectorAll('.icu-steps input:checked')].map(x => x.value);
+            if (done.length < cfg.steps.length && !v('cRem')) return Ipd.error('Some steps are not ticked: write why in Remarks.');
+            ev.target.disabled = true;
+            const r = await Ipd.post(base + 'CareCheck?id=' + C.id, { bundle, items: JSON.stringify(done), doneCount: done.length, totalCount: cfg.steps.length, at: v('cAt') || null, remarks: v('cRem') || null });
+            ev.target.disabled = false;
+            if (!r.success) return Ipd.error(r.error);
+            hide('icuCareModal'); Ipd.toast('Care check saved'); load();
+        };
+    }
+
     $('icuBody').addEventListener('click', async e => {
         const t = e.target.closest('button'); if (!t) return;
         if (t.id === 'icuAddObs') return addObservation();
         if (t.id === 'icuAddInf') return infusion('START');
         if (t.id === 'icuAddDev') return device(null);
+        if (t.dataset.care) return careCheck(t.dataset.care);
         if (t.dataset.inf) { const [k, id] = t.dataset.inf.split(':'); return infusion(k, (D.infusions || []).find(i => i.InfusionId === Number(id))); }
         if (t.dataset.devstop) return device(Number(t.dataset.devstop));
         if (t.dataset.strike) {
