@@ -18,7 +18,7 @@ namespace EMR.Web.Controllers;
 /// </summary>
 [Authorize]
 public class IpdLabController(IpdApiClient api, ILabReportingApiClient reporting, IQueryStringEncryptionService encryption,
-    IActionPermissionGuard permissionGuard, IAuditLogService auditLogService, ILogger<IpdLabController> logger) : Controller
+    IActionPermissionGuard permissionGuard, IAuditLogService auditLogService, ILabReportPdfService reportPdf, ILogger<IpdLabController> logger) : Controller
 {
     private Task<bool> Can(string control) => permissionGuard.AllowsAsync(HttpContext, IpdAdmissionController.PatientPage, control);
 
@@ -129,6 +129,107 @@ public class IpdLabController(IpdApiClient api, ILabReportingApiClient reporting
             }
             return new { item = head, samples = sampleIds.Count, results };
         });
+    }
+
+    /// <summary>The LAB order (IPD bill) belongs to this admission: the order view and its report never open another patient's bill.</summary>
+    private async Task<JsonElement?> OrderOfAdmissionAsync(int id, int labOrderId)
+    {
+        if (labOrderId <= 0) return null;
+        var rows = await api.GetAsync($"/admissions/{id}/lab-orders" + IpdApiClient.Q(("includeCancelled", true)));
+        foreach (var r in rows.Items()) if (r.I("LabOrderId") == labOrderId) return r;
+        return null;
+    }
+
+    /// <summary>
+    /// The view (eye) icon of an order (IPD bill no): every test of the order with its stage and result values (values only once
+    /// validated or approved), and what its report prints by the B2C report rule: the approved tests only (B2C Order List >
+    /// Print Lab Report), so the report is offered once at least one test is approved.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> OrderResults(int id, int labOrderId)
+    {
+        if (!await Can("LAB_REPORT")) return Fail(PermissionFilter.DeniedMessage);
+        return await Read(async () =>
+        {
+            var head = await OrderOfAdmissionAsync(id, labOrderId) ?? throw new InvalidOperationException("The LAB order was not found on this admission.");
+            var detail = await reporting.GetDetailAsync(labOrderId, null, "All");
+            var results = new List<object>();
+            int approved = 0, validated = 0, collected = 0, total = 0, image = 0;
+            foreach (var x in detail?.Items ?? [])
+            {
+                var ready = x.ReportStatusId is 3 or 5;   // 3 Validated, 5 Approved (LabReportStatusMaster)
+                total++;
+                if (x.ReportStatusId == 5) approved++; else if (x.ReportStatusId == 3) validated++;
+                if (x.CollectionstatusID != 1) collected++;
+                if (ready && string.Equals(x.ReportingType, "Image", StringComparison.OrdinalIgnoreCase)) image++;
+                results.Add(new
+                {
+                    x.SamplecollectionID, x.TestName, x.TestCode, Group = x.ProfilePackageName ?? x.ProfileName ?? x.PackageName,
+                    x.DepartmentName, x.SampleTypeName, x.BarcodeNo, x.ReportingType, x.SampleCollectionStatus, x.CollectionstatusID,
+                    x.ReportStatusId, x.ReportStatusName, x.ReportBadgeClass, Ready = ready, Approved = x.ReportStatusId == 5,
+                    TestValue = ready ? x.TestValue : null, x.UnitName, x.ReferenceRange, AbnormalFlag = ready ? x.AbnormalFlag : null,
+                    TemplateHtml = ready ? x.TemplateHtml : null, Remarks = ready ? x.Remarks : null, x.ValidatedDate, x.ApprovedDate
+                });
+            }
+            // the PDF reports the approved tests make (Lab Report / Microbiology Report); image reports have their own page
+            var types = approved > 0 ? await reportPdf.GetPrintableReportTypesAsync(labOrderId, LabReportPrintBuilder.ScopeApproved) : [];
+            return new
+            {
+                order = new { LabOrderId = labOrderId, BillNo = head.S("BillNo"), TokenNo = head.S("TokenNo"), OrderDate = head.S("OrderDate"),
+                    Doctor = head.S("OrderedByDoctor"), OrderedBy = head.S("OrderedByUser"), Active = head.B("OrderActive") },
+                counts = new { total, collected, validated, approved, image },
+                reportTypes = types, results
+            };
+        });
+    }
+
+    /// <summary>
+    /// The order's report as a PDF by the B2C report rule (B2C Order List > Print Lab Report, LabReporting/PrintReportPdf):
+    /// scope "approved" (only the approved tests), reportingType "auto" = the first report the approved tests make (the Lab Report,
+    /// then the Microbiology Report) with the others named in X-Report-Available so the page can switch. mode=print / download
+    /// records the print in the audit log as LAB.ReportPrinted (as LogReportPrintedJson); preview records nothing.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> ReportPdf(int id, int labOrderId, string? reportingType = "auto", string mode = "preview")
+    {
+        if (!await Can("LAB_REPORT")) return StatusCode(StatusCodes.Status403Forbidden, new { message = PermissionFilter.DeniedMessage });
+        try
+        {
+            if (await OrderOfAdmissionAsync(id, labOrderId) is null) return NotFound(new { message = "The LAB order was not found on this admission." });
+            const string scope = LabReportPrintBuilder.ScopeApproved;
+            var available = await reportPdf.GetPrintableReportTypesAsync(labOrderId, scope);
+            var reportType = string.IsNullOrWhiteSpace(reportingType) || string.Equals(reportingType, "auto", StringComparison.OrdinalIgnoreCase)
+                ? available.FirstOrDefault() ?? LabReportTypes.Numeric : LabReportTypes.Normalize(reportingType);
+
+            var vm = await reportPdf.BuildAsync(labOrderId, User, scope, reportType, null);
+            if (vm == null) return NotFound(new { message = "Lab report details not found." });
+            if (vm.IncludedTestCount == 0)
+                return Conflict(new { message = "Nothing to print yet. The report opens once at least one test of this order is approved." });
+
+            var pdf = EMR.Common.LabReportPdfDocument.Generate(vm, reportPdf.LoadLogo(vm.HospitalLogoPath));
+            var safeBill = new string((vm.BillNo ?? $"Order{labOrderId}").Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray());
+            var fileName = $"{LabReportTypes.FilePrefix(reportType)}_{safeBill}{(vm.ShowNotApprovedWatermark ? "_NOT-APPROVED" : "")}.pdf";
+
+            var isPreview = !string.Equals(mode, "print", StringComparison.OrdinalIgnoreCase) && !string.Equals(mode, "download", StringComparison.OrdinalIgnoreCase);
+            if (!isPreview)
+                await auditLogService.LogActivityAsync(eventType: "Lab Reporting", actionName: "LAB.ReportPrinted",
+                    description: $"{LabReportTypes.Title(reportType)} printed{LabReportTypes.Marker(reportType)} - {(vm.IsFinal ? "Final report" : "Provisional report")} (approved tests only) - from IPD Patient > LAB. Order: {vm.BillNo}. {vm.IncludedTestCount} test(s) on the printout.",
+                    userId: User.GetUserId(), branchId: User.GetCurrentBranchId(), moduleCode: "LAB", referenceNo: vm.BillNo, referenceId: labOrderId);
+
+            Response.Headers["X-Report-Type"] = reportType;
+            Response.Headers["X-Report-Available"] = string.Join(",", available);
+            Response.Headers["X-Report-Status"] = vm.IsFinal ? "final" : "provisional";
+            Response.Headers["X-Report-Tests"] = vm.IncludedTestCount.ToString();
+            Response.Headers.CacheControl = "no-store";
+            if (string.Equals(mode, "download", StringComparison.OrdinalIgnoreCase)) return File(pdf, "application/pdf", fileName);
+            Response.Headers.ContentDisposition = $"inline; filename=\"{fileName}\"";
+            return File(pdf, "application/pdf");
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "Reporting service unreachable");
+            return StatusCode(503, new { message = "The reporting service is unreachable. Please try again." });
+        }
     }
 
     public sealed class ReasonBody { public string? Reason { get; set; } }

@@ -7,6 +7,8 @@
     var payStatus = (ViewBag.PaymentStatus as string) ?? string.Empty;   // payment status filter (script 2233)
     var bookingOnly = ViewBag.BookingOnly is true;                         // "Only Booking" toggle (script 2609)
     var bookingOnlyQ = bookingOnly ? "true" : null;                        // kept by the paging links (null = not in the link)
+    var source = (ViewBag.Source as string) ?? "ALL";                      // Source filter ALL / B2C / IPD (script 2654)
+    var sourceQ = source == "ALL" ? null : source;                         // kept by the paging links (ALL is the default)
     var today    = DateTime.Today.ToString("yyyy-MM-dd");
     var from     = Model.TotalCount > 0 ? (Model.Page - 1) * Model.PageSize + 1 : 0;
     var to       = Math.Min(Model.Page * Model.PageSize, Model.TotalCount);
@@ -54,7 +56,7 @@
             <div class="stat-icon" style="background:#f8d7da;color:#842029"><i class="bi bi-receipt-cutoff"></i></div>
             <div>
                 <div class="stat-val text-danger">@Model.Stats.TotalOrders</div>
-                <div class="text-muted small">Total Orders</div>
+                <div class="text-muted small">Total Orders@(Model.Stats.IpdOrders > 0 && source == "ALL" ? $" · {Model.Stats.IpdOrders} IPD" : "")</div>
             </div>
         </div>
     </div>
@@ -119,6 +121,16 @@
                         <i class="bi bi-x-lg"></i>
                     </button>
                 </div>
+            </div>
+            <div class="col-auto">
+                @* SQLScripts/2654: the LAB / radiology tests ordered from IPD Patient show here too (bills IPD/..., charged to the IP bill) *@
+                <label class="form-label small fw-semibold mb-1" for="ddlSource">Source</label>
+                <select name="source" id="ddlSource" class="form-select form-select-sm" onchange="this.form.submit()">
+                    @foreach (var (val, text) in new[] { ("ALL", "All"), ("B2C", "B2C"), ("IPD", "IPD") })
+                    {
+                        <option value="@val" selected="@(source == val ? "selected" : null)">@text</option>
+                    }
+                </select>
             </div>
             <div class="col-auto">
                 <label class="form-label small fw-semibold mb-1" for="ddlPaymentStatus">Payment Status</label>
@@ -202,8 +214,9 @@
                         @foreach (var o in Model.Items)
                         {
                             var badgeCls = o.PaymentStatus switch { "P" => "badge-status-P", "R" => "badge-status-R", _ => "badge-status-U" };
-                            var payText  = o.PaymentStatus switch { "P" => "Paid", "R" => "Partial", _ => "Unpaid" };
-                            var searchText = string.Join(" ", o.PatientName, o.PatientCode, o.BillNo, o.TokenNo, o.BookingNo, o.PhoneNumber, o.TestNamesSummary, payText).ToLower();
+                            var payText  = o.IsIPD ? "Charged to IP bill" : o.PaymentStatus switch { "P" => "Paid", "R" => "Partial", _ => "Unpaid" };   // 2654: an IPD bill is paid on the IP bill
+                            if (o.IsIPD) badgeCls = "bg-primary-subtle text-primary border border-primary-subtle";
+                            var searchText = string.Join(" ", o.PatientName, o.PatientCode, o.BillNo, o.TokenNo, o.BookingNo, o.PhoneNumber, o.TestNamesSummary, payText, o.IsIPD ? "ipd " + o.IpNo : "b2c").ToLower();
                             <tr data-search="@searchText">
                                 <td class="text-nowrap">@((o.CreatedDate > DateTime.MinValue ? o.CreatedDate : o.OrderDate).ToString("dd MMM yyyy HH:mm"))</td>
                                 @{ rescheduleMap.TryGetValue(o.LabOrderId, out var rs); }
@@ -218,6 +231,10 @@
                                 </td>
                                 <td>
                                     <span class="badge text-bg-light font-monospace border">@(o.BillNo ?? "—")</span>
+                                    @if (o.IsIPD)
+                                    {
+                                        <div class="mt-1"><span class="badge bg-primary-subtle text-primary border border-primary-subtle" title="Ordered from IPD Patient, charged to the IP bill"><i class="bi bi-hospital me-1"></i>IPD@(string.IsNullOrEmpty(o.IpNo) ? "" : " · " + o.IpNo)</span></div>
+                                    }
                                     @if (o.IsUrgent)
                                     {
                                         <span class="badge bg-danger ms-1 px-1 py-0 shadow-2xs" style="font-size:0.65rem;" title="Urgent Request"><i class="bi bi-exclamation-circle me-1"></i>Urgent</span>
@@ -412,7 +429,7 @@
                                        asp-encrypted-route-dateType="@dateType"
                                        asp-encrypted-route-fromDate="@fromDate"
                                        asp-encrypted-route-toDate="@toDate"
-                                       asp-encrypted-route-search="@Model.Search" asp-encrypted-route-paymentStatus="@payStatus" asp-encrypted-route-bookingOnly="@bookingOnlyQ">
+                                       asp-encrypted-route-search="@Model.Search" asp-encrypted-route-paymentStatus="@payStatus" asp-encrypted-route-bookingOnly="@bookingOnlyQ" asp-encrypted-route-source="@sourceQ">
                                         <i class="bi bi-chevron-left"></i>
                                     </a>
                                 </li>
@@ -425,7 +442,7 @@
                                     <li class="page-item">
                                         <a class="page-link" asp-action="B2COrderList" asp-encrypted-route-page="1"
                                            asp-encrypted-route-pageSize="@Model.PageSize" asp-encrypted-route-dateType="@dateType"
-                                           asp-encrypted-route-fromDate="@fromDate" asp-encrypted-route-toDate="@toDate" asp-encrypted-route-search="@Model.Search" asp-encrypted-route-paymentStatus="@payStatus" asp-encrypted-route-bookingOnly="@bookingOnlyQ">1</a>
+                                           asp-encrypted-route-fromDate="@fromDate" asp-encrypted-route-toDate="@toDate" asp-encrypted-route-search="@Model.Search" asp-encrypted-route-paymentStatus="@payStatus" asp-encrypted-route-bookingOnly="@bookingOnlyQ" asp-encrypted-route-source="@sourceQ">1</a>
                                     </li>
                                     @if (startPage > 2)
                                     {
@@ -437,7 +454,7 @@
                                     <li class="page-item @(pg == Model.Page ? "active" : "")">
                                         <a class="page-link" asp-action="B2COrderList" asp-encrypted-route-page="@pg"
                                            asp-encrypted-route-pageSize="@Model.PageSize" asp-encrypted-route-dateType="@dateType"
-                                           asp-encrypted-route-fromDate="@fromDate" asp-encrypted-route-toDate="@toDate" asp-encrypted-route-search="@Model.Search" asp-encrypted-route-paymentStatus="@payStatus" asp-encrypted-route-bookingOnly="@bookingOnlyQ">@pg</a>
+                                           asp-encrypted-route-fromDate="@fromDate" asp-encrypted-route-toDate="@toDate" asp-encrypted-route-search="@Model.Search" asp-encrypted-route-paymentStatus="@payStatus" asp-encrypted-route-bookingOnly="@bookingOnlyQ" asp-encrypted-route-source="@sourceQ">@pg</a>
                                     </li>
                                 }
                                 @if (endPage < Model.TotalPages)
@@ -449,7 +466,7 @@
                                     <li class="page-item">
                                         <a class="page-link" asp-action="B2COrderList" asp-encrypted-route-page="@Model.TotalPages"
                                            asp-encrypted-route-pageSize="@Model.PageSize" asp-encrypted-route-dateType="@dateType"
-                                           asp-encrypted-route-fromDate="@fromDate" asp-encrypted-route-toDate="@toDate" asp-encrypted-route-search="@Model.Search" asp-encrypted-route-paymentStatus="@payStatus" asp-encrypted-route-bookingOnly="@bookingOnlyQ">@Model.TotalPages</a>
+                                           asp-encrypted-route-fromDate="@fromDate" asp-encrypted-route-toDate="@toDate" asp-encrypted-route-search="@Model.Search" asp-encrypted-route-paymentStatus="@payStatus" asp-encrypted-route-bookingOnly="@bookingOnlyQ" asp-encrypted-route-source="@sourceQ">@Model.TotalPages</a>
                                     </li>
                                 }
                                 <li class="page-item @(!Model.HasNext ? "disabled" : "")">
@@ -460,7 +477,7 @@
                                        asp-encrypted-route-dateType="@dateType"
                                        asp-encrypted-route-fromDate="@fromDate"
                                        asp-encrypted-route-toDate="@toDate"
-                                       asp-encrypted-route-search="@Model.Search" asp-encrypted-route-paymentStatus="@payStatus" asp-encrypted-route-bookingOnly="@bookingOnlyQ">
+                                       asp-encrypted-route-search="@Model.Search" asp-encrypted-route-paymentStatus="@payStatus" asp-encrypted-route-bookingOnly="@bookingOnlyQ" asp-encrypted-route-source="@sourceQ">
                                         <i class="bi bi-chevron-right"></i>
                                     </a>
                                 </li>

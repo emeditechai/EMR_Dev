@@ -206,7 +206,7 @@ namespace EMR.Api.Services
             return await connection.QueryAsync<SubCategoryDto>("dbo.usp_GetLabSubCategories", new { CategoryId = categoryId }, commandType: CommandType.StoredProcedure);
         }
 
-        public async Task<LabOrderPagedResult> GetPagedOrdersAsync(int branchId, DateTime? fromDate, DateTime? toDate, string? search, int pageNumber, int pageSize, bool? isB2B = null, string? dateType = null, string? paymentFilter = null, string? agentType = null, int? agentId = null, int? createdBy = null, bool bookingOnly = false)
+        public async Task<LabOrderPagedResult> GetPagedOrdersAsync(int branchId, DateTime? fromDate, DateTime? toDate, string? search, int pageNumber, int pageSize, bool? isB2B = null, string? dateType = null, string? paymentFilter = null, string? agentType = null, int? agentId = null, int? createdBy = null, bool bookingOnly = false, string? source = null)
         {
             using var connection = db.CreateConnection();
             using var multi = await connection.QueryMultipleAsync(
@@ -225,7 +225,8 @@ namespace EMR.Api.Services
                     AgentType = agentType is "F" or "C" ? agentType : null,                                                 // script 2234
                     AgentId = agentId is > 0 ? agentId : null,
                     CreatedBy = createdBy is > 0 ? createdBy : null,                                                       // script 2258
-                    BookingOnly = bookingOnly                                                                              // script 2609
+                    BookingOnly = bookingOnly,                                                                             // script 2609
+                    Source = source?.ToUpperInvariant() is "ALL" or "IPD" or "B2C" ? source.ToUpperInvariant() : null      // script 2654
                 },
                 commandType: CommandType.StoredProcedure
             );

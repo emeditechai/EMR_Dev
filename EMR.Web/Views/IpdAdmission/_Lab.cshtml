@@ -2,31 +2,36 @@
 @{
     var panes = new (string Key, string Kind, string Title, string Sub, string Icon, string Color)[]
     {
-        ("lab", "LAB", "LAB Investigations", "Tests, profiles and packages at the branch's IPD LAB rates; sample collection and reports in the LAB as usual; charged to the IP bill", "bi-droplet-half", "red"),
-        ("radiology", "RAD", "Radiology / Imaging", "X-ray, USG, CT, MRI and other imaging at the IPD rates; charged to the IP bill", "bi-radioactive", "violet")
+        ("lab", "LAB", "LAB Investigations", "Tests, profiles and packages at the IPD LAB rates · samples and reports in the LAB as usual · charged to the IP bill", "bi-droplet-half", "red"),
+        ("radiology", "RAD", "Radiology / Imaging", "X-ray, USG, CT, MRI and other imaging at the IPD rates · charged to the IP bill", "bi-radioactive", "violet")
     };
 }
 @foreach (var p in panes)
 {
     <div class="tab-pane fade @(Model.Tab == p.Key ? "show active" : "")" id="tab-@p.Key" role="tabpanel">
-        <div class="reg-section">
-            <div class="reg-section-header"><div class="sec-icon @p.Color"><i class="bi @p.Icon"></i></div>
-                <div class="flex-grow-1"><h6 class="fw-bold mb-0">@p.Title</h6><small class="text-muted">@p.Sub</small></div></div>
-            <div class="ipd-lab-form" data-kind="@p.Kind"></div>
+        @* one pattern for the order tabs (css/ipd-orders.css): header with the figures, new order panel, list card *@
+        <div class="ipo">
+            <div class="ipo-head"><div class="sec-icon @p.Color"><i class="bi @p.Icon"></i></div>
+                <div class="ipo-title"><h6>@p.Title</h6><small>@p.Sub</small></div>
+                <div class="ipo-stats" data-lab-stats="@p.Kind"></div></div>
+            <div class="ipo-body"><div class="ipd-lab-form" data-kind="@p.Kind"></div></div>
         </div>
         @* 2637: one block per order (IPD bill): collect its samples, print its reports; each test has a view (eye) icon for its values *@
-        <div class="ipdx-card"><div class="table-responsive"><table class="table ipdx-table ipd-lab-table mb-0">
-            <thead><tr><th>Test</th><th>Sample / barcode</th><th class="text-end">Rate</th><th>Status</th><th></th></tr></thead>
-            <tbody class="ipd-lab-rows" data-kind="@p.Kind"><tr><td colspan="5" class="text-muted small">Loading…</td></tr></tbody>
-        </table></div>
-        <div class="px-3 py-2 small text-muted border-top"><label class="form-check-label"><input type="checkbox" class="form-check-input me-1 ipd-lab-cancelled" />Show cancelled tests</label></div></div>
+        <div class="ipo-list">
+            <div class="ipo-list-head"><i class="bi bi-receipt"></i><h6>Orders</h6><span class="ipo-count" data-lab-count="@p.Kind"></span>
+                <div class="ipo-list-tools"><label class="form-check form-switch"><input type="checkbox" class="form-check-input ipd-lab-cancelled" />Show cancelled</label></div></div>
+            <div class="table-responsive"><table class="table ipdx-table ipd-lab-table mb-0">
+                <thead><tr><th>Test</th><th>Sample / barcode</th><th class="text-end">Rate</th><th>Status</th><th></th></tr></thead>
+                <tbody class="ipd-lab-rows" data-kind="@p.Kind"><tr><td colspan="5" class="text-muted small">Loading…</td></tr></tbody>
+            </table></div>
+        </div>
     </div>
 }
 
-@* Result values of one test (view icon) and the report PDF preview (Print / Download), shared by the LAB and Radiology tabs *@
+@* The order view (eye icon of an order, 2653) and the report PDF preview (Print / Download; approved tests only, the B2C rule), shared by the LAB and Radiology tabs *@
 <div class="modal fade" id="ipdLabResultModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
-        <div class="modal-header py-2"><h6 class="modal-title fw-bold"><i class="bi bi-clipboard2-pulse me-2 text-primary"></i><span class="l-res-title">Test results</span></h6>
+        <div class="modal-header py-2"><h6 class="modal-title fw-bold"><i class="bi bi-clipboard2-pulse me-2 text-primary"></i><span class="l-res-title">LAB order</span></h6>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
         <div class="modal-body l-res-body"></div>
     </div></div>
@@ -35,7 +40,8 @@
     <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
         <div class="modal-header py-2 gap-2 flex-wrap">
             <h6 class="modal-title fw-bold me-auto"><i class="bi bi-file-earmark-medical me-2 text-primary"></i><span class="l-pdf-title">Report</span></h6>
-            <span class="ipd-pill warn d-none l-pdf-prov" title="Some tests are validated but not yet approved">Provisional</span>
+            <div class="btn-group btn-group-sm d-none l-pdf-switch" role="group" aria-label="Report"></div>
+            <span class="ipd-pill warn d-none l-pdf-prov" title="Not every test of the order is approved yet: only the approved ones are on this report">Provisional</span>
             <span class="ipd-pill info d-none l-pdf-dup">Duplicate copy</span>
             <button type="button" class="btn btn-sm btn-primary l-pdf-print" disabled><i class="bi bi-printer me-1"></i>Print</button>
             <button type="button" class="btn btn-sm btn-light border l-pdf-download" disabled><i class="bi bi-download me-1"></i>Download</button>

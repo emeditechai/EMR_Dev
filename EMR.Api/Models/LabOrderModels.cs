@@ -114,6 +114,8 @@ namespace EMR.Api.Models
         public decimal B2BTotalAmount { get; set; }
         public int PaidCount { get; set; }
         public int UnpaidCount { get; set; }
+        /// <summary>2654: of TotalOrders, the bills ordered from IPD Patient (B2C Order List, Source ALL / IPD).</summary>
+        public int IpdOrders { get; set; }
     }
 
     public class LabOrderListItemDto
@@ -159,6 +161,10 @@ namespace EMR.Api.Models
         public string? TestNamesSummary { get; set; }
         /// <summary>Tests already signed off (Report Approve). &gt;0 means the report can be printed, even partially.</summary>
         public int ApprovedTestCount { get; set; }
+        /// <summary>2654: ordered from IPD Patient (LabOrder.IsIPD; bill IPD/...), charged to the IP bill.</summary>
+        public bool IsIPD { get; set; }
+        /// <summary>2654: the admission's IP No of an IPD bill.</summary>
+        public string? IpNo { get; set; }
         public int TotalCount { get; set; }
     }
 

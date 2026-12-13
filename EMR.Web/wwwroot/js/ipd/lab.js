@@ -1,6 +1,8 @@
 /* IPD Patient workspace > LAB and Radiology tabs (Phase 4, SQLScripts/2436): order at IPD rates, follow sample / report, cancel.
    SQLScripts/2637: the orders are IPD bills (IPD/<BranchCode><FY><serial>); one block per order with Collect samples (LAB, at the
-   order or later) and its report prints (Lab Report / Microbiology / image report); each test has a view icon for its values. */
+   order or later) and its report prints (Lab Report / Microbiology / image report).
+   SQLScripts/2653: the view (eye) icon is on the order (IPD bill no): every test of the order with its values, and the report by the
+   B2C report rule (B2C Order List > Print Lab Report): the approved tests only, offered once a test is approved (IpdLab/ReportPdf). */
 (function () {
     'use strict';
     const P = window.IpdLab; if (!P) return;
@@ -23,8 +25,8 @@
 
     async function initForm(box) {
         const kind = box.dataset.kind;
-        if (!P.can.order) { box.innerHTML = '<div class="small text-muted">You can see the orders; ordering needs the IPD Patient › Order LAB tests permission.</div>'; return; }
-        if (!P.open) { box.innerHTML = '<div class="small text-muted"><i class="bi bi-lock me-1"></i>The patient is not admitted (or the final bill is made): tests cannot be ordered.</div>'; return; }
+        if (!P.can.order) { box.innerHTML = '<div class="ipo-note"><i class="bi bi-eye"></i>You can see the orders; ordering needs the IPD Patient › Order LAB tests permission.</div>'; return; }
+        if (!P.open) { box.innerHTML = '<div class="ipo-note"><i class="bi bi-lock"></i>The patient is not admitted (or the final bill is made): tests cannot be ordered.</div>'; return; }
         let data;
         try { data = await Ipd.get(P.base + 'LabItems?id=' + P.id + '&kind=' + kind); } catch (e) { box.innerHTML = `<div class="text-danger small">${E(e.message)}</div>`; return; }
         if (!(data.hasRateList && data.hasRateList[0] && data.hasRateList[0].HasRateList)) {
@@ -32,21 +34,24 @@
         }
         items[kind] = data.items || [];
         const docs = await loadDoctors();
-        box.innerHTML = `<div class="row g-2 align-items-end">
-            <div class="col-12 col-lg-6 position-relative"><label class="form-label small fw-semibold">Find a test / profile / package</label>
-                <input class="form-control l-find" placeholder="${items[kind].length} item(s) on the IPD rate list · type code or name" autocomplete="off" />
-                <div class="sug-list list-group l-sug"></div></div>
-            <div class="col-6 col-lg-3"><label class="form-label small fw-semibold">Ordering doctor</label>
-                <select class="form-select l-doc"><option value="">—</option>${docs.map(d => `<option value="${d.Id}" ${d.Id === P.consultant ? 'selected' : ''}>${E(d.Name)}</option>`).join('')}</select></div>
-            <div class="col-6 col-lg-3"><label class="form-label small fw-semibold">Clinical note</label><input class="form-control l-rem" maxlength="300" placeholder="e.g. fever since 3 days" /></div>
-            <div class="col-12"><div class="l-cart"></div></div>
-        </div>`;
+        const what = kind === 'RAD' ? 'study' : 'test';
+        box.innerHTML = `<div class="ipo-label"><i class="bi bi-plus-circle-fill"></i>New ${kind === 'RAD' ? 'imaging' : 'LAB'} order</div>
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-lg-6"><label class="form-label">Find a ${what} / profile / package</label>
+                <div class="ipo-search"><i class="bi bi-search"></i>
+                <input class="form-control l-find" placeholder="Search ${items[kind].length} item(s) on the IPD rate list by name or code" autocomplete="off" />
+                <div class="sug-list list-group l-sug"></div></div></div>
+            <div class="col-6 col-lg-3"><label class="form-label">Ordering doctor</label>
+                <select class="form-select l-doc"><option value="">— Select —</option>${docs.map(d => `<option value="${d.Id}" ${d.Id === P.consultant ? 'selected' : ''}>${E(d.Name)}</option>`).join('')}</select></div>
+            <div class="col-6 col-lg-3"><label class="form-label">Clinical note <span class="text-muted fw-normal">(optional)</span></label><input class="form-control l-rem" maxlength="300" placeholder="e.g. fever since 3 days" /></div>
+        </div>
+        <div class="ipo-cart l-cart"></div>`;
         const q = s => box.querySelector(s);
         const sug = q('.l-sug'), find = q('.l-find');
         let hits = [], idx = 0;
         const renderSug = () => {
             sug.innerHTML = hits.map((x, i) => `<button type="button" class="list-group-item list-group-item-action sug py-2 px-3 ${i === idx ? 'active' : ''}" data-i="${i}">
-                <span class="badge text-bg-light border me-1">${E(x.ItemType)}</span><b>${E(x.Name)}</b> <span class="text-muted small">${E(x.Code || '')}${x.DepartmentName ? ' · ' + E(x.DepartmentName) : ''}</span>
+                <span class="ipo-type">${E(x.ItemType)}</span><b>${E(x.Name)}</b> <span class="text-muted small">${E(x.Code || '')}${x.DepartmentName ? ' · ' + E(x.DepartmentName) : ''}</span>
                 <span class="float-end fw-semibold">${Ipd.money(x.Rate)}</span></button>`).join('');
             sug.style.display = hits.length ? 'block' : 'none';
         };
@@ -73,17 +78,19 @@
 
         function renderCart() {
             const c = cart[kind], total = c.reduce((s, x) => s + x.Rate, 0);
-            q('.l-cart').innerHTML = !c.length ? '<div class="small text-muted">Add tests above; they are ordered together as one LAB bill.</div>' : `
-                <table class="table table-sm align-middle mb-2"><thead><tr><th>Item</th><th class="text-end">IPD rate</th><th class="text-center">Urgent</th><th></th></tr></thead><tbody>
-                ${c.map((x, i) => `<tr><td><span class="badge text-bg-light border me-1">${E(x.ItemType)}</span>${E(x.Name)} <span class="text-muted small">${E(x.Code || '')}</span></td>
-                    <td class="text-end">${Ipd.money(x.Rate)}</td>
-                    <td class="text-center"><input type="checkbox" class="form-check-input l-urg" data-i="${i}" ${x.IsUrgent ? 'checked' : ''}></td>
-                    <td class="text-end"><button type="button" class="btn btn-sm btn-light border text-danger l-del" data-i="${i}"><i class="bi bi-x-lg"></i></button></td></tr>`).join('')}
-                </tbody><tfoot><tr><td class="fw-bold">${c.length} item(s)</td><td class="text-end fw-bold">${Ipd.money(total)}</td><td colspan="2"></td></tr></tfoot></table>
-                <div class="d-flex gap-2 justify-content-end align-items-center flex-wrap">
-                ${canCollect(kind) ? `<label class="form-check-label small me-auto" title="Collect every sample of this order now: the barcodes are made at once"><input type="checkbox" class="form-check-input me-1 l-collect" ${collectNow[kind] ? 'checked' : ''}>Collect sample(s) now</label>` : ''}
-                <button type="button" class="btn btn-light border l-clear">Clear</button>
-                <button type="button" class="btn btn-primary l-save"><i class="bi bi-send me-1"></i>Order ${c.length} item(s) · ${Ipd.money(total)}</button></div>`;
+            q('.l-cart').innerHTML = !c.length ? `<div class="ipo-empty"><i class="bi bi-cart"></i><span>No ${kind === 'RAD' ? 'study' : 'test'} added yet. Search above and press <b>Enter</b> to add; everything added is ordered together as one IPD bill.</span></div>` : `
+                <div class="ipo-cart-box"><div class="table-responsive"><table class="table align-middle"><thead><tr><th style="width:44px">#</th><th>Item</th><th class="text-center" style="width:90px">Urgent</th><th class="text-end" style="width:140px">IPD rate</th><th style="width:56px"></th></tr></thead><tbody>
+                ${c.map((x, i) => `<tr><td class="text-muted">${i + 1}</td>
+                    <td><span class="ipo-type">${E(x.ItemType)}</span><span class="fw-semibold">${E(x.Name)}</span> <span class="text-muted small">${E(x.Code || '')}</span></td>
+                    <td class="text-center"><input type="checkbox" class="form-check-input l-urg" data-i="${i}" ${x.IsUrgent ? 'checked' : ''} title="Mark urgent"></td>
+                    <td class="text-end fw-semibold">${Ipd.money(x.Rate)}</td>
+                    <td class="text-end"><button type="button" class="btn btn-sm btn-light border text-danger ipo-del l-del" data-i="${i}" title="Remove"><i class="bi bi-x-lg"></i></button></td></tr>`).join('')}
+                </tbody></table></div>
+                <div class="ipo-actions">
+                    <div class="ipo-total"><span>${c.length} item(s) · Total <b>${Ipd.money(total)}</b></span>
+                    ${canCollect(kind) ? `<label class="form-check mb-0" title="Collect every sample of this order now: the barcodes are made at once"><input type="checkbox" class="form-check-input l-collect" ${collectNow[kind] ? 'checked' : ''}><span class="form-check-label">Collect sample(s) now</span></label>` : ''}</div>
+                    <button type="button" class="btn btn-light border l-clear">Clear</button>
+                    <button type="button" class="btn btn-primary l-save"><i class="bi bi-send me-1"></i>Place order · ${Ipd.money(total)}</button></div></div>`;
         }
         q('.l-cart').addEventListener('change', e => {
             const u = e.target.closest('.l-urg'); if (u) cart[kind][Number(u.dataset.i)].IsUrgent = u.checked;
@@ -110,12 +117,10 @@
         renderCart();
     }
 
-    // the report prints of an order: one button per report type that has a validated / approved test
-    const REPORTS = [
-        { key: 'NumericReady', type: 'Numeric', label: 'Lab Report', icon: 'bi-file-earmark-medical' },
-        { key: 'TemplateReady', type: 'Template', label: 'Microbiology Report', icon: 'bi-virus' },
-        { key: 'ImageReady', type: 'Image', label: kind => kind === 'RAD' ? 'Radiology Report' : 'Descriptive Report', icon: 'bi-file-earmark-image' }
-    ];
+    // the reports of an order by the B2C rule: the PDF report (Lab Report / Microbiology Report, approved tests only) once a test is
+    // approved; image / descriptive reports open their own page once ready
+    const REPORT_TITLES = { Numeric: 'Lab Report', Template: 'Microbiology Report' };
+    const imageLabel = kind => kind === 'RAD' ? 'Radiology Report' : 'Descriptive Report';
     const enc = {};   // LabOrderId -> encrypted q token (from the server)
     const orders = {}; // LabOrderId -> first row of the order
 
@@ -129,11 +134,13 @@
         const btns = [];
         if (o.OrderActive && pend > 0 && P.can.collect && kind === 'LAB')
             btns.push(`<button type="button" class="btn btn-sm btn-primary l-collect-now" data-order="${o.LabOrderId}" data-bill="${E(o.BillNo)}"><i class="bi bi-droplet-half me-1"></i>Collect sample(s)</button>`);
-        if (P.can.report && enc[o.LabOrderId])
-            for (const r of REPORTS) if (Number(o[r.key]) > 0) {
-                const label = typeof r.label === 'function' ? r.label(kind) : r.label;
-                btns.push(`<button type="button" class="btn btn-sm btn-light border l-print" data-order="${o.LabOrderId}" data-type="${r.type}" data-bill="${E(o.BillNo)}" data-label="${E(label)}"><i class="bi ${r.icon} me-1 text-primary"></i>${E(label)}</button>`);
-            }
+        if (P.can.report) {
+            btns.push(`<button type="button" class="btn btn-sm btn-light border l-oview" data-order="${o.LabOrderId}" data-bill="${E(o.BillNo)}" data-kind="${kind}" title="View the tests and results of ${E(o.BillNo)}"><i class="bi bi-eye me-1 text-primary"></i>View</button>`);
+            if (Number(o.ApprovedReady) > 0 && (Number(o.NumericReady) + Number(o.TemplateReady)) > 0)
+                btns.push(`<button type="button" class="btn btn-sm btn-light border l-print" data-order="${o.LabOrderId}" data-type="auto" data-bill="${E(o.BillNo)}" data-label="Lab Report" title="Approved tests only (as the B2C report)"><i class="bi bi-file-earmark-medical me-1 text-primary"></i>Report</button>`);
+            if (Number(o.ImageReady) > 0 && enc[o.LabOrderId])
+                btns.push(`<button type="button" class="btn btn-sm btn-light border l-print" data-order="${o.LabOrderId}" data-type="Image" data-bill="${E(o.BillNo)}" data-label="${E(imageLabel(kind))}"><i class="bi bi-file-earmark-image me-1 text-primary"></i>${E(imageLabel(kind))}</button>`);
+        }
         return `<tr class="ipd-lab-order"><td colspan="5"><div class="d-flex flex-wrap align-items-center gap-2">
             <i class="bi bi-receipt text-primary"></i><span class="l-bill">${E(o.BillNo)}</span>
             ${o.TokenNo ? `<span class="badge text-bg-light border">Token ${E(o.TokenNo)}</span>` : ''}
@@ -149,8 +156,22 @@
         <td>${r.BarcodeNo ? `<span class="font-monospace small">${E(r.BarcodeNo)}</span>` : '<span class="small text-muted">—</span>'}${r.Samples ? `<div class="small text-muted">${r.Collected || 0}/${r.Samples} collected</div>` : ''}</td>
         <td class="text-end fw-semibold">${Ipd.money(r.Price)}</td>
         <td>${statusPill(r.ItemStatus)}</td>
-        <td class="text-nowrap text-end">${P.can.report && r.IsActive ? `<button type="button" class="btn btn-sm btn-light border l-view" data-id="${r.LabOrderItemId}" data-name="${E(r.ItemName)}" title="View result values"><i class="bi bi-eye"></i></button>` : ''}
-            ${r.CanCancel && P.can.cancel ? `<button type="button" class="btn btn-sm btn-light border text-danger l-cancel" data-id="${r.LabOrderItemId}" title="Cancel test"><i class="bi bi-x-lg"></i></button>` : ''}</td></tr>`;
+        <td class="text-nowrap text-end">${r.CanCancel && P.can.cancel ? `<button type="button" class="btn btn-sm btn-light border text-danger l-cancel" data-id="${r.LabOrderItemId}" title="Cancel test"><i class="bi bi-x-lg"></i></button>` : ''}</td></tr>`;
+
+    // figures in the tab header and the Orders count: active tests only
+    function stats(kind, rows) {
+        const act = rows.filter(r => r.IsActive), ord = new Map();
+        for (const r of rows) if (r.OrderActive && !ord.has(r.LabOrderId)) ord.set(r.LabOrderId, r);
+        const sum = (list, f) => list.reduce((s, x) => s + (Number(x[f]) || 0), 0);
+        const pend = sum([...ord.values()], 'PendingSamples'), ready = sum([...ord.values()], 'AllReady');
+        const cell = (v, l, cls) => `<div class="ipo-stat ${cls || ''}"><b>${v}</b><span>${l}</span></div>`;
+        const box = document.querySelector(`[data-lab-stats="${kind}"]`);
+        if (box) box.innerHTML = !act.length ? '' : cell(ord.size, 'Orders') + cell(act.length, kind === 'RAD' ? 'Studies' : 'Tests')
+            + (kind === 'LAB' ? cell(pend, 'To collect', pend > 0 ? 'warn' : '') : '')
+            + cell(ready, 'Results ready', ready > 0 ? 'ok' : '') + cell(Ipd.money(sum(act, 'Price')), 'Amount', 'money');
+        const cnt = document.querySelector(`[data-lab-count="${kind}"]`);
+        if (cnt) cnt.textContent = ord.size ? ord.size + (ord.size === 1 ? ' order' : ' orders') : '';
+    }
 
     async function loadRows() {
         const inc = [...document.querySelectorAll('.ipd-lab-cancelled')].some(c => c.checked);
@@ -164,7 +185,8 @@
             for (const r of data.rows || []) { if (!groups.has(r.LabOrderId)) groups.set(r.LabOrderId, []); groups.get(r.LabOrderId).push(r); }
             let html = '';
             for (const [id, rs] of groups) { orders[id] = rs[0]; html += orderHead(rs[0], rs.length, kind) + rs.map(itemRow).join(''); }
-            tb.innerHTML = html || '<tr><td colspan="5" class="text-muted small">No tests ordered yet.</td></tr>';
+            tb.innerHTML = html || `<tr class="ipo-none"><td colspan="5"><i class="bi ${kind === 'RAD' ? 'bi-radioactive' : 'bi-droplet'}"></i>No ${kind === 'RAD' ? 'imaging' : 'tests'} ordered yet for this admission.</td></tr>`;
+            stats(kind, data.rows || []);
         }
     }
 
@@ -185,6 +207,34 @@
         }).join('');
         return `<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Test</th><th>Result</th><th>Unit</th><th>Reference range</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>${tpl}`;
     }
+    // ── the order view (eye icon of the order): every test with its values, and the report by the B2C rule ──
+    async function openOrder(orderId, bill, kind) {
+        const body = resModal.querySelector('.l-res-body');
+        resModal.querySelector('.l-res-title').textContent = bill || 'LAB order';
+        body.innerHTML = '<div class="text-muted small"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>';
+        bootstrap.Modal.getOrCreateInstance(resModal).show();
+        let d;
+        try { d = await Ipd.get(P.base + 'OrderResults?id=' + P.id + '&labOrderId=' + orderId); }
+        catch (e) { body.innerHTML = `<div class="alert alert-warning mb-0">${E(e.message)}</div>`; return; }
+        const o = d.order || {}, c = d.counts || {}, list = d.results || [], types = d.reportTypes || [];
+        const chip = (v, l, cls) => `<div class="ipo-stat ${cls || ''}"><b>${v}</b><span>${l}</span></div>`;
+        const head = `<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <div class="me-auto"><div class="fw-bold font-monospace">${E(o.billNo)}${o.tokenNo ? ` <span class="badge text-bg-light border">Token ${E(o.tokenNo)}</span>` : ''}${o.active ? '' : ' <span class="ipd-pill st-CANCELLED">Cancelled</span>'}</div>
+                <div class="small text-muted">${Ipd.dt(o.orderDate)}${o.doctor ? ' · ' + E(o.doctor) : ''}${o.orderedBy ? ' · by ' + E(o.orderedBy) : ''}</div></div>
+                <div class="ipo-stats">${chip(c.total || 0, 'Tests')}${chip(c.collected || 0, 'Collected')}${chip(c.validated || 0, 'Validated', c.validated ? 'warn' : '')}${chip(c.approved || 0, 'Approved', c.approved ? 'ok' : '')}</div></div>`;
+        const btns = types.map(t => `<button type="button" class="btn btn-sm btn-primary l-print" data-order="${orderId}" data-type="${t}" data-bill="${E(o.billNo)}" data-label="${E(REPORT_TITLES[t] || 'Lab Report')}"><i class="bi bi-file-earmark-medical me-1"></i>${E(REPORT_TITLES[t] || 'Lab Report')}</button>`)
+            .concat(c.image > 0 && enc[orderId] ? [`<button type="button" class="btn btn-sm btn-light border l-print" data-order="${orderId}" data-type="Image" data-bill="${E(o.billNo)}" data-label="${E(imageLabel(kind))}"><i class="bi bi-file-earmark-image me-1 text-primary"></i>${E(imageLabel(kind))}</button>`] : []);
+        const why = !c.total ? '' : c.approved > 0 ? `${c.approved} approved test(s) print on the report${c.validated ? `; ${c.validated} validated test(s) join it once approved` : ''}.`
+            : c.validated > 0 ? `${c.validated} test(s) validated, waiting for approval: the report opens once a test is approved.` : 'The report opens once a test of this order is approved.';
+        const foot = `<div class="ipo-actions mt-3 rounded border"><div class="ipo-total"><i class="bi bi-info-circle text-primary"></i><span>${why}</span></div>${btns.join('')}</div>`;
+        body.classList.add('ipd-lab-res');
+        body.innerHTML = head + (!list.length ? '<div class="alert alert-info mb-0">No test is on this order.</div>' : resultTable(list)) + foot;
+        body.querySelectorAll('iframe.l-tpl').forEach(f => {
+            f.addEventListener('load', () => { try { f.style.height = (f.contentDocument.documentElement.scrollHeight + 16) + 'px'; } catch { /* keep min height */ } });
+            f.srcdoc = list[Number(f.dataset.i)].templateHtml;
+        });
+    }
+
     async function openResults(itemId, name) {
         const body = resModal.querySelector('.l-res-body');
         resModal.querySelector('.l-res-title').textContent = name || 'Test results';
@@ -209,7 +259,7 @@
     const pdfModal = document.getElementById('ipdLabPdfModal');
     const pq = s => pdfModal.querySelector(s);
     let pdfJob = null, pdfBlobUrl = null;
-    const pdfLink = (o, type, mode) => `${P.pdfUrl}?q=${encodeURIComponent(enc[o] || '')}&mode=${mode}&scope=all&reportingType=${type}&_=${Date.now()}`;
+    const pdfLink = (o, type, mode) => `${P.base}ReportPdf?id=${P.id}&labOrderId=${o}&reportingType=${encodeURIComponent(type || 'auto')}&mode=${mode}&_=${Date.now()}`;
     async function fetchPdf(o, type, mode) {
         const r = await fetch(pdfLink(o, type, mode), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
         if (!r.ok) {
@@ -217,25 +267,34 @@
             throw new Error(m || (r.status === 403 ? 'You do not have permission to print this report.' : 'The report could not be made (' + r.status + ').'));
         }
         const name = /filename="?([^";]+)"?/i.exec(r.headers.get('Content-Disposition') || '');
-        return { blob: await r.blob(), provisional: r.headers.get('X-Report-Status') === 'provisional', duplicate: r.headers.get('X-Report-Duplicate') === '1', name: name ? name[1] : 'Report.pdf' };
+        return { blob: await r.blob(), provisional: r.headers.get('X-Report-Status') === 'provisional', duplicate: r.headers.get('X-Report-Duplicate') === '1', name: name ? name[1] : 'Report.pdf',
+                 type: r.headers.get('X-Report-Type') || type, available: (r.headers.get('X-Report-Available') || '').split(',').filter(Boolean) };
     }
     function resetPdf() {
         if (pdfBlobUrl) { URL.revokeObjectURL(pdfBlobUrl); pdfBlobUrl = null; }
         pq('.l-pdf-frame').classList.add('d-none'); pq('.l-pdf-frame').removeAttribute('src');
         pq('.l-pdf-error').classList.add('d-none'); pq('.l-pdf-loading').classList.remove('d-none');
         pq('.l-pdf-prov').classList.add('d-none'); pq('.l-pdf-dup').classList.add('d-none');
+        const sw = pq('.l-pdf-switch'); if (sw) { sw.classList.add('d-none'); sw.innerHTML = ''; }
         pq('.l-pdf-print').disabled = pq('.l-pdf-download').disabled = true;
     }
     async function openPdf(o, type, label, bill) {
         if (type === 'Image') { window.open(P.imageUrl + '?q=' + encodeURIComponent(enc[o] || ''), '_blank'); return; }   // image / descriptive report page
-        pdfJob = { o, type };
+        pdfJob = { o, type, bill };
         resetPdf();
         pq('.l-pdf-title').textContent = `${label} · ${bill}`;
         bootstrap.Modal.getOrCreateInstance(pdfModal).show();
         try {
             const p = await fetchPdf(o, type, 'preview');
-            if (pdfJob?.o !== o || pdfJob?.type !== type) return;
+            if (pdfJob?.o !== o || pdfJob?.type !== type) return;   // another report was asked for meanwhile
             pdfBlobUrl = URL.createObjectURL(p.blob);
+            pdfJob.type = p.type;   // "auto" resolved by the server: print / download the same report
+            pq('.l-pdf-title').textContent = `${REPORT_TITLES[p.type] || label} · ${bill}`;
+            const sw = pq('.l-pdf-switch');
+            if (sw && p.available.length > 1) {   // the approved tests make more than one report: switch between them
+                sw.innerHTML = p.available.map(t => `<button type="button" class="btn ${t === p.type ? 'btn-primary' : 'btn-light border'}" data-type="${t}">${E(REPORT_TITLES[t] || t)}</button>`).join('');
+                sw.classList.remove('d-none');
+            }
             pq('.l-pdf-frame').src = pdfBlobUrl; pq('.l-pdf-frame').classList.remove('d-none');
             pq('.l-pdf-prov').classList.toggle('d-none', !p.provisional);
             pq('.l-pdf-print').disabled = pq('.l-pdf-download').disabled = false;
@@ -243,6 +302,10 @@
         finally { pq('.l-pdf-loading').classList.add('d-none'); }
     }
     pdfModal?.addEventListener('hidden.bs.modal', () => { pdfJob = null; resetPdf(); });
+    pq('.l-pdf-switch')?.addEventListener('click', e => {
+        const b = e.target.closest('[data-type]'); if (!b || !pdfJob || b.dataset.type === pdfJob.type) return;
+        openPdf(pdfJob.o, b.dataset.type, REPORT_TITLES[b.dataset.type] || 'Lab Report', pdfJob.bill);
+    });
     pq('.l-pdf-print')?.addEventListener('click', async e => {
         if (!pdfJob) return;
         const b = e.currentTarget; b.disabled = true;
@@ -271,6 +334,8 @@
     });
 
     document.addEventListener('click', async e => {
+        const ov = e.target.closest('.l-oview');
+        if (ov) return openOrder(Number(ov.dataset.order), ov.dataset.bill, ov.dataset.kind);
         const v = e.target.closest('.l-view');
         if (v) return openResults(v.dataset.id, v.dataset.name);
         const pr = e.target.closest('.l-print');

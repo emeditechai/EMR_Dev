@@ -81,7 +81,7 @@ namespace EMR.Web.ApiClients
             return await response.Content.ReadFromJsonAsync<IEnumerable<SubCategoryDto>>();
         }
 
-        public async Task<LabOrderPagedResult?> GetPagedOrdersAsync(int branchId, string? fromDate, string? toDate, string? search, int page = 1, int pageSize = 10, bool? isB2B = null, string? dateType = null, string? paymentFilter = null, string? agentType = null, int? agentId = null, int? createdBy = null, bool bookingOnly = false)
+        public async Task<LabOrderPagedResult?> GetPagedOrdersAsync(int branchId, string? fromDate, string? toDate, string? search, int page = 1, int pageSize = 10, bool? isB2B = null, string? dateType = null, string? paymentFilter = null, string? agentType = null, int? agentId = null, int? createdBy = null, bool bookingOnly = false, string? source = null)
         {
             string query = $"?branchId={branchId}&pageNumber={page}&pageSize={pageSize}";
             if (!string.IsNullOrEmpty(fromDate)) query += $"&fromDate={fromDate}";
@@ -94,6 +94,7 @@ namespace EMR.Web.ApiClients
             if (agentId is > 0) query += $"&agentId={agentId.Value}";
             if (createdBy is > 0) query += $"&createdBy={createdBy.Value}";
             if (bookingOnly) query += "&bookingOnly=true";   // SQLScripts/2609
+            if (!string.IsNullOrEmpty(source)) query += $"&source={System.Uri.EscapeDataString(source)}";   // SQLScripts/2654
 
             var response = await httpClient.GetAsync($"api/LabOrders/paged{query}");
             response.EnsureSuccessStatusCode();

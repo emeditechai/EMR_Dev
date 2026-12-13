@@ -1,0 +1,70 @@
+/* IPD Patient workspace > LAB, Radiology, Medicines and Consumables tabs: one pattern for every order tab.
+   .ipo       = the order card: header (icon, title, figures) + the "new order" panel (.ipo-body)
+   .ipo-list  = a list card under it (orders, issues, returns) with a titled header, count and an empty state
+   Markup: Views/IpdAdmission/_Lab.cshtml, _Pharmacy.cshtml; filled by js/ipd/lab.js, pharmacy.js, indent.js. */
+
+.ipo { background:#fff; border:1px solid #e3e8ef; border-radius:12px; margin-bottom:1rem; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+.ipo-head { display:flex; align-items:center; gap:.85rem; padding:.9rem 1.15rem; border-bottom:1px solid #eef2f6; flex-wrap:wrap; }
+.ipo-head .sec-icon { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.15rem; flex:none; }
+.ipo-title { flex:1 1 260px; min-width:0; }
+.ipo-title h6 { font-weight:700; margin:0; color:#0f172a; font-size:1rem; }
+.ipo-title small { display:block; color:#64748b; font-size:.78rem; line-height:1.35; margin-top:.1rem; }
+
+/* figures in the header (filled after the list loads) */
+.ipo-stats { display:flex; gap:.5rem; flex-wrap:wrap; }
+.ipo-stats:empty { display:none; }
+.ipo-stat { min-width:88px; padding:.35rem .7rem; border:1px solid #e3e8ef; border-radius:10px; background:#f8fafc; line-height:1.2; }
+.ipo-stat b { display:block; font-size:.98rem; color:#0f172a; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.ipo-stat span { font-size:.62rem; text-transform:uppercase; letter-spacing:.05em; color:#64748b; font-weight:700; white-space:nowrap; }
+.ipo-stat.warn { background:#fffbeb; border-color:#fde68a; } .ipo-stat.warn b { color:#b45309; }
+.ipo-stat.ok { background:#f0fdf4; border-color:#bbf7d0; } .ipo-stat.ok b { color:#15803d; }
+.ipo-stat.money { background:#eff6ff; border-color:#bfdbfe; } .ipo-stat.money b { color:#1d4ed8; }
+
+/* the new order panel */
+.ipo-body { padding:1rem 1.15rem 1.1rem; }
+.ipo-label { display:flex; align-items:center; gap:.4rem; font-size:.68rem; text-transform:uppercase; letter-spacing:.06em; font-weight:700; color:#64748b; margin-bottom:.65rem; }
+.ipo-label i { color:#2563eb; font-size:.85rem; }
+.ipo .form-label { font-size:.78rem; font-weight:600; color:#334155; margin-bottom:.3rem; }
+.ipo .ipo-body .form-control, .ipo .ipo-body .form-select { min-height:38px; font-size:.875rem; border-color:#d5dce6; border-radius:8px; }
+.ipo .ipo-body .form-control-sm, .ipo .ipo-body .form-select-sm { min-height:31px; font-size:.82rem; }
+.ipo-search { position:relative; }
+.ipo-search > .bi-search { position:absolute; left:.8rem; top:50%; transform:translateY(-50%); color:#94a3b8; pointer-events:none; z-index:2; }
+.ipo-search > .form-control { padding-left:2.25rem; }
+.ipo-search > .sug-list { top:calc(100% + 4px); }
+.ipo-note { display:flex; align-items:center; gap:.55rem; padding:.7rem .9rem; border-radius:10px; background:#f8fafc; border:1px solid #e3e8ef; color:#475569; font-size:.82rem; }
+.ipo-note i { color:#94a3b8; font-size:1rem; }
+
+/* the list being ordered / issued */
+.ipo-cart { margin-top:.9rem; }
+.ipo-empty { display:flex; align-items:center; gap:.6rem; border:1px dashed #cbd5e1; border-radius:10px; background:#fafbfc; padding:.8rem 1rem; color:#64748b; font-size:.82rem; }
+.ipo-empty i { font-size:1.1rem; color:#94a3b8; }
+.ipo-cart-box { border:1px solid #e3e8ef; border-radius:10px; overflow:hidden; }
+.ipo-cart-box table { margin:0; font-size:.84rem; }
+.ipo-cart-box thead th { font-size:.66rem; text-transform:uppercase; letter-spacing:.05em; color:#64748b; font-weight:700; background:#f8fafc; border-bottom:1px solid #e3e8ef; padding:.5rem .75rem; white-space:nowrap; }
+.ipo-cart-box td { padding:.5rem .75rem; vertical-align:middle; border-color:#f1f5f9; }
+.ipo-actions { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; padding:.65rem .85rem; background:#f8fafc; border-top:1px solid #e3e8ef; }
+.ipo-total { margin-right:auto; font-size:.82rem; color:#475569; display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; }
+.ipo-total b { color:#0f172a; font-size:.95rem; font-variant-numeric:tabular-nums; }
+.ipo-type { display:inline-block; font-size:.62rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:.1rem .4rem; border-radius:5px; background:#f1f5f9; color:#475569; border:1px solid #e2e8f0; margin-right:.35rem; vertical-align:1px; }
+.ipo-del { width:30px; height:30px; padding:0; display:inline-flex; align-items:center; justify-content:center; }
+
+/* list cards */
+.ipo-list { background:#fff; border:1px solid #e3e8ef; border-radius:12px; overflow:hidden; margin-bottom:1rem; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+.ipo-list-head { display:flex; align-items:center; gap:.5rem; padding:.7rem 1rem; border-bottom:1px solid #e3e8ef; flex-wrap:wrap; }
+.ipo-list-head > i { color:#2563eb; }
+.ipo-list-head h6 { font-size:.86rem; font-weight:700; margin:0; color:#0f172a; }
+.ipo-count { font-size:.68rem; font-weight:700; background:#eef2ff; color:#4338ca; border-radius:20px; padding:.08rem .5rem; font-variant-numeric:tabular-nums; }
+.ipo-count:empty { display:none; }
+.ipo-list-tools { margin-left:auto; display:flex; align-items:center; gap:.75rem; }
+.ipo-list-tools .form-check { margin:0; font-size:.8rem; color:#475569; min-height:0; }
+.ipo-list .ipdx-table { margin:0; }
+.ipo-list .ipdx-table thead th { border-top:0; }
+.ipo-none td { text-align:center; padding:1.9rem 1rem !important; color:#64748b; font-size:.84rem; background:#fff !important; }
+.ipo-none i { display:block; font-size:1.7rem; color:#cbd5e1; margin-bottom:.35rem; }
+.ipo-list .ipd-lab-table tr.ipd-lab-order td { background:#f5f8fc; border-top:1px solid #e3e8ef; }
+.ipo-list .ipd-lab-table tbody tr.ipd-lab-order:first-child td { border-top:0; }
+
+@media (max-width: 767.98px) {
+    .ipo-head, .ipo-body { padding-left:.85rem; padding-right:.85rem; }
+    .ipo-stat { min-width:0; flex:1 1 40%; }
+}
