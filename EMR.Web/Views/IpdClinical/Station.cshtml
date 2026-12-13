@@ -35,12 +35,14 @@
     @for (var i = 0; i < 7; i++) { <div class="nst-kpi bb-skel" aria-hidden="true"></div> }
 </div>
 <div id="nsFilterNote" class="nst-filter-note d-none"></div>
+@* critical LAB values of the patients (SQLScripts/2660) *@
+<div id="nsCrit" class="mb-3"></div>
 @* open escalations of the branch (SQLScripts/2573) *@
 <div id="nsEsc" class="mb-3"></div>
 @* doctors' prescriptions from visits for the station's ward (SQLScripts/2627) *@
 <div id="nsAlerts" class="mb-3"></div>
 <div id="nsBody" class="row g-3">
-    @for (var i = 0; i < 3; i++) { <div class="col-12 col-md-6 col-xxl-4" aria-hidden="true"><div class="nst-card nst-skel"><div class="bb-skel-line w-50 mb-2"></div><div class="bb-skel-line w-75 mb-3"></div><div class="bb-skel-line"></div></div></div> }
+    @for (var i = 0; i < 4; i++) { <div class="col-12 col-md-6 col-xl-4 col-xxl-3" aria-hidden="true"><div class="nst-card nst-skel"><div class="bb-skel-line w-50 mb-2"></div><div class="bb-skel-line w-75 mb-3"></div><div class="bb-skel-line"></div></div></div> }
 </div>
 <div class="nst-legend" aria-hidden="true">
     <span><i class="r-HIGH"></i>NEWS2 high (7+)</span><span><i class="r-MEDIUM"></i>Medium (5-6)</span><span><i class="r-LOW_MEDIUM"></i>Single red score</span><span><i class="r-LOW"></i>Low</span><span><i class="r-NA"></i>No complete vitals</span>

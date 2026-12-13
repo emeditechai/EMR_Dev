@@ -55,7 +55,7 @@
                         </p>
                     </div>
                     <div class="col-md-6">
-                        <p class="text-muted small mb-1 text-uppercase fw-semibold">Responsible In-Charge Nurse</p>
+                        <p class="text-muted small mb-1 text-uppercase fw-semibold">In-Charge Nurse(s) <span class="text-lowercase fw-normal">(room-wise)</span></p>
                         @if (!string.IsNullOrWhiteSpace(Model.ResponsibleNurse))
                         {
                             <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 fs-6 px-3 py-2">
@@ -64,7 +64,7 @@
                         }
                         else
                         {
-                            <span class="text-muted">No Nurse assigned</span>
+                            <span class="text-muted">No room allotted yet</span>
                         }
                     </div>
 
@@ -99,3 +99,51 @@
         </div>
     </div>
 </div>
+
+@* SQLScripts/2657: room-wise in-charge nurse of the station's ward *@
+@{ var roomNurses = ViewBag.RoomNurses as List<EMR.Web.Models.ViewModels.NursingStationRoomNurseRow>; }
+<div class="row justify-content-center mt-3">
+    <div class="col-lg-8">
+        <div class="nsr-card">
+            <div class="nsr-head">
+                <span class="nsr-ico"><i class="bi bi-door-open"></i></span>
+                <div class="flex-grow-1"><div class="fw-semibold">Room-wise In-Charge Nurse</div>
+                    <small class="text-muted">The responsible in-charge nurse of each IPD room of the ward. Change it on Edit.</small></div>
+            </div>
+            @if (roomNurses is null)
+            {
+                <div class="nsr-empty"><i class="bi bi-exclamation-triangle text-warning"></i>The rooms cannot be shown now (the EMR API is not reachable).</div>
+            }
+            else if (roomNurses.Count == 0)
+            {
+                <div class="nsr-empty"><i class="bi bi-door-closed"></i>This ward has no active IPD room.</div>
+            }
+            else
+            {
+                <div class="table-responsive"><table class="table nsr-table align-middle mb-0">
+                    <thead><tr><th>Room</th><th>Type · Category</th><th class="text-center">Beds</th><th>In-charge nurse</th></tr></thead>
+                    <tbody>
+                    @foreach (var r in roomNurses)
+                    {
+                        <tr class="@(r.OtherStation is null ? "" : "nsr-other")">
+                            <td><span class="nsr-room">@r.RoomNumber</span></td>
+                            <td class="small"><div>@r.RoomType</div><div class="text-muted">@r.RoomCategory</div></td>
+                            <td class="text-center small"><b>@r.BedCapacity</b>@if (r.Patients > 0) { <div class="text-muted">@r.Patients in now</div> }</td>
+                            <td>
+                                @if (r.NurseName is not null) { <span class="nsr-own"><i class="bi bi-person-heart me-1"></i>@r.NurseName</span> }
+                                else if (r.OtherStation is not null) { <span class="small"><i class="bi bi-lock me-1"></i>On @r.OtherStation</span> }
+                                else { <span class="small text-warning-emphasis"><i class="bi bi-exclamation-circle me-1"></i>Not allotted</span> }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table></div>
+                <div class="nsr-sum"><b>@roomNurses.Count(r => r.NurseName is not null)</b> of <b>@roomNurses.Count</b> room(s) with their own in-charge nurse</div>
+            }
+        </div>
+    </div>
+</div>
+
+@section HeadStyles {
+    <link rel="stylesheet" href="~/css/nursing-station-rooms.css" asp-append-version="true" />
+}

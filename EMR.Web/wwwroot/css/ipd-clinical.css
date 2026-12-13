@@ -52,7 +52,7 @@
 .nst-refresh { margin-left:auto; height:34px; border-radius:8px; background:#4f46e5; border-color:#4f46e5; }
 .nst-refresh:hover { background:#4338ca; border-color:#4338ca; }
 
-.nst-kpis { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:.65rem; margin-bottom:.75rem; }
+.nst-kpis { display:grid; grid-template-columns:repeat(8, minmax(0, 1fr)); gap:.65rem; margin-bottom:.75rem; }
 @media (max-width:1399.98px) { .nst-kpis { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
 @media (max-width:767.98px) { .nst-kpis { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 .nst-kpi { --c:#4f46e5; --bg:#eef2ff; display:flex; align-items:center; gap:.65rem; min-width:0; min-height:74px; text-align:left; font:inherit; color:inherit; cursor:pointer;
@@ -69,6 +69,8 @@
 .nst-kpi.quiet b, .nst-kpi.quiet b small { color:#94a3b8; }
 .nst-kpi.t-indigo { --c:#4f46e5; --bg:#eef2ff; } .nst-kpi.t-red { --c:#dc2626; --bg:#fef2f2; } .nst-kpi.t-amber { --c:#d97706; --bg:#fffbeb; }
 .nst-kpi.t-rose { --c:#e11d48; --bg:#fff1f2; } .nst-kpi.t-blue { --c:#2563eb; --bg:#eff6ff; } .nst-kpi.t-violet { --c:#7c3aed; --bg:#f5f3ff; } .nst-kpi.t-teal { --c:#0d9488; --bg:#f0fdfa; }
+.nst-scope { display:flex; align-items:center; gap:.5rem; font-size:.82rem; color:#1e3a8a; background:#eff6ff; border:1px solid #bfdbfe; border-radius:.6rem; padding:.45rem .8rem; margin:0 0 .75rem; }
+.nst-scope i { color:#2563eb; }
 .nst-filter-note { font-size:.8rem; color:#475569; margin:-.25rem 0 .75rem; }
 
 .nst-panel { background:#fff; border:1px solid #e3e8ef; border-radius:12px; padding:.7rem .9rem; box-shadow:0 1px 2px rgba(15,23,42,.04); }
@@ -125,3 +127,54 @@
 .nst-legend i { width:18px; height:5px; border-radius:3px; display:inline-block; }
 .nst-legend .r-HIGH { background:#dc2626; } .nst-legend .r-MEDIUM { background:#f97316; } .nst-legend .r-LOW_MEDIUM { background:#f59e0b; } .nst-legend .r-LOW { background:#16a34a; } .nst-legend .r-NA { background:#94a3b8; }
 @media (prefers-reduced-motion: reduce) { .nst-kpi, .nst-card { transition:none; } .nst-kpi:hover, .nst-card.link:hover { transform:none; } .nst-tags span.ns-blink { animation:none; background:#fde047; } }
+
+/* compact patient card (Nursing Station): head + fact grid + chips */
+.nst-card { gap:.45rem; border-radius:12px; padding:.7rem .75rem .55rem; }
+.nst-card::before { height:4px; }
+.nst-card.r-HIGH { background:linear-gradient(180deg, #fff5f5 0, #fff 48px); }
+.nst-card.link:hover { transform:translateY(-1px); box-shadow:0 6px 16px rgba(15,23,42,.09); }
+.nst-skel { min-height:150px; }
+.nst-head { display:flex; align-items:center; gap:.55rem; padding-top:.1rem; }
+.nst-head .nst-avatar { width:34px; height:34px; font-size:.75rem; }
+.nst-head .nst-name { font-size:.9rem; line-height:1.2; }
+.nst-sex { display:inline-block; font-size:.62rem; font-weight:700; color:#475569; background:#f1f5f9; border-radius:4px; padding:0 .3rem; vertical-align:2px; }
+.nst-sub { font-size:.72rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
+.nst-sub .nst-day { font-size:.66rem; padding:0 .4rem; }
+.nst-head .nst-news { min-width:44px; border-radius:9px; padding:.2rem .35rem; }
+.nst-head .nst-news b { font-size:1.05rem; }
+.nst-head .nst-news small { font-size:.52rem; display:block; }
+.nst-facts { display:grid; grid-template-columns:1fr 1fr; gap:.2rem .6rem; background:#f8fafc; border:1px solid #eef2f7; border-radius:8px; padding:.4rem .5rem; }
+.nst-fact { display:flex; align-items:baseline; gap:.3rem; min-width:0; font-size:.72rem; line-height:1.35; }
+.nst-fact i { color:#94a3b8; font-size:.7rem; flex:none; }
+.nst-fact .lbl { color:#94a3b8; flex:none; }
+.nst-fact .val { color:#1e293b; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nst-fact.bed .val { color:#3730a3; }
+.nst-fact.muted .val { color:#94a3b8; font-weight:500; font-style:italic; }
+.nst-allergy { font-size:.72rem; padding:.2rem .45rem; border-radius:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+.nst-allergy i { margin-right:.25rem; }
+.nst-tags { gap:.25rem; }
+.nst-tags span { font-size:.66rem; padding:.1rem .45rem; gap:.25rem; }
+.nst-card-foot { padding-top:.4rem; font-size:.7rem; }
+.nst-card-foot .nst-hot, .nst-card-foot .nst-hot i { font-size:.7rem; color:#b91c1c; }
+.nst-calm { color:#94a3b8; }
+
+/* critical LAB values (SQLScripts/2660): red panel, PANIC darker, pulsing until acknowledged */
+.nst-kpi.t-crit { --c:#b91c1c; --bg:#fef2f2; }
+.nst-kpi.t-crit:not(.quiet) { animation:nst-crit-pulse 1.6s ease-in-out infinite; }
+.nst-crit { border-left:4px solid #dc2626; }
+.nst-crit.live { background:linear-gradient(180deg, #fff5f5, #fff 60px); animation:nst-crit-pulse 1.6s ease-in-out infinite; }
+.nst-panel-ico.crit { background:#dc2626; color:#fff; }
+.nst-crit-row { display:flex; align-items:center; gap:.7rem; padding:.45rem .6rem; border-radius:8px; margin-top:.35rem; background:#f8fafc; border:1px solid #eef2f7; font-size:.84rem; }
+.nst-crit-row.open { background:#fef2f2; border-color:#fecaca; }
+.nst-crit-row.panic { background:#fee2e2; border-color:#f87171; }
+.nst-crit-row.seen { opacity:.85; }
+.nst-crit-sev { flex:none; font-size:.62rem; font-weight:800; letter-spacing:.06em; color:#fff; background:#dc2626; border-radius:6px; padding:.25rem .45rem; }
+.nst-crit-sev.panic { background:#7f1d1d; }
+.nst-crit-val { display:flex; flex-wrap:wrap; align-items:baseline; gap:.15rem .6rem; }
+.nst-crit-val .test { font-weight:600; color:#1e293b; }
+.nst-crit-val .val { font-weight:800; color:#b91c1c; font-size:.95rem; font-variant-numeric:tabular-nums; }
+.nst-crit-val .val i { margin-right:.1rem; }
+.nst-crit-val .lim { font-size:.72rem; color:#64748b; }
+.nst-tags span.crit { background:#dc2626; color:#fff; border-color:#b91c1c; animation:nst-crit-pulse 1.6s ease-in-out infinite; }
+@keyframes nst-crit-pulse { 0%, 100% { box-shadow:0 0 0 0 rgba(220,38,38,.0); } 50% { box-shadow:0 0 0 4px rgba(220,38,38,.22); } }
+@media (prefers-reduced-motion: reduce) { .nst-crit.live, .nst-tags span.crit, .nst-kpi.t-crit:not(.quiet) { animation:none; } }

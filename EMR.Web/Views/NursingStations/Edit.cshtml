@@ -68,19 +68,7 @@
                             <span asp-validation-for="StationName" class="text-danger small d-block mt-1"></span>
                         </div>
 
-                        <!-- Responsible Nurse (Dropdown) -->
-                        <div class="col-12">
-                            <label asp-for="ResponsibleNurse" class="form-label fw-semibold">
-                                Responsible In-Charge Nurse
-                            </label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-person-badge text-muted"></i></span>
-                                <select asp-for="ResponsibleNurse" asp-items="Model.NurseOptions" class="form-select">
-                                    <option value="">-- Select In-Charge Nurse (Optional) --</option>
-                                </select>
-                            </div>
-                            <span asp-validation-for="ResponsibleNurse" class="text-danger small d-block mt-1"></span>
-                        </div>
+                        <partial name="_RoomNurses" model="Model" />
 
                         <!-- Description -->
                         <div class="col-12">
@@ -115,4 +103,7 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <link rel="stylesheet" href="~/css/nursing-station-rooms.css" asp-append-version="true" />
+    <script>window.NsRoomsPage = { url: '@Url.Action("RoomAllotment", "NursingStations")', stationId: @Model.NursingStationId };</script>
+    <script src="~/js/nursing-station-rooms.js" asp-append-version="true"></script>
 }

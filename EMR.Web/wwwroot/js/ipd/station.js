@@ -1,4 +1,4 @@
-/* IPD > Nursing Station (Phase 3, SQLScripts/2564): the patients of a station (ward), highest NEWS2 first, with what is due.
+/* IPD > Nursing Station (Phase 3, SQLScripts/2564; 2659: room-wise access): the patients of a station (ward), highest NEWS2 first, with what is due.
    A card opens the patient's Nursing tab. Layout (2026-12-12): coloured KPI cards that filter, most urgent patient first, cards with
    NEWS2 score, bed, day, allergy and icon tags; live stamp; '/' search, R refresh. Config window.IpdStation = { base, canPatient, stationId }.
    Ward alerts (SQLScripts/2627): what doctors prescribed at a visit, for the station's ward, until a nurse marks it seen; a bell
@@ -10,7 +10,7 @@
     if (!C || !U) return;
     const { E, $ } = U;
     const KEY = 'ipd.nursingStation';
-    let D = null, first = true, alerts = [];
+    let D = null, first = true, alerts = [], crit = [];   // crit: critical LAB values (SQLScripts/2660)
     // what a doctor can prescribe at a visit (as js/ipd/visit-rx.js) and the live status of an item
     const KIND = {
         MED: ['Medicine', 'bi-capsule-pill', '#2563eb'], LAB: ['LAB test', 'bi-droplet-half', '#dc2626'], RAD: ['Radiology', 'bi-radioactive', '#7c3aed'],
@@ -27,9 +27,12 @@
     const RISK_RANK = { HIGH: 4, MEDIUM: 3, LOW_MEDIUM: 2, LOW: 1 };
     const vitalsLate = p => p.VitalsDueAt && new Date(p.VitalsDueAt) < new Date();
     const openRx = p => alerts.filter(a => a.row.AdmissionId === p.AdmissionId && !a.row.AckAt);
+    const openCrit = p => crit.filter(c => c.row.AdmissionId === p.AdmissionId && !c.row.AckAt);
     const redNews = p => p.News2Risk === 'HIGH' || p.News2Risk === 'MEDIUM';
     function needs(p) {
         const t = [], add = (cls, icon, text, extra) => t.push({ cls, icon, text, extra: extra || '' });
+        const cv = openCrit(p);
+        if (cv.length) add('bad crit', 'bi-exclamation-triangle-fill', `${cv.length} critical LAB value${cv.length > 1 ? 's' : ''}${cv.some(c => c.row.Severity === 'PANIC') ? ' · PANIC' : ''}`);
         if (p.Overdue) add('bad', 'bi-capsule-pill', `${p.Overdue} dose${p.Overdue > 1 ? 's' : ''} overdue`);
         if (p.DueNext) add('warn', 'bi-alarm', `${p.DueNext} dose${p.DueNext > 1 ? 's' : ''} due in 2 h`);
         if (vitalsLate(p)) add(redNews(p) ? 'bad' : 'warn', 'bi-heart-pulse', 'vitals ' + U.dueText(p.VitalsDueAt));
@@ -49,13 +52,15 @@
         return t;
     }
     function urgency(p) {
-        return (RISK_RANK[p.News2Risk] || 0) * 1000 + (Number(p.Overdue) || 0) * 50 + openRx(p).length * 40 + (vitalsLate(p) ? 30 : 0)
+        return openCrit(p).length * 5000 + (RISK_RANK[p.News2Risk] || 0) * 1000 + (Number(p.Overdue) || 0) * 50 + openRx(p).length * 40 + (vitalsLate(p) ? 30 : 0)
             + (Number(p.CountersignOverdue) || 0) * 20 + (p.NursingAssessOverdue ? 15 : 0) + (p.DoctorAssessOverdue ? 15 : 0)
             + (p.FallRisk === 'HIGH' ? 10 : 0) + (Number(p.DueNext) || 0) * 5 + (Number(p.NewOrders) || 0) * 5 + (Number(p.PendingSamples) || 0) * 5;
     }
     // KPI cards: each one is also a filter of the patient cards
     const KPIS = [
         { key: '', label: 'Patients', icon: 'bi-people-fill', tone: 'indigo', test: () => true },
+        { key: 'crit', label: 'Critical LAB values', icon: 'bi-exclamation-triangle-fill', tone: 'crit', test: p => openCrit(p).length,
+          value: () => crit.filter(c => !c.row.AckAt).length },
         { key: 'news2', label: 'NEWS2 medium / high', icon: 'bi-activity', tone: 'red', test: redNews },
         { key: 'vitals', label: 'Vitals due', icon: 'bi-heart-pulse-fill', tone: 'amber', test: vitalsLate },
         { key: 'doses', label: 'Doses overdue · due 2 h', icon: 'bi-capsule-pill', tone: 'rose', test: p => p.Overdue || p.DueNext,
@@ -100,41 +105,60 @@
     function news(p) {
         const r = p.News2 == null ? 'NA' : (p.News2Risk || 'LOW');
         const t = { HIGH: 'High risk', MEDIUM: 'Medium risk', LOW_MEDIUM: 'Single red score', LOW: 'Low risk', NA: 'Not all 7 readings' }[r];
-        return `<div class="nst-news r-${r}" title="NEWS2 · ${t}"><b>${p.News2 == null ? '—' : E(p.News2)}</b><small>NEWS2</small></div>`;
+        return `<div class="nst-news r-${r}" title="NEWS2 · ${t}"><small>NEWS2</small><b>${p.News2 == null ? '—' : E(p.News2)}</b></div>`;
     }
     function card(p, links) {
         const url = C.canPatient ? links[p.AdmissionId] : null, tags = needs(p);
         const risk = p.News2 == null ? 'NA' : (p.News2Risk || 'LOW'), hot = tags.some(t => /\bbad\b/.test(t.cls));
         const day = p.AdmissionAt ? Math.max(1, Math.floor((new Date(p.ServerNow || Date.now()) - new Date(new Date(p.AdmissionAt).toDateString())) / 86400000) + 1) : null;
-        return `<div class="col-12 col-md-6 col-xxl-4"><article class="nst-card r-${risk}${hot ? ' hot' : ''}${url ? ' link' : ''}" ${url ? `data-url="${E(url)}" role="link" tabindex="0" aria-label="Open ${E(p.PatientName)} on the Nursing tab"` : ''}>
-            <div class="nst-card-top">
-                <div class="d-flex align-items-center gap-2 flex-wrap min-w-0"><span class="nst-bed"><i class="bi bi-door-open"></i>${E(p.BedNumber || 'No bed')}</span>
-                    ${day ? `<span class="nst-day">Day ${day}</span>` : ''}${hot ? '<span class="nst-hot"><i class="bi bi-lightning-charge-fill"></i>needs attention</span>' : ''}</div>
+        // compact card: who (name, IP no, day, NEWS2), where / who looks after (fact grid), what is due (chips)
+        const nka = /^\s*(no known|nka\b|nkda\b|nil\b|none\b)/i.test(p.KnownAllergies || '');
+        const fact = (icon, label, val, cls = '') => val ? `<div class="nst-fact ${cls}" title="${E(label)}: ${E(val)}"><i class="bi ${icon}"></i><span class="lbl">${E(label)}</span><span class="val">${E(val)}</span></div>` : '';
+        const sex = p.Gender === 'Male' ? 'M' : p.Gender === 'Female' ? 'F' : p.Gender ? String(p.Gender).charAt(0) : '';
+        return `<div class="col-12 col-md-6 col-xl-4 col-xxl-3"><article class="nst-card r-${risk}${hot ? ' hot' : ''}${url ? ' link' : ''}" ${url ? `data-url="${E(url)}" role="link" tabindex="0" aria-label="Open ${E(p.PatientName)} on the Nursing tab"` : ''}>
+            <div class="nst-head">
+                <span class="nst-avatar ${p.Gender === 'Female' ? 'f' : p.Gender === 'Male' ? 'm' : ''}" aria-hidden="true">${E(initials(p.PatientName))}</span>
+                <div class="min-w-0 flex-grow-1">
+                    <div class="nst-name" title="${E(p.PatientName)}">${E(p.PatientName)}${sex ? ` <span class="nst-sex" title="${E(p.Gender)}">${E(sex)}</span>` : ''}</div>
+                    <div class="nst-sub">${E(p.IpNo)}${day ? ` · <span class="nst-day">Day ${day}</span>` : ''}</div>
+                </div>
                 ${news(p)}
             </div>
-            <div class="nst-pt">
-                <span class="nst-avatar ${p.Gender === 'Female' ? 'f' : p.Gender === 'Male' ? 'm' : ''}" aria-hidden="true">${E(initials(p.PatientName))}</span>
-                <div class="min-w-0"><div class="nst-name">${E(p.PatientName)}</div>
-                    <div class="nst-meta">${E(p.IpNo)}${p.Gender ? ' · ' + E(p.Gender) : ''}</div>
-                    <div class="nst-meta"><i class="bi bi-hospital"></i>${E(p.WardName || '')}${p.ConsultantName ? ` · <i class="bi bi-person-badge"></i>Dr ${E(p.ConsultantName)}` : ''}</div></div>
+            <div class="nst-facts">
+                ${fact('bi-door-open', 'Bed', p.BedNumber || 'No bed', 'bed')}${fact('bi-door-closed', 'Room', p.RoomNumber)}
+                ${fact('bi-hospital', 'Ward', p.WardName)}${fact('bi-person-badge', 'Doctor', p.ConsultantName ? 'Dr ' + p.ConsultantName : '')}
+                ${fact('bi-person-heart', 'In-charge', p.InChargeNurse || 'Not allotted', p.InChargeNurse ? '' : 'muted')}${fact('bi-heart-pulse', 'Vitals', p.LastVitalsAt ? U.ago(p.LastVitalsAt) : 'none yet', p.LastVitalsAt ? '' : 'muted')}
+                ${p.Diet ? fact('bi-egg-fried', 'Diet', p.Diet) : ''}
             </div>
-            ${p.KnownAllergies ? `<div class="nst-allergy"><i class="bi bi-exclamation-octagon-fill"></i>Allergy: ${E(p.KnownAllergies)}</div>` : ''}
-            <div class="nst-tags">${tags.map(t => `<span class="${t.cls}"><i class="bi ${t.icon}"></i>${E(t.text)}</span>`).join('') || '<span class="ok"><i class="bi bi-check2-circle"></i>nothing due</span>'}</div>
+            ${p.KnownAllergies && !nka ? `<div class="nst-allergy" title="Allergy: ${E(p.KnownAllergies)}"><i class="bi bi-exclamation-octagon-fill"></i>Allergy: ${E(p.KnownAllergies)}</div>` : ''}
+            <div class="nst-tags">${nka ? '<span class="ok" title="No known allergies"><i class="bi bi-shield-check"></i>NKA</span>' : ''}${tags.map(t => `<span class="${t.cls}"><i class="bi ${t.icon}"></i>${E(t.text)}</span>`).join('') || '<span class="ok"><i class="bi bi-check2-circle"></i>nothing due</span>'}</div>
             <div class="nst-card-foot">
-                <span><i class="bi bi-heart-pulse"></i>${p.LastVitalsAt ? 'vitals ' + E(U.ago(p.LastVitalsAt)) : 'no vitals yet'}</span>
-                ${p.Diet ? `<span><i class="bi bi-egg-fried"></i>${E(p.Diet)}</span>` : ''}
+                ${hot ? '<span class="nst-hot"><i class="bi bi-lightning-charge-fill"></i>needs attention</span>' : `<span class="nst-calm">${tags.length ? tags.length + ' item(s) due' : 'all on time'}</span>`}
                 ${url ? '<span class="nst-open">Open<i class="bi bi-arrow-right-short"></i></span>' : ''}
             </div></article></div>`;
+    }
+
+    // 2659: a user who is not super admin / Administrator sees only the rooms allotted to them (Master > Nursing Stations)
+    function scopeNote() {
+        let el = $('nsScope');
+        if (!el) { el = document.createElement('div'); el.id = 'nsScope'; el.className = 'nst-scope'; $('nsKpi').before(el); }
+        const sc = D.scope;
+        el.classList.toggle('d-none', !sc || !!sc.SeesAll);
+        if (!sc || sc.SeesAll) { el.innerHTML = ''; return; }
+        el.innerHTML = sc.MyRooms
+            ? `<i class="bi bi-person-heart"></i>Showing the <b>${sc.MyRooms}</b> room(s) allotted to you: <b>${E(sc.MyRoomList || '')}</b>`
+            : '<i class="bi bi-info-circle"></i>No IPD room is allotted to you on any nursing station, so no patient is shown.';
     }
 
     function render() {
         if (first) {
             first = false;
             const saved = (C.stationId ? String(C.stationId) : '') || localStorage.getItem(KEY) || '';
-            $('nsStation').innerHTML = '<option value="">All wards</option>' + (D.stations || []).map(s => `<option value="${s.NursingStationId}">${E(s.StationName)} · ${E(s.WardName || '')} (${s.Patients})</option>`).join('');
-            if (saved && (D.stations || []).some(s => String(s.NursingStationId) === saved)) { $('nsStation').value = saved; load(); loadAlerts(); return; }
+            $('nsStation').innerHTML = `<option value="">${D.scope && !D.scope.SeesAll ? 'All my rooms' : 'All wards'}</option>` + (D.stations || []).map(s => `<option value="${s.NursingStationId}">${E(s.StationName)} · ${E(s.WardName || '')} (${s.Patients})</option>`).join('');
+            if (saved && (D.stations || []).some(s => String(s.NursingStationId) === saved)) { $('nsStation').value = saved; load(); loadAlerts(); loadCrit(); return; }
         }
         const all = D.patients || [], links = Object.fromEntries((D.links || []).map(l => [l.id, l.url]));
+        scopeNote();
         $('nsKpi').innerHTML = KPIS.map(k => {
             const n = all.filter(k.test).length, v = k.value ? k.value(all) : n, on = filter === k.key;
             const quiet = k.key && !n && !(k.key === 'rx' && alerts.some(a => !a.row.AckAt));
@@ -144,7 +168,7 @@
         const kp = KPIS.find(k => k.key === filter) || KPIS[0];
         const q = $('nsSearch').value.trim().toLowerCase();
         const sortKey = $('nsSort').value;
-        const ps = all.filter(p => kp.test(p) && (!q || [p.PatientName, p.BedNumber, p.IpNo, p.PatientCode, p.ConsultantName, p.WardName].join(' ').toLowerCase().includes(q)))
+        const ps = all.filter(p => kp.test(p) && (!q || [p.PatientName, p.BedNumber, p.IpNo, p.PatientCode, p.ConsultantName, p.WardName, p.RoomNumber, p.InChargeNurse].join(' ').toLowerCase().includes(q)))
             .sort(sortKey === 'bed' ? (a, b) => String(a.BedNumber || '').localeCompare(String(b.BedNumber || ''), undefined, { numeric: true })
                 : sortKey === 'name' ? (a, b) => String(a.PatientName || '').localeCompare(String(b.PatientName || ''))
                 : sortKey === 'news2' ? (a, b) => (b.News2 ?? -1) - (a.News2 ?? -1) || urgency(b) - urgency(a)
@@ -153,13 +177,13 @@
         note.classList.toggle('d-none', !filter && !q);
         note.innerHTML = filter || q ? `Showing <b>${ps.length}</b> of ${all.length} patients${filter ? ` · <b>${E(kp.label)}</b>` : ''}${q ? ` · “${E(q)}”` : ''} <button type="button" class="btn btn-link btn-sm p-0 ms-1" id="nsClear">Show all</button>` : '';
         if (!ps.length) {
-            $('nsBody').innerHTML = `<div class="col-12"><div class="nst-empty"><i class="bi ${all.length ? 'bi-funnel' : 'bi-hospital'}"></i><div>${all.length ? 'No patient matches the filter.' : 'No admitted patients at this station.'}</div></div></div>`;
+            $('nsBody').innerHTML = `<div class="col-12"><div class="nst-empty"><i class="bi ${all.length ? 'bi-funnel' : 'bi-hospital'}"></i><div>${all.length ? 'No patient matches the filter.' : D.scope && !D.scope.SeesAll ? (D.scope.MyRooms ? 'No admitted patients in your rooms.' : 'No IPD room is allotted to you. Ask the administrator to allot your rooms in Master › Nursing Stations.') : 'No admitted patients at this station.'}</div></div></div>`;
             return;
         }
         $('nsBody').innerHTML = ps.map(p => card(p, links)).join('');
     }
 
-    $('nsStation').addEventListener('change', () => { localStorage.setItem(KEY, $('nsStation').value); filter = ''; load(); loadAlerts(); });
+    $('nsStation').addEventListener('change', () => { localStorage.setItem(KEY, $('nsStation').value); filter = ''; load(); loadAlerts(); loadCrit(); });
     $('nsSearch').addEventListener('input', () => D && render());
     $('nsSort').addEventListener('change', () => D && render());
     $('nsRefresh').addEventListener('click', () => { load(); loadEsc(); loadAlerts(); });
@@ -260,10 +284,76 @@
         U.modal('nsAlertView', `<i class="bi bi-prescription2 me-1 text-primary"></i>${E(a.Title || "Doctor's prescription")}`, body, footer);
         $('nsViewAck')?.addEventListener('click', async e => { if (await ack(a.AlertId, e.currentTarget)) U.hide('nsAlertView'); });
     }
+    // ── critical LAB values (SQLScripts/2660): the LAB rule of Report Entry (Critical / Panic), from the result's submission;
+    //    the nurse acknowledges each one (optional note, e.g. "Dr informed"); a changed value alerts again ──
+    const DIR = { H: ['bi-arrow-up', 'above'], L: ['bi-arrow-down', 'below'] };
+    const baseTitle = document.title;
+    async function loadCrit() {
+        const box = $('nsCrit'); if (!box) return;
+        const sid = $('nsStation').value;
+        try { crit = await Ipd.get(`${C.base}StationLabCritical${sid ? '?stationId=' + sid : ''}`) || []; }
+        catch (e) { crit = []; console.warn('[Nursing Station] critical LAB values could not be loaded:', e && e.message); }
+        const open = crit.filter(c => !c.row.AckAt), seen = crit.filter(c => c.row.AckAt);
+        document.title = open.length ? `(${open.length}) Critical LAB · ${baseTitle}` : baseTitle;
+        box.innerHTML = !crit.length ? '' : `<section class="nst-panel nst-crit${open.length ? ' live' : ''}">
+            <div class="d-flex justify-content-between align-items-center mb-1"><div class="fw-bold d-flex align-items-center gap-2">
+                <span class="nst-panel-ico crit"><i class="bi bi-exclamation-triangle-fill"></i></span>Critical LAB values
+                ${open.length ? `<span class="badge text-bg-danger ns-blink-badge">${open.length} to acknowledge</span>` : '<span class="badge text-bg-success">all acknowledged</span>'}</div>
+                ${seen.length ? `<button type="button" class="btn btn-sm btn-link p-0" id="nsCritSeenToggle">${seen.length} acknowledged today</button>` : ''}</div>
+            ${open.map(c => critRow(c, true)).join('')}
+            <div id="nsCritSeen" class="d-none">${seen.map(c => critRow(c, false)).join('')}</div></section>`;
+        $('nsCritSeenToggle')?.addEventListener('click', () => $('nsCritSeen').classList.toggle('d-none'));
+        if (D) render();
+    }
+    function critRow({ row: r, open: url }, isOpen) {
+        const d = DIR[r.ThresholdDir], panic = r.Severity === 'PANIC';
+        const lab = r.LabInformedName ? `<span class="text-muted">· lab ${r.LabInformedOutcome === 'ATTEMPTED' ? 'tried to inform' : 'informed'} ${E(r.LabInformedName)}${r.LabInformedMode ? ' by ' + E(String(r.LabInformedMode).toLowerCase()) : ''}${r.LabInformedOn ? ' · ' + U.ago(r.LabInformedOn) : ''}</span>` : '';
+        return `<div class="nst-crit-row ${isOpen ? (panic ? 'panic' : 'open') : 'seen'}">
+            <span class="nst-crit-sev ${panic ? 'panic' : ''}">${panic ? 'PANIC' : 'CRITICAL'}</span>
+            <div class="flex-grow-1 min-w-0">
+                <div class="text-truncate"><b>${E(r.BedNumber || '')}</b> · ${C.canPatient && url ? `<a href="${E(url)}" class="fw-semibold">${E(r.PatientName)}</a>` : `<span class="fw-semibold">${E(r.PatientName)}</span>`}
+                    <span class="small text-muted">· ${E(r.IpNo || '')}${r.RoomNumber ? ' · Room ' + E(r.RoomNumber) : ''}</span></div>
+                <div class="nst-crit-val"><span class="test">${E(r.TestName)}${r.ProfileName ? ` <span class="text-muted fw-normal">(${E(r.ProfileName)})</span>` : ''}</span>
+                    <span class="val">${d ? `<i class="bi ${d[0]}"></i>` : ''}${E(r.TestValue)}${r.Unit ? ' ' + E(r.Unit) : ''}</span>
+                    ${r.Threshold ? `<span class="lim">critical limit ${E(r.Threshold)}</span>` : ''}</div>
+                <div class="small text-muted">${E(r.LabStage)} · ${U.ago(r.EnteredOn)}${r.BillNo ? ' · ' + E(r.BillNo) : ''} ${lab}</div>
+                ${isOpen ? '' : `<div class="small text-success"><i class="bi bi-check2-circle me-1"></i>acknowledged by ${E(r.AckByName || '')} · ${U.ago(r.AckAt)}${r.AckNote ? ' · ' + E(r.AckNote) : ''}</div>`}
+            </div>
+            <div class="d-flex gap-1 flex-shrink-0">
+                ${C.canPatient && url ? `<a class="btn btn-sm btn-outline-primary" href="${E(url)}" title="Open the patient's LAB tab"><i class="bi bi-droplet-half me-1"></i>LAB</a>` : ''}
+                ${isOpen ? `<button type="button" class="btn btn-sm btn-danger ns-crit-ack" data-id="${r.LabEntryDetailId}"><i class="bi bi-check2 me-1"></i>Acknowledge</button>` : ''}</div></div>`;
+    }
+    function ackCrit(id) {
+        const c = crit.find(x => String(x.row.LabEntryDetailId) === String(id)); if (!c) return;
+        const r = c.row, d = DIR[r.ThresholdDir];
+        const quick = ['Doctor informed', 'Doctor informed, orders awaited', 'Repeat sample sent', 'Patient assessed, vitals taken'];
+        U.modal('nsCritAck', '<i class="bi bi-exclamation-triangle-fill text-danger me-1"></i>Acknowledge critical LAB value', `
+            <div class="nst-crit-row ${r.Severity === 'PANIC' ? 'panic' : 'open'} mb-3"><span class="nst-crit-sev ${r.Severity === 'PANIC' ? 'panic' : ''}">${E(r.Severity)}</span>
+                <div class="flex-grow-1"><div><b>${E(r.BedNumber || '')}</b> · <span class="fw-semibold">${E(r.PatientName)}</span> <span class="small text-muted">· ${E(r.IpNo || '')}</span></div>
+                <div class="nst-crit-val"><span class="test">${E(r.TestName)}</span><span class="val">${d ? `<i class="bi ${d[0]}"></i>` : ''}${E(r.TestValue)}${r.Unit ? ' ' + E(r.Unit) : ''}</span>${r.Threshold ? `<span class="lim">critical limit ${E(r.Threshold)}</span>` : ''}</div></div></div>
+            <label class="form-label fw-semibold" for="nsCritNote">What was done <span class="text-muted fw-normal">(optional)</span></label>
+            <div class="d-flex flex-wrap gap-1 mb-2">${quick.map(q => `<button type="button" class="btn btn-sm btn-outline-secondary ns-crit-quick">${E(q)}</button>`).join('')}</div>
+            <textarea id="nsCritNote" class="form-control" rows="2" maxlength="300" placeholder="e.g. Dr informed at 11:40, repeat sample sent"></textarea>
+            <div class="invalid-feedback" id="nsCritNoteErr"></div>
+            <div class="small text-muted mt-2">Inform the treating doctor at once. The acknowledgement records your name and the time.</div>`,
+            '<button type="button" class="btn btn-danger" id="nsCritAckGo"><i class="bi bi-check2 me-1"></i>Acknowledge</button>', '');
+        const note = $('nsCritNote');
+        document.querySelectorAll('#nsCritAck .ns-crit-quick').forEach(b => b.addEventListener('click', () => { note.value = note.value ? note.value + '; ' + b.textContent : b.textContent; note.focus(); }));
+        $('nsCritAckGo').addEventListener('click', async e => {
+            const b = e.currentTarget;
+            if (note.value.length > 300) { note.classList.add('is-invalid'); $('nsCritNoteErr').textContent = 'Keep the note within 300 characters.'; note.focus(); return; }
+            b.disabled = true;
+            const res = await Ipd.post(`${C.base}AckLabCritical`, { entryId: Number(id), note: note.value.trim() || null });
+            if (!res.success) { b.disabled = false; note.classList.add('is-invalid'); $('nsCritNoteErr').textContent = res.error || 'Could not acknowledge.'; return; }
+            U.hide('nsCritAck'); Ipd.toast('Critical value acknowledged'); loadCrit();
+        });
+    }
+    $('nsCrit')?.addEventListener('click', e => { const b = e.target.closest('.ns-crit-ack'); if (b) ackCrit(b.dataset.id); });
+
     // a ward alert in the bell (pushed live) refreshes the list at once
     if (window.EmrNotify) window.EmrNotify.on((kind, n) => { if (kind === 'new' && n && n.category === 'IPD_WARD') { loadAlerts(); load(); } });
 
-    load(); loadEsc(); loadAlerts();
-    setInterval(() => { if (!document.hidden && !document.querySelector('.modal.show, .swal2-container')) { load(); loadEsc(); loadAlerts(); } }, 60000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && loadedAt && Date.now() - loadedAt > 60000) { load(); loadEsc(); loadAlerts(); } });
+    load(); loadEsc(); loadAlerts(); loadCrit();
+    setInterval(() => { if (!document.hidden && !document.querySelector('.modal.show, .swal2-container')) { load(); loadEsc(); loadAlerts(); loadCrit(); } }, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && loadedAt && Date.now() - loadedAt > 60000) { load(); loadEsc(); loadAlerts(); loadCrit(); } });
 })();

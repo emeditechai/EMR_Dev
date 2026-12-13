@@ -1,0 +1,16 @@
+/* Master > Nursing Stations > Add / Edit / Details: room-wise in-charge nurse (SQLScripts/2657) */
+.nsr-card { border:1px solid #e3e8ef; border-radius:12px; background:#fff; overflow:hidden; }
+.nsr-head { display:flex; align-items:center; gap:.75rem; padding:.75rem 1rem; border-bottom:1px solid #eef2f6; background:#f8fafc; flex-wrap:wrap; }
+.nsr-ico { width:36px; height:36px; border-radius:9px; display:flex; align-items:center; justify-content:center; background:#e0f2fe; color:#0369a1; font-size:1.05rem; flex:none; }
+.nsr-tools { display:flex; gap:.4rem; align-items:center; }
+.nsr-tools .form-select { min-width:220px; }
+.nsr-body { padding:0; }
+.nsr-empty { padding:1rem; color:#64748b; font-size:.85rem; display:flex; align-items:center; gap:.5rem; }
+.nsr-empty i { color:#94a3b8; font-size:1.1rem; }
+.nsr-table { font-size:.85rem; }
+.nsr-table thead th { font-size:.66rem; text-transform:uppercase; letter-spacing:.05em; color:#64748b; font-weight:700; background:#fff; border-bottom:1px solid #e3e8ef; padding:.55rem .75rem; white-space:nowrap; }
+.nsr-table td { padding:.5rem .75rem; border-color:#f1f5f9; }
+.nsr-room { font-family:var(--bs-font-monospace); font-weight:700; color:#0f172a; }
+.nsr-table tr.nsr-other td { background:#fafafa; color:#64748b; }
+.nsr-sum { padding:.55rem 1rem; border-top:1px solid #eef2f6; background:#f8fafc; font-size:.8rem; color:#475569; }
+.nsr-own { color:#0f766e; font-weight:600; }
