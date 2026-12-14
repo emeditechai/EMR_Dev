@@ -178,3 +178,52 @@
 .nst-tags span.crit { background:#dc2626; color:#fff; border-color:#b91c1c; animation:nst-crit-pulse 1.6s ease-in-out infinite; }
 @keyframes nst-crit-pulse { 0%, 100% { box-shadow:0 0 0 0 rgba(220,38,38,.0); } 50% { box-shadow:0 0 0 4px rgba(220,38,38,.22); } }
 @media (prefers-reduced-motion: reduce) { .nst-crit.live, .nst-tags span.crit, .nst-kpi.t-crit:not(.quiet) { animation:none; } }
+
+/* Nursing Station voice search (js/ipd/station-voice.js) */
+.nst-search.has-mic .form-control { padding-right: 4.1rem; }
+.nst-search.has-mic kbd { right: 2.45rem; }
+.nst-mic { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:28px; height:26px; border:0; border-radius:7px; z-index:2;
+           display:inline-flex; align-items:center; justify-content:center; color:#fff; font-size:.85rem;
+           background:linear-gradient(135deg,#6366f1,#a855f7); box-shadow:0 2px 6px rgba(99,102,241,.35); transition:filter .15s, transform .15s; }
+.nst-mic:hover { filter:brightness(1.1); }
+.nst-mic:focus-visible { outline:2px solid #a5b4fc; outline-offset:2px; }
+.nst-mic.on { background:linear-gradient(135deg,#ef4444,#db2777); animation:nst-mic-pulse 1.2s infinite; }
+.nst-mic.off { background:#cbd5e1; box-shadow:none; cursor:not-allowed; }
+@keyframes nst-mic-pulse { 0% { box-shadow:0 0 0 0 rgba(239,68,68,.55); } 70% { box-shadow:0 0 0 9px rgba(239,68,68,0); } 100% { box-shadow:0 0 0 0 rgba(239,68,68,0); } }
+.nst-voice { display:block; margin:-.45rem 0 .9rem; padding:.45rem .75rem; border-radius:10px; font-size:.8rem;
+             background:#eef2ff; border:1px solid #c7d2fe; color:#3730a3; }
+.nst-voice.ok { background:#ecfdf5; border-color:#a7f3d0; color:#065f46; }
+.nst-voice.warn { background:#fffbeb; border-color:#fde68a; color:#92400e; }
+.nst-voice-dot { display:inline-block; vertical-align:middle; margin-right:.4rem; width:8px; height:8px; border-radius:50%; background:#ef4444; animation:nst-mic-pulse 1.2s infinite; }
+@media (prefers-reduced-motion: reduce) { .nst-mic.on, .nst-voice-dot { animation:none; } }
+/* listening panel: prominent, floating under the menu bar */
+.nst-listen { position:fixed; left:50%; top:88px; transform:translateX(-50%); z-index:1080; width:min(720px, calc(100vw - 2rem));
+              display:flex; align-items:center; gap:1rem; padding:1rem 1.1rem; border-radius:16px; color:#fff;
+              background:linear-gradient(120deg,#312e81,#6d28d9 55%,#be185d); box-shadow:0 18px 50px rgba(49,46,129,.45), 0 0 0 4px rgba(167,139,250,.35);
+              animation:nst-listen-in .18s ease-out; }
+@keyframes nst-listen-in { from { opacity:0; transform:translate(-50%,-8px) scale(.98); } to { opacity:1; transform:translate(-50%,0) scale(1); } }
+.nst-listen-mic { position:relative; flex:0 0 64px; width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+                  font-size:1.7rem; background:#ef4444; box-shadow:0 0 0 0 rgba(239,68,68,.6); animation:nst-listen-ring 1.3s infinite; }
+@keyframes nst-listen-ring { 0% { box-shadow:0 0 0 0 rgba(254,202,202,.75); } 70% { box-shadow:0 0 0 18px rgba(254,202,202,0); } 100% { box-shadow:0 0 0 0 rgba(254,202,202,0); } }
+.nst-listen-body { flex:1; min-width:0; }
+.nst-listen-top { display:flex; align-items:center; gap:.6rem; font-size:1rem; }
+.nst-listen-lang { margin-left:auto; font-size:.7rem; padding:.1rem .5rem; border-radius:999px; background:rgba(255,255,255,.16); white-space:nowrap; }
+.nst-listen-wave { display:inline-flex; align-items:flex-end; gap:3px; height:16px; }
+.nst-listen-wave i { width:3px; border-radius:2px; background:#fde68a; animation:nst-wave .9s ease-in-out infinite; }
+.nst-listen-wave i:nth-child(2) { animation-delay:.15s; } .nst-listen-wave i:nth-child(3) { animation-delay:.3s; }
+.nst-listen-wave i:nth-child(4) { animation-delay:.45s; } .nst-listen-wave i:nth-child(5) { animation-delay:.6s; }
+@keyframes nst-wave { 0%,100% { height:4px; } 50% { height:16px; } }
+.nst-listen-text { margin:.25rem 0 .35rem; font-size:1.05rem; color:rgba(255,255,255,.75); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nst-listen-text.has { font-size:1.35rem; font-weight:700; color:#fff; }
+.nst-listen-hint { font-size:.72rem; color:rgba(255,255,255,.7); display:flex; flex-wrap:wrap; gap:.3rem; align-items:center; }
+.nst-listen-hint span { padding:.05rem .45rem; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; }
+.nst-listen-stop { flex:0 0 auto; font-weight:600; color:#4c1d95; }
+.nst-listen-stop kbd { font-size:.62rem; background:#ede9fe; color:#4c1d95; margin-left:.25rem; }
+body.nst-listening .nst-search .form-control { border-color:#ef4444; box-shadow:0 0 0 3px rgba(239,68,68,.18); }
+/* "Did you mean" after a voice search that found no one */
+.nst-voice-dym { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.35rem; margin-left:.6rem; }
+.nst-voice-pick { display:inline-flex; align-items:center; gap:.3rem; border:1px solid #c7d2fe; background:#fff; color:#3730a3; border-radius:999px;
+                  padding:.1rem .6rem; font-size:.76rem; font-weight:600; }
+.nst-voice-pick:hover { background:#eef2ff; }
+.nst-voice-pick small { color:#64748b; font-weight:500; }
+@media (prefers-reduced-motion: reduce) { .nst-listen, .nst-listen-mic, .nst-listen-wave i { animation:none; } }

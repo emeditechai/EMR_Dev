@@ -58,6 +58,9 @@ builder.Services.AddScoped<EMR.Web.ApiClients.ICompanyPurgeApiClient, EMR.Web.Ap
 builder.Services.AddScoped<EMR.Web.Services.IPrintTemplateRuntime, EMR.Web.Services.PrintTemplateRuntime>();
 builder.Services.AddScoped<EMR.Web.ApiClients.IBillingSubmissionApiClient, EMR.Web.ApiClients.BillingSubmissionApiClient>();   // one bill per booking (SQLScripts/2310)
 builder.Services.AddScoped<EMR.Web.ApiClients.ICompanyOnboardingApiClient, EMR.Web.ApiClients.CompanyOnboardingApiClient>();   // New Company wizard (SQLScripts/2306)   // OPD visit Audit History (SQLScripts/2304)   // Utility > Help Center (SQLScripts/2300)
+// campaign channels (SQLScripts/2665, 2666): the sender only knows ICampaignChannel; a new channel / vendor is one more line here
+builder.Services.AddScoped<EMR.Web.Services.Campaigns.ICampaignChannel, EMR.Web.Services.Campaigns.CampaignEmailChannel>();
+builder.Services.AddScoped<EMR.Web.Services.Campaigns.ICampaignChannel, EMR.Web.Services.Campaigns.CampaignWhatsAppChannel>();
 builder.Services.AddSingleton<EMR.Web.Services.Campaigns.CampaignSenderService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<EMR.Web.Services.Campaigns.CampaignSenderService>());
 

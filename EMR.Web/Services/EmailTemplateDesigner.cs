@@ -23,6 +23,9 @@ public sealed class EmailTemplateDesign
     public string NoteStyle { get; set; } = "info";
     public string Closing { get; set; } = "";
     public string Signature { get; set; } = "";
+    /// <summary>Campaigns (SQLScripts/2665): the WhatsApp message written by hand; null = made from the design above.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? WhatsAppText { get; set; }
 }
 
 public sealed class EmailDetailRow

@@ -179,7 +179,14 @@ public class EmailService(ApplicationDbContext dbContext, IDataProtectionProvide
                 using var memoryStream = new MemoryStream();
                 attachment.ContentStream.CopyTo(memoryStream);
                 var contentType = attachment.ContentType.MediaType;
-                builder.Attachments.Add(attachment.Name ?? "attachment", memoryStream.ToArray(), MimeKit.ContentType.Parse(contentType));
+                if (attachment.ContentDisposition?.Inline == true)
+                {
+                    // an inline picture the HTML shows with <img src="cid:..."> (campaign pictures, SQLScripts/2665)
+                    var linked = builder.LinkedResources.Add(attachment.Name ?? "image", memoryStream.ToArray(), MimeKit.ContentType.Parse(contentType));
+                    linked.ContentId = attachment.ContentId;
+                }
+                else
+                    builder.Attachments.Add(attachment.Name ?? "attachment", memoryStream.ToArray(), MimeKit.ContentType.Parse(contentType));
             }
         }
 

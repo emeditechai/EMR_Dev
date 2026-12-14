@@ -7,11 +7,14 @@
 --
 --   cleanup.usp_ClearCorporates     Corporate (Company) Master with its corporate LAB rate lists, hospital rates,
 --                                    commission overrides; only corporates with no bill / invoice / IPD payer left.
+--                                    (2026-12-14) also their approval requests, pending ones too.
 --   cleanup.usp_ClearUsersScoped    Users of the company / branch, with everything that belongs only to them.
 --                                    The Super Admin (IsSuperAdmin = 1) is never removed: only his own data goes.
 --   cleanup.usp_RemoveBranches      Every branch except the head office (company scope), or the one branch chosen
 --                                    (never the head office), with all its set-up. The head office is always kept.
 --   cleanup.usp_ProductionReset     The runner: everything in one transaction, dry run by default.
+--                                    (2026-12-14) compiles again (PRINT may not hold a subquery); B2C rate lists now
+--                                    include the IPD LAB rate lists; @ClearIpdTariffs = 1 also clears IPD / hospital tariffs.
 -- ============================================================================
 SET ANSI_NULLS ON;
 GO
@@ -52,8 +55,14 @@ BEGIN
     DELETE rc FROM dbo.LabRateCardMaster rc WHERE rc.Rate_Type = 'Corporate' AND rc.B2CIdentity_ID IN (SELECT Corporate_ID FROM #C);
                                                                                                         SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'LabRateCardMaster', 'DELETE', @n, 'corporate LAB rate lists';
     DELETE x FROM dbo.CorporateHospitalRateMaster x INNER JOIN #C c ON c.Corporate_ID = x.Corporate_ID; SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'CorporateHospitalRateMaster', 'DELETE', @n, 'corporate hospital rates';
+    DELETE s FROM dbo.DoctorCommissionConfigService s INNER JOIN dbo.DoctorCommissionConfig x ON x.CommissionConfigId = s.CommissionConfigId INNER JOIN #C c ON c.Corporate_ID = x.CorporateId;
     DELETE x FROM dbo.DoctorCommissionConfig x INNER JOIN #C c ON c.Corporate_ID = x.CorporateId;      SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'DoctorCommissionConfig', 'DELETE', @n, 'doctor commission overrides for the corporate';
     DELETE x FROM dbo.CorporateMaster x INNER JOIN #C c ON c.Corporate_ID = x.Corporate_ID;            SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'CorporateMaster', 'DELETE', @n, 'Master > Corporate (Company) Master';
+
+    -- 2026-12-14: approval requests (pending ones too) for corporates that no longer exist
+    DELETE r FROM dbo.ApprovalRequest r
+    WHERE r.Module_Code = 'MASTER.CORPORATE' AND r.Entity_ID IS NOT NULL AND (@CompanyId IS NULL OR r.CompanyId = @CompanyId)
+      AND NOT EXISTS (SELECT 1 FROM dbo.CorporateMaster c WHERE c.Corporate_ID = r.Entity_ID);           SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'ApprovalRequest', 'DELETE', @n, 'corporate approval requests';
 END;
 GO
 
@@ -155,6 +164,8 @@ BEGIN
     DELETE FROM dbo.MarketingLocationPoint WHERE UserId IN (SELECT UserId FROM #Own);                         SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'Location points', 'DELETE', @n, 'GPS points';
     DELETE FROM dbo.PhleboDevice WHERE UserId IN (SELECT UserId FROM #Own);                                   SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'PhleboDevice', 'DELETE', @n, 'approved phones';
     DELETE FROM dbo.UserPhleboArea WHERE UserId IN (SELECT UserId FROM #Own);                                 SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'UserPhleboArea', 'DELETE', @n, 'phlebotomist areas';
+    DELETE FROM dbo.UserLoginOtp WHERE UserId IN (SELECT UserId FROM #Own);                                   SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'UserLoginOtp', 'DELETE', @n, 'login OTPs (2026-12-14)';
+    DELETE FROM dbo.NursingStationRoomNurse WHERE NurseUserId IN (SELECT UserId FROM #Del);                   SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'NursingStationRoomNurse', 'DELETE', @n, 'in-charge nurse of a room (2026-12-14)';
     DELETE FROM dbo.UserBranchLastLogin WHERE UserId IN (SELECT UserId FROM #Own);                            SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'UserBranchLastLogin', 'DELETE', @n, 'last login per branch';
 
     SET @A = N'Users removed';
@@ -295,6 +306,8 @@ BEGIN
     DELETE FROM dbo.Doctor_IP_Commission_RunLog WHERE Branch_ID IN (SELECT BranchId FROM #Del);
     DELETE FROM dbo.Doctor_IP_Dtl WHERE Doctor_IP_Hdr_ID IN (SELECT i.Doctor_IP_Hdr_ID FROM dbo.Doctor_IP_Hdr i WHERE i.Branch_ID IN (SELECT BranchId FROM #Del));
     DELETE FROM dbo.Doctor_IP_Hdr WHERE Branch_ID IN (SELECT BranchId FROM #Del);           SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'Doctor_IP_Hdr', 'DELETE', @n, 'Doctor IP set-up (with its lines and commission runs)');
+    DELETE FROM dbo.DoctorCommissionConfigService WHERE CommissionConfigId IN (SELECT c.CommissionConfigId FROM dbo.DoctorCommissionConfig c WHERE c.BranchId IN (SELECT BranchId FROM #Del))
+        OR ServiceId IN (SELECT s.ServiceId FROM dbo.ServiceMaster s WHERE s.BranchId IN (SELECT BranchId FROM #Del));
     DELETE FROM dbo.DoctorCommissionConfig WHERE BranchId IN (SELECT BranchId FROM #Del);   SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'DoctorCommissionConfig', 'DELETE', @n, 'branch commission rules');
     DELETE FROM dbo.DoctorVisitProcessConfig WHERE BranchId IN (SELECT BranchId FROM #Del); SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'DoctorVisitProcessConfig', 'DELETE', @n, 'branch visit process rules');
     DELETE FROM dbo.ServiceMaster WHERE BranchId IN (SELECT BranchId FROM #Del);            SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'ServiceMaster', 'DELETE', @n, 'OPD services of the branch');
@@ -312,6 +325,7 @@ BEGIN
     DELETE FROM dbo.Acc_PettyCashCounter WHERE BranchId IN (SELECT BranchId FROM #Del);     SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'Acc_PettyCashCounter', 'DELETE', @n, 'petty cash counters (their ledgers stay in Ledger Master)');
     DELETE FROM dbo.Acc_BranchLock WHERE BranchId IN (SELECT BranchId FROM #Del);           SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'Acc_BranchLock', 'DELETE', @n, 'book locks');
     DELETE FROM dbo.Acc_VoucherSequence WHERE BranchId IN (SELECT BranchId FROM #Del);      SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'Acc_VoucherSequence', 'DELETE', @n, 'voucher numbers');
+    DELETE FROM dbo.InvStockBalance WHERE StoreId IN (SELECT StoreId FROM dbo.InvStore WHERE BranchId IN (SELECT BranchId FROM #Del));
     DELETE FROM dbo.InvStore WHERE BranchId IN (SELECT BranchId FROM #Del);                 SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'InvStore', 'DELETE', @n, 'stores');
     DELETE FROM dbo.QcEquipmentBreakdown WHERE EquipmentId IN (SELECT EquipmentId FROM dbo.QcEquipment WHERE BranchId IN (SELECT BranchId FROM #Del));
     DELETE FROM dbo.QcEquipmentCalibration WHERE EquipmentId IN (SELECT EquipmentId FROM dbo.QcEquipment WHERE BranchId IN (SELECT BranchId FROM #Del));
@@ -327,6 +341,8 @@ BEGIN
     DELETE FROM dbo.BedRoomTariffHistory WHERE BedRateId IN (SELECT t.BedRateId FROM dbo.BedRoomTariffMaster t WHERE t.BranchId IN (SELECT BranchId FROM #Del)) OR BranchId IN (SELECT BranchId FROM #Del);
     DELETE FROM dbo.BedRoomTariffMaster WHERE BranchId IN (SELECT BranchId FROM #Del);      SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'BedRoomTariffMaster', 'DELETE', @n, 'bed / room tariffs (with history)');
     DELETE FROM dbo.BedMaster WHERE BranchId IN (SELECT BranchId FROM #Del);                SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'BedMaster', 'DELETE', @n, 'beds');
+    DELETE FROM dbo.NursingStationRoomNurse WHERE BranchId IN (SELECT BranchId FROM #Del)
+        OR NursingStationId IN (SELECT NursingStationId FROM dbo.NursingStationMaster WHERE BranchId IN (SELECT BranchId FROM #Del));
     DELETE FROM dbo.NursingStationMaster WHERE BranchId IN (SELECT BranchId FROM #Del);     SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'NursingStationMaster', 'DELETE', @n, 'nursing stations');
     DELETE FROM dbo.IcuTariffDetail WHERE IcuTariffId IN (SELECT t.IcuTariffId FROM dbo.IcuTariffMaster t WHERE t.BranchId IN (SELECT BranchId FROM #Del));
     DELETE FROM dbo.IcuTariffMaster WHERE BranchId IN (SELECT BranchId FROM #Del);          SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'IcuTariffMaster', 'DELETE', @n, 'ICU tariffs (with details)');
@@ -347,6 +363,10 @@ BEGIN
                                                                                               SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'HospitalServiceRateMaster', 'DELETE', @n, 'hospital service rates');
     DELETE FROM dbo.HospitalServiceMaster WHERE BranchId IN (SELECT BranchId FROM #Del);    SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'HospitalServiceMaster', 'DELETE', @n, 'hospital services');
     DELETE FROM dbo.HospitalPackageDetail WHERE HospitalPackage_ID IN (SELECT HospitalPackage_ID FROM dbo.HospitalPackageMaster WHERE Branch_ID IN (SELECT BranchId FROM #Del));
+    DELETE FROM dbo.HospitalPackageCap WHERE HospitalPackage_ID IN (SELECT HospitalPackage_ID FROM dbo.HospitalPackageMaster WHERE Branch_ID IN (SELECT BranchId FROM #Del));
+    DELETE FROM dbo.HospitalPackageHeadGst WHERE HospitalPackage_ID IN (SELECT HospitalPackage_ID FROM dbo.HospitalPackageMaster WHERE Branch_ID IN (SELECT BranchId FROM #Del));
+    DELETE FROM dbo.HospitalPackageRoomPrice WHERE HospitalPackage_ID IN (SELECT HospitalPackage_ID FROM dbo.HospitalPackageMaster WHERE Branch_ID IN (SELECT BranchId FROM #Del));
+    DELETE FROM dbo.HospitalPackageTerm WHERE HospitalPackage_ID IN (SELECT HospitalPackage_ID FROM dbo.HospitalPackageMaster WHERE Branch_ID IN (SELECT BranchId FROM #Del));
     DELETE FROM dbo.HospitalPackageMaster WHERE Branch_ID IN (SELECT BranchId FROM #Del);   SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'HospitalPackageMaster', 'DELETE', @n, 'hospital packages (with details)');
     DELETE FROM dbo.ProcedureTariffMaster WHERE BranchId IN (SELECT BranchId FROM #Del);    SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'ProcedureTariffMaster', 'DELETE', @n, 'procedure tariffs');
     DELETE FROM dbo.AnaesthesiaRateMaster WHERE BranchId IN (SELECT BranchId FROM #Del);    SET @n = @@ROWCOUNT; INSERT INTO #CleanupReport (Area, ObjectName, Action, RowsAffected, Note) VALUES (@A, 'AnaesthesiaRateMaster', 'DELETE', @n, 'anaesthesia rates');
@@ -424,7 +444,8 @@ CREATE OR ALTER PROCEDURE cleanup.usp_ProductionReset
     @ClearDoctors           BIT = 1,     -- Doctor Master with schedules, fees, rooms, commission, Doctor IP, visit fees
     @ClearFranchises        BIT = 1,     -- Franchise Master with rate lists, wallet, credit limit, barcodes
     @ClearCorporates        BIT = 1,     -- Corporate (Company) Master with rate lists, hospital rates
-    @ClearB2CRateLists      BIT = 1,
+    @ClearB2CRateLists      BIT = 1,     -- B2C and IPD LAB rate lists
+    @ClearIpdTariffs        BIT = 0,     -- 2026-12-14: IPD / hospital tariffs (bed, ICU, OT, procedure, anaesthesia, insurance, services)
     @ClearUsers             BIT = 1,     -- Super Admin kept, his data removed
     @RemoveMultiBranchUsers BIT = 0,     -- branch scope: 1 = also remove users who work in other branches too
     @RemoveBranches         BIT = 1,     -- every branch except the HO (company scope) / the chosen branch if not HO
@@ -452,10 +473,13 @@ BEGIN
 
     PRINT N'=== Production reset ===';
     PRINT N'Database : ' + DB_NAME() + N' on ' + @@SERVERNAME;
-    PRINT N'Company  : ' + ISNULL((SELECT TOP 1 CompanyName FROM dbo.CompanyMaster WHERE CompanyId = @CompanyId), N'?');
+    -- PRINT may not hold a subquery: read the names first
+    DECLARE @CompanyName NVARCHAR(300) = (SELECT TOP 1 CompanyName FROM dbo.CompanyMaster WHERE CompanyId = @CompanyId);
+    DECLARE @BranchText  NVARCHAR(400) = (SELECT BranchName + N' (' + ISNULL(BranchCode, N'') + N')' FROM dbo.Branchmaster WHERE BranchID = @BranchId);
+    PRINT N'Company  : ' + ISNULL(@CompanyName, N'?');
     PRINT N'Scope    : ' + CASE WHEN @BranchId IS NULL THEN N'whole company (head office kept, its data cleared; other branches '
                                      + CASE WHEN @RemoveBranches = 1 THEN N'removed)' ELSE N'kept, data cleared)' END
-                                ELSE N'branch ' + (SELECT BranchName + N' (' + BranchCode + N')' FROM dbo.Branchmaster WHERE BranchID = @BranchId)
+                                ELSE N'branch ' + ISNULL(@BranchText, N'?')
                                      + CASE WHEN @IsHo = 1 THEN N' - head office: kept, data cleared'
                                             WHEN @RemoveBranches = 1 THEN N' - removed after its data' ELSE N' - kept, data cleared' END END;
     PRINT N'Mode     : ' + CASE WHEN @Execute = 1 THEN N'EXECUTE - changes will be committed' ELSE N'DRY RUN - every change is rolled back at the end' END;
@@ -493,7 +517,8 @@ BEGIN
         END
 
         -- 2. masters and rate lists
-        IF @ClearB2CRateLists = 1 EXEC cleanup.usp_ClearLabRateLists @CompanyId, @BranchId, N'B2C';
+        IF @ClearB2CRateLists = 1 EXEC cleanup.usp_ClearLabRateLists @CompanyId, @BranchId, N'B2C,IPD';
+        IF @ClearIpdTariffs = 1   EXEC cleanup.usp_ClearIpdTariffs @CompanyId, @BranchId;
         IF @ClearFranchises = 1   EXEC cleanup.usp_ClearFranchises @CompanyId, @BranchId;
         IF @ClearCorporates = 1   EXEC cleanup.usp_ClearCorporates @CompanyId, @BranchId;
         IF @BranchId IS NULL AND @ClearFranchises = 1 AND @ClearCorporates = 1

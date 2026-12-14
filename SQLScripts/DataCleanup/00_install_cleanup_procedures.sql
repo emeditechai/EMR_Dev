@@ -43,6 +43,7 @@
 --                                       cash ledger / hand-overs, bill change requests and revisions, external report
 --                                       documents, reflex suggestions, tests omitted from doctor IP, B2C bill estimates;
 --                                       phlebotomist pre-printed barcodes go back to available.
+--   LAB also clears (2026-12-14): sample status history and report sign-offs whose bill no longer exists.
 --   OPD also clears (2026-11-12): certificates issued (with send log), vaccinations.
 --   cleanup.usp_ClearMembership        Membership cards, members, points ledger, redeem OTPs, WhatsApp log, card-fee
 --                                       payments (module MEM) and MEM_* ledger vouchers.
@@ -57,12 +58,16 @@
 --                                       breakdowns / calibrations / maintenance (equipment and programmes kept).
 --   cleanup.usp_ClearRemainingLedger   Every ledger voucher still left on the branch (only with LAB, OPD, MEMBERSHIP and
 --                                       ACCOUNTS), so the books start from the ledger opening balances.
---   cleanup.usp_ClearLabRateLists      Lab rate lists: B2C, Franchise, Corporate (header + detail).
+--   cleanup.usp_ClearLabRateLists      Lab rate lists: B2C, Franchise, Corporate, IPD (header + detail).
+--   cleanup.usp_ClearIpdTariffs        (2026-12-14) IPD / hospital rate lists: bed / room, ICU, OT, procedure tariffs,
+--                                       anaesthesia rates, insurance tariff, hospital service rates (area IPD_TARIFFS).
+--                                       Area CORPORATES runs cleanup.usp_ClearCorporates (installed by 10_...).
 --   cleanup.usp_ClearPatients          Patient Master (OPD > Patient Master) - only patients with no transaction left.
 --   cleanup.usp_ClearDoctors           Doctor Master and its set-up (branches, departments, fees, schedules, rooms,
 --                                       commission, visit process, Doctor IP) - only doctors with no transaction left.
 --   cleanup.usp_ClearFranchises        Lab Franchise Master and its set-up (credit limit, wallet & top-ups, barcode
 --                                       series & pool, franchise rate lists) - only franchises with no bill left.
+--                                       (2026-12-14) also their approval requests, pending ones too.
 --   cleanup.usp_ClearActivityLogs      Page-view / activity audit entries, e-mail and WhatsApp send logs, bell
 --                                       notifications, page-permission decisions, Doctor IP access log.
 --                                       Security history (SEC entries, PermissionAuditLog) is kept.
@@ -199,9 +204,17 @@ BEGIN
     DELETE x FROM dbo.LabReportTestRemarks x INNER JOIN #O o ON o.LabOrderId = x.LabOrderId;         SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'LabReportTestRemarks', 'DELETE', @n, 'lab remarks';
     DELETE x FROM dbo.LabReportEmailLog x INNER JOIN #O o ON o.LabOrderId = x.LabOrderId;            SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'LabReportEmailLog', 'DELETE', @n, 'report e-mails';
     DELETE x FROM dbo.LabReportWhatsAppLog x INNER JOIN #O o ON o.LabOrderId = x.LabOrderId;         SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'LabReportWhatsAppLog', 'DELETE', @n, 'report WhatsApp';
+    DELETE x FROM dbo.LabReportSerialNo x INNER JOIN #O o ON o.LabOrderId = x.LabOrderId;            SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'LabReportSerialNo', 'DELETE', @n, 'report serial numbers (2026-12-14)';
 
     -- sample collection, transfer, outsourcing
     DELETE x FROM dbo.LabSampleStatusLog x INNER JOIN #O o ON o.LabOrderId = x.LabOrderId;           SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'LabSampleStatusLog', 'DELETE', @n, 'sample status history';
+
+    -- 2026-12-14: rows of the branches in scope whose bill no longer exists (left behind by bills removed earlier)
+    DELETE x FROM dbo.LabSampleStatusLog x INNER JOIN #B b ON b.BranchId = x.BranchId
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.LabOrder lo WHERE lo.LabOrderId = x.LabOrderId);              SET @n = @@ROWCOUNT; IF @n > 0 EXEC cleanup.usp_Report @A, 'LabSampleStatusLog', 'DELETE', @n, 'sample status history of bills no longer there';
+    DELETE x FROM dbo.LabReportApproval x INNER JOIN #B b ON b.BranchId = x.BranchId
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.LabOrder lo WHERE lo.LabOrderId = x.LabOrderId);              SET @n = @@ROWCOUNT; IF @n > 0 EXEC cleanup.usp_Report @A, 'LabReportApproval', 'DELETE', @n, 'sign-off levels of bills no longer there';
+
     IF OBJECT_ID('dbo.LabOutsourceTracking', 'U') IS NOT NULL
     BEGIN
         DELETE x FROM dbo.LabOutsourceTracking x INNER JOIN #O o ON o.LabOrderId = x.LabOrderId;     SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'LabOutsourceTracking', 'DELETE', @n, 'outsourced tests sent / received';
@@ -338,8 +351,15 @@ BEGIN
     DELETE x FROM dbo.PhleboCashLedger x WHERE x.LabOrderId IN (SELECT LabOrderId FROM #O) OR x.BranchId IN (SELECT BranchId FROM #B);
                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'PhleboCashLedger', 'DELETE', @n, 'cash collected by phlebotomists / deposits';
     DELETE x FROM dbo.LabHomeVisitEvent x INNER JOIN #HV v ON v.VisitId = x.VisitId;                 SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'LabHomeVisitEvent', 'DELETE', @n, 'home visit status events';
-    UPDATE x SET x.ParentVisitId = NULL FROM dbo.LabHomeVisit x INNER JOIN #HV v ON v.VisitId = x.VisitId WHERE x.ParentVisitId IS NOT NULL;
-    DELETE x FROM dbo.LabHomeVisit x INNER JOIN #HV v ON v.VisitId = x.VisitId;                      SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'LabHomeVisit', 'DELETE', @n, 'home collection visits';
+    -- 2026-12-14: revisits first, leaf by leaf (clearing ParentVisitId instead broke UQ_LabHomeVisit_Order: one first visit per bill)
+    DECLARE @hv INT = 0, @hvStep INT = 1;
+    WHILE @hvStep > 0
+    BEGIN
+        DELETE x FROM dbo.LabHomeVisit x INNER JOIN #HV v ON v.VisitId = x.VisitId
+        WHERE NOT EXISTS (SELECT 1 FROM dbo.LabHomeVisit c WHERE c.ParentVisitId = x.VisitId);
+        SET @hvStep = @@ROWCOUNT; SET @hv += @hvStep;
+    END
+    SET @n = @hv; EXEC cleanup.usp_Report @A, 'LabHomeVisit', 'DELETE', @n, 'home collection visits';
     UPDATE bp SET bp.Status = 1, bp.LabOrderId = NULL, bp.SamplecollectionID = NULL, bp.UsedBy = NULL, bp.UsedDate = NULL
     FROM dbo.LabPhleboBarcodePool bp WHERE bp.LabOrderId IN (SELECT LabOrderId FROM #O) AND bp.Status = 2;
                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'LabPhleboBarcodePool', 'UPDATE', @n, 'phlebotomist pre-printed barcodes used by these bills made available again';
@@ -459,12 +479,12 @@ END;
 GO
 
 -- ============================================================================
--- Semi-transaction: lab rate lists (B2C / Franchise / Corporate)
+-- Semi-transaction: lab rate lists (B2C / Franchise / Corporate / IPD)
 -- ============================================================================
 CREATE OR ALTER PROCEDURE cleanup.usp_ClearLabRateLists
     @CompanyId INT = NULL,
     @BranchId  INT = NULL,
-    @RateTypes NVARCHAR(100) = N'B2C,Franchise,Corporate'
+    @RateTypes NVARCHAR(100) = N'B2C,Franchise,Corporate,IPD'   -- 2026-12-14: IPD (LAB rates for admitted patients) added
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -479,6 +499,44 @@ BEGIN
 
     DELETE d FROM dbo.LabRateCardDetail d INNER JOIN #R r ON r.RateCard_ID = d.RateCard_ID;           SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'LabRateCardDetail', 'DELETE', @n, 'test / profile rates';
     DELETE rc FROM dbo.LabRateCardMaster rc INNER JOIN #R r ON r.RateCard_ID = rc.RateCard_ID;        SET @n = @@ROWCOUNT; DECLARE @note NVARCHAR(200) = N'rate lists: ' + @RateTypes; EXEC cleanup.usp_Report @A, 'LabRateCardMaster', 'DELETE', @n, @note;
+END;
+GO
+
+-- ============================================================================
+-- Semi-master (2026-12-14): IPD / hospital rate lists - bed / room tariff (with history), ICU tariff, OT tariff,
+-- procedure tariff, anaesthesia rates, insurance (TPA) tariff, hospital service rates.
+-- Kept: Tariff Category Master, packages, wards / rooms / beds / ICU / OT / procedure / service masters.
+-- Corporate hospital rates go with the corporate (cleanup.usp_ClearCorporates).
+-- Branch scope: the rows of that branch only (company-wide rows, BranchId NULL, are kept).
+-- ============================================================================
+CREATE OR ALTER PROCEDURE cleanup.usp_ClearIpdTariffs
+    @CompanyId INT = NULL,
+    @BranchId  INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    EXEC cleanup.usp_Guard;
+    DECLARE @n INT, @A NVARCHAR(40) = N'IPD / hospital rate lists';
+
+    DELETE x FROM dbo.BedRoomTariffHistory x WHERE (@CompanyId IS NULL OR x.CompanyId = @CompanyId) AND (@BranchId IS NULL OR x.BranchId = @BranchId);
+                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'BedRoomTariffHistory', 'DELETE', @n, 'bed / room tariff history';
+    DELETE x FROM dbo.BedRoomTariffMaster x WHERE (@CompanyId IS NULL OR x.CompanyId = @CompanyId) AND (@BranchId IS NULL OR x.BranchId = @BranchId);
+                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'BedRoomTariffMaster', 'DELETE', @n, 'bed / room tariff';
+    DELETE d FROM dbo.IcuTariffDetail d INNER JOIN dbo.IcuTariffMaster x ON x.IcuTariffId = d.IcuTariffId
+    WHERE (@CompanyId IS NULL OR x.CompanyId = @CompanyId) AND (@BranchId IS NULL OR x.BranchId = @BranchId);
+                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'IcuTariffDetail', 'DELETE', @n, 'ICU tariff lines';
+    DELETE x FROM dbo.IcuTariffMaster x WHERE (@CompanyId IS NULL OR x.CompanyId = @CompanyId) AND (@BranchId IS NULL OR x.BranchId = @BranchId);
+                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'IcuTariffMaster', 'DELETE', @n, 'ICU tariff';
+    DELETE x FROM dbo.OtTariffMaster x WHERE (@CompanyId IS NULL OR x.CompanyId = @CompanyId) AND (@BranchId IS NULL OR x.BranchId = @BranchId);
+                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'OtTariffMaster', 'DELETE', @n, 'OT tariff';
+    DELETE x FROM dbo.ProcedureTariffMaster x WHERE (@CompanyId IS NULL OR x.CompanyId = @CompanyId) AND (@BranchId IS NULL OR x.BranchId = @BranchId);
+                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'ProcedureTariffMaster', 'DELETE', @n, 'procedure tariff';
+    DELETE x FROM dbo.AnaesthesiaRateMaster x WHERE (@CompanyId IS NULL OR x.CompanyId = @CompanyId) AND (@BranchId IS NULL OR x.BranchId = @BranchId);
+                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'AnaesthesiaRateMaster', 'DELETE', @n, 'anaesthesia rates';
+    DELETE x FROM dbo.InsuranceTariffMaster x WHERE (@CompanyId IS NULL OR x.CompanyId = @CompanyId) AND (@BranchId IS NULL OR x.Branch_ID = @BranchId);
+                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'InsuranceTariffMaster', 'DELETE', @n, 'insurance / TPA tariff';
+    DELETE x FROM dbo.HospitalServiceRateMaster x WHERE (@CompanyId IS NULL OR x.CompanyId = @CompanyId) AND (@BranchId IS NULL OR x.BranchId = @BranchId);
+                                                                                                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'HospitalServiceRateMaster', 'DELETE', @n, 'hospital service rates';
 END;
 GO
 
@@ -534,6 +592,8 @@ BEGIN
         WHERE NULLIF(LTRIM(RTRIM(v.FilePath)), '') IS NOT NULL;
 
     DELETE v FROM dbo.PatientVitals v INNER JOIN #Pt pt ON pt.PatientId = v.PatientId;                SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'PatientVitals', 'DELETE', @n, 'vitals';
+    DELETE x FROM dbo.PatientApiRefreshToken x INNER JOIN #Pt pt ON pt.PatientId = x.Patient_ID;      SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'PatientApiRefreshToken', 'DELETE', @n, 'patient app sessions (2026-12-14)';
+    DELETE x FROM dbo.PatientAppOtp x INNER JOIN #Pt pt ON pt.PatientId = x.PatientId;                SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'PatientAppOtp', 'DELETE', @n, 'patient app OTPs (2026-12-14)';
     DELETE p FROM dbo.PatientMaster p INNER JOIN #Pt pt ON pt.PatientId = p.PatientId;                SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'PatientMaster', 'DELETE', @n, 'OPD > Patient Master';
 END;
 GO
@@ -566,6 +626,7 @@ BEGIN
         DELETE FROM dbo.Doctor_IP_Commission_RunLog WHERE Branch_ID = @BranchId;
         DELETE FROM dbo.Doctor_IP_Dtl WHERE Doctor_IP_Hdr_ID IN (SELECT i.Doctor_IP_Hdr_ID FROM dbo.Doctor_IP_Hdr i WHERE i.Branch_ID = @BranchId);
         DELETE FROM dbo.Doctor_IP_Hdr WHERE Branch_ID = @BranchId;                                  SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'Doctor_IP_Hdr', 'DELETE', @n, 'Doctor IP of the branch (with lines and commission)';
+        DELETE FROM dbo.DoctorCommissionConfigService WHERE CommissionConfigId IN (SELECT c.CommissionConfigId FROM dbo.DoctorCommissionConfig c WHERE c.BranchId = @BranchId);
         DELETE FROM dbo.DoctorCommissionConfig WHERE BranchId = @BranchId;                          SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'DoctorCommissionConfig', 'DELETE', @n, 'commission rules of the branch';
         DELETE FROM dbo.DoctorVisitProcessConfig WHERE BranchId = @BranchId;                        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'DoctorVisitProcessConfig', 'DELETE', @n, 'visit process rules of the branch';
         DELETE FROM dbo.IpdDoctorVisitFee WHERE BranchId = @BranchId;                               SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'IpdDoctorVisitFee', 'DELETE', @n, 'IPD visit fees of the branch';
@@ -610,6 +671,7 @@ BEGIN
                                                                                                         SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'Doctor_IP_Dtl', 'DELETE', @n, 'Doctor IP lines';
     DELETE h FROM dbo.Doctor_IP_Hdr h INNER JOIN #D d ON d.DoctorId = h.Doctor_ID;                    SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'Doctor_IP_Hdr', 'DELETE', @n, 'Doctor IP';
     DELETE x FROM dbo.DoctorVisitProcessConfig x INNER JOIN #D d ON d.DoctorId = x.DoctorId;          SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'DoctorVisitProcessConfig', 'DELETE', @n, 'visit process';
+    DELETE s FROM dbo.DoctorCommissionConfigService s INNER JOIN dbo.DoctorCommissionConfig x ON x.CommissionConfigId = s.CommissionConfigId INNER JOIN #D d ON d.DoctorId = x.DoctorId;
     DELETE x FROM dbo.DoctorCommissionConfig x INNER JOIN #D d ON d.DoctorId = x.DoctorId;            SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'DoctorCommissionConfig', 'DELETE', @n, 'commission set-up';
     DELETE x FROM dbo.DoctorRoomMapping x INNER JOIN #D d ON d.DoctorId = x.DoctorId;                 SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'DoctorRoomMapping', 'DELETE', @n, 'room assignment';
     DELETE x FROM dbo.DoctorScheduleException x INNER JOIN #D d ON d.DoctorId = x.DoctorId;           SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'DoctorScheduleException', 'DELETE', @n, 'schedule exceptions';
@@ -624,6 +686,7 @@ BEGIN
                                                                                                         SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'ClinicalUnitMaster', 'UPDATE', @n, 'consultant in charge cleared (clinical unit kept)';
     SELECT @n = COUNT(1) FROM dbo.DoctorMaster dm INNER JOIN #D d ON d.DoctorId = dm.DoctorId WHERE dm.LinkedUserId IS NOT NULL;
     IF @n > 0 EXEC cleanup.usp_Report @A, 'Users', 'KEPT', @n, 'login users linked to these doctors are kept (deactivate them in User Master if not needed)';
+    DELETE x FROM dbo.EmrTemplateDoctorMap x INNER JOIN #D d ON d.DoctorId = x.DoctorId;               SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'EmrTemplateDoctorMap', 'DELETE', @n, 'EMR templates linked to the doctor (2026-12-14)';
     DELETE dm FROM dbo.DoctorMaster dm INNER JOIN #D d ON d.DoctorId = dm.DoctorId;                   SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'DoctorMaster', 'DELETE', @n, 'Master > Doctors';
 END;
 GO
@@ -668,6 +731,11 @@ BEGIN
     DELETE rc FROM dbo.LabRateCardMaster rc WHERE rc.Rate_Type = 'Franchise' AND rc.B2CIdentity_ID IN (SELECT Franchise_ID FROM #F);
                                                                                                         SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'LabRateCardMaster', 'DELETE', @n, 'franchise rate lists';
     DELETE f FROM dbo.LabFranchiseMaster f INNER JOIN #F x ON x.Franchise_ID = f.Franchise_ID;        SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'LabFranchiseMaster', 'DELETE', @n, 'Master > Lab Franchises';
+
+    -- 2026-12-14: approval requests (pending ones too) for franchises that no longer exist
+    DELETE r FROM dbo.ApprovalRequest r
+    WHERE r.Module_Code = 'LAB.FRANCHISE' AND r.Entity_ID IS NOT NULL AND (@CompanyId IS NULL OR r.CompanyId = @CompanyId)
+      AND NOT EXISTS (SELECT 1 FROM dbo.LabFranchiseMaster f WHERE f.Franchise_ID = r.Entity_ID);       SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'ApprovalRequest', 'DELETE', @n, 'franchise approval requests';
 END;
 GO
 
@@ -875,6 +943,7 @@ BEGIN
     -- OPD / LAB Day Closing
     CREATE TABLE #CC (CashClosingId INT PRIMARY KEY);
     INSERT INTO #CC SELECT c.CashClosingId FROM dbo.CashClosing c INNER JOIN #B b ON b.BranchId = c.BranchId;
+    DELETE x FROM dbo.CashClosingPettyExpense x INNER JOIN #CC c ON c.CashClosingId = x.CashClosingId;
     DELETE x FROM dbo.CashClosingPetty x INNER JOIN #CC c ON c.CashClosingId = x.CashClosingId;      SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'CashClosingPetty', 'DELETE', @n, 'petty cash floats taken by day closings';
     DELETE x FROM dbo.CashClosingLine x INNER JOIN #CC c ON c.CashClosingId = x.CashClosingId;       SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'CashClosingLine', 'DELETE', @n, 'day closing breakdown lines';
     DELETE x FROM dbo.CashClosing x INNER JOIN #CC c ON c.CashClosingId = x.CashClosingId;           SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'CashClosing', 'DELETE', @n, 'OPD / LAB day closings (count, hand-over, verification)';
@@ -1099,6 +1168,8 @@ BEGIN
         DELETE x FROM dbo.LabReflexRecommendation x INNER JOIN #O o ON o.LabOrderId = x.LabOrderId;
         DELETE x FROM dbo.LabExternalDocument x INNER JOIN #O o ON o.LabOrderId = x.LabOrderId;
         DELETE x FROM dbo.QcConsumptionLog x INNER JOIN #O o ON o.LabOrderId = x.LabOrderId;
+        -- 2026-12-14: the reagent lines first (FK_QcConsumptionLine_Run)
+        DELETE x FROM dbo.QcConsumptionLine x WHERE x.ConsumptionId IN (SELECT c.ConsumptionId FROM dbo.QcConsumption c INNER JOIN #O o ON o.LabOrderId = c.LabOrderId);
         DELETE x FROM dbo.QcConsumption x INNER JOIN #O o ON o.LabOrderId = x.LabOrderId;
         DELETE x FROM dbo.Doctor_IP_Commission_Dtl x INNER JOIN #O o ON o.LabOrderId = x.LabOrderId;
         DELETE x FROM dbo.Doctor_IP_Commission_Omitted x INNER JOIN #O o ON o.LabOrderId = x.LabOrderId;
@@ -1200,6 +1271,7 @@ BEGIN
     INSERT INTO #L SELECT DISTINCT c.TransactionId FROM dbo.CashClosing c INNER JOIN #CC x ON x.CashClosingId = c.CashClosingId
     WHERE c.TransactionId IS NOT NULL AND c.TransactionId IN (SELECT TransactionId FROM dbo.Acc_LedgerTransaction) AND c.TransactionId NOT IN (SELECT TransactionId FROM #L);
     DELETE x FROM dbo.CashClosingLine x INNER JOIN #CC c ON c.CashClosingId = x.CashClosingId;
+    DELETE x FROM dbo.CashClosingPettyExpense x INNER JOIN #CC c ON c.CashClosingId = x.CashClosingId;
     DELETE x FROM dbo.CashClosingPetty x INNER JOIN #CC c ON c.CashClosingId = x.CashClosingId;
     DELETE x FROM dbo.CashClosing x INNER JOIN #CC c ON c.CashClosingId = x.CashClosingId;          SET @n = @@ROWCOUNT; EXEC cleanup.usp_Report @A, 'CashClosing', 'DELETE', @n, 'IPD day closings';
 
@@ -1557,11 +1629,11 @@ BEGIN
 END;
 GO
 CREATE OR ALTER PROCEDURE cleanup.usp_Run
-    @Areas          NVARCHAR(400),            -- IPD, LAB, OPD, PHARMACY, MARKETING, MEMBERSHIP, ACCOUNTS, ACC_OPENINGS, ACC_COUNTERS, QUALITY, LEDGER, RATELISTS, PATIENTS, DOCTORS, FRANCHISES, LOGS, SEQUENCES
+    @Areas          NVARCHAR(400),            -- IPD, LAB, OPD, PHARMACY, MARKETING, MEMBERSHIP, ACCOUNTS, ACC_OPENINGS, ACC_COUNTERS, QUALITY, LEDGER, RATELISTS, IPD_TARIFFS, CORPORATES, PATIENTS, DOCTORS, FRANCHISES, LOGS, SEQUENCES
     @CompanyId      INT           = NULL,
     @BranchId       INT           = NULL,
     @AllCompanies   BIT           = 0,        -- required to run without a company / branch
-    @RateTypes      NVARCHAR(100) = N'B2C,Franchise,Corporate',
+    @RateTypes      NVARCHAR(100) = N'B2C,Franchise,Corporate,IPD',
     @ClearAuditLogs BIT           = 1,        -- LAB / OPD audit entries of the cleared bills
     @Execute        BIT           = 0,        -- 0 = dry run: everything is deleted and then rolled back
     @Confirm        NVARCHAR(200) = N''       -- must be 'CLEAR ' + database name when @Execute = 1
@@ -1573,8 +1645,8 @@ BEGIN
     -- ── what to run ──
     DECLARE @a TABLE (Area VARCHAR(20) PRIMARY KEY);
     INSERT INTO @a SELECT DISTINCT UPPER(LTRIM(RTRIM(value))) FROM STRING_SPLIT(@Areas, ',') WHERE LTRIM(RTRIM(value)) <> '';
-    IF EXISTS (SELECT 1 FROM @a WHERE Area NOT IN ('IPD', 'LAB', 'OPD', 'PHARMACY', 'MARKETING', 'MEMBERSHIP', 'ACCOUNTS', 'ACC_OPENINGS', 'ACC_COUNTERS', 'QUALITY', 'LEDGER', 'RATELISTS', 'PATIENTS', 'DOCTORS', 'FRANCHISES', 'LOGS', 'SEQUENCES'))
-        THROW 50110, 'Unknown area. Use IPD, LAB, OPD, PHARMACY, MARKETING, MEMBERSHIP, ACCOUNTS, ACC_OPENINGS, ACC_COUNTERS, QUALITY, LEDGER, RATELISTS, PATIENTS, DOCTORS, FRANCHISES, LOGS, SEQUENCES.', 1;
+    IF EXISTS (SELECT 1 FROM @a WHERE Area NOT IN ('IPD', 'LAB', 'OPD', 'PHARMACY', 'MARKETING', 'MEMBERSHIP', 'ACCOUNTS', 'ACC_OPENINGS', 'ACC_COUNTERS', 'QUALITY', 'LEDGER', 'RATELISTS', 'IPD_TARIFFS', 'CORPORATES', 'PATIENTS', 'DOCTORS', 'FRANCHISES', 'LOGS', 'SEQUENCES'))
+        THROW 50110, 'Unknown area. Use IPD, LAB, OPD, PHARMACY, MARKETING, MEMBERSHIP, ACCOUNTS, ACC_OPENINGS, ACC_COUNTERS, QUALITY, LEDGER, RATELISTS, IPD_TARIFFS, CORPORATES, PATIENTS, DOCTORS, FRANCHISES, LOGS, SEQUENCES.', 1;
     IF NOT EXISTS (SELECT 1 FROM @a) THROW 50111, 'Nothing to clear: @Areas is empty.', 1;
     IF EXISTS (SELECT 1 FROM @a WHERE Area = 'LEDGER')
        AND (SELECT COUNT(1) FROM @a WHERE Area IN ('IPD', 'LAB', 'OPD', 'PHARMACY', 'MEMBERSHIP', 'ACCOUNTS')) < 6
@@ -1582,6 +1654,8 @@ BEGIN
     IF EXISTS (SELECT 1 FROM @a WHERE Area = 'PHARMACY') AND NOT EXISTS (SELECT 1 FROM @a WHERE Area = 'IPD')
        AND EXISTS (SELECT 1 FROM dbo.IpdPhIssue)
         THROW 50119, 'PHARMACY clears the stock that IPD ward issues took: run it together with IPD.', 1;
+    IF EXISTS (SELECT 1 FROM @a WHERE Area = 'CORPORATES') AND OBJECT_ID('cleanup.usp_ClearCorporates', 'P') IS NULL
+        THROW 50120, 'CORPORATES needs 10_install_production_reset.sql installed as well (cleanup.usp_ClearCorporates).', 1;
 
     -- ── scope ──
     IF @CompanyId IS NULL AND @BranchId IS NULL AND ISNULL(@AllCompanies, 0) = 0
@@ -1635,6 +1709,8 @@ BEGIN
         IF EXISTS (SELECT 1 FROM @a WHERE Area = 'QUALITY')    EXEC cleanup.usp_ClearQuality @CompanyId, @BranchId;
         IF EXISTS (SELECT 1 FROM @a WHERE Area = 'LEDGER')     EXEC cleanup.usp_ClearRemainingLedger @CompanyId, @BranchId;
         IF EXISTS (SELECT 1 FROM @a WHERE Area = 'RATELISTS')  EXEC cleanup.usp_ClearLabRateLists @CompanyId, @BranchId, @RateTypes;
+        IF EXISTS (SELECT 1 FROM @a WHERE Area = 'IPD_TARIFFS') EXEC cleanup.usp_ClearIpdTariffs @CompanyId, @BranchId;
+        IF EXISTS (SELECT 1 FROM @a WHERE Area = 'CORPORATES') EXEC cleanup.usp_ClearCorporates @CompanyId, @BranchId;
         IF EXISTS (SELECT 1 FROM @a WHERE Area = 'FRANCHISES') EXEC cleanup.usp_ClearFranchises @CompanyId;
         IF EXISTS (SELECT 1 FROM @a WHERE Area = 'PATIENTS')   EXEC cleanup.usp_ClearPatients @CompanyId, @BranchId;
         IF EXISTS (SELECT 1 FROM @a WHERE Area = 'DOCTORS')    EXEC cleanup.usp_ClearDoctors @CompanyId;

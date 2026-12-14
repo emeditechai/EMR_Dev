@@ -117,7 +117,8 @@ public class WhatsAppService(
     }
 
     public async Task<WhatsAppSendResult> SendTextMessageAsync(
-        string to, string text, int branchId, string moduleCode = "TEST", int? moduleRefId = null, string? documentUrl = null, string? fileName = null)
+        string to, string text, int branchId, string moduleCode = "TEST", int? moduleRefId = null, string? documentUrl = null, string? fileName = null,
+        string? imageUrl = null)
     {
         var result = new WhatsAppSendResult();
         text = EMR.Common.EmrCurrency.ApplyToMessage(text);   // company currency (MULTI_CURRENCY_PLAN.md)
@@ -147,9 +148,12 @@ public class WhatsAppService(
         var headerKey = string.IsNullOrWhiteSpace(config.AuthHeaderKey) ? "Authorization" : config.AuthHeaderKey.Trim();
 
         // Serialize JSON payload once
-        var jsonContent = string.IsNullOrWhiteSpace(documentUrl)
-            ? JsonSerializer.Serialize(new { to = formattedPhone, text })
-            : JsonSerializer.Serialize(new { to = formattedPhone, text, documentUrl, fileName = fileName ?? "document.pdf" });
+        var jsonContent = !string.IsNullOrWhiteSpace(documentUrl)
+            ? JsonSerializer.Serialize(new { to = formattedPhone, text, documentUrl, fileName = fileName ?? "document.pdf" })
+            : !string.IsNullOrWhiteSpace(imageUrl)
+                ? (string.IsNullOrWhiteSpace(text) ? JsonSerializer.Serialize(new { to = formattedPhone, imageUrl })
+                                                   : JsonSerializer.Serialize(new { to = formattedPhone, text, imageUrl }))   // picture with caption
+                : JsonSerializer.Serialize(new { to = formattedPhone, text });
 
         string rawResponse = string.Empty;
 

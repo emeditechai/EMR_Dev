@@ -41,8 +41,14 @@ public class CampaignsController(ICampaignService service) : ControllerBase
     }
 
     [HttpGet("{campaignId:int}/recipients")]
-    public async Task<IActionResult> Recipients(int campaignId, [FromQuery] int companyId, [FromQuery] string? status, [FromQuery] string? search) =>
-        Ok(await service.RecipientsAsync(campaignId, companyId, status, search));
+    public async Task<IActionResult> Recipients(int campaignId, [FromQuery] int companyId, [FromQuery] string? status, [FromQuery] string? search,
+                                                [FromQuery] string? channel = null) =>
+        Ok(await service.RecipientsAsync(campaignId, companyId, status, search, channel));
+
+    /// <summary>The campaign's picture (2665).</summary>
+    [HttpGet("{campaignId:int}/image")]
+    public async Task<IActionResult> ImageGet(int campaignId, [FromQuery] int companyId) =>
+        await service.ImageGetAsync(campaignId, companyId) is { } i ? Ok(i) : NotFound(new { message = "No picture." });
 
     [HttpPost("action")]
     public async Task<IActionResult> Action([FromBody] CampaignActionRequest request)
@@ -76,7 +82,20 @@ public class CampaignsController(ICampaignService service) : ControllerBase
     public async Task<IActionResult> SenderRunning() => Ok(await service.SenderRunningAsync());
 
     [HttpGet("sender/{campaignId:int}/next")]
-    public async Task<IActionResult> SenderNext(int campaignId, [FromQuery] int batch = 25) => Ok(await service.SenderNextAsync(campaignId, batch));
+    public async Task<IActionResult> SenderNext(int campaignId, [FromQuery] int batch = 25, [FromQuery] string? channel = null) =>
+        Ok(await service.SenderNextAsync(campaignId, batch, channel));
+
+    [HttpGet("sender/{campaignId:int}/image")]
+    public async Task<IActionResult> SenderImage(int campaignId, [FromQuery] int companyId) =>
+        await service.ImageGetAsync(campaignId, companyId) is { } i ? Ok(i) : NotFound(new { message = "No picture." });
+
+    /// <summary>Keeps the WhatsApp upload of the picture so it is uploaded once per campaign.</summary>
+    [HttpPost("sender/{campaignId:int}/media")]
+    public async Task<IActionResult> SenderMedia(int campaignId, [FromBody] CampaignMediaRequest request)
+    {
+        await service.SenderSetMediaAsync(campaignId, request?.MediaUrl);
+        return Ok(new { done = true });
+    }
 
     [HttpPost("sender/mark")]
     public async Task<IActionResult> SenderMark([FromBody] CampaignMarkRequest request) =>
@@ -92,7 +111,8 @@ public class CampaignsController(ICampaignService service) : ControllerBase
     [HttpPost("opt-out")]
     public async Task<IActionResult> OptOut([FromBody] CampaignOptOutRequest request)
     {
-        if (request is null || request.CompanyId <= 0 || string.IsNullOrWhiteSpace(request.Email)) return BadRequest(new { message = "CompanyId and Email are required." });
+        if (request is null || request.CompanyId <= 0 || (string.IsNullOrWhiteSpace(request.Email) && string.IsNullOrWhiteSpace(request.Phone)))
+            return BadRequest(new { message = "CompanyId and Email or Phone are required." });
         await service.OptOutAsync(request);
         return Ok(new { done = true });
     }

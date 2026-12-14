@@ -354,6 +354,12 @@
     if (window.EmrNotify) window.EmrNotify.on((kind, n) => { if (kind === 'new' && n && n.category === 'IPD_WARD') { loadAlerts(); load(); } });
 
     load(); loadEsc(); loadAlerts(); loadCrit();
+    // for voice search (js/ipd/station-voice.js): the loaded patients / stations, the KPI filters, set a filter
+    window.IpdStationApi = {
+        data: () => D,
+        kpis: () => KPIS.map(k => ({ key: k.key, label: k.label })),
+        setFilter: key => { if (!D) return; filter = KPIS.some(k => k.key === key) ? key : ''; render(); }
+    };
     setInterval(() => { if (!document.hidden && !document.querySelector('.modal.show, .swal2-container')) { load(); loadEsc(); loadAlerts(); loadCrit(); } }, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && loadedAt && Date.now() - loadedAt > 60000) { load(); loadEsc(); loadAlerts(); loadCrit(); } });
 })();

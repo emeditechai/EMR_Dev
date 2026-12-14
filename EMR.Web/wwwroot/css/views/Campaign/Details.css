@@ -16,3 +16,21 @@
     .st-X { background:#f8fafc; color:#64748b; border-color:#e2e8f0; }
     .cd-filter .btn.active { background:#644098; border-color:#644098; color:#fff; }
     .cd-frame { width:100%; height:520px; border:0; background:#f4f2f8; display:block; }
+    /* channels and the WhatsApp message (SQLScripts/2665) */
+    .cd-ch { display:inline-flex; align-items:center; gap:.3rem; font-size:.7rem; font-weight:700; border-radius:999px; padding:.15rem .55rem; }
+    .cd-ch-mail { background:#eef2ff; color:#4f46e5; }
+    .cd-ch-wa { background:#e8f8ee; color:#15803d; }
+    .cd-ch-img { background:#fdf4e7; color:#b45309; }
+    .cd-chan { font-size:.8rem; color:#475569; display:flex; align-items:center; gap:.35rem; }
+    .cd-chan .bi-envelope, .cd-i-mail { color:#4f46e5; }
+    .cd-chan .bi-whatsapp, .cd-i-wa { color:#1fa855; }
+    .cd-chfilter .btn.active, .cd-msgtab .btn.active { background:#644098; border-color:#644098; color:#fff; }
+    .cd-wa { height:520px; overflow:auto; padding:1rem .8rem; background:#efe7de; background-image:radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px); background-size:14px 14px; }
+    .cd-wa[hidden] { display:none; }
+    .cd-wa-bubble { background:#fff; border-radius:0 9px 9px 9px; padding:.3rem; max-width:92%; box-shadow:0 1px .5px rgba(0,0,0,.13); font-size:.83rem; line-height:1.42; color:#111b21; word-wrap:break-word; }
+    .cd-wa-bubble .wa-img { display:block; width:100%; border-radius:6px; margin-bottom:.2rem; }
+    .cd-wa-bubble .wa-text { padding:.1rem .35rem .2rem; }
+    .cd-wa-bubble .wa-quote { border-left:3px solid #25d366; background:#f5f6f6; padding:.15rem .45rem; margin:.15rem 0; border-radius:3px; }
+    .cd-wa-bubble .wa-link { color:#027eb5; text-decoration:underline; word-break:break-all; }
+    .cd-pace { color:#644098; font-weight:600; }
+    .cd-pace:empty { display:none; }

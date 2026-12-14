@@ -5,6 +5,11 @@
     var campaigns = ViewBag.Campaigns as List<CampaignRow> ?? [];
     var templates = ViewBag.Templates as List<CampaignTemplateRow> ?? [];
     string AudienceIcon(string t) => t switch { "U" => "bi-person-badge", "D" => "bi-heart-pulse", _ => "bi-people" };
+    // the channel of a campaign (SQLScripts/2665)
+    string ChannelBadges(string ch, bool image) =>
+        (ch is "EMAIL" or "BOTH" ? "<span class=\"cp-ch cp-ch-mail\" title=\"Email\"><i class=\"bi bi-envelope\"></i></span>" : "")
+        + (ch is "WHATSAPP" or "BOTH" ? "<span class=\"cp-ch cp-ch-wa\" title=\"WhatsApp\"><i class=\"bi bi-whatsapp\"></i></span>" : "")
+        + (image ? "<span class=\"cp-ch cp-ch-img\" title=\"With a picture\"><i class=\"bi bi-image\"></i></span>" : "");
     string StatusPill(string s) => s switch
     {
         "SENDING" => "<span class=\"cp-pill cp-sending\"><span class=\"spinner-grow spinner-grow-sm\"></span> Sending</span>",
@@ -64,7 +69,7 @@
                                 {
                                     var pct = c.Total == 0 ? 0 : 100.0 / c.Total;
                                     <tr>
-                                        <td class="ps-3"><div class="fw-semibold">@c.Name</div><div class="text-muted small text-truncate" style="max-width:340px">@Friendly(c.Subject, c.AudienceType)</div></td>
+                                        <td class="ps-3"><div class="fw-semibold d-flex align-items-center gap-1">@c.Name @Html.Raw(ChannelBadges(c.Channel, c.HasImage))</div><div class="text-muted small text-truncate" style="max-width:340px">@(string.IsNullOrWhiteSpace(c.Subject) ? "WhatsApp message" : Friendly(c.Subject, c.AudienceType))</div></td>
                                         <td><span class="cp-aud"><i class="bi @AudienceIcon(c.AudienceType)"></i>@CampaignAudiences.Name(c.AudienceType[0])</span></td>
                                         <td>@Html.Raw(StatusPill(c.Status))</td>
                                         <td>

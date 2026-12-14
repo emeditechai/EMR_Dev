@@ -21,7 +21,7 @@
     <div class="nst-field nst-ward"><i class="bi bi-hospital"></i>
         <select id="nsStation" class="form-select form-select-sm" aria-label="Nursing station"><option value="">All wards</option></select></div>
     <div class="nst-field nst-search"><i class="bi bi-search"></i>
-        <input id="nsSearch" type="search" class="form-control form-control-sm" placeholder="Search name, bed, IP no., doctor" aria-label="Search patients" autocomplete="off" />
+        <input id="nsSearch" type="search" class="form-control form-control-sm" placeholder="Search or speak: name, bed, ward" aria-label="Search patients" autocomplete="off" />
         <kbd class="bb-kbd">/</kbd></div>
     <div class="nst-field nst-sort"><i class="bi bi-sort-down"></i>
         <select id="nsSort" class="form-select form-select-sm" aria-label="Sort patients">
@@ -52,4 +52,5 @@
     <script src="~/js/ipd/clin-common.js" asp-append-version="true"></script>
     <script>window.IpdStation = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @base = Url.Content("~/IpdClinical/"), gapsBase = Url.Content("~/IpdGaps/"), canPatient = ViewData["CanPatient"] as bool? ?? false, stationId = ViewData["StationId"] as int? }));</script>
     <script src="~/js/ipd/station.js" asp-append-version="true"></script>
+    <script src="~/js/ipd/station-voice.js" asp-append-version="true"></script>
 }

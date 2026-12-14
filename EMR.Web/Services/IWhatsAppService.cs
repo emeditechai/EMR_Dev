@@ -16,7 +16,8 @@ public class WhatsAppSendResult
 public interface IWhatsAppService
 {
     Task<WhatsAppConfiguration?> GetActiveConfigAsync(int branchId);
-    Task<WhatsAppSendResult> SendTextMessageAsync(string to, string text, int branchId, string moduleCode = "TEST", int? moduleRefId = null, string? documentUrl = null, string? fileName = null);
+    /// <param name="imageUrl">A public JPEG / PNG URL (see UploadMediaAsync): sent as a picture with <paramref name="text"/> as its caption.</param>
+    Task<WhatsAppSendResult> SendTextMessageAsync(string to, string text, int branchId, string moduleCode = "TEST", int? moduleRefId = null, string? documentUrl = null, string? fileName = null, string? imageUrl = null);
     Task<string?> UploadMediaAsync(byte[] fileBytes, string mimeType, int branchId);
     Task TriggerOpdBillWhatsAppAsync(int branchId, int opdServiceId, string? pdfPath = null, string? hostUrl = null);
     Task TriggerLabBillWhatsAppAsync(int branchId, int labOrderId, string? pdfPath = null, string? hostUrl = null);

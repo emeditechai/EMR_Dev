@@ -13,7 +13,9 @@
 --                   (branch scope: that branch's doctor set-up; doctors created there with no other branch go too)
 --     FRANCHISES    Franchise Master with franchise rate lists, wallet / top-ups, credit limit, barcode series / pool
 --     CORPORATES    Corporate (Company) Master with corporate rate lists, hospital rates, commission overrides
---     B2C RATES     B2C rate lists (with their rates)
+--     B2C RATES     B2C and IPD LAB rate lists (with their rates)
+--     IPD TARIFFS   (optional, @ClearIpdTariffs) bed / room, ICU, OT, procedure tariffs, anaesthesia rates,
+--                   insurance tariff, hospital service rates
 --     USERS         every user of the company / branch with roles, branch links, permissions, sessions, notifications.
 --                   SUPER ADMIN (IsSuperAdmin = 1) is NEVER removed: his login, roles and head-office link stay,
 --                   his data (notifications, sessions, approver / signatory entries, GPS, devices) is removed.
@@ -42,7 +44,8 @@ DECLARE @ClearPatients          BIT = 1;
 DECLARE @ClearDoctors           BIT = 1;   -- Doctor Master + schedules, rate / fee lists ...
 DECLARE @ClearFranchises        BIT = 1;   -- Franchise Master + rate lists ...
 DECLARE @ClearCorporates        BIT = 1;   -- Corporate (Company) Master + rate lists ...
-DECLARE @ClearB2CRateLists      BIT = 1;
+DECLARE @ClearB2CRateLists      BIT = 1;   -- B2C and IPD LAB rate lists
+DECLARE @ClearIpdTariffs        BIT = 0;   -- 1 = also IPD / hospital tariffs
 DECLARE @ClearUsers             BIT = 1;   -- Super Admin always kept (his data removed)
 DECLARE @RemoveMultiBranchUsers BIT = 0;   -- branch scope only: 1 = also remove users who work in other branches too
 DECLARE @RemoveBranches         BIT = 1;   -- head office always kept
@@ -56,7 +59,7 @@ IF OBJECT_ID('cleanup.usp_ProductionReset', 'P') IS NULL
 EXEC cleanup.usp_ProductionReset
      @CompanyId = @CompanyId, @BranchId = @BranchId,
      @ClearTransactions = @ClearTransactions, @ClearPatients = @ClearPatients, @ClearDoctors = @ClearDoctors,
-     @ClearFranchises = @ClearFranchises, @ClearCorporates = @ClearCorporates, @ClearB2CRateLists = @ClearB2CRateLists,
+     @ClearFranchises = @ClearFranchises, @ClearCorporates = @ClearCorporates, @ClearB2CRateLists = @ClearB2CRateLists, @ClearIpdTariffs = @ClearIpdTariffs,
      @ClearUsers = @ClearUsers, @RemoveMultiBranchUsers = @RemoveMultiBranchUsers, @RemoveBranches = @RemoveBranches,
      @Execute = @Execute, @Confirm = @Confirm;
 GO
