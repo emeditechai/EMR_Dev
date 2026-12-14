@@ -29,8 +29,9 @@ public class CampaignsController(ICampaignService service) : ControllerBase
         request is null || request.CompanyId <= 0 ? BadRequest(new { message = "CompanyId is required." }) : Ok(await service.AudienceAsync(request));
 
     [HttpGet("audience/search")]
-    public async Task<IActionResult> AudienceSearch([FromQuery] int companyId, [FromQuery] string audienceType, [FromQuery] string? term) =>
-        Ok(await service.SearchAsync(companyId, audienceType, term));
+    public async Task<IActionResult> AudienceSearch([FromQuery] int companyId, [FromQuery] string audienceType, [FromQuery] string? term,
+                                                    [FromQuery] string? ids = null, [FromQuery] int top = 50) =>
+        Ok(await service.SearchAsync(companyId, audienceType, term, ids, top));
 
     [HttpPost("save")]
     public async Task<IActionResult> Save([FromBody] CampaignSaveRequest request)

@@ -7,8 +7,6 @@
    Script: wwwroot/js/views/Campaign/create.js. *@
 
 @section HeadStyles {
-<link rel="stylesheet" href="~/lib/select2/dist/css/select2.min.css" asp-append-version="true" />
-<link rel="stylesheet" href="~/lib/select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.min.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/views/Campaign/Create.css" asp-append-version="true" />
 }
 
@@ -111,9 +109,32 @@
                             <div class="col-6"><label class="cw-label">Speciality</label><select class="form-select form-select-sm f-speciality"><option value="">All specialities</option></select></div>
                             <div class="col-6"><label class="cw-label">Doctor type</label><select class="form-select form-select-sm f-kind"><option value="">Consulting and referral</option><option value="C">Consulting (in-house)</option><option value="R">Referral</option></select></div>
                         </div>
-                        <div id="cwPick" class="mb-2">
-                            <label class="cw-label" for="cwPeople">People</label>
-                            <select id="cwPeople" multiple></select>
+                        <div id="cwPick" class="cw-pick mb-2">
+                            <div class="cw-pick-bar">
+                                <div class="cw-pick-search">
+                                    <i class="bi bi-search"></i>
+                                    <input type="search" id="cwPeopleSearch" class="form-control" autocomplete="off" placeholder="Search by name, ID, mobile or email..." aria-label="Search people" />
+                                    <span class="spinner-border spinner-border-sm text-secondary" id="cwPeopleBusy" hidden></span>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="cwPasteBtn"><i class="bi bi-clipboard-plus me-1"></i>Paste a list</button>
+                            </div>
+                            <div class="cw-paste" id="cwPaste" hidden>
+                                <textarea id="cwPasteText" class="form-control form-control-sm" rows="3" placeholder="One per line or comma separated: mobile numbers, emails or IDs"></textarea>
+                                <div class="d-flex align-items-center gap-2 mt-1">
+                                    <button type="button" class="btn btn-sm cw-send" id="cwPasteAdd"><i class="bi bi-plus-lg me-1"></i>Find and add</button>
+                                    <span class="cw-help mt-0" id="cwPasteResult"></span>
+                                </div>
+                            </div>
+                            <div class="cw-pick-list" id="cwPeopleList" role="listbox" aria-multiselectable="true"></div>
+                            <div class="cw-pick-foot">
+                                <span class="cw-help mt-0" id="cwPeopleInfo"></span>
+                                <button type="button" class="btn btn-link btn-sm p-0 ms-auto" id="cwSelectShown"><i class="bi bi-check2-all me-1"></i>Select all shown</button>
+                            </div>
+                            <div class="cw-picked" id="cwPicked">
+                                <div class="cw-picked-head"><strong id="cwPickedCount">No one chosen yet</strong>
+                                    <button type="button" class="btn btn-link btn-sm p-0 ms-auto text-danger" id="cwClearPicked" hidden>Clear all</button></div>
+                                <div class="cw-picked-chips" id="cwPickedChips"></div>
+                            </div>
                             <div class="cw-help" id="cwPickHelp"></div>
                         </div>
 
@@ -144,11 +165,11 @@
                         </div>
 
                         <label class="cw-label">Picture <span class="cw-opt">(optional, JPEG or PNG)</span></label>
+                        <input type="file" id="cwFile" accept="image/jpeg,image/png" class="d-none" />
                         <div class="cw-drop" id="cwDrop" tabindex="0" role="button" aria-label="Add a picture">
-                            <input type="file" id="cwFile" accept="image/jpeg,image/png" hidden />
                             <div class="cw-drop-empty">
                                 <i class="bi bi-image"></i>
-                                <div><strong>Drop a picture here</strong> or <span class="cw-link">browse</span></div>
+                                <div><strong>Drop a picture here</strong> or <button type="button" class="cw-link" id="cwBrowse">browse</button></div>
                                 <div class="cw-help mt-0">JPEG or PNG. Big pictures are made smaller automatically (up to 2 MB is sent).</div>
                             </div>
                             <div class="cw-drop-file">
@@ -274,7 +295,6 @@
 </div>
 
 @section Scripts {
-<script src="~/lib/select2/dist/js/select2.min.js" asp-append-version="true"></script>
 <script src="~/lib/quill/quill.min.js" asp-append-version="true"></script>
 <script src="~/js/email-composer.js" asp-append-version="true"></script>
 <script src="~/js/views/Campaign/create.js" asp-append-version="true"></script>

@@ -144,21 +144,24 @@ public class CampaignController(ICampaignApiClient api, CampaignSenderService se
     }
 
     [HttpGet]
-    public async Task<IActionResult> AudienceSearch(string audienceType, string? term, string? channel)
+    public async Task<IActionResult> AudienceSearch(string audienceType, string? term, string? channel, string? ids, int top = 50)
     {
         var ch = Channel(channel);
-        var rows = await api.SearchAsync(CompanyId, Audience(audienceType).ToString(), term);
+        var rows = await api.SearchAsync(CompanyId, Audience(audienceType).ToString(), term, ids, top);
         return Json(new
         {
             results = rows.Select(p =>
             {
-                var mail = !string.IsNullOrWhiteSpace(p.Email) && System.Net.Mail.MailAddress.TryCreate(p.Email.Trim(), out _) && !p.OptedOut;
+                var mail = !string.IsNullOrWhiteSpace(p.Email) && System.Net.Mail.MailAddress.TryCreate(p.Email.Trim(), out _);
                 var phone = (p.Phone ?? "").Count(char.IsDigit) >= 7;
-                var ok = (HasEmail(ch) && mail) || (HasWhatsApp(ch) && phone);
-                var contact = new List<string>();
-                if (HasEmail(ch)) contact.Add(string.IsNullOrWhiteSpace(p.Email) ? "no email" : p.OptedOut ? "unsubscribed" : p.Email.Trim());
-                if (HasWhatsApp(ch)) contact.Add(phone ? p.Phone!.Trim() : "no mobile");
-                return new { id = p.RefId, text = $"{p.Name}{(string.IsNullOrWhiteSpace(p.Code) ? "" : " · " + p.Code)} · {string.Join(" · ", contact)}", disabled = !ok };
+                var canEmail = mail && !p.OptedOut;
+                var ok = (HasEmail(ch) && canEmail) || (HasWhatsApp(ch) && phone);
+                return new
+                {
+                    id = p.RefId, name = p.Name, code = p.Code, email = mail ? p.Email!.Trim() : null, phone = phone ? p.Phone!.Trim() : null,
+                    unsubscribed = mail && p.OptedOut, canEmail, canWhatsApp = phone, disabled = !ok,
+                    why = ok ? null : ch switch { "WHATSAPP" => "no mobile number", "BOTH" => "no email or mobile", _ => p.OptedOut ? "unsubscribed" : "no email" }
+                };
             })
         });
     }

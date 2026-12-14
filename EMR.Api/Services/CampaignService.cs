@@ -13,7 +13,8 @@ public interface ICampaignService
     Task<CampaignDetailDto?> GetAsync(int campaignId, int companyId, int branchId, bool allBranches);
     Task<CampaignOptionsResult> OptionsAsync(int companyId);
     Task<CampaignAudienceSummary> AudienceAsync(CampaignAudienceRequest request);
-    Task<List<CampaignPersonDto>> SearchAsync(int companyId, string audienceType, string? term);
+    /// <summary>People by a search text (name, ID, phone, email), or by their ids (comma list: a saved selection).</summary>
+    Task<List<CampaignPersonDto>> SearchAsync(int companyId, string audienceType, string? term, string? ids = null, int top = 50);
     /// <summary>Throws <see cref="ArgumentException"/> with a message for the user.</summary>
     Task<CampaignSaveResult> SaveAsync(CampaignSaveRequest request);
     Task<List<CampaignRecipientDto>> RecipientsAsync(int campaignId, int companyId, string? status, string? search, string? channel = null);
@@ -166,8 +167,14 @@ public class CampaignService(IDbConnectionFactory connectionFactory) : ICampaign
         };
     }
 
-    public Task<List<CampaignPersonDto>> SearchAsync(int companyId, string audienceType, string? term) =>
-        PeopleAsync(companyId, audienceType, new CampaignAudienceFilter(), term, 30);
+    public Task<List<CampaignPersonDto>> SearchAsync(int companyId, string audienceType, string? term, string? ids = null, int top = 50)
+    {
+        var list = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(x => int.TryParse(x, out var n) ? n : 0).Where(n => n > 0).Distinct().Take(5000).ToList();
+        return list.Count > 0
+            ? PeopleAsync(companyId, audienceType, new CampaignAudienceFilter { Mode = "PICK", Ids = list }, null, list.Count)
+            : PeopleAsync(companyId, audienceType, new CampaignAudienceFilter(), term, Math.Clamp(top, 1, 200));
+    }
 
     /// <summary>The merge field values of one person (Hospital Name is added by the sender from the sending branch).</summary>
     private static Dictionary<string, string?> Fields(string type, CampaignPersonDto p) => type switch

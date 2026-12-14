@@ -240,7 +240,7 @@ public interface ICampaignApiClient
     Task<CampaignDetail?> GetAsync(int campaignId, int companyId, int branchId, bool allBranches);
     Task<CampaignOptions> OptionsAsync(int companyId);
     Task<CampaignAudienceSummary> AudienceAsync(int companyId, string audienceType, CampaignAudienceFilter filter, string channel = "EMAIL");
-    Task<List<CampaignPerson>> SearchAsync(int companyId, string audienceType, string? term);
+    Task<List<CampaignPerson>> SearchAsync(int companyId, string audienceType, string? term, string? ids = null, int top = 50);
     Task<(CampaignSaveResult? Result, string? Error)> SaveAsync(CampaignSaveRequest request);
     Task<List<CampaignRecipient>> RecipientsAsync(int campaignId, int companyId, string? status, string? search, string? channel = null);
     Task<CampaignImage?> ImageAsync(int campaignId, int companyId);
@@ -302,8 +302,8 @@ public class CampaignApiClient(IHttpClientFactory httpClientFactory) : ICampaign
         return await r.Content.ReadFromJsonAsync<CampaignAudienceSummary>() ?? new();
     }
 
-    public Task<List<CampaignPerson>> SearchAsync(int companyId, string audienceType, string? term) =>
-        GetJson<List<CampaignPerson>>($"{Base}/audience/search?companyId={companyId}&audienceType={Uri.EscapeDataString(audienceType)}&term={Uri.EscapeDataString(term ?? "")}");
+    public Task<List<CampaignPerson>> SearchAsync(int companyId, string audienceType, string? term, string? ids = null, int top = 50) =>
+        GetJson<List<CampaignPerson>>($"{Base}/audience/search?companyId={companyId}&audienceType={Uri.EscapeDataString(audienceType)}&term={Uri.EscapeDataString(term ?? "")}&ids={Uri.EscapeDataString(ids ?? "")}&top={top}");
 
     public async Task<(CampaignSaveResult? Result, string? Error)> SaveAsync(CampaignSaveRequest request)
     {

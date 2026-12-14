@@ -106,9 +106,10 @@
         $('.cw-tab[data-tab="wa"]').toggle(hasWa());
         $('#cwTestEmailGrp').toggle(hasEmail());
         $('#cwTestPhoneGrp').toggle(hasWa());
-        $('#cwPickHelp').text('Type a name, ID, phone or email. ' + (channel === 'EMAIL' ? 'People without an email address cannot be picked.'
+        $('#cwPickHelp').text('Tick people in the list, or search by name, ID, mobile or email (Enter adds a single match). ' + (channel === 'EMAIL' ? 'People without an email address cannot be picked.'
             : channel === 'WHATSAPP' ? 'People without a mobile number cannot be picked.' : 'People with neither an email address nor a mobile number cannot be picked.'));
         showTab(hasEmail() && (tab === 'email' || !hasWa()) ? 'email' : 'wa');
+        if (mode === 'PICK') searchPeople(true);
         count(); changed(); summary();
     }
     $('#cwChannels').on('click', '.cw-ch', function () { selectChannel(this.dataset.ch); });
@@ -125,11 +126,12 @@
             const cur = JSON.stringify(composer.getDesign());
             composer.setFields(aud().fields);
             if (cur === starterJson(before)) composer.setDesign(aud().starter);
-            $('#cwPeople').val(null).trigger('change');
+            picked.clear(); renderPicked();
             templateId = null;
         }
         composer.setFields(aud().fields);
         loadTemplates();
+        if (mode === 'PICK') searchPeople(true);
         count(); changed();
     }
     $('#cwAudiences').on('click keydown', '.cw-aud', function (e) {
@@ -142,19 +144,113 @@
         $('.cw-filter').hide();
         if (m === 'FILTER') $('#cwFilter' + type).show();
         $('#cwPick').toggle(m === 'PICK');
+        if (m === 'PICK' && !lastPeople) searchPeople(true);
         count();
     }
     $('#cwModes').on('click', '.btn-seg', function () { selectMode(this.dataset.mode); });
     $('.cw-filter').on('input change', 'input, select', count);
 
-    $('#cwPeople').select2({
-        theme: 'bootstrap-5', width: '100%', placeholder: 'Search people...', closeOnSelect: false,
-        ajax: { url: URL.search, delay: 250, data: p => ({ audienceType: type, term: p.term, channel }) }
-    }).on('change', count);
+    // ── the people picker: search as you type (or browse before typing), tick people, paste a list ──
+    const picked = new Map();   // id -> { id, name, code, email, phone }
+    let lastPeople = null, tPeople = null, peopleSeq = 0;
+    const digits = v => String(v || '').replace(/\D/g, '');
+    function mark(text, term) {
+        const t = H(text || '');
+        if (!term) return t;
+        const i = t.toLowerCase().indexOf(H(term).toLowerCase());
+        return i < 0 ? t : t.slice(0, i) + '<mark>' + t.slice(i, i + H(term).length) + '</mark>' + t.slice(i + H(term).length);
+    }
+    function searchPeople(now) {
+        clearTimeout(tPeople);
+        tPeople = setTimeout(function () {
+            const seq = ++peopleSeq, term = $('#cwPeopleSearch').val().trim();
+            $('#cwPeopleBusy').prop('hidden', false);
+            $.get(URL.search, { audienceType: type, term, channel, top: 50 }).done(r => {
+                if (seq !== peopleSeq) return;
+                lastPeople = r.results || [];
+                renderPeople(term);
+            }).always(() => { if (seq === peopleSeq) $('#cwPeopleBusy').prop('hidden', true); });
+        }, now ? 0 : 250);
+    }
+    function renderPeople(term) {
+        const list = lastPeople || [];
+        $('#cwPeopleList').html(list.length ? list.map(p => {
+            const on = picked.has(p.id);
+            const mail = p.email ? `<span class="pc ${p.canEmail && hasEmail() ? 'ok' : 'off'}"><i class="bi bi-envelope"></i>${mark(p.email, term)}</span>`
+                : (hasEmail() ? '<span class="pc off"><i class="bi bi-envelope"></i>no email</span>' : '');
+            const wa = p.phone ? `<span class="pc ${hasWa() ? 'ok wa' : 'off'}"><i class="bi bi-whatsapp"></i>${mark(p.phone, term)}</span>`
+                : (hasWa() ? '<span class="pc off"><i class="bi bi-whatsapp"></i>no mobile</span>' : '');
+            return `<label class="cw-person${p.disabled ? ' off' : ''}${on ? ' on' : ''}" role="option" aria-selected="${on}">
+                <input type="checkbox" class="form-check-input" data-id="${p.id}" ${on ? 'checked' : ''} ${p.disabled ? 'disabled' : ''} />
+                <span class="p-main"><span class="p-name">${mark(p.name, term)}</span>${p.code ? `<span class="p-code">${mark(p.code, term)}</span>` : ''}</span>
+                <span class="p-contact">${mail}${wa}${p.unsubscribed ? '<span class="pc off">unsubscribed</span>' : ''}</span></label>`;
+        }).join('') : `<div class="cw-pick-empty"><i class="bi bi-person-x"></i>${term ? 'No one matches "' + H(term) + '".' : 'No people found.'}</div>`);
+        const usable = list.filter(p => !p.disabled).length;
+        $('#cwPeopleInfo').text(list.length ? `${n(list.length)} shown${list.length >= 50 ? ' (first 50 - type more to narrow down)' : ''} · ${n(usable)} can be picked` : '');
+        $('#cwSelectShown').prop('disabled', !list.some(p => !p.disabled && !picked.has(p.id)));
+    }
+    function renderPicked() {
+        $('#cwPickedCount').text(picked.size ? `${n(picked.size)} ${picked.size === 1 ? aud().single.toLowerCase() : aud().name.toLowerCase()} chosen` : 'No one chosen yet');
+        $('#cwClearPicked').prop('hidden', !picked.size);
+        $('#cwPickedChips').html([...picked.values()].map(p => `<span class="cw-chip" title="${H([p.code, p.email, p.phone].filter(Boolean).join(' · '))}">${H(p.name || '#' + p.id)}
+            <button type="button" data-id="${p.id}" aria-label="Remove ${H(p.name || '')}"><i class="bi bi-x"></i></button></span>`).join(''));
+        $('#cwPick').toggleClass('has-picked', picked.size > 0);
+        if (lastPeople) renderPeople($('#cwPeopleSearch').val().trim());
+    }
+    const pickPerson = p => picked.set(p.id, { id: p.id, name: p.name, code: p.code, email: p.email, phone: p.phone });
+    function pickedChanged() { renderPicked(); count(); }
+    $('#cwPeopleSearch').on('input', () => searchPeople()).on('keydown', function (e) {
+        if (e.key === 'ArrowDown') { e.preventDefault(); $('#cwPeopleList input:enabled').first().trigger('focus'); }
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const ok = (lastPeople || []).filter(p => !p.disabled);
+            if (ok.length === 1) { pickPerson(ok[0]); pickedChanged(); this.select(); }
+        }
+    });
+    $('#cwPeopleList').on('change', 'input[data-id]', function () {
+        const id = Number(this.dataset.id), p = (lastPeople || []).find(x => x.id === id);
+        if (this.checked && p) pickPerson(p); else picked.delete(id);
+        pickedChanged();
+    }).on('keydown', 'input[data-id]', function (e) {
+        const all = $('#cwPeopleList input:enabled'), i = all.index(this);
+        if (e.key === 'ArrowDown') { e.preventDefault(); all.eq(Math.min(i + 1, all.length - 1)).trigger('focus'); }
+        if (e.key === 'ArrowUp') { e.preventDefault(); if (i <= 0) $('#cwPeopleSearch').trigger('focus'); else all.eq(i - 1).trigger('focus'); }
+    });
+    $('#cwSelectShown').on('click', () => { (lastPeople || []).filter(p => !p.disabled).forEach(pickPerson); pickedChanged(); });
+    $('#cwPickedChips').on('click', 'button[data-id]', function () { picked.delete(Number(this.dataset.id)); pickedChanged(); });
+    $('#cwClearPicked').on('click', () => { picked.clear(); pickedChanged(); });
+
+    // paste a list: each line / comma = a mobile number, email or ID; the best match of each is added
+    $('#cwPasteBtn').on('click', () => { const $p = $('#cwPaste'); $p.prop('hidden', !$p.prop('hidden')); if (!$p.prop('hidden')) $('#cwPasteText').trigger('focus'); });
+    $('#cwPasteAdd').on('click', async function () {
+        const items = [...new Set($('#cwPasteText').val().split(/[\n,;\t]+/).map(x => x.trim()).filter(Boolean))].slice(0, 300);
+        if (!items.length) { $('#cwPasteResult').text('Paste mobile numbers, emails or IDs first.'); return; }
+        const $b = $(this).prop('disabled', true);
+        let added = 0; const missing = [], cannot = [];
+        const best = (item, rows) => {
+            const d = digits(item), low = item.toLowerCase();
+            return rows.find(p => p.email && p.email.toLowerCase() === low) || rows.find(p => p.code && p.code.toLowerCase() === low)
+                || (d.length >= 7 ? rows.find(p => p.phone && digits(p.phone).slice(-9) === d.slice(-9)) : null)
+                || (rows.length === 1 ? rows[0] : null);
+        };
+        for (let i = 0; i < items.length; i += 4) {
+            $('#cwPasteResult').text(`Looking up ${n(Math.min(i + 4, items.length))} of ${n(items.length)}...`);
+            await Promise.all(items.slice(i, i + 4).map(item => $.get(URL.search, { audienceType: type, term: item, channel, top: 5 }).then(r => {
+                const p = best(item, r.results || []);
+                if (!p) missing.push(item); else if (p.disabled) cannot.push(item); else { if (!picked.has(p.id)) added++; pickPerson(p); }
+            }, () => missing.push(item))));
+        }
+        pickedChanged();
+        $('#cwPasteResult').html(`<span class="text-success">${n(added)} added</span>`
+            + (cannot.length ? ` · <span class="text-warning">${n(cannot.length)} cannot get this channel</span>` : '')
+            + (missing.length ? ` · <span class="text-danger" title="${H(missing.join(', '))}">not found: ${H(missing.slice(0, 5).join(', '))}${missing.length > 5 ? '...' : ''}</span>` : ''));
+        if (!missing.length && !cannot.length) $('#cwPasteText').val('');
+        $b.prop('disabled', false);
+    });
 
     function currentFilter() {
         const f = { mode: mode, ids: [] };
-        if (mode === 'PICK') f.ids = ($('#cwPeople').val() || []).map(Number);
+        if (mode === 'PICK') f.ids = [...picked.keys()];
         if (mode === 'FILTER') {
             const $p = $('#cwFilter' + type), v = sel => $p.find(sel).val() || null;
             f.branchId = v('.f-branch') ? Number(v('.f-branch')) : null;
@@ -317,13 +413,16 @@
         $('#cwImgMeta').text(meta.join(' · '));
         $('[data-place]').removeClass('active').filter(`[data-place="${placement}"]`).addClass('active');
     }
-    $('#cwDrop').on('click', function (e) { if (!$(e.target).closest('button').length && !$(this).hasClass('has')) $('#cwFile').trigger('click'); })
-        .on('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !$(this).hasClass('has')) { e.preventDefault(); $('#cwFile').trigger('click'); } })
+    // the file input sits outside the drop zone, so its own click cannot bubble back and cancel the file dialog
+    const browse = () => document.getElementById('cwFile').click();
+    $('#cwBrowse').on('click', function (e) { e.preventDefault(); e.stopPropagation(); browse(); });
+    $('#cwDrop').on('click', function (e) { if (!$(e.target).closest('button').length && !$(this).hasClass('has')) browse(); })
+        .on('keydown', function (e) { if (e.target === this && (e.key === 'Enter' || e.key === ' ') && !$(this).hasClass('has')) { e.preventDefault(); browse(); } })
         .on('dragover dragenter', function (e) { e.preventDefault(); $(this).addClass('over'); })
         .on('dragleave dragend drop', function (e) { e.preventDefault(); $(this).removeClass('over'); })
         .on('drop', function (e) { pick(e.originalEvent.dataTransfer?.files?.[0]); });
     $('#cwFile').on('change', function () { pick(this.files[0]); });
-    $('#cwImgChange').on('click', () => $('#cwFile').trigger('click'));
+    $('#cwImgChange').on('click', browse);
     $('#cwImgRemove').on('click', () => { img = { mode: 'none' }; paintImage(); changed(); summary(); });
     $('[data-place]').on('click', function () { placement = this.dataset.place; paintImage(); changed(); });
     // paste a copied picture anywhere on the page
@@ -504,7 +603,7 @@
         if (!$('#cwName').val().trim()) return markError('name', 'Give the campaign a name.'), false;
         if (action === 'draft') return true;
         if (hasEmail() && !$('#cwSubject').val().trim()) return markError('subject', 'Enter the subject line of the email.'), false;
-        if (mode === 'PICK' && !($('#cwPeople').val() || []).length) return markError('people', 'Pick at least one recipient.'), false;
+        if (mode === 'PICK' && !picked.size) return markError('people', 'Choose at least one person.'), false;
         if (hasWa() && !$('#cwWaText').val().trim()) return markError('whatsapp', 'The WhatsApp message is empty.'), false;
         if (hasWa() && $('#cwWaText').val().length > WA_MAX) return markError('whatsapp', `WhatsApp allows ${n(WA_MAX)} characters. Shorten the message.`), false;
         if (action === 'schedule') {
@@ -568,9 +667,11 @@
     paintImage();
     loadSavedImage();
     if (mode === 'PICK' && (filter.ids || []).length) {
-        filter.ids.forEach(id => $('#cwPeople').append(new Option('#' + id, id, true, true)));
-        $('#cwPeople').trigger('change');
+        // a saved draft / copy: show the chosen people by name (looked up in chunks)
+        filter.ids.forEach(id => picked.set(id, { id }));
+        renderPicked();
+        for (let i = 0; i < filter.ids.length; i += 200)
+            $.get(URL.search, { audienceType: type, channel, ids: filter.ids.slice(i, i + 200).join(',') }).done(r => { (r.results || []).forEach(pickPerson); renderPicked(); });
     }
     if (qs.get('template')) useTemplate(qs.get('template'));
-    $(document).on('select2:open', () => setTimeout(() => document.querySelector('.select2-container--open .select2-search__field')?.focus(), 0));
 })();
