@@ -7,6 +7,7 @@ using EMR.Web.Models.ViewModels;
 using EMR.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace EMR.Web.Controllers;
 
@@ -15,7 +16,8 @@ public class WardsController(
     IWardService wardService,
     IIpdMasterApiClient ipdMasterApiClient,
     IpdApiClient ipdApi,
-    IAuditLogService auditLogService) : Controller
+    IAuditLogService auditLogService,
+    ILogger<WardsController> logger) : Controller
 {
     // ── visiting hours (SQLScripts/2630): EMR.Api -> usp_Api_WardVisiting_Get / _Save ──
     private async Task<WardVisitingView?> LoadVisitingAsync(int wardId)
@@ -85,6 +87,49 @@ public class WardsController(
         catch (HttpRequestException) { return "The EMR API is not reachable."; }
     }
 
+    /// <summary>
+    /// The Ward Type dropdown from dbo.WardType (SQLScripts/2663, EMR.Api GET api/ipd-masters/ward-types): the active types, plus
+    /// <paramref name="keep"/> (the ward's saved type) when it was switched off since, marked "(inactive)". Loaded = false when the
+    /// EMR API cannot be reached (the selected value is still offered, so the form shows what was chosen).
+    /// </summary>
+    private async Task<(List<SelectListItem> Options, HashSet<string> Allowed, bool Loaded)> WardTypesAsync(string? selected, string? keep, bool includeInactive = false)
+    {
+        var options = new List<SelectListItem>();
+        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool Is(string v) => string.Equals(v, selected, StringComparison.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var t in await ipdMasterApiClient.GetWardTypesAsync(includeInactive))
+            {
+                if (t.IsActive) allowed.Add(t.WardTypeName);
+                options.Add(new SelectListItem(t.IsActive ? t.WardTypeName : t.WardTypeName + " (inactive)", t.WardTypeName, Is(t.WardTypeName)));
+            }
+            if (!string.IsNullOrWhiteSpace(keep) && !options.Any(o => string.Equals(o.Value, keep, StringComparison.OrdinalIgnoreCase)))
+                options.Add(new SelectListItem(keep + " (inactive)", keep, Is(keep)));
+            return (options, allowed, true);
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "Ward types not loaded - EMR API unreachable");
+            foreach (var v in new[] { selected, keep }.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.OrdinalIgnoreCase))
+                options.Add(new SelectListItem(v, v, Is(v!)));
+            return (options, allowed, false);
+        }
+    }
+
+    /// <summary>The ward type must be an active type of dbo.WardType, or the type the ward already has.</summary>
+    private void CheckWardType(WardFormViewModel model, (List<SelectListItem> Options, HashSet<string> Allowed, bool Loaded) types, string? savedType)
+    {
+        var v = model.WardType?.Trim();
+        if (!types.Loaded)
+            ModelState.AddModelError(nameof(model.WardType), "The ward types could not be loaded (the EMR API is not reachable). Try again in a moment.");
+        else if (string.IsNullOrEmpty(v))
+            ModelState.AddModelError(nameof(model.WardType), "Select the ward type.");
+        else if (!types.Allowed.Contains(v) && !string.Equals(v, savedType, StringComparison.OrdinalIgnoreCase))
+            ModelState.AddModelError(nameof(model.WardType), "Select a ward type from the list.");
+        else model.WardType = v;
+    }
+
     public async Task<IActionResult> Index(int? floorId = null, int? departmentId = null, string? wardType = null)
     {
         try
@@ -98,7 +143,7 @@ public class WardsController(
             ViewBag.WardType = wardType;
             ViewBag.FloorOptions = await wardService.GetFloorOptionsAsync(floorId);
             ViewBag.DepartmentOptions = await wardService.GetIpdDepartmentOptionsAsync(departmentId);
-            ViewBag.WardTypeOptions = wardService.GetWardTypeOptions(wardType);
+            ViewBag.WardTypeOptions = (await WardTypesAsync(wardType, null, includeInactive: true)).Options;   // filter: every type, old wards too
 
             return View(list);
         }
@@ -120,7 +165,7 @@ public class WardsController(
             DepartmentId = departmentId,
             FloorOptions = await wardService.GetFloorOptionsAsync(floorId),
             DepartmentOptions = await wardService.GetIpdDepartmentOptionsAsync(departmentId),
-            WardTypeOptions = wardService.GetWardTypeOptions(),
+            WardTypeOptions = (await WardTypesAsync("General Ward", null)).Options,
             GenderOptions = wardService.GetGenderOptions()
         };
         return View(model);
@@ -142,12 +187,14 @@ public class WardsController(
         if (await wardService.CodeExistsAsync(model.WardCode, companyId: companyId))
             ModelState.AddModelError(nameof(model.WardCode), "This Ward Code already exists.");
         CheckVisiting(model);
+        var types = await WardTypesAsync(model.WardType, null);
+        CheckWardType(model, types, null);
 
         if (!ModelState.IsValid)
         {
             model.FloorOptions = await wardService.GetFloorOptionsAsync(model.FloorId);
             model.DepartmentOptions = await wardService.GetIpdDepartmentOptionsAsync(model.DepartmentId);
-            model.WardTypeOptions = wardService.GetWardTypeOptions(model.WardType);
+            model.WardTypeOptions = types.Options;
             model.GenderOptions = wardService.GetGenderOptions(model.Gender);
             return View(model);
         }
@@ -214,7 +261,7 @@ public class WardsController(
             IsActive = entity.IsActive,
             FloorOptions = await wardService.GetFloorOptionsAsync(entity.FloorId),
             DepartmentOptions = await wardService.GetIpdDepartmentOptionsAsync(entity.DepartmentId),
-            WardTypeOptions = wardService.GetWardTypeOptions(entity.WardType),
+            WardTypeOptions = (await WardTypesAsync(entity.WardType, entity.WardType)).Options,
             GenderOptions = wardService.GetGenderOptions(entity.Gender)
         });
     }
@@ -235,12 +282,15 @@ public class WardsController(
         if (await wardService.CodeExistsAsync(model.WardCode, excludeId: model.WardId, companyId: companyId))
             ModelState.AddModelError(nameof(model.WardCode), "This Ward Code already exists.");
         CheckVisiting(model);
+        var savedType = (await wardService.GetByIdAsync(model.WardId))?.WardType;   // a switched-off type the ward already has may stay
+        var types = await WardTypesAsync(model.WardType, savedType);
+        CheckWardType(model, types, savedType);
 
         if (!ModelState.IsValid)
         {
             model.FloorOptions = await wardService.GetFloorOptionsAsync(model.FloorId);
             model.DepartmentOptions = await wardService.GetIpdDepartmentOptionsAsync(model.DepartmentId);
-            model.WardTypeOptions = wardService.GetWardTypeOptions(model.WardType);
+            model.WardTypeOptions = types.Options;
             model.GenderOptions = wardService.GetGenderOptions(model.Gender);
             return View(model);
         }

@@ -1,5 +1,15 @@
 namespace EMR.Api.Models;
 
+/// <summary>A ward type of dbo.WardType (SQLScripts/2663) - the Ward Type dropdown of Master > Wards.</summary>
+public class WardTypeItem
+{
+    public int WardTypeId { get; set; }
+    public string WardTypeName { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
+    public bool IsActive { get; set; }
+    public int Wards { get; set; }
+}
+
 public class WardListItem
 {
     public int WardId { get; set; }

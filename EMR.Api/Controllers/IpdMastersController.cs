@@ -10,6 +10,15 @@ namespace EMR.Api.Controllers;
 [Produces("application/json")]
 public class IpdMastersController(IIpdMasterService ipdMasterService) : ControllerBase
 {
+    // ── Ward types (SQLScripts/2663): the Ward Type dropdown of Master > Wards ──
+    [HttpGet("ward-types")]
+    [ProducesResponseType(typeof(ApiResponse<IEnumerable<WardTypeItem>>), 200)]
+    public async Task<IActionResult> GetWardTypes([FromQuery] bool includeInactive = false)
+    {
+        var list = await ipdMasterService.GetWardTypesAsync(includeInactive);
+        return Ok(ApiResponse<IEnumerable<WardTypeItem>>.Ok(list));
+    }
+
     // ── 1. Wards ──────────────────────────────────────────────────────────────
     [HttpGet("wards")]
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<WardListItem>>), 200)]

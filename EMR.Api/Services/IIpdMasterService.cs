@@ -4,6 +4,9 @@ namespace EMR.Api.Services;
 
 public interface IIpdMasterService
 {
+    /// <summary>dbo.WardType (SQLScripts/2663): the active ward types, or all with includeInactive.</summary>
+    Task<IEnumerable<WardTypeItem>> GetWardTypesAsync(bool includeInactive = false);
+
     Task<IEnumerable<WardListItem>> GetWardsAsync(
         int? floorId = null, int? departmentId = null, string? wardType = null, int? companyId = null, int? branchId = null);
 

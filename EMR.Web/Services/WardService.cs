@@ -275,33 +275,6 @@ public class WardService(IDbConnectionFactory db) : IWardService
         });
     }
 
-    public IEnumerable<SelectListItem> GetWardTypeOptions(string? selectedType = null)
-    {
-        var types = new[]
-        {
-            "General Ward",
-            "Semi-Private Ward",
-            "Private Room",
-            "Deluxe Ward",
-            "ICU (Intensive Care)",
-            "CCU (Coronary Care)",
-            "NICU (Neonatal ICU)",
-            "PICU (Pediatric ICU)",
-            "HDU (High Dependency)",
-            "Isolation Ward",
-            "Post-Operative Recovery",
-            "Day Care Ward",
-            "Emergency Observation"
-        };
-
-        return types.Select(t => new SelectListItem
-        {
-            Value = t,
-            Text = t,
-            Selected = string.Equals(t, selectedType, StringComparison.OrdinalIgnoreCase)
-        });
-    }
-
     public IEnumerable<SelectListItem> GetGenderOptions(string? selectedGender = null)
     {
         var genders = new[] { "Unisex / All", "Male", "Female", "Other" };

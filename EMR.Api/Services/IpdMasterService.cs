@@ -8,6 +8,13 @@ namespace EMR.Api.Services;
 public class IpdMasterService(IDbConnectionFactory db) : IIpdMasterService
 {
     // ── 1. Ward Master ────────────────────────────────────────────────────────
+    public async Task<IEnumerable<WardTypeItem>> GetWardTypesAsync(bool includeInactive = false)
+    {
+        using var con = db.CreateConnection();
+        return await con.QueryAsync<WardTypeItem>("usp_Api_WardType_List", new { IncludeInactive = includeInactive },
+            commandType: CommandType.StoredProcedure);
+    }
+
     public async Task<IEnumerable<WardListItem>> GetWardsAsync(
         int? floorId = null, int? departmentId = null, string? wardType = null, int? companyId = null, int? branchId = null)
     {

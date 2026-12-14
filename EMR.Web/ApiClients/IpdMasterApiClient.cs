@@ -8,6 +8,14 @@ public class IpdMasterApiClient(IHttpClientFactory factory) : IIpdMasterApiClien
 {
     private readonly HttpClient _http = factory.CreateClient("EmrApi");
 
+    // ── Ward types (SQLScripts/2663) ──────────────────────────────────────────
+    public async Task<IEnumerable<WardTypeItemViewModel>> GetWardTypesAsync(bool includeInactive = false)
+    {
+        var response = await _http.GetFromJsonAsync<ApiResponse<List<WardTypeItemViewModel>>>(
+            "api/ipd-masters/ward-types" + (includeInactive ? "?includeInactive=true" : string.Empty));
+        return response?.Data ?? [];
+    }
+
     // ── 1. Wards ──────────────────────────────────────────────────────────────
     public async Task<IEnumerable<WardListItemViewModel>> GetWardsAsync(
         int? floorId = null, int? departmentId = null, string? wardType = null, int? companyId = null, int? branchId = null)

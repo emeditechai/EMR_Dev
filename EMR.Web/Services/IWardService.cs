@@ -15,6 +15,5 @@ public interface IWardService
     Task<bool> DeleteAsync(int id);
     Task<IEnumerable<SelectListItem>> GetFloorOptionsAsync(int? selectedId = null);
     Task<IEnumerable<SelectListItem>> GetIpdDepartmentOptionsAsync(int? selectedId = null);
-    IEnumerable<SelectListItem> GetWardTypeOptions(string? selectedType = null);
     IEnumerable<SelectListItem> GetGenderOptions(string? selectedGender = null);
 }

@@ -4,6 +4,9 @@ namespace EMR.Web.ApiClients;
 
 public interface IIpdMasterApiClient
 {
+    /// <summary>The ward types of dbo.WardType (SQLScripts/2663): active ones, or all with includeInactive.</summary>
+    Task<IEnumerable<WardTypeItemViewModel>> GetWardTypesAsync(bool includeInactive = false);
+
     Task<IEnumerable<WardListItemViewModel>> GetWardsAsync(
         int? floorId = null, int? departmentId = null, string? wardType = null, int? companyId = null, int? branchId = null);
 

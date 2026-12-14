@@ -3,6 +3,16 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace EMR.Web.Models.ViewModels;
 
+/// <summary>A ward type of dbo.WardType (SQLScripts/2663), from EMR.Api GET api/ipd-masters/ward-types.</summary>
+public class WardTypeItemViewModel
+{
+    public int WardTypeId { get; set; }
+    public string WardTypeName { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
+    public bool IsActive { get; set; }
+    public int Wards { get; set; }
+}
+
 public class WardListItemViewModel
 {
     public int WardId { get; set; }
