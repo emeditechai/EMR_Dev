@@ -848,7 +848,7 @@ public class HospitalSettingsController(
                     UPDATE dbo.PhleboSettings SET RequireDeviceApproval = @r, ModifiedBy = @u, ModifiedDate = GETDATE() WHERE CompanyId = @c;
                     IF @r = 0
                         UPDATE dbo.PhleboDevice SET Status = ''APPROVED'', ApprovedDate = GETDATE() WHERE CompanyId = @c AND Status = ''PENDING'';
-                    -- approval on: one approved phone per user, the most recently used (SQLScripts/2657)
+                    -- approval on: one approved phone per user, the most recently used (SQLScripts/2669)
                     IF @r = 1 AND OBJECT_ID(''dbo.usp_Phlebo_Device_OneApprovedPerUser'', ''P'') IS NOT NULL
                         EXEC dbo.usp_Phlebo_Device_OneApprovedPerUser @CompanyId = @c;',
                      N'@c INT, @r BIT, @u INT', @c = {0}, @r = {1}, @u = {2};

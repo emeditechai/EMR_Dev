@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration: 2657_phlebo_one_phone_per_user.sql
+-- Migration: 2669_phlebo_one_phone_per_user.sql
 -- Description: Phlebotomist / Marketing app - when phone approval is ON, a user may have only ONE approved phone.
 --   Before: switching approval on (Hospital Settings > "Phone Approval Required") left every phone that was approved while it was
 --   off still approved, so one user could sign in on two phones.
@@ -60,5 +60,5 @@ BEGIN
 END
 GO
 
-PRINT 'Script 2657 applied: one approved phone per user when phone approval is on.';
+PRINT 'Script 2669 applied: one approved phone per user when phone approval is on.';
 GO
