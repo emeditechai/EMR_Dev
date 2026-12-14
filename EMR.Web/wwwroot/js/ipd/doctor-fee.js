@@ -24,10 +24,21 @@
         if (r.NoWard) return '<span class="ipd-pill st-CANCELLED" title="Saved before charges were ward-wise: edit it and choose a ward">No ward · not used</span>';
         return r.IsCurrent ? '<span class="ipd-pill st-ADMITTED">Current</span>' : '<span class="ipd-pill muted">Not in force today</span>';
     }
+    const filters = () => new URLSearchParams({ wardId: $('fWard').value, doctorId: $('fDoctor').value, search: $('fSearch').value.trim(), includeInactive: $('fInactive').checked });
+    // Excel / CSV built on the server: ask for the encrypted download address of the filters in use, then open it
+    document.querySelectorAll('[data-fee-export]').forEach(b => b.addEventListener('click', async () => {
+        b.disabled = true;
+        try {
+            const q = filters(); q.set('format', b.dataset.feeExport);
+            const r = await Ipd.get(P.base + 'ExportLink?' + q);
+            if (r && r.url) window.location.href = r.url;
+        } catch (e) { Ipd.error(e.message); }
+        finally { setTimeout(() => { b.disabled = false; }, 1500); }
+    }));
     async function load() {
         $('rows').innerHTML = '<tr><td colspan="10" class="text-muted small">Loading…</td></tr>';
         try {
-            const q = new URLSearchParams({ wardId: $('fWard').value, doctorId: $('fDoctor').value, search: $('fSearch').value.trim(), includeInactive: $('fInactive').checked });
+            const q = filters();
             rows = await Ipd.get(P.base + 'ListData?' + q) || [];
             // wards where a visit cannot be charged today: no current charge for all doctors
             const covered = new Set(rows.filter(r => r.IsCurrent && r.DoctorId == null).map(r => r.WardId));

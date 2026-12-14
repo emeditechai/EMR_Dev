@@ -20,6 +20,7 @@
         <a asp-controller="BedCategories" asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-bookmark-star me-1"></i>Bed Categories
         </a>
+        <partial name="_ListExportButtons" model='new EMR.Web.Services.ListExportButtons("MASTER.BEDS", new { buildingId = (int?)ViewBag.BuildingId, wardId = (int?)ViewBag.WardId, roomId = (int?)ViewBag.RoomId, bedCategoryId = (int?)ViewBag.BedCategoryId, bedStatus = (string?)ViewBag.BedStatus })' />
         <a asp-permission="MASTER.BEDS:ADD" asp-action="Create" asp-encrypted-route-buildingId="@ViewBag.BuildingId" asp-encrypted-route-wardId="@ViewBag.WardId" asp-encrypted-route-roomId="@ViewBag.RoomId" class="btn btn-primary shadow-sm">
             <i class="bi bi-plus-lg me-1"></i>Add Bed
         </a>

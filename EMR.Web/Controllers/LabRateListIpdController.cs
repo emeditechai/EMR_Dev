@@ -385,4 +385,55 @@ public class LabRateListIpdController(
             return Json(new { success = false, message = ex.Message });
         }
     }
+
+    // ── Export (Services/ListExport): the list is filtered in the browser, so the page first asks ExportLink for the
+    //    encrypted download address of the filters in use. Excel: the rate cards, then every card's item rates;
+    //    CSV: the item rates (one line per test / profile / package of each card). ──
+    [HttpGet, EMR.Shared.Security.RequiresPermission("MASTER.IPD_LABRATELIST", EMR.Shared.Security.PermissionControls.Export)]
+    public IActionResult ExportLink(string? format, int? branchId, bool? status) =>
+        Json(new { success = true, url = Url.ActionEncrypted(nameof(Export), new { format = ListExport.Format(format), branchId, status }) });
+
+    [HttpGet, EMR.Shared.Security.RequiresPermission("MASTER.IPD_LABRATELIST", EMR.Shared.Security.PermissionControls.Export)]
+    public async Task<IActionResult> Export(string? format, int? branchId, bool? status, [FromServices] IAuditLogService audit)
+    {
+        if (!CheckIsHOBranch()) branchId = User.GetCurrentBranchId();   // same scope as the list
+        try
+        {
+            var cards = (await rateCardApi.GetListAsync(IpdRateType, branchId, status, User.GetCompanyId())).ToList();
+            var cardSheet = new ExportSheet("Rate Cards", "IPD LAB Rate List - Rate Cards", [
+                new("Branch"), new("Effective From", ExportKind.Date), new("Effective To", ExportKind.Date), new("Items", ExportKind.Int),
+                new("Status"), new("Created", ExportKind.Date)])
+                .AddRange(cards, c => [c.Branch_Name, c.Effective_From, c.Effective_To, c.ItemCount, c.Status ? "Active" : "Inactive", c.CreatedDate]);
+
+            var cur = EMR.Common.EmrCurrency.Symbol;
+            var rateSheet = new ExportSheet("Item Rates", "IPD LAB Rate List - Item Rates", [
+                new("Branch"), new("Card Effective From", ExportKind.Date), new("Card Effective To", ExportKind.Date), new("Card Status"),
+                new("Item Type"), new("Item Code"), new("Item Name"), new($"Default Rate ({cur})", ExportKind.Money), new($"IPD Rate ({cur})", ExportKind.Money),
+                new("Discount Allowed", ExportKind.YesNo), new("Item Status")]);
+            using (var gate = new SemaphoreSlim(4))
+            {
+                var full = await Task.WhenAll(cards.Select(async c =>
+                {
+                    await gate.WaitAsync();
+                    try { return await rateCardApi.GetByIdAsync(c.RateCard_ID); }
+                    finally { gate.Release(); }
+                }));
+                foreach (var f in full.Where(f => f is not null && f.Header.CompanyId == User.GetCompanyId() && f.Header.Rate_Type == IpdRateType))
+                    rateSheet.AddRange(f!.Details.OrderBy(d => d.Item_Type).ThenBy(d => d.Item_Name), d => [f.Header.Branch_Name, f.Header.Effective_From,
+                        f.Header.Effective_To, f.Header.Status ? "Active" : "Inactive", d.Item_Type, d.Item_Code, d.Item_Name, d.Default_Rate, d.Rate,
+                        d.Is_Discount_Allowed, d.Status ? "Active" : "Inactive"]);
+            }
+
+            var branchName = branchId is null ? null : (await dbContext.BranchMasters.FindAsync(branchId.Value))?.BranchName ?? $"#{branchId}";
+            string?[] filters = [ListExport.Filter("Rate card branch", branchName), ListExport.Filter("Status", status is null ? null : status.Value ? "Active" : "Inactive")];
+            await audit.LogActivityAsync("LAB Masters", "MASTER.IPD_LABRATELIST.Export", $"IPD LAB rate list exported ({ListExport.Format(format)}, {cards.Count} cards, {rateSheet.Rows.Count} rates)",
+                User.GetUserId(), User.GetCurrentBranchId(), "LAB");
+            return ListExport.File(format, "IpdLabRateList", User, filters, [cardSheet, rateSheet], csvSheet: 1);
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "The list could not be exported: the EMR API is not reachable. Try again in a moment.";
+            return RedirectToAction(nameof(Index));
+        }
+    }
 }

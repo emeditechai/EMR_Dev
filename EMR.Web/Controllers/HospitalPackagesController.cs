@@ -1,3 +1,4 @@
+using EMR.Shared.Security;
 using Dapper;
 using EMR.Web.ApiClients;
 using EMR.Web.Data;
@@ -451,5 +452,56 @@ public class HospitalPackagesController(
         }
 
         return Json(lookups);
+    }
+
+    // ── Export: the list as filtered on the screen, Excel or CSV, built on the server (Services/ListExport).
+    //    Excel has a second sheet with every package's items; the CSV is the package list. ──
+    [HttpGet, RequiresPermission("MASTER.HOSPITALPACKAGES", PermissionControls.Export)]
+    public async Task<IActionResult> Export(string? format, string? packageType = null, bool? status = null, string? search = null)
+    {
+        var companyId = User.GetCompanyId();
+        var branchId = User.GetCurrentBranchId() ?? 1;
+        try
+        {
+            var packages = (await packageApiClient.GetListAsync(branchId, packageType, status, search, companyId)).ToList();
+            var cur = EMR.Common.EmrCurrency.Symbol;
+            var list = new ExportSheet("Packages", "Hospital Package Master", [
+                new("Package Code"), new("Package Name"), new("Package Type"), new("Branch"), new("Valid From", ExportKind.Date), new("Valid To", ExportKind.Date),
+                new($"Package Total ({cur})", ExportKind.Money), new("Detail Heads", ExportKind.Int), new("Items", ExportKind.Int), new("Description"), new("Status")])
+                .AddRange(packages, p => [p.Package_Code, p.Package_Name, p.Package_Type, p.BranchName, p.ValidFrom, p.ValidTo, p.TotalPackageAmount,
+                    p.DistinctHeadsCount, p.TotalDetailsCount, p.Description, p.Status ? "Active" : "Inactive"]);
+            var sheets = new List<ExportSheet> { list };
+
+            if (ListExport.Format(format) == "excel" && packages.Count > 0)
+            {
+                // the items of each package (a few calls at a time), in the list's order
+                using var gate = new SemaphoreSlim(6);
+                var full = await Task.WhenAll(packages.Select(async p =>
+                {
+                    await gate.WaitAsync();
+                    try { return await packageApiClient.GetByIdAsync(p.HospitalPackage_ID); }
+                    finally { gate.Release(); }
+                }));
+                var items = new ExportSheet("Package Items", "Hospital Package Items", [
+                    new("Package Code"), new("Package Name"), new("Head Category"), new("Item Code"), new("Item / Head Description"),
+                    new("Qty", ExportKind.Decimal), new($"Unit Rate ({cur})", ExportKind.Money), new($"Amount ({cur})", ExportKind.Money),
+                    new("Frequency"), new("Mandatory", ExportKind.YesNo), new("Remarks")]);
+                foreach (var pkg in full.Where(f => f is not null))
+                    items.AddRange(pkg!.Details.OrderBy(d => d.DisplayOrder), d => [pkg.Package_Code, pkg.Package_Name, d.DetailHeadType, d.ItemCode, d.ItemName,
+                        d.Quantity, d.UnitRate, d.Amount, d.BillingFrequency, d.IsMandatory, d.Remarks]);
+                sheets.Add(items);
+            }
+
+            string?[] filters = [ListExport.Filter("Package type", packageType), ListExport.Filter("Status", status is null ? null : status.Value ? "Active" : "Inactive"),
+                ListExport.Filter("Search", search)];
+            await auditLogService.LogActivityAsync("IPD Masters", "MASTER.HOSPITALPACKAGES.Export", $"Hospital package list exported ({ListExport.Format(format)}, {packages.Count} packages)",
+                User.GetUserId(), branchId, "IPD");
+            return ListExport.File(format, "HospitalPackages", User, filters, sheets);
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "The list could not be exported: the EMR API is not reachable. Try again in a moment.";
+            return this.RedirectToActionEncrypted(nameof(Index), new { packageType, status, search });
+        }
     }
 }

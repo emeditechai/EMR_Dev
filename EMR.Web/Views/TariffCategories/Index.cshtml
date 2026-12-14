@@ -18,6 +18,7 @@
         <a asp-controller="BedCategories" asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-bookmark-star me-1"></i>Bed Categories
         </a>
+        <partial name="_ListExportButtons" model='new EMR.Web.Services.ListExportButtons("MASTER.TARIFFCATEGORIES", new { patientCategory = ViewBag.SelectedCategory?.ToString() as string })' />
         <a asp-permission="MASTER.TARIFFCATEGORIES:ADD" asp-action="Create" class="btn btn-primary shadow-sm">
             <i class="bi bi-plus-lg me-1"></i>Add Tariff Category
         </a>

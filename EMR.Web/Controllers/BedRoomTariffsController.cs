@@ -1,3 +1,4 @@
+using EMR.Shared.Security;
 using EMR.Web.ApiClients;
 using EMR.Web.Extensions;
 using EMR.Web.Models.Entities;
@@ -273,5 +274,38 @@ public class BedRoomTariffsController(
     {
         var rooms = await tariffService.GetRoomOptionsAsync(wardId);
         return Json(rooms);
+    }
+
+    // ── Export: the list as filtered on the screen, Excel or CSV, built on the server (Services/ListExport) ──
+    [HttpGet, RequiresPermission("MASTER.BEDROOMTARIFFS", PermissionControls.Export)]
+    public async Task<IActionResult> Export(string? format, int? wardId = null, int? roomId = null, int? bedCategoryId = null, int? tariffCategoryId = null)
+    {
+        try
+        {
+            var list = (await ipdMasterApiClient.GetBedRoomTariffsAsync(wardId, roomId, bedCategoryId, tariffCategoryId, User.GetCompanyId(), User.GetCurrentBranchId())).ToList();
+            var cur = EMR.Common.EmrCurrency.Symbol;
+            var sheet = new ExportSheet("Bed Room Tariffs", "Bed / Room Tariff Master", [
+                new("Ward"), new("Room"), new("Room Type"), new("Bed Category"), new("Tariff Category"), new("Patient Category"),
+                new("Effective From", ExportKind.Date), new("Effective To", ExportKind.Date),
+                new($"Room ({cur})", ExportKind.Money), new($"Bed ({cur})", ExportKind.Money), new($"Nursing ({cur})", ExportKind.Money),
+                new($"RMO ({cur})", ExportKind.Money), new($"Attendant ({cur})", ExportKind.Money), new($"Isolation ({cur})", ExportKind.Money),
+                new($"Base / Day ({cur})", ExportKind.Money), new("GST %", ExportKind.Percent), new($"GST ({cur})", ExportKind.Money),
+                new($"Total / Day ({cur})", ExportKind.Money), new("Status")])
+                .AddRange(list, t => [t.WardName, t.RoomNumber, t.RoomType, t.BedCategoryName, t.TariffCategoryName, t.PatientCategory,
+                    t.EffectiveFrom, t.EffectiveTo, t.RoomCharge, t.BedCharge, t.NursingCharge, t.RmoCharge, t.AttendantCharge, t.IsolationCharge,
+                    t.TotalBaseCharge, t.GstPercentage, t.TotalGstAmount, t.TotalGrossAmount, t.IsActive ? "Active" : "Inactive"]);
+            string?[] filters = [ListExport.Filter("Ward", wardId, await tariffService.GetWardOptionsAsync(wardId)),
+                ListExport.Filter("Room", roomId, await tariffService.GetRoomOptionsAsync(wardId, roomId)),
+                ListExport.Filter("Bed category", bedCategoryId, await tariffService.GetBedCategoryOptionsAsync(bedCategoryId)),
+                ListExport.Filter("Tariff category", tariffCategoryId, await tariffService.GetTariffCategoryOptionsAsync(tariffCategoryId))];
+            await auditLogService.LogActivityAsync("IPD Masters", "MASTER.BEDROOMTARIFFS.Export", $"Bed / room tariff list exported ({ListExport.Format(format)}, {list.Count} rows)",
+                User.GetUserId(), User.GetCurrentBranchId(), "IPD");
+            return ListExport.File(format, "BedRoomTariffs", User, filters, [sheet]);
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "The list could not be exported: the EMR API is not reachable. Try again in a moment.";
+            return this.RedirectToActionEncrypted(nameof(Index), new { wardId, roomId, bedCategoryId, tariffCategoryId });
+        }
     }
 }

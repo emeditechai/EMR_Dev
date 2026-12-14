@@ -1,3 +1,4 @@
+using EMR.Shared.Security;
 using EMR.Web.ApiClients;
 using EMR.Web.Extensions;
 using EMR.Web.Models.Entities;
@@ -158,5 +159,26 @@ public class TariffCategoriesController(
             ? "Tariff Category deleted successfully."
             : "Cannot delete this Tariff Category.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // ── Export: the list as filtered on the screen, Excel or CSV, built on the server (Services/ListExport) ──
+    [HttpGet, RequiresPermission("MASTER.TARIFFCATEGORIES", PermissionControls.Export)]
+    public async Task<IActionResult> Export(string? format, string? patientCategory = null)
+    {
+        try
+        {
+            var list = (await ipdMasterApiClient.GetTariffCategoriesAsync(patientCategory, User.GetCompanyId(), User.GetCurrentBranchId())).ToList();
+            var sheet = new ExportSheet("Tariff Categories", "Tariff Category Master", [
+                new("Tariff Code"), new("Tariff Category"), new("Patient Category"), new("Description / Contract Scope"), new("Status"), new("Created", ExportKind.Date)])
+                .AddRange(list, t => [t.Code, t.Name, t.PatientCategory, t.Description, t.IsActive ? "Active" : "Inactive", t.CreatedDate]);
+            await auditLogService.LogActivityAsync("IPD Masters", "MASTER.TARIFFCATEGORIES.Export", $"Tariff category list exported ({ListExport.Format(format)}, {list.Count} rows)",
+                User.GetUserId(), User.GetCurrentBranchId(), "IPD");
+            return ListExport.File(format, "TariffCategories", User, [ListExport.Filter("Patient category", patientCategory)], [sheet]);
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "The list could not be exported: the EMR API is not reachable. Try again in a moment.";
+            return this.RedirectToActionEncrypted(nameof(Index), new { patientCategory });
+        }
     }
 }

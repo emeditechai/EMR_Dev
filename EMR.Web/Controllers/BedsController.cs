@@ -1,3 +1,4 @@
+using EMR.Shared.Security;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using EMR.Web.ApiClients;
 using EMR.Web.Extensions;
@@ -257,4 +258,32 @@ public class BedsController(
 
     [HttpGet]
     public async Task<IActionResult> GetWardsByFloor(int floorId) => Json(await roomService.GetWardsByFloorAsync(floorId));
+
+    // ── Export: the list as filtered on the screen, Excel or CSV, built on the server (Services/ListExport) ──
+    [HttpGet, RequiresPermission("MASTER.BEDS", PermissionControls.Export)]
+    public async Task<IActionResult> Export(string? format, int? buildingId = null, int? wardId = null, int? roomId = null,
+        int? bedCategoryId = null, string? bedStatus = null)
+    {
+        try
+        {
+            var list = (await ipdMasterApiClient.GetBedsAsync(buildingId, wardId, roomId, bedCategoryId, bedStatus, User.GetCompanyId(), User.GetCurrentBranchId())).ToList();
+            var sheet = new ExportSheet("Beds", "Bed Master", [
+                new("Bed Number"), new("Room"), new("Room Type"), new("Ward"), new("Ward Code"), new("Building"), new("Bed Category"), new("Bed Status"),
+                new("ICU", ExportKind.YesNo), new("Ventilator Capable", ExportKind.YesNo), new("Isolation", ExportKind.YesNo), new("Active"), new("Created", ExportKind.Date)])
+                .AddRange(list, b => [b.BedNumber, b.RoomNumber, b.RoomType, b.WardName, b.WardCode, b.BuildingName, b.BedCategoryName, b.BedStatus,
+                    b.IsICU, b.IsVentilatorCapable, b.IsIsolation, b.IsActive ? "Active" : "Inactive", b.CreatedDate]);
+            string?[] filters = [ListExport.Filter("Building", buildingId, await bedService.GetBuildingOptionsAsync(buildingId)),
+                ListExport.Filter("Ward", wardId, await bedService.GetWardOptionsAsync(buildingId, wardId)),
+                ListExport.Filter("Room", roomId, await bedService.GetRoomOptionsAsync(wardId, roomId)),
+                ListExport.Filter("Category", bedCategoryId, await bedService.GetBedCategoryOptionsAsync(bedCategoryId)), ListExport.Filter("Status", bedStatus)];
+            await auditLogService.LogActivityAsync("IPD Masters", "MASTER.BEDS.Export", $"Bed list exported ({ListExport.Format(format)}, {list.Count} rows)",
+                User.GetUserId(), User.GetCurrentBranchId(), "IPD");
+            return ListExport.File(format, "Beds", User, filters, [sheet]);
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "The list could not be exported: the EMR API is not reachable. Try again in a moment.";
+            return this.RedirectToActionEncrypted(nameof(Index), new { buildingId, wardId, roomId, bedCategoryId, bedStatus });
+        }
+    }
 }

@@ -1,3 +1,4 @@
+using EMR.Shared.Security;
 using EMR.Web.ApiClients;
 using EMR.Web.Extensions;
 using EMR.Web.Models.Entities;
@@ -137,5 +138,26 @@ public class BedCategoriesController(
             ? "Bed Category deleted successfully."
             : "Cannot delete this Bed Category.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // ── Export: the whole list, Excel or CSV, built on the server (Services/ListExport) ──
+    [HttpGet, RequiresPermission("MASTER.BEDCATEGORIES", PermissionControls.Export)]
+    public async Task<IActionResult> Export(string? format)
+    {
+        try
+        {
+            var list = (await ipdMasterApiClient.GetBedCategoriesAsync(User.GetCompanyId(), User.GetCurrentBranchId())).ToList();
+            var sheet = new ExportSheet("Bed Categories", "Bed Category Master", [
+                new("Code"), new("Bed Category"), new("Description / Scope"), new("Status"), new("Created", ExportKind.Date)])
+                .AddRange(list, b => [b.CategoryCode, b.CategoryName, b.Description, b.IsActive ? "Active" : "Inactive", b.CreatedDate]);
+            await auditLogService.LogActivityAsync("IPD Masters", "MASTER.BEDCATEGORIES.Export", $"Bed category list exported ({ListExport.Format(format)}, {list.Count} rows)",
+                User.GetUserId(), User.GetCurrentBranchId(), "IPD");
+            return ListExport.File(format, "BedCategories", User, [], [sheet]);
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "The list could not be exported: the EMR API is not reachable. Try again in a moment.";
+            return RedirectToAction(nameof(Index));
+        }
     }
 }

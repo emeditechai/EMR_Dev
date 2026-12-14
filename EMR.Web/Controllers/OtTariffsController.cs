@@ -1,3 +1,4 @@
+using EMR.Shared.Security;
 using EMR.Web.ApiClients;
 using EMR.Web.Extensions;
 using EMR.Web.Models.ViewModels;
@@ -175,5 +176,37 @@ public class OtTariffsController(
 
         TempData["SuccessMessage"] = "OT Tariff deleted successfully.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // ── Export: the list as filtered on the screen, Excel or CSV, built on the server (Services/ListExport) ──
+    [HttpGet, RequiresPermission("MASTER.OTTARIFFS", PermissionControls.Export)]
+    public async Task<IActionResult> Export(string? format, int? tariffCategoryId = null, int? otId = null)
+    {
+        var companyId = User.GetCompanyId();
+        var branchId = User.GetCurrentBranchId() ?? 1;
+        try
+        {
+            var list = (await apiClient.GetOtTariffsAsync(branchId, tariffCategoryId, otId, companyId)).ToList();
+            var cur = EMR.Common.EmrCurrency.Symbol;
+            var sheet = new ExportSheet("OT Tariffs", "OT Tariff Master", [
+                new("Branch"), new("Tariff Category"), new("Patient Category"), new("OT Code"), new("Operation Theatre"), new("OT Type"),
+                new("Floor"), new("Building"), new($"OT Usage ({cur})", ExportKind.Money), new($"Nursing ({cur})", ExportKind.Money),
+                new($"Equipment ({cur})", ExportKind.Money), new($"Recovery ({cur})", ExportKind.Money), new($"Consumables ({cur})", ExportKind.Money),
+                new($"Special Equipment ({cur})", ExportKind.Money), new($"Total ({cur})", ExportKind.Money),
+                new("Effective From", ExportKind.Date), new("Effective To", ExportKind.Date), new("Status")])
+                .AddRange(list, x => [x.BranchName, x.TariffCategoryName, x.PatientCategory, x.OtCode, x.OtName, x.OtType, x.FloorName, x.BuildingName,
+                    x.OtUsageRate, x.NursingCharges, x.EquipmentCharges, x.RecoveryCharges, x.ConsumableCharges, x.SpecialEquipmentCharges, x.TotalRate,
+                    x.EffectiveFrom, x.EffectiveTo, x.IsActive ? "Active" : "Inactive"]);
+            string?[] filters = [ListExport.Filter("Tariff category", tariffCategoryId, await tariffService.GetTariffCategoryOptionsAsync(tariffCategoryId, companyId, branchId)),
+                ListExport.Filter("Operation theatre", otId, await tariffService.GetOtOptionsAsync(otId, branchId))];
+            await auditLogService.LogActivityAsync("IPD Masters", "MASTER.OTTARIFFS.Export", $"OT tariff list exported ({ListExport.Format(format)}, {list.Count} rows)",
+                User.GetUserId(), branchId, "IPD");
+            return ListExport.File(format, "OtTariffs", User, filters, [sheet]);
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "The list could not be exported: the EMR API is not reachable. Try again in a moment.";
+            return this.RedirectToActionEncrypted(nameof(Index), new { tariffCategoryId, otId });
+        }
     }
 }

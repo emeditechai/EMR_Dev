@@ -16,6 +16,7 @@
         <a asp-controller="NursingStations" asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-person-workspace me-1"></i>Nursing Stations
         </a>
+        <partial name="_ListExportButtons" model='new EMR.Web.Services.ListExportButtons("MASTER.WARDS", new { floorId = (int?)ViewBag.FloorId, departmentId = (int?)ViewBag.DepartmentId, wardType = (string?)ViewBag.WardType })' />
         <a asp-permission="MASTER.WARDS:ADD" asp-action="Create" asp-encrypted-route-floorId="@ViewBag.FloorId" asp-encrypted-route-departmentId="@ViewBag.DepartmentId" class="btn btn-primary shadow-sm">
             <i class="bi bi-plus-lg me-1"></i>Add Ward
         </a>

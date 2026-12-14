@@ -16,6 +16,7 @@
         <a asp-controller="Wards" asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-hospital me-1"></i>Ward Master
         </a>
+        <partial name="_ListExportButtons" model='new EMR.Web.Services.ListExportButtons("MASTER.ROOMS", new { buildingId = (int?)ViewBag.BuildingId, floorId = (int?)ViewBag.FloorId, wardId = (int?)ViewBag.WardId, roomCategory = (string?)ViewBag.RoomCategory, roomType = (string?)ViewBag.RoomType })' />
         <a asp-permission="MASTER.ROOMS:ADD" asp-action="Create" asp-encrypted-route-buildingId="@ViewBag.BuildingId" asp-encrypted-route-floorId="@ViewBag.FloorId" asp-encrypted-route-wardId="@ViewBag.WardId" class="btn btn-primary shadow-sm">
             <i class="bi bi-plus-lg me-1"></i>Add IPD Room
         </a>

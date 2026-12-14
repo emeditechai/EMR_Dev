@@ -1,3 +1,4 @@
+using EMR.Shared.Security;
 using System.Text.Json;
 using EMR.Web.ApiClients;
 using EMR.Web.Extensions;
@@ -349,5 +350,31 @@ public class WardsController(
             ? "Ward deleted successfully."
             : "Cannot delete this Ward.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // ── Export: the list as filtered on the screen, Excel or CSV, built on the server (Services/ListExport) ──
+    [HttpGet, RequiresPermission("MASTER.WARDS", PermissionControls.Export)]
+    public async Task<IActionResult> Export(string? format, int? floorId = null, int? departmentId = null, string? wardType = null)
+    {
+        try
+        {
+            var list = (await ipdMasterApiClient.GetWardsAsync(floorId, departmentId, wardType, User.GetCompanyId(), User.GetCurrentBranchId())).ToList();
+            var sheet = new ExportSheet("Wards", "Ward Master", [
+                new("Ward Code"), new("Ward Name"), new("Floor"), new("Building"), new("Department"), new("Ward Type"), new("Gender"),
+                new("Capacity", ExportKind.Int), new("Isolation Ward", ExportKind.YesNo), new("Nursing Stations", ExportKind.Int),
+                new("Status"), new("Created", ExportKind.Date)])
+                .AddRange(list, w => [w.WardCode, w.WardName, w.FloorName, w.BuildingName, w.DepartmentName, w.WardType, w.Gender,
+                    w.Capacity, w.IsIsolationWard, w.TotalNursingStations, w.IsActive ? "Active" : "Inactive", w.CreatedDate]);
+            string?[] filters = [ListExport.Filter("Floor", floorId, await wardService.GetFloorOptionsAsync(floorId)),
+                ListExport.Filter("Department", departmentId, await wardService.GetIpdDepartmentOptionsAsync(departmentId)), ListExport.Filter("Ward type", wardType)];
+            await auditLogService.LogActivityAsync("IPD Masters", "MASTER.WARDS.Export", $"Ward list exported ({ListExport.Format(format)}, {list.Count} rows)",
+                User.GetUserId(), User.GetCurrentBranchId(), "IPD");
+            return ListExport.File(format, "Wards", User, filters, [sheet]);
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "The list could not be exported: the EMR API is not reachable. Try again in a moment.";
+            return this.RedirectToActionEncrypted(nameof(Index), new { floorId, departmentId, wardType });
+        }
     }
 }

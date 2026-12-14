@@ -1,3 +1,4 @@
+using EMR.Shared.Security;
 using System.Text.Json;
 using EMR.Web.ApiClients;
 using EMR.Web.Extensions;
@@ -79,4 +80,48 @@ public class IpdDoctorFeeController(IpdApiClient api, IAuditLogService auditLogS
     [HttpPost, ValidateAntiForgeryToken]
     public Task<IActionResult> Remove(int id) =>
         Write(() => api.PostAsync($"/doctor-fees/{id}/remove", new { }), "IPD.DoctorFeeRemove", $"IPD visit charge {id} removed");
+
+    // ── Export (Services/ListExport): the list is filtered in the browser, so the page first asks ExportLink for the
+    //    encrypted download address of the filters in use (CLAUDE.md: no plain query string in a page URL). ──
+    [HttpGet, RequiresPermission("IPD.DOCTORFEE", PermissionControls.Export)]
+    public IActionResult ExportLink(string? format, int? wardId, int? doctorId, string? search, bool includeInactive = false) =>
+        Json(new { success = true, data = new { url = Url.ActionEncrypted(nameof(Export), new { format = ListExport.Format(format), wardId, doctorId, search, includeInactive }) } });
+
+    [HttpGet, RequiresPermission("IPD.DOCTORFEE", PermissionControls.Export)]
+    public async Task<IActionResult> Export(string? format, int? wardId, int? doctorId, string? search, bool includeInactive = false)
+    {
+        if (User.GetCurrentBranchId() is null) return RedirectToAction("SelectBranch", "Account");
+        try
+        {
+            var rows = (await api.GetAsync("/doctor-fees" + IpdApiClient.Q(("wardId", wardId), ("doctorId", doctorId), ("search", search), ("includeInactive", includeInactive)))).Items();
+            var cur = EMR.Common.EmrCurrency.Symbol;
+            var sheet = new ExportSheet("Doctor Visit Charges", "IPD Doctor Visit Charges (ward-wise)", [
+                new("Ward"), new("Doctor"), new("Visit Type"), new("Tariff Category"), new($"Charge / Visit ({cur})", ExportKind.Money),
+                new("Effective From", ExportKind.Date), new("Effective To", ExportKind.Date), new("In Force Today"), new("Status"), new("Remarks"),
+                new("Updated", ExportKind.DateTime), new("Updated By")])
+                .AddRange(rows, r => [r.S("WardName"), r.Prop("DoctorId") is { ValueKind: not System.Text.Json.JsonValueKind.Null } ? r.S("DoctorName") : "All doctors",
+                    r.S("VisitTypeName") is { Length: > 0 } vt ? vt : r.S("VisitType"), r.S("TariffCategoryName") is { Length: > 0 } tc ? tc : "All",
+                    r.M("Rate"), r.D("EffectiveFrom"), r.D("EffectiveTo"), r.B("IsCurrent") ? "Yes" : "No", r.B("IsActive") ? "Active" : "Removed",
+                    r.S("Remarks"), r.D("ModifiedAt"), r.S("ModifiedByName")]);
+            // filter names from the page's own lists
+            string? ward = null, doctor = null;
+            if (wardId is not null || doctorId is not null)
+            {
+                var s = await api.SetsAsync("/doctor-fees/lookups");
+                ward = wardId is null ? null : s.ElementAtOrDefault(0).Items().FirstOrDefault(w => w.I("Id") == wardId) is { ValueKind: System.Text.Json.JsonValueKind.Object } w ? w.S("Name") : $"#{wardId}";
+                doctor = doctorId is null ? null : s.ElementAtOrDefault(1).Items().FirstOrDefault(d => d.I("Id") == doctorId) is { ValueKind: System.Text.Json.JsonValueKind.Object } d ? d.S("Name") : $"#{doctorId}";
+            }
+            string?[] filters = [ListExport.Filter("Ward", ward), ListExport.Filter("Doctor", doctor), ListExport.Filter("Find", search),
+                includeInactive ? "Removed charges included" : null];
+            await auditLogService.LogActivityAsync("IPD Masters", "IPD.DoctorFeeExport", $"IPD doctor visit charges exported ({ListExport.Format(format)}, {rows.Count} rows)",
+                User.GetUserId(), User.GetCurrentBranchId(), "IPD");
+            return ListExport.File(format, "IpdDoctorVisitCharges", User, filters, [sheet]);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException)
+        {
+            logger.LogWarning(ex, "IPD doctor visit charge export failed");
+            TempData["Error"] = "The list could not be exported: " + (ex is HttpRequestException ? "the EMR API is not reachable. Try again in a moment." : ex.Message);
+            return RedirectToAction(nameof(Index));
+        }
+    }
 }

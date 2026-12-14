@@ -18,1054 +18,428 @@
 
 @section HeadStyles {
     <link rel="stylesheet" href="~/css/views/LabDashboard/Index.css" asp-append-version="true" />
-    <style>
-        .lab-dashboard-page {
-            margin-top: 0.25rem;
-        }
-
-        /* Hero Banner */
-        .lab-hero-card {
-            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #4338ca 100%);
-            border-radius: 18px;
-            padding: 2.2rem 2.5rem;
-            border: none;
-            box-shadow: 0 12px 35px rgba(30, 27, 75, 0.25);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .lab-hero-card::before {
-            content: '';
-            position: absolute;
-            right: -5%;
-            top: -20%;
-            width: 420px;
-            height: 420px;
-            background: radial-gradient(circle, rgba(129, 140, 248, 0.15) 0%, rgba(129, 140, 248, 0) 70%);
-            border-radius: 50%;
-            pointer-events: none;
-        }
-
-        .lab-hero-card::after {
-            content: '';
-            position: absolute;
-            left: 20%;
-            bottom: -40%;
-            width: 320px;
-            height: 320px;
-            background: radial-gradient(circle, rgba(244, 63, 94, 0.12) 0%, rgba(244, 63, 94, 0) 70%);
-            border-radius: 50%;
-            pointer-events: none;
-        }
-
-        .lab-hero-content {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            gap: 1.5rem;
-            flex-wrap: wrap;
-            position: relative;
-            z-index: 1;
-        }
-
-        .lab-title {
-            font-size: 2.25rem;
-            font-weight: 800;
-            color: #ffffff;
-            letter-spacing: -0.02em;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .lab-title-icon {
-            width: 48px;
-            height: 48px;
-            background: rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            border-radius: 12px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.6rem;
-            color: #38bdf8;
-        }
-
-        .lab-hero-subtitle {
-            color: rgba(255, 255, 255, 0.85);
-            font-size: 1.05rem;
-            font-weight: 400;
-        }
-
-        .lab-hero-pill {
-            color: #fff;
-            background: rgba(255, 255, 255, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            border-radius: 8px;
-            padding: 0.35rem 0.85rem;
-            font-weight: 600;
-            font-size: 0.92rem;
-            backdrop-filter: blur(6px);
-        }
-
-        /* Stat Cards */
-        .lab-kpi-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
-            padding: 1.4rem 1.5rem;
-            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            height: 100%;
-        }
-
-        .lab-kpi-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
-            border-color: #cbd5e1;
-        }
-
-        .lab-kpi-card .kpi-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 0.85rem;
-        }
-
-        .lab-kpi-card .kpi-icon-wrap {
-            width: 48px;
-            height: 48px;
-            border-radius: 12px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.45rem;
-        }
-
-        .lab-kpi-card .kpi-label {
-            font-size: 0.82rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: #64748b;
-        }
-
-        .lab-kpi-card .kpi-value {
-            font-size: 2.1rem;
-            font-weight: 800;
-            line-height: 1.15;
-            letter-spacing: -0.02em;
-            color: #0f172a;
-        }
-
-        .lab-kpi-card .kpi-subtext {
-            font-size: 0.82rem;
-            color: #64748b;
-            margin-top: 0.35rem;
-            display: flex;
-            align-items: center;
-            gap: 0.35rem;
-        }
-
-        /* Color variations */
-        .card-purple .kpi-icon-wrap { background: #ede9fe; color: #6d28d9; }
-        .card-purple::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: #6d28d9; }
-
-        .card-emerald .kpi-icon-wrap { background: #d1fae5; color: #059669; }
-        .card-emerald::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: #059669; }
-
-        .card-rose .kpi-icon-wrap { background: #ffe4e6; color: #e11d48; }
-        .card-rose::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: #e11d48; }
-
-        .card-amber .kpi-icon-wrap { background: #fef3c7; color: #d97706; }
-        .card-amber::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: #d97706; }
-
-        .card-sky .kpi-icon-wrap { background: #e0f2fe; color: #0284c7; }
-        .card-sky::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: #0284c7; }
-
-        .card-indigo .kpi-icon-wrap { background: #e0e7ff; color: #4338ca; }
-        .card-indigo::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: #4338ca; }
-
-        /* Urgent Pulse Animation */
-        .urgent-pulse {
-            animation: pulse-red 2s infinite;
-        }
-
-        @@keyframes pulse-red {
-            0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.4); }
-            70% { box-shadow: 0 0 0 10px rgba(225, 29, 72, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
-        }
-
-        .urgent-badge-glow {
-            background: linear-gradient(135deg, #e11d48, #be123c);
-            color: #ffffff;
-            box-shadow: 0 2px 8px rgba(225, 29, 72, 0.4);
-            font-weight: 700;
-            padding: 0.25rem 0.6rem;
-            border-radius: 6px;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.3rem;
-            font-size: 0.76rem;
-        }
-
-        /* Panel Container */
-        .lab-panel {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 18px;
-            padding: 1.5rem;
-            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
-            margin-bottom: 1.5rem;
-        }
-
-        .panel-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 1.25rem;
-            flex-wrap: wrap;
-            gap: 1rem;
-        }
-
-        .panel-title {
-            font-size: 1.15rem;
-            font-weight: 700;
-            color: #0f172a;
-            margin: 0;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        /* Filter Tabs */
-        .nav-pills-custom .nav-link {
-            border-radius: 10px;
-            font-weight: 600;
-            font-size: 0.88rem;
-            padding: 0.45rem 1rem;
-            color: #64748b;
-            background: #f1f5f9;
-            margin-right: 0.4rem;
-            transition: all 0.2s;
-            border: 1px solid transparent;
-        }
-
-        .nav-pills-custom .nav-link:hover {
-            color: #1e293b;
-            background: #e2e8f0;
-        }
-
-        .nav-pills-custom .nav-link.active {
-            color: #ffffff;
-            background: #4338ca;
-            box-shadow: 0 4px 12px rgba(67, 56, 202, 0.3);
-        }
-
-        .nav-pills-custom .nav-link.active.tab-urgent {
-            background: #e11d48;
-            box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
-        }
-
-        /* Table Design */
-        .lab-table {
-            margin-bottom: 0;
-        }
-
-        .lab-table th {
-            background: #f8fafc;
-            color: #475569;
-            font-size: 0.78rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            padding: 0.9rem 1rem;
-            border-bottom: 2px solid #e2e8f0;
-            white-space: nowrap;
-        }
-
-        .lab-table td {
-            padding: 0.9rem 1rem;
-            vertical-align: middle;
-            font-size: 0.88rem;
-            border-bottom: 1px solid #f1f5f9;
-        }
-
-        .lab-table tr:hover td {
-            background-color: #f8fafc;
-        }
-
-        .urgent-row td {
-            background-color: #fff1f2 !important;
-        }
-
-        .urgent-row:hover td {
-            background-color: #ffe4e6 !important;
-        }
-
-        /* Multi-segment Progress Bar */
-        .pipeline-bar {
-            height: 12px;
-            border-radius: 99px;
-            background: #e2e8f0;
-            overflow: hidden;
-            display: flex;
-        }
-
-        /* Leaderboard Item */
-        .top-test-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0.75rem 0.5rem;
-            border-bottom: 1px dashed #e2e8f0;
-            transition: background 0.15s;
-        }
-
-        .top-test-item:last-child {
-            border-bottom: none;
-        }
-
-        .top-test-item:hover {
-            background: #f8fafc;
-            border-radius: 8px;
-        }
-
-        .rank-circle {
-            width: 26px;
-            height: 26px;
-            border-radius: 50%;
-            background: #e2e8f0;
-            color: #475569;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.78rem;
-            font-weight: 700;
-        }
-
-        .rank-1 { background: #fef08a; color: #854d0e; }
-        .rank-2 { background: #e2e8f0; color: #334155; }
-        .rank-3 { background: #fed7aa; color: #9a3412; }
-
-        /* Search Box */
-        .search-input-group {
-            position: relative;
-            min-width: 260px;
-        }
-
-        .search-input-group i {
-            position: absolute;
-            left: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #94a3b8;
-            pointer-events: none;
-        }
-
-        .search-input-group input {
-            padding-left: 36px;
-            border-radius: 10px;
-            border: 1px solid #cbd5e1;
-            font-size: 0.88rem;
-        }
-
-        .search-input-group input:focus {
-            border-color: #6366f1;
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
-        }
-    </style>
+}
+@{
+    var sum = Model.Data.Summary;
+    var pipe = Model.Data.ReportingPipeline;
+    var bill = Model.Data.Billing;
+    var hours = Model.Data.HourlyBookings ?? new List<EMR.Web.ApiClients.Models.LabHourlyBookingDto>();
+    var depts = Model.Data.DepartmentWorkload ?? new List<EMR.Web.ApiClients.Models.LabDepartmentWorkloadDto>();
+    var clients = Model.Data.TopClients ?? new List<EMR.Web.ApiClients.Models.LabTopClientDto>();
+    var orders = Model.Data.PatientOrders ?? new List<EMR.Web.ApiClients.Models.LabDashboardPatientOrderDto>();
+    var topTests = Model.Data.TopInvestigations;
+    var peakHour = hours.Count > 0 ? hours.OrderByDescending(h => h.OrderCount).First() : null;
+    var maxHour = hours.Count > 0 ? hours.Max(h => h.OrderCount) : 0;
+    var maxDept = depts.Count > 0 ? depts.Max(x => x.TestCount) : 0;
+    var realisationPct = bill.GrossAmount > 0 ? (double)(bill.CollectedAmount * 100 / bill.GrossAmount) : 0;
+    var recolRej = sum.RecollectSamplesToday + sum.RejectedSamplesToday;
+    string Money(decimal v) => "" + EMR.Common.EmrCurrency.Symbol + " " + v.ToString("N0");
+    string Tat(decimal? m) => m is null or 0 ? "—" : (m >= 60 ? $"{Math.Floor(m.Value / 60)}h {Math.Round(m.Value % 60)}m" : $"{Math.Round(m.Value)}m");
 }
 
-<div class="lab-dashboard-page">
+<div class="lab-dashboard-page ld">
 
-    @* Hero Banner *@
-    <div class="lab-hero-card mb-4">
-        <div class="lab-hero-content">
-            <div>
-                <div class="lab-title mb-2">
-                    <span class="lab-title-icon"><i class="bi bi-droplet-half"></i></span>
-                    <span>@Model.CurrentHospitalName LAB</span>
-                    <a asp-controller="SampleCollection" asp-action="Index" class="btn btn-sm btn-light rounded-circle shadow-sm d-flex align-items-center justify-content-center text-primary" style="width: 38px; height: 38px; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.1)';" onmouseout="this.style.transform='scale(1)';" title="Go to Sample Collection Queue" data-bs-toggle="tooltip">
-                        <i class="bi bi-eyedropper fs-5 text-indigo"></i>
+    @* ══════════ Header: one compact band ══════════ *@
+    <div class="ld-hero">
+        <div class="ld-hero-main">
+            <span class="ld-hero-icon"><i class="bi bi-droplet-half"></i></span>
+            <div class="min-w-0">
+                <h1 class="ld-hero-title">@Model.CurrentHospitalName LAB</h1>
+                <div class="ld-hero-sub">Laboratory overview · workload · urgent queue</div>
+            </div>
+        </div>
+        <div class="ld-hero-meta">
+            <span class="ld-pill"><i class="bi bi-geo-alt-fill"></i>@Model.CurrentBranchName</span>
+            <span class="ld-pill"><i class="bi bi-calendar3"></i>@displayDate</span>
+            @if (isToday)
+            {
+                <span class="ld-pill ld-live"><span class="ld-dot"></span>Live today</span>
+            }
+            @* Client filter: drives every figure on this page. Only the tabs the user holds (Role Permissions,
+               LAB Dashboard > All Clients / B2C Patients / B2B Partners tab) are offered. *@
+            <div class="lab-seg" role="group" aria-label="Client type">
+                @foreach (var seg in new[] { ("ALL", "All", "bi-people-fill"), ("B2C", "B2C", "bi-person-fill"), ("B2B", "B2B", "bi-building-fill") }
+                             .Where(s => Model.AllowedClientTypes.Contains(s.Item1)))
+                {
+                    <a class="lab-seg-btn @(Model.ClientType == seg.Item1 ? "active" : "")"
+                       href="@Url.ActionEncrypted("Index", new { date = selectedDateStr, clientType = seg.Item1 })"
+                       title="Show @(seg.Item1 == "ALL" ? "all clients" : seg.Item2 + " only")">
+                        <i class="bi @seg.Item3"></i>@seg.Item2
                     </a>
-                </div>
-                <p class="lab-hero-subtitle mb-3">Diagnostic Laboratory Overview, Workload Status & Urgent Priority Queue</p>
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <span class="lab-hero-pill d-flex align-items-center gap-1">
-                        <i class="bi bi-geo-alt-fill text-warning"></i> @Model.CurrentBranchName
-                    </span>
-                    <span class="lab-hero-pill d-flex align-items-center gap-1">
-                        <i class="bi bi-calendar3 opacity-75"></i> Selected: <strong class="text-white">@displayDate</strong>
-                    </span>
-                    @if (isToday)
-                    {
-                        <span class="badge bg-success bg-opacity-75 text-white border border-white border-opacity-25 px-2 py-1">LIVE TODAY</span>
-                    }
-                    @* Client filter: drives every figure on this page. Only the tabs the user holds (Role Permissions,
-                       LAB Dashboard > All Clients / B2C Patients / B2B Partners tab) are offered. *@
-                    <div class="lab-seg" role="group" aria-label="Client type">
-                        @foreach (var seg in new[] { ("ALL", "All Clients", "bi-people-fill"), ("B2C", "B2C Patients", "bi-person-fill"), ("B2B", "B2B Partners", "bi-building-fill") }
-                                     .Where(s => Model.AllowedClientTypes.Contains(s.Item1)))
-                        {
-                            <a class="lab-seg-btn @(Model.ClientType == seg.Item1 ? "active" : "")"
-                               href="@Url.ActionEncrypted("Index", new { date = selectedDateStr, clientType = seg.Item1 })"
-                               title="Show @seg.Item2 only">
-                                <i class="bi @seg.Item3"></i>@seg.Item2
-                            </a>
-                        }
-                    </div>
-                </div>
+                }
             </div>
+        </div>
+        <div class="ld-hero-actions">
+            <form method="get" asp-action="Index" id="dateFilterForm" class="ld-date">
+                <i class="bi bi-calendar-event"></i>
+                <input type="date" name="date" value="@selectedDateStr" aria-label="Date" onchange="document.getElementById('dateFilterForm').submit()" />
+                <input type="hidden" name="clientType" value="@Model.ClientType" />
+            </form>
+            <a href="@Url.ActionEncrypted("Index", new { date = DateTime.Today.ToString("yyyy-MM-dd"), clientType = Model.ClientType })" class="ld-btn-ghost">Today</a>
+            <button type="button" class="ld-btn-ghost ld-btn-icon" title="Refresh" onclick="location.reload();"><i class="bi bi-arrow-clockwise"></i></button>
+            <a asp-controller="SampleCollection" asp-action="Index" class="ld-btn-ghost ld-btn-icon" title="Sample Collection Queue" data-bs-toggle="tooltip"><i class="bi bi-eyedropper"></i></a>
+            <a asp-controller="LabOrderBooking" asp-action="B2CBooking" class="ld-btn-primary"><i class="bi bi-plus-lg"></i>New Booking</a>
+        </div>
+    </div>
 
-            @* Actions & Date Filter *@
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <a asp-controller="LabOrderBooking" asp-action="B2CBooking" class="btn btn-primary bg-indigo border-0 fw-semibold px-3 py-2 shadow-sm d-flex align-items-center gap-2" style="background-color: #6366f1;">
-                    <i class="bi bi-plus-circle-fill"></i> New Lab Booking
-                </a>
-
-                <form method="get" asp-action="Index" id="dateFilterForm" class="d-flex align-items-center gap-2 bg-white bg-opacity-25 rounded-3 p-1 ps-3 border border-white border-opacity-25 shadow-sm backdrop-blur">
-                    <label class="form-label small fw-semibold text-white mb-0 text-nowrap">
-                        <i class="bi bi-calendar-event me-1 opacity-75"></i>Date:
-                    </label>
-                    <div class="input-group input-group-sm rounded bg-white shadow-sm overflow-hidden" style="width: auto;">
-                        <input type="date" name="date" value="@selectedDateStr" class="form-control border-0 shadow-none fw-semibold text-dark px-2" style="font-size: 0.9rem;" onchange="document.getElementById('dateFilterForm').submit()" />
-                    </div>
-                    <input type="hidden" name="clientType" value="@Model.ClientType" />
-                </form>
-
-                <a href="@Url.ActionEncrypted("Index", new { date = DateTime.Today.ToString("yyyy-MM-dd"), clientType = Model.ClientType })" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2">
-                    Today
-                </a>
-                <button type="button" class="btn btn-outline-light btn-sm rounded-circle p-2" title="Refresh Dashboard" onclick="location.reload();">
-                    <i class="bi bi-arrow-clockwise fs-6"></i>
-                </button>
+    @* ══════════ KPI tiles: six, same size ══════════ *@
+    <div class="ld-kpis">
+        <div class="ld-kpi t-violet">
+            <span class="ld-kpi-ic"><i class="bi bi-receipt"></i></span>
+            <div class="ld-kpi-body">
+                <div class="ld-kpi-l">Lab Orders</div>
+                <div class="ld-kpi-v">@sum.TotalOrdersToday</div>
+                <div class="ld-kpi-s">@Money(sum.TotalRevenueToday) billed</div>
+            </div>
+        </div>
+        <div class="ld-kpi t-rose @(sum.UrgentOrdersToday > 0 ? "urgent-pulse" : "")">
+            <span class="ld-kpi-ic"><i class="bi bi-exclamation-triangle-fill"></i></span>
+            <div class="ld-kpi-body">
+                <div class="ld-kpi-l">Urgent / STAT</div>
+                <div class="ld-kpi-v">@sum.UrgentOrdersToday</div>
+                <div class="ld-kpi-s">@(sum.UrgentOrdersToday > 0 ? "Needs action now" : "No urgent cases")</div>
+            </div>
+        </div>
+        <div class="ld-kpi t-amber">
+            <span class="ld-kpi-ic"><i class="bi bi-hourglass-split"></i></span>
+            <div class="ld-kpi-body">
+                <div class="ld-kpi-l">Pending Collection</div>
+                <div class="ld-kpi-v">@sum.PendingCollectionsToday</div>
+                <div class="ld-kpi-s">Awaiting phlebotomy</div>
+            </div>
+        </div>
+        <div class="ld-kpi t-green">
+            <span class="ld-kpi-ic"><i class="bi bi-check2-circle"></i></span>
+            <div class="ld-kpi-body">
+                <div class="ld-kpi-l">Collected</div>
+                <div class="ld-kpi-v">@sum.CompletedCollectionsToday</div>
+                <div class="ld-kpi-s">Barcoded &amp; ready</div>
+            </div>
+        </div>
+        <div class="ld-kpi t-sky">
+            <span class="ld-kpi-ic"><i class="bi bi-arrow-repeat"></i></span>
+            <div class="ld-kpi-body">
+                <div class="ld-kpi-l">Re-collect / Reject</div>
+                <div class="ld-kpi-v">@recolRej</div>
+                <div class="ld-kpi-s">@sum.RecollectSamplesToday re-col · @sum.RejectedSamplesToday rej</div>
+            </div>
+        </div>
+        <div class="ld-kpi t-indigo">
+            <span class="ld-kpi-ic"><i class="bi bi-clipboard2-pulse"></i></span>
+            <div class="ld-kpi-body">
+                <div class="ld-kpi-l">Tests Booked</div>
+                <div class="ld-kpi-v">@sum.TotalTestsBookedToday</div>
+                <div class="ld-kpi-s">Tests &amp; profiles</div>
             </div>
         </div>
     </div>
 
-    @* KPI Cards Row *@
-    <div class="row g-3 mb-4">
-        
-        <!-- Total Orders & Revenue -->
-        <div class="col-12 col-sm-6 col-xl-2">
-            <div class="lab-kpi-card card-purple">
-                <div class="kpi-top">
-                    <div class="kpi-label">Lab Orders</div>
-                    <div class="kpi-icon-wrap"><i class="bi bi-receipt"></i></div>
-                </div>
-                <div>
-                    <div class="kpi-value">@Model.Data.Summary.TotalOrdersToday</div>
-                    <div class="kpi-subtext text-purple fw-semibold">
-                        <i class="bi @(EmrCurrency.IconClass)"></i>@Model.Data.Summary.TotalRevenueToday.ToString("N0") Billed
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Urgent / STAT Orders -->
-        <div class="col-12 col-sm-6 col-xl-2">
-            <div class="lab-kpi-card card-rose @(Model.Data.Summary.UrgentOrdersToday > 0 ? "urgent-pulse" : "")">
-                <div class="kpi-top">
-                    <div class="kpi-label">Urgent / STAT</div>
-                    <div class="kpi-icon-wrap"><i class="bi bi-exclamation-triangle-fill"></i></div>
-                </div>
-                <div>
-                    <div class="kpi-value text-danger">@Model.Data.Summary.UrgentOrdersToday</div>
-                    <div class="kpi-subtext">
-                        @if (Model.Data.Summary.UrgentOrdersToday > 0)
-                        {
-                            <span class="text-danger fw-bold"><i class="bi bi-lightning-fill"></i> High Priority Action</span>
-                        }
-                        else
-                        {
-                            <span>No urgent cases today</span>
-                        }
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Samples Pending Collection -->
-        <div class="col-12 col-sm-6 col-xl-2">
-            <div class="lab-kpi-card card-amber">
-                <div class="kpi-top">
-                    <div class="kpi-label">Pending Collection</div>
-                    <div class="kpi-icon-wrap"><i class="bi bi-hourglass-split"></i></div>
-                </div>
-                <div>
-                    <div class="kpi-value text-amber">@Model.Data.Summary.PendingCollectionsToday</div>
-                    <div class="kpi-subtext">
-                        <span>Awaiting Phlebotomy</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Samples Collected -->
-        <div class="col-12 col-sm-6 col-xl-2">
-            <div class="lab-kpi-card card-emerald">
-                <div class="kpi-top">
-                    <div class="kpi-label">Samples Collected</div>
-                    <div class="kpi-icon-wrap"><i class="bi bi-check2-circle"></i></div>
-                </div>
-                <div>
-                    <div class="kpi-value text-success">@Model.Data.Summary.CompletedCollectionsToday</div>
-                    <div class="kpi-subtext text-success">
-                        <i class="bi bi-shield-check"></i> Barcoded & Ready
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Re-Collect / Rejected -->
-        <div class="col-12 col-sm-6 col-xl-2">
-            <div class="lab-kpi-card card-sky">
-                <div class="kpi-top">
-                    <div class="kpi-label">Re-Collect / Reject</div>
-                    <div class="kpi-icon-wrap"><i class="bi bi-arrow-repeat"></i></div>
-                </div>
-                <div>
-                    <div class="kpi-value">@(Model.Data.Summary.RecollectSamplesToday + Model.Data.Summary.RejectedSamplesToday)</div>
-                    <div class="kpi-subtext">
-                        <span>@(Model.Data.Summary.RecollectSamplesToday) Re-col | @(Model.Data.Summary.RejectedSamplesToday) Rej</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Total Tests Booked -->
-        <div class="col-12 col-sm-6 col-xl-2">
-            <div class="lab-kpi-card card-indigo">
-                <div class="kpi-top">
-                    <div class="kpi-label">Tests Booked</div>
-                    <div class="kpi-icon-wrap"><i class="bi bi-clipboard2-pulse"></i></div>
-                </div>
-                <div>
-                    <div class="kpi-value">@Model.Data.Summary.TotalTestsBookedToday</div>
-                    <div class="kpi-subtext">
-                        <span>Individual & Profiles</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-    @* Analytics & Pipeline Row *@
-    @* ══════════ Analysis row: reporting pipeline, money, workload ══════════ *@
-    @{
-        var pipe = Model.Data.ReportingPipeline;
-        var bill = Model.Data.Billing;
-        var hours = Model.Data.HourlyBookings ?? new List<EMR.Web.ApiClients.Models.LabHourlyBookingDto>();
-        var depts = Model.Data.DepartmentWorkload ?? new List<EMR.Web.ApiClients.Models.LabDepartmentWorkloadDto>();
-        var clients = Model.Data.TopClients ?? new List<EMR.Web.ApiClients.Models.LabTopClientDto>();
-        var peakHour = hours.Count > 0 ? hours.OrderByDescending(h => h.OrderCount).First() : null;
-        var maxHour = hours.Count > 0 ? hours.Max(h => h.OrderCount) : 0;
-        var maxDept = depts.Count > 0 ? depts.Max(d => d.TestCount) : 0;
-        var realisationPct = bill.GrossAmount > 0 ? (double)(bill.CollectedAmount * 100 / bill.GrossAmount) : 0;
-        string Money(decimal v) => "" + EMR.Common.EmrCurrency.Symbol + " " + v.ToString("N0");
-        string Tat(decimal? m) => m is null or 0 ? "—" : (m >= 60 ? $"{Math.Floor(m.Value / 60)}h {Math.Round(m.Value % 60)}m" : $"{Math.Round(m.Value)}m");
-    }
-    <div class="row g-3 mb-4">
+    @* ══════════ Row 1: reporting, collection, money, hours ══════════ *@
+    <div class="ld-grid">
         @* Reporting pipeline *@
-        <div class="col-12 col-xl-5">
-            <div class="an-card h-100 shadow-sm p-3">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="an-title"><i class="bi bi-diagram-3-fill text-primary me-1"></i>Reporting Pipeline</span>
-                    <span class="an-chip bg-light text-secondary border"><i class="bi bi-stopwatch me-1"></i>Avg TAT @Tat(pipe.AvgTatMinutes)</span>
-                </div>
-                <div class="d-flex gap-1">
-                    <div class="an-step" style="--sb:#f1f5f9;--sc:#64748b;"><div class="n">@pipe.PendingEntry</div><div class="l">Pending</div></div>
-                    <i class="bi bi-chevron-right an-arrow"></i>
-                    <div class="an-step" style="--sb:#eff6ff;--sc:#1d4ed8;"><div class="n">@pipe.Entered</div><div class="l">Entered</div></div>
-                    <i class="bi bi-chevron-right an-arrow"></i>
-                    <div class="an-step" style="--sb:#f0fdf4;--sc:#15803d;"><div class="n">@pipe.Validated</div><div class="l">Validated</div></div>
-                    <i class="bi bi-chevron-right an-arrow"></i>
-                    <div class="an-step" style="--sb:#f0fdfa;--sc:#0f766e;"><div class="n">@pipe.Approved</div><div class="l">Approved</div></div>
-                </div>
-                <div class="d-flex gap-2 mt-3">
-                    <div class="flex-fill border rounded-3 p-2 text-center" style="background:#fffbeb;border-color:#fde68a !important;">
-                        <div class="fw-bold" style="color:#b45309;font-size:1.05rem;">@pipe.AbnormalResults</div>
-                        <div class="an-title">Abnormal (H/L)</div>
-                    </div>
-                    <div class="flex-fill border rounded-3 p-2 text-center" style="background:#fef2f2;border-color:#fecaca !important;">
-                        <div class="fw-bold" style="color:#b91c1c;font-size:1.05rem;">@pipe.CriticalResults</div>
-                        <div class="an-title">Critical</div>
-                    </div>
-                    <div class="flex-fill border rounded-3 p-2 text-center" style="background:#f5f3ff;border-color:#ddd6fe !important;">
-                        <div class="fw-bold" style="color:#6d28d9;font-size:1.05rem;">@Model.Data.Summary.TotalTestsBookedToday</div>
-                        <div class="an-title">Tests Booked</div>
-                    </div>
-                </div>
+        <section class="ld-card">
+            <div class="ld-head">
+                <span class="ld-t"><i class="ld-ic t-indigo bi bi-diagram-3-fill"></i>Reporting Pipeline</span>
+                <span class="ld-chip"><i class="bi bi-stopwatch"></i>TAT @Tat(pipe.AvgTatMinutes)</span>
             </div>
-        </div>
+            <div class="ld-steps">
+                <div class="ld-step t-slate"><b>@pipe.PendingEntry</b><span>Pending</span></div>
+                <div class="ld-step t-sky"><b>@pipe.Entered</b><span>Entered</span></div>
+                <div class="ld-step t-green"><b>@pipe.Validated</b><span>Validated</span></div>
+                <div class="ld-step t-teal"><b>@pipe.Approved</b><span>Approved</span></div>
+            </div>
+            <div class="ld-pair">
+                <div class="ld-flag t-amber"><i class="bi bi-arrow-down-up"></i><b>@pipe.AbnormalResults</b><span>Abnormal (H/L)</span></div>
+                <div class="ld-flag t-rose @(pipe.CriticalResults > 0 ? "is-hot" : "")"><i class="bi bi-heart-pulse-fill"></i><b>@pipe.CriticalResults</b><span>Critical</span></div>
+            </div>
+        </section>
+
+        @* Phlebotomy progress *@
+        <section class="ld-card">
+            <div class="ld-head">
+                <span class="ld-t"><i class="ld-ic t-green bi bi-activity"></i>Sample Collection</span>
+                <span class="ld-chip t-green">@collectedPct% done</span>
+            </div>
+            <div class="ld-seg" role="img" aria-label="Collected @collectedPct%, pending @pendingPct%, re-collect or rejected @alertPct%">
+                <span style="width:@collectedPct%;--bc:#10b981" title="Collected: @sum.CompletedCollectionsToday"></span>
+                <span style="width:@pendingPct%;--bc:#f59e0b" title="Pending: @sum.PendingCollectionsToday"></span>
+                <span style="width:@alertPct%;--bc:#ef4444" title="Re-collect / rejected: @recolRej"></span>
+            </div>
+            <div class="ld-legend">
+                <div><i style="--bc:#10b981"></i>Collected<b>@sum.CompletedCollectionsToday</b></div>
+                <div><i style="--bc:#f59e0b"></i>Pending<b>@sum.PendingCollectionsToday</b></div>
+                <div><i style="--bc:#0ea5e9"></i>Re-collect<b>@sum.RecollectSamplesToday</b></div>
+                <div><i style="--bc:#ef4444"></i>Rejected<b>@sum.RejectedSamplesToday</b></div>
+            </div>
+            <div class="ld-foot">
+                <span><i class="bi bi-hospital"></i>In-lab <b>@sum.InLabOrders</b></span>
+                <span><i class="bi bi-house-door"></i>Home <b>@sum.HomeCollectionOrders</b></span>
+            </div>
+        </section>
 
         @* Billing *@
-        <div class="col-12 col-md-6 col-xl-4">
-            <div class="an-card h-100 shadow-sm p-3">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="an-title"><i class="bi bi-cash-coin text-success me-1"></i>Billing &amp; Collection</span>
-                    <span class="an-chip bg-light text-secondary border">Avg @Money(bill.AvgBillValue)</span>
-                </div>
-                <div class="an-kv"><span class="k">Gross billed</span><span class="v">@Money(bill.GrossAmount)</span></div>
-                <div class="an-kv"><span class="k">Collected</span><span class="v text-success">@Money(bill.CollectedAmount)</span></div>
-                <div class="an-kv"><span class="k">Outstanding<span class="text-muted"> · @bill.BillsWithDue bill(s)</span></span><span class="v text-danger">@Money(bill.OutstandingAmount)</span></div>
-                <div class="mt-2">
-                    <div class="d-flex justify-content-between fs-9 text-muted mb-1" style="font-size:.68rem;">
-                        <span>Realisation</span><span class="fw-bold text-dark">@realisationPct.ToString("N0")%</span>
-                    </div>
-                    <div class="an-bar" style="--bc:#16a34a;"><span style="width:@(Math.Min(realisationPct, 100).ToString("N0"))%"></span></div>
-                </div>
-                @if (Model.ClientType == "ALL")
-                {
-                    <div class="d-flex gap-2 mt-3">
-                        <div class="flex-fill border rounded-3 p-2" style="background:#eff6ff;border-color:#bfdbfe !important;">
-                            <div class="an-title">B2C</div>
-                            <div class="fw-bold text-dark">@bill.B2COrders <span class="text-muted fw-normal" style="font-size:.7rem;">orders</span></div>
-                            <div style="font-size:.72rem;color:#1d4ed8;">@Money(bill.B2CAmount)</div>
-                        </div>
-                        <div class="flex-fill border rounded-3 p-2" style="background:#f5f3ff;border-color:#ddd6fe !important;">
-                            <div class="an-title">B2B</div>
-                            <div class="fw-bold text-dark">@bill.B2BOrders <span class="text-muted fw-normal" style="font-size:.7rem;">orders</span></div>
-                            <div style="font-size:.72rem;color:#6d28d9;">@Money(bill.B2BAmount)</div>
-                        </div>
-                    </div>
-                }
+        <section class="ld-card">
+            <div class="ld-head">
+                <span class="ld-t"><i class="ld-ic t-green bi bi-cash-coin"></i>Billing &amp; Collection</span>
+                <span class="ld-chip">Avg @Money(bill.AvgBillValue)</span>
             </div>
-        </div>
+            <div class="ld-kv"><span>Gross billed</span><b>@Money(bill.GrossAmount)</b></div>
+            <div class="ld-kv"><span>Collected</span><b class="c-green">@Money(bill.CollectedAmount)</b></div>
+            <div class="ld-kv"><span>Outstanding <em>· @bill.BillsWithDue bill(s)</em></span><b class="c-red">@Money(bill.OutstandingAmount)</b></div>
+            <div class="ld-kv ld-kv-bar">
+                <span>Realisation</span><b>@realisationPct.ToString("N0")%</b>
+                <div class="ld-bar"><span style="width:@(Math.Min(realisationPct, 100).ToString("N0"))%;--bc:#16a34a"></span></div>
+            </div>
+            @if (Model.ClientType == "ALL")
+            {
+                <div class="ld-pair">
+                    <div class="ld-split t-sky"><span>B2C</span><b>@bill.B2COrders</b><em>@Money(bill.B2CAmount)</em></div>
+                    <div class="ld-split t-violet"><span>B2B</span><b>@bill.B2BOrders</b><em>@Money(bill.B2BAmount)</em></div>
+                </div>
+            }
+        </section>
 
         @* Bookings by hour *@
-        <div class="col-12 col-md-6 col-xl-3">
-            <div class="an-card h-100 shadow-sm p-3">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="an-title"><i class="bi bi-bar-chart-fill text-indigo me-1" style="color:#6366f1;"></i>Bookings by Hour</span>
-                    @if (peakHour != null)
+        <section class="ld-card">
+            <div class="ld-head">
+                <span class="ld-t"><i class="ld-ic t-violet bi bi-bar-chart-fill"></i>Bookings by Hour</span>
+                @if (peakHour != null)
+                {
+                    <span class="ld-chip">Peak @peakHour.HourOfDay.ToString("00"):00</span>
+                }
+            </div>
+            @if (hours.Count == 0)
+            {
+                <div class="ld-empty"><i class="bi bi-clock-history"></i>No bookings for this selection.</div>
+            }
+            else
+            {
+                <div class="an-spark">
+                    @foreach (var h in hours)
                     {
-                        <span class="an-chip bg-light text-secondary border">Peak @peakHour.HourOfDay.ToString("00"):00</span>
+                        var pct = maxHour > 0 ? (int)Math.Round(h.OrderCount * 100.0 / maxHour) : 0;
+                        <div class="b" style="height:@(Math.Max(pct, 6))%" title="@h.HourOfDay.ToString("00"):00 — @h.OrderCount order(s), @(EmrCurrency.Symbol)@h.Amount.ToString("N0")"></div>
                     }
                 </div>
-                @if (hours.Count == 0)
-                {
-                    <div class="text-center text-muted py-4" style="font-size:.78rem;">
-                        <i class="bi bi-clock-history d-block mb-1" style="font-size:1.4rem;"></i>No bookings for this selection.
-                    </div>
-                }
-                else
-                {
-                    <div class="an-spark">
-                        @foreach (var h in hours)
-                        {
-                            var pct = maxHour > 0 ? (int)Math.Round(h.OrderCount * 100.0 / maxHour) : 0;
-                            <div class="b" style="height:@(Math.Max(pct, 6))%" title="@h.HourOfDay.ToString("00"):00 — @h.OrderCount order(s), @(EmrCurrency.Symbol)@h.Amount.ToString("N0")"></div>
-                        }
-                    </div>
-                    <div class="an-spark-x">
-                        @foreach (var h in hours)
-                        {
-                            <span>@h.HourOfDay.ToString("00")</span>
-                        }
-                    </div>
-                }
-            </div>
-        </div>
+                <div class="an-spark-x">
+                    @foreach (var h in hours)
+                    {
+                        <span>@h.HourOfDay.ToString("00")</span>
+                    }
+                </div>
+            }
+        </section>
     </div>
 
-    <div class="row g-3 mb-4">
+    @* ══════════ Row 2: departments, top tests, top clients ══════════ *@
+    <div class="ld-grid ld-grid-3">
         @* Department workload *@
-        <div class="col-12 col-xl-7">
-            <div class="an-card h-100 shadow-sm p-3">
-                <span class="an-title"><i class="bi bi-hospital-fill text-primary me-1"></i>Department Workload</span>
-                @if (depts.Count == 0)
-                {
-                    <div class="text-center text-muted py-4" style="font-size:.78rem;">No tests for this selection.</div>
-                }
-                else
-                {
-                    <div class="mt-2">
-                        @foreach (var dw in depts)
-                        {
-                            var pct = maxDept > 0 ? (int)Math.Round(dw.TestCount * 100.0 / maxDept) : 0;
-                            var appPct = dw.TestCount > 0 ? (int)Math.Round(dw.ApprovedCount * 100.0 / dw.TestCount) : 0;
-                            <div class="mb-2">
-                                <div class="d-flex justify-content-between align-items-baseline">
-                                    <span style="font-size:.78rem;font-weight:600;color:#334155;">@dw.DepartmentName</span>
-                                    <span style="font-size:.72rem;color:#64748b;">
-                                        <strong class="text-dark">@dw.TestCount</strong> tests ·
-                                        @dw.CollectedCount collected ·
-                                        <span style="color:#0f766e;">@dw.ApprovedCount approved (@appPct%)</span>
-                                    </span>
-                                </div>
-                                <div class="an-bar mt-1" style="--bc:#6366f1;"><span style="width:@pct%"></span></div>
-                            </div>
-                        }
-                    </div>
-                }
+        <section class="ld-card">
+            <div class="ld-head">
+                <span class="ld-t"><i class="ld-ic t-sky bi bi-hospital-fill"></i>Department Workload</span>
+                <span class="ld-chip">@depts.Count dept(s)</span>
             </div>
-        </div>
+            @if (depts.Count == 0)
+            {
+                <div class="ld-empty"><i class="bi bi-hospital"></i>No tests for this selection.</div>
+            }
+            else
+            {
+                <div class="ld-list">
+                    @foreach (var dw in depts)
+                    {
+                        var pct = maxDept > 0 ? (int)Math.Round(dw.TestCount * 100.0 / maxDept) : 0;
+                        var appPct = dw.TestCount > 0 ? (int)Math.Round(dw.ApprovedCount * 100.0 / dw.TestCount) : 0;
+                        <div class="ld-dept">
+                            <div class="ld-dept-row">
+                                <span class="ld-dept-n" title="@dw.DepartmentName">@dw.DepartmentName</span>
+                                <span class="ld-dept-m"><b>@dw.TestCount</b> · @dw.CollectedCount coll · <span class="c-teal">@appPct% appr</span></span>
+                            </div>
+                            <div class="ld-bar"><span style="width:@pct%;--bc:#6366f1"></span></div>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+
+        @* Top investigations *@
+        <section class="ld-card">
+            <div class="ld-head">
+                <span class="ld-t"><i class="ld-ic t-amber bi bi-trophy-fill"></i>Top Investigations</span>
+                <a asp-controller="LabOrderBooking" asp-action="B2COrderList" class="ld-link">View all</a>
+            </div>
+            @if (topTests != null && topTests.Any())
+            {
+                var rank = 1;
+                <div class="ld-list">
+                    @foreach (var test in topTests)
+                    {
+                        <div class="ld-row">
+                            <span class="rank-circle @(rank == 1 ? "rank-1" : rank == 2 ? "rank-2" : rank == 3 ? "rank-3" : "")">@rank</span>
+                            <div class="ld-row-main">
+                                <div class="ld-row-t" title="@test.ItemName">@test.ItemName</div>
+                                <div class="ld-row-s">@test.CategoryName</div>
+                            </div>
+                            <div class="ld-row-end">
+                                <b>@test.OrderCount</b>
+                                <span>@(EmrCurrency.Symbol)@test.TotalRevenue.ToString("N0")</span>
+                            </div>
+                        </div>
+                        rank++;
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="ld-empty"><i class="bi bi-inbox"></i>No tests ordered for this date.</div>
+            }
+        </section>
 
         @* Top B2B clients *@
-        <div class="col-12 col-xl-5">
-            <div class="an-card h-100 shadow-sm p-3">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="an-title"><i class="bi bi-building-fill text-purple me-1" style="color:#7c3aed;"></i>Top B2B Clients</span>
-                    <span class="an-chip bg-light text-secondary border">@clients.Count listed</span>
-                </div>
-                @if (Model.ClientType == "B2C")
-                {
-                    <div class="text-center text-muted py-4" style="font-size:.78rem;">
-                        <i class="bi bi-person-fill d-block mb-1" style="font-size:1.4rem;"></i>
-                        Showing B2C patients only — switch the filter to see B2B partners.
-                    </div>
-                }
-                else if (clients.Count == 0)
-                {
-                    <div class="text-center text-muted py-4" style="font-size:.78rem;">
-                        <i class="bi bi-building d-block mb-1" style="font-size:1.4rem;"></i>No B2B orders for this selection.
-                    </div>
-                }
-                else
-                {
+        <section class="ld-card">
+            <div class="ld-head">
+                <span class="ld-t"><i class="ld-ic t-violet bi bi-building-fill"></i>Top B2B Clients</span>
+                <span class="ld-chip">@clients.Count listed</span>
+            </div>
+            @if (Model.ClientType == "B2C")
+            {
+                <div class="ld-empty"><i class="bi bi-person-fill"></i>Showing B2C patients only — switch the filter to see B2B partners.</div>
+            }
+            else if (clients.Count == 0)
+            {
+                <div class="ld-empty"><i class="bi bi-building"></i>No B2B orders for this selection.</div>
+            }
+            else
+            {
+                <div class="ld-list">
                     @foreach (var c in clients)
                     {
-                        <div class="an-kv">
-                            <span class="k">
-                                <i class="bi @(c.ClientType == "FRANCHISE" ? "bi-shop" : "bi-building") me-1 text-muted"></i>
-                                <strong class="text-dark">@c.ClientName</strong>
+                        <div class="ld-row">
+                            <span class="ld-row-ic"><i class="bi @(c.ClientType == "FRANCHISE" ? "bi-shop" : "bi-building")"></i></span>
+                            <div class="ld-row-main">
+                                <div class="ld-row-t" title="@c.ClientName">@c.ClientName</div>
                                 @if (!string.IsNullOrWhiteSpace(c.ClientCode))
                                 {
-                                    <span class="text-muted font-monospace" style="font-size:.68rem;"> @c.ClientCode</span>
+                                    <div class="ld-row-s font-monospace">@c.ClientCode</div>
                                 }
-                            </span>
-                            <span class="v">@c.OrderCount <span class="text-muted fw-normal" style="font-size:.7rem;">· @Money(c.Amount)</span></span>
-                        </div>
-                    }
-                }
-            </div>
-        </div>
-    </div>
-
-    <div class="row g-4 mb-4">
-        
-        <!-- Left: Phlebotomy Pipeline & Mode Breakdown -->
-        <div class="col-12 col-lg-7">
-            <div class="lab-panel h-100">
-                <div class="panel-header">
-                    <div>
-                        <h2 class="panel-title"><i class="bi bi-activity text-indigo"></i> Phlebotomy Collection Progress</h2>
-                        <small class="text-muted">Status of all scheduled sample collections for @displayDate</small>
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1">
-                            <i class="bi bi-check-circle-fill me-1"></i>@collectedPct% Collected
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Segmented Progress Bar -->
-                <div class="pipeline-bar mb-3">
-                    <div style="width: @collectedPct%; background-color: #10b981;" title="Collected: @Model.Data.Summary.CompletedCollectionsToday (@collectedPct%)"></div>
-                    <div style="width: @pendingPct%; background-color: #f59e0b;" title="Pending: @Model.Data.Summary.PendingCollectionsToday (@pendingPct%)"></div>
-                    <div style="width: @alertPct%; background-color: #ef4444;" title="Re-Collect/Rejected: @(Model.Data.Summary.RecollectSamplesToday + Model.Data.Summary.RejectedSamplesToday) (@alertPct%)"></div>
-                </div>
-
-                <!-- Progress Legend & Counters -->
-                <div class="row g-2 text-center pt-2 pb-3 border-bottom">
-                    <div class="col-3">
-                        <div class="small fw-bold text-success"><i class="bi bi-circle-fill fs-8 me-1"></i>Collected</div>
-                        <div class="h5 mb-0 fw-bold">@Model.Data.Summary.CompletedCollectionsToday</div>
-                        <small class="text-muted">@collectedPct%</small>
-                    </div>
-                    <div class="col-3">
-                        <div class="small fw-bold text-warning"><i class="bi bi-circle-fill fs-8 me-1"></i>Pending</div>
-                        <div class="h5 mb-0 fw-bold">@Model.Data.Summary.PendingCollectionsToday</div>
-                        <small class="text-muted">@pendingPct%</small>
-                    </div>
-                    <div class="col-3">
-                        <div class="small fw-bold text-info"><i class="bi bi-circle-fill fs-8 me-1"></i>Re-Collect</div>
-                        <div class="h5 mb-0 fw-bold">@Model.Data.Summary.RecollectSamplesToday</div>
-                        <small class="text-muted">Samples</small>
-                    </div>
-                    <div class="col-3">
-                        <div class="small fw-bold text-danger"><i class="bi bi-circle-fill fs-8 me-1"></i>Rejected</div>
-                        <div class="h5 mb-0 fw-bold">@Model.Data.Summary.RejectedSamplesToday</div>
-                        <small class="text-muted">Samples</small>
-                    </div>
-                </div>
-
-                <!-- Collection Channels -->
-                <div class="d-flex justify-content-between align-items-center mt-3 pt-1">
-                    <span class="small fw-bold text-uppercase text-muted">Collection Channel Split:</span>
-                    <div class="d-flex gap-3">
-                        <span class="badge bg-light text-dark border p-2 fw-semibold">
-                            <i class="bi bi-hospital me-1 text-primary"></i> In-Lab Walk-ins: <strong class="ms-1">@Model.Data.Summary.InLabOrders</strong>
-                        </span>
-                        <span class="badge bg-light text-dark border p-2 fw-semibold">
-                            <i class="bi bi-house-door me-1 text-success"></i> Home Collections: <strong class="ms-1">@Model.Data.Summary.HomeCollectionOrders</strong>
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Right: Top Investigations Leaderboard -->
-        <div class="col-12 col-lg-5">
-            <div class="lab-panel h-100">
-                <div class="panel-header">
-                    <div>
-                        <h2 class="panel-title"><i class="bi bi-trophy text-warning"></i> Top Booked Investigations</h2>
-                        <small class="text-muted">Most requested tests & profiles today</small>
-                    </div>
-                    <a asp-controller="LabOrderBooking" asp-action="B2COrderList" class="small fw-semibold text-decoration-none">View All</a>
-                </div>
-
-                <div class="top-tests-list">
-                    @if (Model.Data.TopInvestigations != null && Model.Data.TopInvestigations.Any())
-                    {
-                        var rank = 1;
-                        foreach (var test in Model.Data.TopInvestigations)
-                        {
-                            <div class="top-test-item">
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="rank-circle @(rank == 1 ? "rank-1" : rank == 2 ? "rank-2" : rank == 3 ? "rank-3" : "")">@rank</span>
-                                    <div>
-                                        <div class="fw-semibold text-dark text-truncate" style="max-width: 200px;" title="@test.ItemName">
-                                            @test.ItemName
-                                        </div>
-                                        <small class="text-muted">@test.CategoryName</small>
-                                    </div>
-                                </div>
-                                <div class="text-end">
-                                    <span class="badge bg-indigo-subtle text-indigo px-2 py-1 fw-bold" style="background:#e0e7ff; color:#4338ca;">
-                                        @test.OrderCount Orders
-                                    </span>
-                                    <div class="small fw-semibold text-muted mt-1">@(EmrCurrency.Symbol)@test.TotalRevenue.ToString("N0")</div>
-                                </div>
                             </div>
-                            rank++;
-                        }
-                    }
-                    else
-                    {
-                        <div class="text-center py-4 text-muted">
-                            <i class="bi bi-inbox fs-3 d-block mb-2 text-secondary"></i>
-                            <span>No tests ordered for this date.</span>
+                            <div class="ld-row-end">
+                                <b>@c.OrderCount</b>
+                                <span>@Money(c.Amount)</span>
+                            </div>
                         </div>
                     }
                 </div>
-            </div>
-        </div>
-
+            }
+        </section>
     </div>
 
-    @* Patient / Lab Order Queue Panel *@
-    <div class="lab-panel">
-        
-        <div class="panel-header">
-            <div>
-                <h2 class="panel-title">
-                    <i class="bi bi-people-fill text-indigo"></i> Patient Lab Orders & Sample Status Queue
-                </h2>
-                <small class="text-muted">Live queue sorted by Urgent Priority, Booking Time, and Token Number</small>
-            </div>
-
-            <!-- Instant Search & Quick Actions -->
-            <div class="d-flex align-items-center gap-2 flex-wrap">
+    @* ══════════ Patient order queue ══════════ *@
+    <section class="ld-card ld-queue">
+        <div class="ld-head ld-head-wrap">
+            <span class="ld-t"><i class="ld-ic t-indigo bi bi-people-fill"></i>Order &amp; Sample Queue <em>urgent first, then booking time</em></span>
+            <div class="ld-queue-tools">
                 <div class="search-input-group">
                     <i class="bi bi-search"></i>
-                    <input type="text" id="patientSearchInput" class="form-control" placeholder="Search by Patient, Bill, Token, Phone..." onkeyup="filterPatientTable()" />
+                    <input type="text" id="patientSearchInput" class="form-control form-control-sm" placeholder="Search patient, bill, token, phone…" onkeyup="filterPatientTable()" />
                 </div>
-                <a asp-controller="SampleCollection" asp-action="Index" class="btn btn-outline-primary btn-sm fw-semibold px-3 py-2">
-                    <i class="bi bi-eyedropper me-1"></i> Sample Collection Queue
-                </a>
             </div>
         </div>
 
-        <!-- Filter Tabs -->
-        <ul class="nav nav-pills nav-pills-custom mb-3" id="pills-tab" role="tablist">
-            <li class="nav-item">
-                <button class="nav-link active" onclick="setTabFilter('all', this)">
-                    All Orders <span class="badge bg-dark ms-1">@Model.Data.PatientOrders.Count</span>
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link tab-urgent" onclick="setTabFilter('urgent', this)">
-                    <i class="bi bi-exclamation-triangle-fill me-1"></i> Urgent Only 
-                    <span class="badge bg-white text-danger ms-1">@Model.Data.PatientOrders.Count(x => x.IsUrgent)</span>
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link" onclick="setTabFilter('pending', this)">
-                    Pending Samples 
-                    <span class="badge bg-secondary ms-1">@Model.Data.PatientOrders.Count(x => x.PendingCount > 0)</span>
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link" onclick="setTabFilter('collected', this)">
-                    Collected 
-                    <span class="badge bg-secondary ms-1">@Model.Data.PatientOrders.Count(x => x.OverallSampleStatus == "Collected")</span>
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link" onclick="setTabFilter('home', this)">
-                    <i class="bi bi-house-door me-1"></i> Home Collections 
-                    <span class="badge bg-secondary ms-1">@Model.Data.PatientOrders.Count(x => x.CollectionType.Contains("Home", StringComparison.OrdinalIgnoreCase))</span>
-                </button>
-            </li>
+        <ul class="nav nav-pills nav-pills-custom" role="tablist">
+            <li class="nav-item"><button type="button" class="nav-link active" onclick="setTabFilter('all', this)">All <span class="ld-count">@orders.Count</span></button></li>
+            <li class="nav-item"><button type="button" class="nav-link tab-urgent" onclick="setTabFilter('urgent', this)"><i class="bi bi-exclamation-triangle-fill"></i>Urgent <span class="ld-count">@orders.Count(x => x.IsUrgent)</span></button></li>
+            <li class="nav-item"><button type="button" class="nav-link" onclick="setTabFilter('pending', this)">Pending <span class="ld-count">@orders.Count(x => x.PendingCount > 0)</span></button></li>
+            <li class="nav-item"><button type="button" class="nav-link" onclick="setTabFilter('collected', this)">Collected <span class="ld-count">@orders.Count(x => x.OverallSampleStatus == "Collected")</span></button></li>
+            <li class="nav-item"><button type="button" class="nav-link" onclick="setTabFilter('home', this)"><i class="bi bi-house-door"></i>Home <span class="ld-count">@orders.Count(x => (x.CollectionType ?? "").Contains("Home", StringComparison.OrdinalIgnoreCase))</span></button></li>
         </ul>
 
-        <!-- Patient Orders Table -->
-        <div class="table-responsive rounded-3 border">
+        <div class="table-responsive ld-table-wrap">
             <table class="table lab-table align-middle" id="patientOrderTable">
                 <thead>
                     <tr>
-                        <th style="width: 130px;">Priority / Token</th>
+                        <th>Token</th>
                         <th>Bill No</th>
-                        <th>Patient Information</th>
-                        <th>Booking Time</th>
+                        <th>Patient</th>
+                        <th>Booked</th>
                         <th>Type</th>
-                        <th>Investigations / Profiles</th>
-                        <th>Sample Status</th>
-                        <th>Amount</th>
-                        <th class="text-center" style="width: 140px;">Actions</th>
+                        <th>Investigations</th>
+                        <th>Sample</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @if (Model.Data.PatientOrders != null && Model.Data.PatientOrders.Any())
+                    @if (orders.Any())
                     {
-                        foreach (var order in Model.Data.PatientOrders)
+                        foreach (var order in orders)
                         {
                             var isUrgent = order.IsUrgent;
-                            var isHome = order.CollectionType.Contains("Home", StringComparison.OrdinalIgnoreCase);
+                            var isHome = (order.CollectionType ?? "").Contains("Home", StringComparison.OrdinalIgnoreCase);
                             var statusClass = order.OverallSampleStatus switch
                             {
-                                "Collected" => "bg-success-subtle text-success border border-success",
-                                "Pending" => "bg-warning-subtle text-warning-emphasis border border-warning",
-                                "Partially Collected" => "bg-info-subtle text-info border border-info",
-                                _ => "bg-secondary-subtle text-secondary"
+                                "Collected" => "st-ok",
+                                "Pending" => "st-wait",
+                                "Partially Collected" => "st-part",
+                                _ => "st-none"
                             };
 
                             <tr class="patient-order-row @(isUrgent ? "urgent-row" : "")"
                                 data-urgent="@(isUrgent ? "true" : "false")"
-                                data-status="@order.OverallSampleStatus.ToLower()"
+                                data-status="@((order.OverallSampleStatus ?? "").ToLower())"
                                 data-pending="@(order.PendingCount > 0 ? "true" : "false")"
                                 data-type="@(isHome ? "home" : "lab")">
-                                
-                                <!-- Priority & Token -->
-                                <td>
+                                <td class="text-nowrap">
                                     @if (isUrgent)
                                     {
-                                        <div class="mb-1">
-                                            <span class="urgent-badge-glow">
-                                                <i class="bi bi-exclamation-octagon-fill"></i> URGENT
-                                            </span>
-                                        </div>
+                                        <span class="urgent-badge-glow" title="Urgent"><i class="bi bi-lightning-fill"></i>STAT</span>
                                     }
-                                    <span class="badge bg-dark-subtle text-dark fw-bold font-monospace">
-                                        @(order.TokenNo ?? "—")
-                                    </span>
+                                    <span class="ld-token">@(order.TokenNo ?? "—")</span>
                                 </td>
-
-                                <!-- Bill No -->
+                                <td><span class="ld-bill">@order.BillNo</span></td>
                                 <td>
-                                    <span class="fw-semibold font-monospace text-primary">@order.BillNo</span>
-                                </td>
-
-                                <!-- Patient Information -->
-                                <td>
-                                    <div class="fw-bold text-dark">@order.PatientName</div>
-                                    <div class="small text-muted d-flex align-items-center gap-2">
-                                        <span><i class="bi bi-person-badge me-1"></i>@order.PatientCode</span>
-                                        <span>•</span>
-                                        <span>@(order.Age.HasValue ? $"{order.Age}y" : "") @(order.Gender ?? "")</span>
+                                    <div class="ld-pt">@order.PatientName</div>
+                                    <div class="ld-pt-s">
+                                        @order.PatientCode
+                                        @if (order.Age.HasValue || !string.IsNullOrWhiteSpace(order.Gender))
+                                        {
+                                            <span>· @(order.Age.HasValue ? $"{order.Age}y" : "") @(order.Gender ?? "")</span>
+                                        }
                                         @if (!string.IsNullOrWhiteSpace(order.PhoneNumber))
                                         {
-                                            <span>•</span>
-                                            <span><i class="bi bi-telephone me-1"></i>@order.PhoneNumber</span>
+                                            <span>· @order.PhoneNumber</span>
                                         }
                                     </div>
                                 </td>
-
-                                <!-- Booking Time -->
-                                <td>
-                                    <div class="fw-semibold">@order.BookingDate.ToString("hh:mm tt")</div>
-                                    <small class="text-muted">@order.BookingDate.ToString("dd MMM")</small>
+                                <td class="text-nowrap">
+                                    <div class="ld-pt-m">@order.BookingDate.ToString("hh:mm tt")</div>
+                                    <div class="ld-pt-s">@order.BookingDate.ToString("dd MMM")</div>
                                 </td>
-
-                                <!-- Collection Type -->
                                 <td>
-                                    @if (isHome)
-                                    {
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle">
-                                            <i class="bi bi-house-door-fill me-1"></i>Home
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
-                                            <i class="bi bi-hospital me-1"></i>In-Lab
-                                        </span>
-                                    }
+                                    <span class="ld-type @(isHome ? "is-home" : "")"><i class="bi @(isHome ? "bi-house-door-fill" : "bi-hospital")"></i>@(isHome ? "Home" : "In-lab")</span>
                                 </td>
-
-                                <!-- Investigations / Profiles -->
                                 <td>
-                                    <div class="d-flex align-items-center gap-1 flex-wrap" style="max-width: 320px;">
-                                        <span class="badge bg-indigo-subtle text-indigo fw-semibold" style="background:#e0e7ff; color:#4338ca;">
-                                            @order.TotalItems @(order.TotalItems == 1 ? "Test" : "Tests")
-                                        </span>
-                                        <span class="small text-truncate text-secondary" style="max-width: 240px;" title="@order.TestSummary">
-                                            @order.TestSummary
-                                        </span>
+                                    <div class="ld-tests">
+                                        <span class="ld-tests-n">@order.TotalItems</span>
+                                        <span class="ld-tests-t" title="@order.TestSummary">@order.TestSummary</span>
                                     </div>
                                 </td>
-
-                                <!-- Sample Status -->
-                                <td>
-                                    <span class="badge @statusClass px-2 py-1 fw-bold">
-                                        @order.OverallSampleStatus
-                                    </span>
-                                    <div class="small text-muted mt-1">
-                                        <span>@order.CollectedCount/@order.TotalItems coll</span>
-                                        @if (order.PendingCount > 0)
-                                        {
-                                            <span class="text-warning-emphasis ms-1">(@order.PendingCount pend)</span>
-                                        }
-                                    </div>
+                                <td class="text-nowrap">
+                                    <span class="ld-status @statusClass">@order.OverallSampleStatus</span>
+                                    <div class="ld-pt-s">@order.CollectedCount/@order.TotalItems coll@(order.PendingCount > 0 ? $" · {order.PendingCount} pend" : "")</div>
                                 </td>
-
-                                <!-- Total Amount & Payment -->
-                                <td>
-                                    <div class="fw-bold text-dark">@EmrCurrency.Format(order.TotalAmount)</div>
-                                    @if (order.PaymentStatus == "P")
-                                    {
-                                        <span class="badge bg-success-subtle text-success" style="font-size: 0.72rem;">Paid</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-danger-subtle text-danger" style="font-size: 0.72rem;">Unpaid</span>
-                                    }
+                                <td class="text-end text-nowrap">
+                                    <div class="ld-pt-m">@EmrCurrency.Format(order.TotalAmount)</div>
+                                    <span class="ld-pay @(order.PaymentStatus == "P" ? "is-paid" : "")">@(order.PaymentStatus == "P" ? "Paid" : "Unpaid")</span>
                                 </td>
-
-                                <!-- Actions -->
                                 <td class="text-center">
-                                    <div class="btn-group btn-group-sm">
-                                        <a asp-controller="SampleCollection" asp-action="Index" class="btn btn-outline-primary" title="Go to Sample Collection" data-bs-toggle="tooltip">
-                                            <i class="bi bi-eyedropper"></i>
-                                        </a>
-                                        <a href="@Html.EncryptedUrl("PrintBarcode", "SampleCollection", new { labOrderId = order.LabOrderId })" target="_blank" class="btn btn-outline-dark" title="Print Barcode Labels" data-bs-toggle="tooltip">
-                                            <i class="bi bi-upc-scan"></i>
-                                        </a>
-                                        <button type="button" class="btn btn-outline-secondary" onclick="viewOrderSummaryModal(@order.LabOrderId, '@order.BillNo', '@order.PatientName', '@order.TestSummary', '@order.OverallSampleStatus', '@order.TotalAmount')" title="Quick View" data-bs-toggle="tooltip">
-                                            <i class="bi bi-eye"></i>
-                                        </button>
+                                    <div class="btn-group btn-group-sm ld-acts">
+                                        <a asp-controller="SampleCollection" asp-action="Index" class="btn btn-outline-primary" title="Sample Collection" data-bs-toggle="tooltip"><i class="bi bi-eyedropper"></i></a>
+                                        <a href="@Html.EncryptedUrl("PrintBarcode", "SampleCollection", new { labOrderId = order.LabOrderId })" target="_blank" class="btn btn-outline-dark" title="Print Barcode Labels" data-bs-toggle="tooltip"><i class="bi bi-upc-scan"></i></a>
+                                        <button type="button" class="btn btn-outline-secondary" title="Quick View" data-bs-toggle="tooltip"
+                                                data-bill="@order.BillNo" data-patient="@order.PatientName" data-tests="@order.TestSummary"
+                                                data-status="@order.OverallSampleStatus" data-amount="@order.TotalAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                onclick="viewOrderSummaryModal(this)"><i class="bi bi-eye"></i></button>
                                     </div>
                                 </td>
                             </tr>
@@ -1074,21 +448,17 @@
                     else
                     {
                         <tr>
-                            <td colspan="9" class="text-center py-5 text-muted">
-                                <i class="bi bi-inbox fs-2 d-block mb-2 text-secondary"></i>
-                                <h5 class="fw-normal">No Lab Orders found for @displayDate</h5>
-                                <p class="small text-muted mb-3">Try changing the date or create a new booking.</p>
-                                <a asp-controller="LabOrderBooking" asp-action="B2CBooking" class="btn btn-primary btn-sm px-3">
-                                    <i class="bi bi-plus-circle me-1"></i> Create Lab Booking
-                                </a>
+                            <td colspan="9" class="ld-empty ld-empty-lg">
+                                <i class="bi bi-inbox"></i>
+                                <div>No lab orders for @displayDate</div>
+                                <a asp-controller="LabOrderBooking" asp-action="B2CBooking" class="ld-btn-primary mt-2"><i class="bi bi-plus-lg"></i>New Booking</a>
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
-
-    </div>
+    </section>
 
 </div>
 

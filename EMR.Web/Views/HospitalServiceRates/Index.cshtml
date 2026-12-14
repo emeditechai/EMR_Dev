@@ -16,6 +16,7 @@
         <a asp-controller="HospitalServices" asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-gear-wide-connected me-1"></i>Hospital Services
         </a>
+        <partial name="_ListExportButtons" model='new EMR.Web.Services.ListExportButtons("MASTER.HOSPITALSERVICERATES", new { tariffCategoryId = (int?)ViewBag.TariffCategoryId, hospitalServiceId = (int?)ViewBag.HospitalServiceId })' />
         <a asp-permission="MASTER.HOSPITALSERVICERATES:ADD" asp-action="Create" asp-encrypted-route-tariffCategoryId="@ViewBag.TariffCategoryId" asp-encrypted-route-hospitalServiceId="@ViewBag.HospitalServiceId" class="btn btn-primary shadow-sm">
             <i class="bi bi-plus-lg me-1"></i>Add Service Rate
         </a>

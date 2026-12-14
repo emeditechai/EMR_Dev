@@ -42,13 +42,14 @@
             });
         }
 
-        function viewOrderSummaryModal(orderId, billNo, patientName, testSummary, status, amount) {
-            document.getElementById('modalBillNo').innerText = billNo;
-            document.getElementById('modalPatientName').innerText = patientName;
-            document.getElementById('modalTests').innerText = testSummary || 'No specific tests found.';
-            document.getElementById('modalStatus').innerText = status;
-            document.getElementById('modalAmount').innerText = '' + (window.emrMoney ?? (v => '\u20B9' + Number(v).toFixed(2)))(parseFloat(amount));
-            document.getElementById('modalSampleColLink').href = '/SampleCollection/Index';
+        // Quick view: values come from the button's data-* attributes (safe for names with quotes)
+        function viewOrderSummaryModal(btn) {
+            var d = btn.dataset;
+            document.getElementById('modalBillNo').innerText = d.bill || '';
+            document.getElementById('modalPatientName').innerText = d.patient || '';
+            document.getElementById('modalTests').innerText = d.tests || 'No specific tests found.';
+            document.getElementById('modalStatus').innerText = d.status || '';
+            document.getElementById('modalAmount').innerText = '' + (window.emrMoney ?? (v => (window.emrCurrency?.symbol ?? '\u20B9') + Number(v).toFixed(2)))(parseFloat(d.amount));
 
             var modal = new bootstrap.Modal(document.getElementById('orderSummaryModal'));
             modal.show();

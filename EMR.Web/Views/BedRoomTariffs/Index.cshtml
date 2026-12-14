@@ -18,6 +18,7 @@
         <a asp-controller="BedCategories" asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-bookmark-star me-1"></i>Bed Categories
         </a>
+        <partial name="_ListExportButtons" model='new EMR.Web.Services.ListExportButtons("MASTER.BEDROOMTARIFFS", new { wardId = (int?)ViewBag.WardId, roomId = (int?)ViewBag.RoomId, bedCategoryId = (int?)ViewBag.BedCategoryId, tariffCategoryId = (int?)ViewBag.TariffCategoryId })' />
         <a asp-permission="MASTER.BEDROOMTARIFFS:ADD" asp-action="Create" asp-encrypted-route-wardId="@ViewBag.WardId" asp-encrypted-route-roomId="@ViewBag.RoomId" asp-encrypted-route-bedCategoryId="@ViewBag.BedCategoryId" asp-encrypted-route-tariffCategoryId="@ViewBag.TariffCategoryId" class="btn btn-primary shadow-sm">
             <i class="bi bi-plus-lg me-1"></i>Add Tariff Rate
         </a>

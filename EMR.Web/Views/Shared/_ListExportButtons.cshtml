@@ -1,0 +1,10 @@
+@model EMR.Web.Services.ListExportButtons
+@using Microsoft.AspNetCore.Routing
+@* Excel / CSV download of a master list, built on the server (Services/ListExport.cs), with the filters on the screen. *@
+@{
+    string Link(string format) { var rv = new RouteValueDictionary(Model.Route) { ["format"] = format }; return Url.ActionEncrypted(Model.Action, rv); }
+}
+<div class="btn-group" role="group" aria-label="Export list" asp-permission="@(Model.Permission + ":EXPORT")">
+    <a href="@Link("excel")" class="btn btn-outline-success" title="Download the list as Excel (filters on the screen)"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+    <a href="@Link("csv")" class="btn btn-outline-secondary" title="Download the list as CSV (filters on the screen)"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+</div>

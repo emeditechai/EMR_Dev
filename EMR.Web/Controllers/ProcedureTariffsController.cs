@@ -1,3 +1,4 @@
+using EMR.Shared.Security;
 using EMR.Web.ApiClients;
 using EMR.Web.Extensions;
 using EMR.Web.Models.ViewModels;
@@ -176,5 +177,37 @@ public class ProcedureTariffsController(
 
         TempData["SuccessMessage"] = "Procedure Tariff deleted successfully.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // ── Export: the list as filtered on the screen, Excel or CSV, built on the server (Services/ListExport) ──
+    [HttpGet, RequiresPermission("MASTER.PROCEDURETARIFFS", PermissionControls.Export)]
+    public async Task<IActionResult> Export(string? format, int? tariffCategoryId = null, int? procedureId = null)
+    {
+        var companyId = User.GetCompanyId();
+        var branchId = User.GetCurrentBranchId() ?? 1;
+        try
+        {
+            var list = (await apiClient.GetProcedureTariffsAsync(branchId, tariffCategoryId, procedureId, companyId)).ToList();
+            var cur = EMR.Common.EmrCurrency.Symbol;
+            var sheet = new ExportSheet("Procedure Tariffs", "Procedure Tariff Master", [
+                new("Branch"), new("Tariff Category"), new("Patient Category"), new("Procedure Code"), new("Procedure"), new("Procedure Category"),
+                new("Department"), new("Speciality"), new($"Surgeon ({cur})", ExportKind.Money), new($"Assistant ({cur})", ExportKind.Money),
+                new($"Anaesthetist ({cur})", ExportKind.Money), new($"OT ({cur})", ExportKind.Money), new($"Equipment ({cur})", ExportKind.Money),
+                new($"Consumables ({cur})", ExportKind.Money), new($"Nursing ({cur})", ExportKind.Money), new($"Total ({cur})", ExportKind.Money),
+                new("Effective From", ExportKind.Date), new("Effective To", ExportKind.Date), new("Status")])
+                .AddRange(list, x => [x.BranchName, x.TariffCategoryName, x.PatientCategory, x.ProcedureCode, x.ProcedureName, x.ProcedureCategory,
+                    x.DepartmentName, x.SpecialityName, x.SurgeonFee, x.AssistantFee, x.AnaesthetistFee, x.OtCharges, x.EquipmentCharges,
+                    x.ConsumableCharges, x.NursingCharges, x.TotalRate, x.EffectiveFrom, x.EffectiveTo, x.IsActive ? "Active" : "Inactive"]);
+            string?[] filters = [ListExport.Filter("Tariff category", tariffCategoryId, await tariffService.GetTariffCategoryOptionsAsync(tariffCategoryId, companyId, branchId)),
+                ListExport.Filter("Procedure", procedureId, await tariffService.GetProcedureOptionsAsync(procedureId, branchId))];
+            await auditLogService.LogActivityAsync("IPD Masters", "MASTER.PROCEDURETARIFFS.Export", $"Procedure tariff list exported ({ListExport.Format(format)}, {list.Count} rows)",
+                User.GetUserId(), branchId, "IPD");
+            return ListExport.File(format, "ProcedureTariffs", User, filters, [sheet]);
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "The list could not be exported: the EMR API is not reachable. Try again in a moment.";
+            return this.RedirectToActionEncrypted(nameof(Index), new { tariffCategoryId, procedureId });
+        }
     }
 }
