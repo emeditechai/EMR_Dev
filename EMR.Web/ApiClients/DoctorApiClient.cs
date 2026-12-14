@@ -25,6 +25,19 @@ public class DoctorApiClient : IDoctorApiClient
         return response?.Data ?? new DoctorPagedList();
     }
 
+    public async Task<DoctorExport> ExportAsync(int? companyId, int? branchId, string? search, string? status, string? referral,
+        string? speciality, string? department, int? doctorId, string? deptType)
+    {
+        var q = new List<string>();
+        if (companyId is > 0) q.Add($"companyId={companyId}");
+        if (branchId.HasValue) q.Add($"branchId={branchId}");
+        if (doctorId is > 0) q.Add($"doctorId={doctorId}");
+        void Add(string k, string? v) { if (!string.IsNullOrWhiteSpace(v)) q.Add($"{k}={Uri.EscapeDataString(v.Trim())}"); }
+        Add("search", search); Add("status", status); Add("referral", referral); Add("speciality", speciality); Add("department", department); Add("deptType", deptType);
+        var response = await _http.GetFromJsonAsync<ApiResponse<DoctorExport>>("api/doctors/export" + (q.Count > 0 ? "?" + string.Join("&", q) : ""));
+        return response?.Data ?? new DoctorExport();
+    }
+
     public async Task<PagedResult<DoctorListItem>> GetListAsync(int? branchId = null, string? searchQuery = null, int pageNumber = 1, int pageSize = 10, int? companyId = null)
     {
         var url = "api/doctors";

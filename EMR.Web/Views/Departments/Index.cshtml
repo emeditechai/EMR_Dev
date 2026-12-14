@@ -8,6 +8,13 @@
     var ipdCount = Model.Count(x => x.DeptType == "IPD");
     var labCount = Model.Count(x => x.DeptType == "Lab");
     var medCount = Model.Count(x => x.DeptType == "Med");
+    // Type filter: the types in use, in a fixed order, then any others
+    var typeOrder = new[] { "OPD", "IPD", "LAB", "MED", "GENERAL", "OTHER" };
+    var types = Model.Where(x => !string.IsNullOrWhiteSpace(x.DeptType))
+                     .GroupBy(x => x.DeptType!.Trim(), StringComparer.OrdinalIgnoreCase)
+                     .Select(g => (Type: g.Key, Count: g.Count()))
+                     .OrderBy(t => Array.IndexOf(typeOrder, t.Type.ToUpperInvariant()) is var ix && ix < 0 ? 99 : ix).ThenBy(t => t.Type)
+                     .ToList();
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -77,6 +84,46 @@
     </div>
 </div>
 
+@* Filter panel - filters the rows on the page (the whole list is loaded) *@
+<div class="dashboard-panel mb-3" id="deptFilters">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small text-muted mb-1" for="fDept"><i class="bi bi-building me-1"></i>Department name</label>
+            <select id="fDept">
+                <option value="">All departments</option>
+                @foreach (var d in Model.OrderBy(x => x.DeptName))
+                {
+                    <option value="@d.DeptId">@d.DeptName (@d.DeptCode)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1" for="fType"><i class="bi bi-tags me-1"></i>Type</label>
+            <select id="fType" class="form-select">
+                <option value="">All types (@total)</option>
+                @foreach (var t in types)
+                {
+                    <option value="@t.Type.ToUpperInvariant()">@t.Type (@t.Count)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1" for="fStatus"><i class="bi bi-toggle-on me-1"></i>Status</label>
+            <select id="fStatus" class="form-select">
+                <option value="">All</option>
+                <option value="1">Active (@active)</option>
+                <option value="0">Inactive (@inactive)</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2 align-items-center">
+            <button type="button" class="btn btn-outline-secondary" id="fClear" title="Show all departments">
+                <i class="bi bi-x-circle me-1"></i>Clear
+            </button>
+            <span class="small text-muted text-nowrap" id="fCount">@total shown</span>
+        </div>
+    </div>
+</div>
+
 <div class="dashboard-panel table-responsive">
     <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
@@ -94,8 +141,8 @@
             @{int i = 1;}
             @foreach (var item in Model)
             {
-                <tr>
-                    <td class="text-muted small">@(i++)</td>
+                <tr class="dept-row" data-id="@item.DeptId" data-type="@(item.DeptType?.Trim().ToUpperInvariant())" data-active="@(item.IsActive ? "1" : "0")">
+                    <td class="text-muted small dept-no">@(i++)</td>
                     <td>
                         <span class="badge text-bg-light border text-dark font-monospace fs-6">@item.DeptCode</span>
                     </td>
@@ -141,6 +188,15 @@
                     </td>
                 </tr>
             }
+            @if (Model.Any())
+            {
+                <tr id="deptNoMatch" hidden>
+                    <td colspan="7" class="text-center text-muted py-5">
+                        <i class="bi bi-funnel fs-2 d-block mb-2 opacity-50"></i>
+                        No department matches the filter. <button type="button" class="btn btn-link p-0 align-baseline" id="fClear2">Clear the filter</button>
+                    </td>
+                </tr>
+            }
             @if (!Model.Any())
             {
                 <tr>
@@ -153,3 +209,9 @@
         </tbody>
     </table>
 </div>
+
+@section Scripts {
+    <link rel="stylesheet" href="~/lib/tom-select/dist/css/tom-select.bootstrap5.min.css" />
+    <script src="~/lib/tom-select/dist/js/tom-select.complete.min.js"></script>
+    <script src="~/js/views/Departments/Index.js" asp-append-version="true"></script>
+}

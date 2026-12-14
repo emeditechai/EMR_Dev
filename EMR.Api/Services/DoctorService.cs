@@ -49,6 +49,25 @@ public class DoctorService(IDbConnectionFactory db) : IDoctorService
         return result;
     }
 
+    // ─── EXPORT (2668) ────────────────────────────────────────────────────────
+
+    public async Task<DoctorExport> ExportAsync(int? companyId, int? branchId, string? search, string? status, string? referral,
+        string? speciality, string? department, int? doctorId, string? deptType)
+    {
+        using var con = db.CreateConnection();
+        using var multi = await con.QueryMultipleAsync("usp_Api_Doctor_Export", new
+        {
+            CompanyId = companyId, BranchId = branchId, Search = search, Status = status, Referral = referral,
+            Speciality = speciality, Department = department, DoctorId = doctorId,
+            DeptType = deptType is "OPD" or "LAB" or "IPD" or "MED" ? deptType : null
+        }, commandType: CommandType.StoredProcedure, commandTimeout: 120);
+        return new DoctorExport
+        {
+            Doctors = (await multi.ReadAsync<DoctorExportRow>()).ToList(),
+            Fees = (await multi.ReadAsync<DoctorExportFee>()).ToList()
+        };
+    }
+
     // ─── GET BY ID ────────────────────────────────────────────────────────────
 
     public async Task<DoctorDetail?> GetByIdAsync(int doctorId, int? branchId = null, int? companyId = null)

@@ -171,6 +171,62 @@ public class DoctorsController(
         }
     }
 
+    // ── Export: every doctor matching the filters on the screen (all pages), Excel or CSV, built on the server
+    //    (Services/ListExport; data EMR.Api api/doctors/export -> usp_Api_Doctor_Export, SQLScripts/2668) ──
+    [HttpGet, RequiresPermission("MASTER.DOCTORS", PermissionControls.Export)]
+    public async Task<IActionResult> Export(string? format, string? search = null, string? status = null, string? referral = null,
+        string? speciality = null, string? department = null, string? deptType = null, int? doctorId = null)
+    {
+        var branchId = User.GetCurrentBranchId();
+        status = status?.Trim().ToLowerInvariant() is "active" or "inactive" or "suspended" ? status.Trim().ToLowerInvariant() : null;
+        referral = referral?.Trim().ToLowerInvariant() is "yes" or "no" ? referral.Trim().ToLowerInvariant() : null;
+        deptType = deptType?.Trim().ToUpperInvariant() is "OPD" or "LAB" or "IPD" or "MED" ? deptType.Trim().ToUpperInvariant() : null;
+        search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        speciality = string.IsNullOrWhiteSpace(speciality) ? null : speciality.Trim();
+        department = string.IsNullOrWhiteSpace(department) ? null : department.Trim();
+        doctorId = doctorId is > 0 ? doctorId : null;
+        try
+        {
+            var data = await doctorApiClient.ExportAsync(User.GetCompanyId(), branchId, search, status, referral, speciality, department, doctorId, deptType);
+            var cur = EMR.Common.EmrCurrency.Symbol;
+            var fees = data.Fees.ToLookup(f => f.DoctorId);
+
+            var doctors = new ExportSheet("Doctors", "Doctor Master", [
+                new("Doctor ID", ExportKind.Int, 10), new("Doctor Name", Width: 28), new("Gender"), new("Date of Birth", ExportKind.Date),
+                new("Mobile"), new("Email", Width: 28), new("Licence No"), new("Primary Speciality", Width: 22), new("Secondary Speciality", Width: 22),
+                new("Departments", Width: 40), new("Branches", Width: 24), new("Consulting Fees", Width: 40),
+                new("Referral Doctor", ExportKind.YesNo), new("RMO", ExportKind.YesNo), new("Under Payroll", ExportKind.YesNo),
+                new("Marketing Executive", Width: 22), new("Executive Type"), new("Status"), new("Suspended", ExportKind.YesNo),
+                new("Suspend Reason", Width: 28), new("Suspended On", ExportKind.DateTime), new("Joining Date", ExportKind.Date), new("Created On", ExportKind.DateTime)])
+                .AddRange(data.Doctors, d => [d.DoctorId, d.FullName, d.Gender, d.DateOfBirth, d.PhoneNumber, d.EmailId, d.MedicalLicenseNo,
+                    d.PrimarySpeciality, d.SecondarySpeciality, d.Departments, d.Branches,
+                    string.Join(", ", fees[d.DoctorId].Select(f => $"{f.ServiceName} ({EMR.Common.EmrCurrency.Format(f.Amount)})")),
+                    d.IsReferralDoctor, d.IsRMO, d.IsUnderPayroll, d.MarketingExecutiveName, d.MarketingExecutiveType,
+                    d.IsActive ? "Active" : "Inactive", d.IsSuspended, d.SuspendReason, d.SuspendedAt, d.JoiningDate, d.CreatedDate]);
+
+            var feeSheet = new ExportSheet("Consulting Fees", "Doctor Consulting Fees", [
+                new("Doctor ID", ExportKind.Int, 10), new("Doctor Name", Width: 28), new("Consulting Service", Width: 32),
+                new($"Fee ({cur})", ExportKind.Money), new("Branch", Width: 20), new("Grace Time (min)", ExportKind.Int)])
+                .AddRange(data.Fees, f => [f.DoctorId, f.DoctorName, f.ServiceName, f.Amount, f.BranchName, f.GraceTime]);
+
+            string?[] filters = [ListExport.Filter("Search", search),
+                ListExport.Filter("Status", status is null ? null : char.ToUpperInvariant(status[0]) + status[1..]),
+                ListExport.Filter("Referral doctor", referral switch { "yes" => "Yes", "no" => "No", _ => null }),
+                ListExport.Filter("Type", deptType), ListExport.Filter("Speciality", speciality), ListExport.Filter("Department", department),
+                ListExport.Filter("Doctor", doctorId is null ? null : data.Doctors.FirstOrDefault()?.FullName ?? $"#{doctorId}")];
+            await auditLogService.LogActivityAsync("MasterData", "MASTER.DOCTORS.Export",
+                $"Doctor list exported ({ListExport.Format(format)}, {data.Doctors.Count} doctors)", User.GetUserId(), branchId, "MASTER");
+            // Excel: doctors + a sheet of fees; CSV: the doctors (one sheet)
+            return ListExport.File(format, "DoctorMaster", User, filters, [doctors, feeSheet]);
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "Doctor list export failed: EMR API not reachable.");
+            TempData["ErrorMessage"] = "The doctor list could not be exported: the EMR API is not reachable. Try again in a moment.";
+            return this.RedirectToActionEncrypted(nameof(Index), new { search, status, referral, speciality, department, deptType, doctorId });
+        }
+    }
+
     [HttpGet]
     public async Task<IActionResult> SearchDoctors(string q)
     {

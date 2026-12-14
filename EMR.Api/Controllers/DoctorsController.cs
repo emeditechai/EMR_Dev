@@ -35,11 +35,27 @@ public class DoctorsController(IDoctorService doctorService) : ControllerBase
         [FromQuery] int? doctorId = null, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 25, [FromQuery] string? deptType = null)
     {
         var data = await doctorService.GetPagedListAsync(companyId, branchId, search?.Trim(),
-            status?.Trim().ToLowerInvariant() is "active" or "inactive" ? status.Trim().ToLowerInvariant() : null,
-            referral?.Trim().ToLowerInvariant() is "yes" or "no" ? referral.Trim().ToLowerInvariant() : null,
+            Status(status), Referral(referral),
             speciality?.Trim(), department?.Trim(), doctorId, pageNumber, pageSize, deptType?.Trim().ToUpperInvariant());
         return Ok(ApiResponse<DoctorPagedList>.Ok(data));
     }
+
+    // GET api/doctors/export - every doctor matching the Doctor Master filters, with their fees (Excel / CSV download, 2668)
+    [HttpGet("export")]
+    [ProducesResponseType(typeof(ApiResponse<DoctorExport>), 200)]
+    public async Task<IActionResult> Export(
+        [FromQuery] int? companyId, [FromQuery] int? branchId, [FromQuery] string? search = null, [FromQuery] string? status = null,
+        [FromQuery] string? referral = null, [FromQuery] string? speciality = null, [FromQuery] string? department = null,
+        [FromQuery] int? doctorId = null, [FromQuery] string? deptType = null)
+    {
+        var data = await doctorService.ExportAsync(companyId, branchId, search?.Trim(), Status(status), Referral(referral),
+            speciality?.Trim(), department?.Trim(), doctorId, deptType?.Trim().ToUpperInvariant());
+        return Ok(ApiResponse<DoctorExport>.Ok(data));
+    }
+
+    // the list's status filter: active / inactive / suspended (2484); referral: yes / no
+    private static string? Status(string? s) => s?.Trim().ToLowerInvariant() is "active" or "inactive" or "suspended" ? s.Trim().ToLowerInvariant() : null;
+    private static string? Referral(string? s) => s?.Trim().ToLowerInvariant() is "yes" or "no" ? s.Trim().ToLowerInvariant() : null;
 
     // ── GET /api/doctors/5 ───────────────────────────────────────────────────
 

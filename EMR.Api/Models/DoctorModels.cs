@@ -99,3 +99,46 @@ public class DoctorDeptOption
     public string Name { get; set; } = "";
     public string Type { get; set; } = "";
 }
+
+/// <summary>Doctor Master Excel / CSV download (SQLScripts/2668): every doctor that matches the list's filters, and their fees.</summary>
+public class DoctorExport
+{
+    public List<DoctorExportRow> Doctors { get; set; } = [];
+    public List<DoctorExportFee> Fees { get; set; } = [];
+}
+
+public class DoctorExportRow
+{
+    public int DoctorId { get; set; }
+    public string FullName { get; set; } = "";
+    public string? Gender { get; set; }
+    public DateTime? DateOfBirth { get; set; }
+    public string? PhoneNumber { get; set; }
+    public string? EmailId { get; set; }
+    public string? MedicalLicenseNo { get; set; }
+    public string? PrimarySpeciality { get; set; }
+    public string? SecondarySpeciality { get; set; }
+    public string Departments { get; set; } = "";
+    public string Branches { get; set; } = "";
+    public bool IsReferralDoctor { get; set; }
+    public bool IsRMO { get; set; }
+    public bool IsUnderPayroll { get; set; }
+    public string? MarketingExecutiveName { get; set; }
+    public string? MarketingExecutiveType { get; set; }
+    public bool IsActive { get; set; }
+    public bool IsSuspended { get; set; }
+    public string? SuspendReason { get; set; }
+    public DateTime? SuspendedAt { get; set; }
+    public DateTime? JoiningDate { get; set; }
+    public DateTime CreatedDate { get; set; }
+}
+
+public class DoctorExportFee
+{
+    public int DoctorId { get; set; }
+    public string DoctorName { get; set; } = "";
+    public string ServiceName { get; set; } = "";
+    public decimal Amount { get; set; }
+    public string? BranchName { get; set; }
+    public int? GraceTime { get; set; }
+}
