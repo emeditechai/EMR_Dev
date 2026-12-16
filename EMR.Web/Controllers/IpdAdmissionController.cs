@@ -195,6 +195,23 @@ public class IpdAdmissionController(
     public async Task<IActionResult> GetAreasByCity(int cityId) =>
         Json((await areaService.GetByCityAsync(cityId)).Where(a => a.IsActive).Select(a => new { a.AreaId, a.AreaName }));
 
+    // Pincode -> Country / State / District / City / Area for the admission form (SQLScripts/2680, as OPD/LookupPincode)
+    [HttpGet]
+    public async Task<IActionResult> LookupPincode(string? pincode, [FromServices] PincodeApiClient pincodes)
+    {
+        pincode = (pincode ?? "").Trim();
+        if (pincode.Length != 6 || !pincode.All(char.IsAsciiDigit) || pincode[0] == '0')
+            return Json(new { success = false, message = "Enter a 6-digit pincode." });
+        try
+        {
+            return Json(new { success = true, data = await pincodes.LookupAsync(pincode) });
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException)
+        {
+            return Json(new { success = false, message = "The pincode could not be looked up now. Choose the city and area from the lists." });
+        }
+    }
+
     // ── save ────────────────────────────────────────────────────────────────────────────────────────────────
     private async Task<string?> SaveUploadAsync(IFormFile? file, string folder, string[] allowed)
     {

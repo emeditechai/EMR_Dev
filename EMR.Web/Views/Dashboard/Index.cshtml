@@ -100,6 +100,7 @@
 }
 
 <link rel="stylesheet" href="~/css/views/Dashboard/Index.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/views/Dashboard/weather.css" asp-append-version="true" />
 
 <div class="dashboard-page home-v2">
     @* 1. Greeting, where the user is working, and "Go to" any page they may open *@
@@ -117,6 +118,10 @@
                 }
                 <span class="home-chip ghost"><i class="bi bi-calendar3"></i>@now.ToString("dddd, dd MMMM yyyy")</span>
                 <span class="home-chip ghost home-clock"><i class="bi bi-clock"></i><span id="homeClock">@now.ToString("hh:mm tt")</span></span>
+                @* live weather where the user is (browser location + Open-Meteo), with a short animation - js/views/Dashboard/weather.js *@
+                <button type="button" class="home-chip ghost home-weather" id="homeWeather" hidden></button>
+                @* special days (New Year, Christmas, Independence Day, Doctors' Day ...): a greeting chip + a festive animation - same script *@
+                <button type="button" class="home-chip ghost home-occasion" id="homeOccasion" hidden></button>
             </div>
         </div>
         <div class="home-hero-tools">
@@ -422,4 +427,5 @@
 @section Scripts {
     <script>window.HomeDash = { pages: @Json.Serialize(goToPages) };</script>
     <script src="~/js/views/Dashboard/index.js" asp-append-version="true"></script>
+    <script src="~/js/views/Dashboard/weather.js" asp-append-version="true"></script>
 }

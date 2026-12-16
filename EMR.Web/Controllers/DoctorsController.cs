@@ -394,6 +394,7 @@ public class DoctorsController(
 
         await ApplyBranchAssignmentRules(model, currentBranchId.Value);
         ValidateForm(model);
+        await ValidateContactAsync(model);
         await ApplyRmoRuleAsync(model);
         await ValidateMarketingExecutiveAsync(model, currentExecutiveId: null);
         if (model.IsLoginRequired)
@@ -412,8 +413,8 @@ public class DoctorsController(
             FullName = model.FullName.Trim(),
             Gender = model.Gender,
             DateOfBirth = model.DateOfBirth,
-            EmailId = model.EmailId.Trim(),
-            PhoneNumber = model.PhoneNumber.Trim(),
+            EmailId = (model.EmailId ?? "").Trim(),
+            PhoneNumber = (model.PhoneNumber ?? "").Trim(),
             MedicalLicenseNo = model.MedicalLicenseNo?.Trim(),
             PrimarySpecialityId = model.PrimarySpecialityId!.Value,
             SecondarySpecialityId = model.SecondarySpecialityId,
@@ -531,6 +532,7 @@ public class DoctorsController(
 
         await ApplyBranchAssignmentRules(model, currentBranchId.Value);
         ValidateForm(model);
+        await ValidateContactAsync(model);
         await ApplyRmoRuleAsync(model);
         // suspension (SQLScripts/2484): a reason is required - the popup asks for it, the server insists
         model.SuspendReason = string.IsNullOrWhiteSpace(model.SuspendReason) ? null : model.SuspendReason.Trim();
@@ -553,8 +555,8 @@ public class DoctorsController(
         doctor.FullName = model.FullName.Trim();
         doctor.Gender = model.Gender;
         doctor.DateOfBirth = model.DateOfBirth;
-        doctor.EmailId = model.EmailId.Trim();
-        doctor.PhoneNumber = model.PhoneNumber.Trim();
+        doctor.EmailId = (model.EmailId ?? "").Trim();
+        doctor.PhoneNumber = (model.PhoneNumber ?? "").Trim();
         doctor.MedicalLicenseNo = model.MedicalLicenseNo?.Trim();
         doctor.PrimarySpecialityId = model.PrimarySpecialityId!.Value;
         doctor.SecondarySpecialityId = model.SecondarySpecialityId;
@@ -659,6 +661,26 @@ public class DoctorsController(
     }
 
     /// <summary>
+    /// Doctor Details > Audit History (SQLScripts/2679): the doctor's changes field by field (e-mail, phone, marketing
+    /// executive, departments ...), loaded when the panel is opened. Same visibility as Details.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> History(int id)
+    {
+        if (!await doctorService.IsVisibleForBranchAsync(id, User.GetCurrentBranchId())) return NotFound();
+        try
+        {
+            var rows = await doctorApiClient.GetHistoryAsync(id);
+            return Json(new { success = true, rows });
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
+        {
+            logger.LogWarning(ex, "Doctor history not loaded");
+            return Json(new { success = false, message = "The history could not be loaded. Try again." });
+        }
+    }
+
+    /// <summary>
     /// SQLScripts/2622: a doctor can be an RMO only with at least one IPD-type department selected - the form hides the
     /// switch otherwise, and the server clears it whatever was posted.
     /// </summary>
@@ -669,6 +691,33 @@ public class DoctorsController(
         var hasIpd = selected.Count > 0 && await dbContext.DepartmentMasters
             .AnyAsync(d => selected.Contains(d.DeptId) && d.DeptType.Trim().ToUpper() == "IPD");
         if (!hasIpd) model.IsRMO = false;
+    }
+
+    /// <summary>Hospital Settings > LAB > Doctor Email &amp; Phone Mandatory (SQLScripts/2678), for the signed-in branch; default Yes.</summary>
+    private async Task<bool> EmailPhoneMandatoryAsync()
+    {
+        var branchId = User.GetCurrentBranchId();
+        if (branchId is null) return true;
+        return await dbContext.HospitalSettings.AsNoTracking()
+            .Where(s => s.BranchId == branchId.Value)
+            .Select(s => (bool?)s.DoctorEmailPhoneMandatory)
+            .FirstOrDefaultAsync() ?? true;
+    }
+
+    /// <summary>
+    /// Email ID / Phone Number: required only when the branch's setting says so (SQLScripts/2678). A doctor without an
+    /// e-mail cannot have a login (it signs in with the e-mail) - ValidateLoginFieldsAsync says so on the e-mail field.
+    /// </summary>
+    private async Task ValidateContactAsync(DoctorFormViewModel model)
+    {
+        model.EmailPhoneMandatory = await EmailPhoneMandatoryAsync();
+        model.EmailId = string.IsNullOrWhiteSpace(model.EmailId) ? null : model.EmailId.Trim();
+        model.PhoneNumber = string.IsNullOrWhiteSpace(model.PhoneNumber) ? null : model.PhoneNumber.Trim();
+        if (!model.EmailPhoneMandatory) return;
+        if (model.EmailId is null)
+            ModelState.AddModelError(nameof(model.EmailId), "Email ID is required.");
+        if (model.PhoneNumber is null)
+            ModelState.AddModelError(nameof(model.PhoneNumber), "Phone Number is required.");
     }
 
     private void ValidateForm(DoctorFormViewModel model)
@@ -779,14 +828,14 @@ public class DoctorsController(
         {
             CompanyId        = User.GetCompanyId(),
             Username         = model.LoginUsername!.Trim(),       // the e-mail (ValidateLoginFieldsAsync), SQLScripts/2307
-            Email            = model.EmailId.Trim().ToLowerInvariant(),
+            Email            = (model.EmailId ?? "").Trim().ToLowerInvariant(),
             PasswordHash     = hash,
             Salt             = salt,
             FirstName        = firstName,
             LastName         = lastName,
             FullName         = fullName,
-            PhoneNumber      = model.PhoneNumber.Trim(),
-            Phone            = model.PhoneNumber.Trim(),
+            PhoneNumber      = model.PhoneNumber,            // null when not given (SQLScripts/2678)
+            Phone            = model.PhoneNumber,
             IsActive         = true,
             UserType         = UserTypes.Doctor,
             ReferenceUserId  = doctorId,
@@ -848,12 +897,12 @@ public class DoctorsController(
 
         var nameParts = fullName.Trim().Split(' ', 2);
         user.Username        = model.LoginUsername!.Trim();       // the e-mail (ValidateLoginFieldsAsync), SQLScripts/2307
-        user.Email           = model.EmailId.Trim().ToLowerInvariant();
+        user.Email           = (model.EmailId ?? "").Trim().ToLowerInvariant();
         user.FirstName       = nameParts[0];
         user.LastName        = nameParts.Length > 1 ? nameParts[1] : string.Empty;
         user.FullName        = fullName;
-        user.PhoneNumber     = model.PhoneNumber.Trim();
-        user.Phone           = model.PhoneNumber.Trim();
+        user.PhoneNumber     = model.PhoneNumber;            // null when not given (SQLScripts/2678)
+        user.Phone           = model.PhoneNumber;
         user.IsActive        = model.IsActive; // mirror doctor's active status
         user.LastModifiedDate = DateTime.Now;
 
@@ -909,6 +958,7 @@ public class DoctorsController(
 
     private async Task PopulateFormSelections(DoctorFormViewModel model, bool isEdit)
     {
+        model.EmailPhoneMandatory = await EmailPhoneMandatoryAsync();   // SQLScripts/2678
         var currentBranchId = User.GetCurrentBranchId();
         if (currentBranchId is null)
         {

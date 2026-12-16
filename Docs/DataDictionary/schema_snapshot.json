@@ -3836,6 +3836,19 @@
    "type": "datetime"
   },
   {
+   "col": "Pincode",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 6,
+   "nullable": true,
+   "ord": 10,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "AreaMaster",
+   "type": "varchar"
+  },
+  {
    "col": "InvoiceId",
    "def": null,
    "descr": null,
@@ -10438,6 +10451,123 @@
    "scale": 0,
    "tbl": "DoctorBranchMap",
    "type": "int"
+  },
+  {
+   "col": "LogId",
+   "def": null,
+   "descr": null,
+   "ident": true,
+   "len": 8,
+   "nullable": false,
+   "ord": 1,
+   "prec": 19,
+   "scale": 0,
+   "tbl": "DoctorChangeLog",
+   "type": "bigint"
+  },
+  {
+   "col": "DoctorId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 2,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "DoctorChangeLog",
+   "type": "int"
+  },
+  {
+   "col": "FieldCode",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 40,
+   "nullable": false,
+   "ord": 3,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "DoctorChangeLog",
+   "type": "varchar"
+  },
+  {
+   "col": "RefId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 4,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "DoctorChangeLog",
+   "type": "int"
+  },
+  {
+   "col": "OldValue",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 1000,
+   "nullable": true,
+   "ord": 5,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "DoctorChangeLog",
+   "type": "nvarchar"
+  },
+  {
+   "col": "NewValue",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 1000,
+   "nullable": true,
+   "ord": 6,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "DoctorChangeLog",
+   "type": "nvarchar"
+  },
+  {
+   "col": "ChangedBy",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 7,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "DoctorChangeLog",
+   "type": "int"
+  },
+  {
+   "col": "ChangedAt",
+   "def": "(getdate())",
+   "descr": null,
+   "ident": false,
+   "len": 8,
+   "nullable": false,
+   "ord": 8,
+   "prec": 23,
+   "scale": 3,
+   "tbl": "DoctorChangeLog",
+   "type": "datetime"
+  },
+  {
+   "col": "TranId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 8,
+   "nullable": true,
+   "ord": 9,
+   "prec": 19,
+   "scale": 0,
+   "tbl": "DoctorChangeLog",
+   "type": "bigint"
   },
   {
    "col": "CommissionConfigId",
@@ -18377,6 +18507,58 @@
    "len": 1,
    "nullable": false,
    "ord": 186,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "RohiniId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 60,
+   "nullable": true,
+   "ord": 187,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "nvarchar"
+  },
+  {
+   "col": "ClinicalEstRegNo",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 120,
+   "nullable": true,
+   "ord": 188,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "nvarchar"
+  },
+  {
+   "col": "HospitalPan",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 40,
+   "nullable": true,
+   "ord": 189,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "nvarchar"
+  },
+  {
+   "col": "DoctorEmailPhoneMandatory",
+   "def": "((1))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 190,
    "prec": 1,
    "scale": 0,
    "tbl": "HospitalSettings",
@@ -62857,7 +63039,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-13T09:57:32",
+ "extracted_on": "2026-12-16T17:02:58",
  "fk": [
   {
    "col": "LedgerId",
@@ -63215,6 +63397,13 @@
    "rcol": "CurrencyId",
    "rtbl": "CurrencyMaster",
    "tbl": "Branchmaster"
+  },
+  {
+   "col": "CampaignId",
+   "fk": "FK_CampaignImage_Campaign",
+   "rcol": "CampaignId",
+   "rtbl": "Campaign",
+   "tbl": "CampaignImage"
   },
   {
    "col": "CampaignId",
@@ -64043,11 +64232,60 @@
    "tbl": "InsuranceTariffMaster"
   },
   {
+   "col": "DocTypeId",
+   "fk": "FK_InsTpaDoc_Type",
+   "rcol": "DocTypeId",
+   "rtbl": "IpdTpaDocType",
+   "tbl": "InsuranceTpaDocRule"
+  },
+  {
+   "col": "InsuranceTpaId",
+   "fk": "FK_InsTpaDoc_Payer",
+   "rcol": "InsuranceTPA_ID",
+   "rtbl": "InsuranceTPAMaster",
+   "tbl": "InsuranceTpaDocRule"
+  },
+  {
+   "col": "InsurerId",
+   "fk": "FK_InsTpaLink_Insurer",
+   "rcol": "InsuranceTPA_ID",
+   "rtbl": "InsuranceTPAMaster",
+   "tbl": "InsuranceTpaInsurerLink"
+  },
+  {
+   "col": "TpaId",
+   "fk": "FK_InsTpaLink_Tpa",
+   "rcol": "InsuranceTPA_ID",
+   "rtbl": "InsuranceTPAMaster",
+   "tbl": "InsuranceTpaInsurerLink"
+  },
+  {
    "col": "Branch_ID",
    "fk": "FK_InsuranceTPAMaster_Branch",
    "rcol": "BranchID",
    "rtbl": "Branchmaster",
    "tbl": "InsuranceTPAMaster"
+  },
+  {
+   "col": "TariffCategoryId",
+   "fk": "FK_InsTpa_TariffCategory",
+   "rcol": "TariffCategoryId",
+   "rtbl": "TariffCategoryMaster",
+   "tbl": "InsuranceTPAMaster"
+  },
+  {
+   "col": "HospitalPackage_ID",
+   "fk": "FK_InsTpaPkg_Pkg",
+   "rcol": "HospitalPackage_ID",
+   "rtbl": "HospitalPackageMaster",
+   "tbl": "InsuranceTpaPackage"
+  },
+  {
+   "col": "InsuranceTpaId",
+   "fk": "FK_InsTpaPkg_Payer",
+   "rcol": "InsuranceTPA_ID",
+   "rtbl": "InsuranceTPAMaster",
+   "tbl": "InsuranceTpaPackage"
   },
   {
    "col": "DocId",
@@ -65198,6 +65436,27 @@
    "tbl": "NursingStationMaster"
   },
   {
+   "col": "NurseUserId",
+   "fk": "FK_NsRoomNurse_User",
+   "rcol": "Id",
+   "rtbl": "Users",
+   "tbl": "NursingStationRoomNurse"
+  },
+  {
+   "col": "NursingStationId",
+   "fk": "FK_NsRoomNurse_Station",
+   "rcol": "NursingStationId",
+   "rtbl": "NursingStationMaster",
+   "tbl": "NursingStationRoomNurse"
+  },
+  {
+   "col": "RoomId",
+   "fk": "FK_NsRoomNurse_Room",
+   "rcol": "RoomId",
+   "rtbl": "RoomMaster",
+   "tbl": "NursingStationRoomNurse"
+  },
+  {
    "col": "RxId",
    "fk": "FK_OpdManualRxFile_Rx",
    "rcol": "RxId",
@@ -66280,6 +66539,13 @@
    "fk": "FK_TariffCategoryMaster_Company",
    "rcol": "CompanyId",
    "rtbl": "CompanyMaster",
+   "tbl": "TariffCategoryMaster"
+  },
+  {
+   "col": "FallbackTariffCategoryId",
+   "fk": "FK_TariffCategory_Fallback",
+   "rcol": "TariffCategoryId",
+   "rtbl": "TariffCategoryMaster",
    "tbl": "TariffCategoryMaster"
   },
   {
@@ -67434,6 +67700,11 @@
    "tbl": "Campaign"
   },
   {
+   "col": "CampaignId",
+   "k": 1,
+   "tbl": "CampaignImage"
+  },
+  {
    "col": "OptOutId",
    "k": 1,
    "tbl": "CampaignOptOut"
@@ -67657,6 +67928,11 @@
    "col": "DoctorBranchMapId",
    "k": 1,
    "tbl": "DoctorBranchMap"
+  },
+  {
+   "col": "LogId",
+   "k": 1,
+   "tbl": "DoctorChangeLog"
   },
   {
    "col": "CommissionConfigId",
@@ -68069,9 +68345,24 @@
    "tbl": "InsuranceTariffMaster"
   },
   {
+   "col": "RuleId",
+   "k": 1,
+   "tbl": "InsuranceTpaDocRule"
+  },
+  {
+   "col": "LinkId",
+   "k": 1,
+   "tbl": "InsuranceTpaInsurerLink"
+  },
+  {
    "col": "InsuranceTPA_ID",
    "k": 1,
    "tbl": "InsuranceTPAMaster"
+  },
+  {
+   "col": "PayerPackageId",
+   "k": 1,
+   "tbl": "InsuranceTpaPackage"
   },
   {
    "col": "ReasonCode",
@@ -68409,6 +68700,11 @@
    "tbl": "IpdIntakeOutput"
   },
   {
+   "col": "AckId",
+   "k": 1,
+   "tbl": "IpdLabCriticalAck"
+  },
+  {
    "col": "LamaId",
    "k": 1,
    "tbl": "IpdLamaRecord"
@@ -68447,6 +68743,11 @@
    "col": "FinYear",
    "k": 3,
    "tbl": "IpdNumberCounter"
+  },
+  {
+   "col": "AssignmentId",
+   "k": 1,
+   "tbl": "IpdNurseAssignment"
   },
   {
    "col": "NoteId",
@@ -69089,6 +69390,11 @@
    "tbl": "NursingStationMaster"
   },
   {
+   "col": "NsRoomNurseId",
+   "k": 1,
+   "tbl": "NursingStationRoomNurse"
+  },
+  {
    "col": "OccupationId",
    "k": 1,
    "tbl": "OccupationMaster"
@@ -69639,6 +69945,11 @@
    "tbl": "PhUom"
   },
   {
+   "col": "Pincode",
+   "k": 1,
+   "tbl": "PincodeImport"
+  },
+  {
    "col": "Id",
    "k": 1,
    "tbl": "PricingModelMaster"
@@ -70039,6 +70350,11 @@
    "tbl": "WardMaster"
   },
   {
+   "col": "WardTypeId",
+   "k": 1,
+   "tbl": "WardType"
+  },
+  {
    "col": "SlotId",
    "k": 1,
    "tbl": "WardVisitingHour"
@@ -70125,6 +70441,7 @@
   "Branchmaster",
   "BuildingMaster",
   "Campaign",
+  "CampaignImage",
   "CampaignOptOut",
   "CampaignRecipient",
   "CampaignTemplate",
@@ -70160,6 +70477,7 @@
   "DistrictMaster",
   "DoctorBillingAdjustment",
   "DoctorBranchMap",
+  "DoctorChangeLog",
   "DoctorCommissionConfig",
   "DoctorCommissionConfigService",
   "DoctorConsultingFeeMap",
@@ -70241,6 +70559,9 @@
   "ImportJob",
   "InsuranceTPAMaster",
   "InsuranceTariffMaster",
+  "InsuranceTpaDocRule",
+  "InsuranceTpaInsurerLink",
+  "InsuranceTpaPackage",
   "InvAdjReason",
   "InvConsumptionPosting",
   "InvDoc",
@@ -70305,12 +70626,14 @@
   "IpdIcuObservation",
   "IpdIncident",
   "IpdIntakeOutput",
+  "IpdLabCriticalAck",
   "IpdLamaRecord",
   "IpdMarAdmin",
   "IpdMedRecon",
   "IpdMlc",
   "IpdNewborn",
   "IpdNumberCounter",
+  "IpdNurseAssignment",
   "IpdNursingNote",
   "IpdOrder",
   "IpdOtBooking",
@@ -70433,6 +70756,7 @@
   "NotifyEvent",
   "NotifyTemplate",
   "NursingStationMaster",
+  "NursingStationRoomNurse",
   "OPDBillSequence",
   "OPDTokenSequence",
   "OPDTokenStatusLog",
@@ -70535,6 +70859,7 @@
   "PhleboSettings",
   "PhleboStartPoint",
   "PhleboTravelLeg",
+  "PincodeImport",
   "PricingModelMaster",
   "PrintTemplate",
   "PrintTemplateAssignment",
@@ -70600,6 +70925,7 @@
   "Users",
   "VaccineMaster",
   "WardMaster",
+  "WardType",
   "WardVisitingHour",
   "WardVisitingPolicy",
   "WhatsAppConfiguration",
@@ -70858,6 +71184,11 @@
    "tbl": "CampaignOptOut"
   },
   {
+   "cols": "CompanyId, Phone",
+   "idx": "UX_CampaignOptOut_Phone",
+   "tbl": "CampaignOptOut"
+  },
+  {
    "cols": "BranchId, UserId, Module, BusinessDate, SeqNo",
    "idx": "UX_CashClosing_Day",
    "tbl": "CashClosing"
@@ -71081,6 +71412,11 @@
    "cols": "BranchId, IcuCode",
    "idx": "UQ_IcuMaster_Branch_Code",
    "tbl": "IcuMaster"
+  },
+  {
+   "cols": "InsuranceTpaId, DocTypeId",
+   "idx": "UQ_InsTpaDoc",
+   "tbl": "InsuranceTpaDocRule"
   },
   {
    "cols": "BranchId, PostDate",
@@ -71523,6 +71859,11 @@
    "tbl": "NursingStationMaster"
   },
   {
+   "cols": "NursingStationId, RoomId",
+   "idx": "UQ_NsRoomNurse_StationRoom",
+   "tbl": "NursingStationRoomNurse"
+  },
+  {
    "cols": "OPDServiceId",
    "idx": "UQ_OpdManualRx_OPDServiceId",
    "tbl": "OpdManualRx"
@@ -71886,6 +72227,11 @@
    "cols": "CompanyId, WardCode",
    "idx": "UQ_WardMaster_Code",
    "tbl": "WardMaster"
+  },
+  {
+   "cols": "WardTypeName",
+   "idx": "UQ_WardType_Name",
+   "tbl": "WardType"
   }
  ]
 }

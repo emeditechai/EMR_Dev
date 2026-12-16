@@ -1098,6 +1098,25 @@
                     </div>
                 </div>
             </div>
+
+            @* SQLScripts/2678 *@
+            <div class="lab-section-title">Doctor Master</div>
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="lab-param" style="--lp:#2563eb;--lp-bg:#dbeafe;">
+                        <div class="lp-icon"><i class="bi bi-person-vcard"></i></div>
+                        <div class="lp-body">
+                            <div class="lp-label">Doctor Email &amp; Phone Mandatory</div>
+                            <div class="lp-desc">Yes: Add / Edit Doctor and the doctor upload need Email ID and Phone Number. No: both are optional; a doctor without an e-mail cannot have a login.</div>
+                            <div class="form-check form-switch lp-switch ps-0">
+                                <input class="form-check-input" type="checkbox" role="switch" asp-for="DoctorEmailPhoneMandatory">
+                                <label class="form-check-label" asp-for="DoctorEmailPhoneMandatory">Email ID and Phone Number are required</label>
+                            </div>
+                            <span asp-validation-for="DoctorEmailPhoneMandatory" class="text-danger small d-block mt-1"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <script>
                 (function () {
                     var sel = document.getElementById('selDoctorIpMode'), box = document.getElementById('divDoctorIpRunTime');

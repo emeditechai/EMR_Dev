@@ -2049,11 +2049,18 @@ namespace EMR.Web.Controllers
                 var referralDoctors = await lists.ReadAsync<(int DoctorId, string DoctorName, string? SpecialityName, string? DepartmentNames)>();
                 model.ReferralDoctorOptions = referralDoctors
                     .Select(r => new SelectListItem(
-                        string.IsNullOrWhiteSpace(r.DepartmentNames) ? r.DoctorName : $"{r.DoctorName} ({r.DepartmentNames})",
+                        // B2C / B2B referral doctor: name with the doctor's primary speciality (Doctor Master)
+                        string.IsNullOrWhiteSpace(r.SpecialityName) ? r.DoctorName : $"{r.DoctorName} ({r.SpecialityName.Trim()})",
                         r.DoctorId.ToString()))
                     .ToList();
             }
 
+            // a new patient starts in INDIA / West Bengal (as OPD Patient Registration); a loaded patient keeps theirs
+            if (!model.CountryId.HasValue)
+            {
+                var india = model.CountryOptions?.FirstOrDefault(c => c.Text.Trim().Equals("India", StringComparison.OrdinalIgnoreCase));
+                if (int.TryParse(india?.Value, out var indiaId)) model.CountryId = indiaId;
+            }
             if (model.CountryId.HasValue)
             {
                 var states = await stateService.GetByCountryAsync(model.CountryId.Value);
@@ -2061,6 +2068,9 @@ namespace EMR.Web.Controllers
                     .Where(s => s.IsActive)
                     .Select(s => new SelectListItem(s.StateName, s.StateId.ToString()))
                     .ToList();
+                var wb = states.FirstOrDefault(s => s.IsActive && s.StateName.Contains("West Bengal", StringComparison.OrdinalIgnoreCase));
+                if (!model.StateId.HasValue && !model.DistrictId.HasValue && wb is not null)
+                    model.StateId = wb.StateId;
             }
 
             if (model.StateId.HasValue)

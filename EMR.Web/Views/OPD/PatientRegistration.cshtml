@@ -346,7 +346,7 @@
                 <div class="col-12 col-sm-6 col-lg-3">
                     <label asp-for="Pincode" class="form-label fw-semibold small">Pincode</label>
                     <input asp-for="Pincode" id="Pincode" class="form-control" maxlength="6" inputmode="numeric" pattern="[0-9]{6}"
-                           placeholder="6-digit PIN" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" />
+                           placeholder="6-digit PIN" autocomplete="emr-pincode" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" />
                     <span asp-validation-for="Pincode" class="text-danger small"></span>
                 </div>
             </div>
@@ -2349,6 +2349,7 @@
     })();
     </script>
 <script src="~/js/views/OPD/PatientRegistration.js" asp-append-version="true"></script>
+    <script src="~/js/pincode-fill.js" asp-append-version="true" data-url="@Url.Action("LookupPincode", "OPD")" data-base="@Url.Content("~/OPD/")"></script>   @* SQLScripts/2680 *@
     <script src="~/js/doctor-suspension.js" asp-append-version="true" data-url="@Url.Action("SuspensionStatus", "Doctors")"></script>   @* SQLScripts/2484 *@
 
 }
