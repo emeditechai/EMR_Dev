@@ -661,5 +661,15 @@
   ],
   "date": "13 Dec 2026",
   "version": "1.58"
+ },
+ {
+  "by": "abhikporel",
+  "changes": [
+   "New table DoctorChangeLog (9 columns, module not yet grouped)",
+   "AreaMaster: new column(s) Pincode",
+   "HospitalSettings: new column(s) RohiniId, ClinicalEstRegNo, HospitalPan, DoctorEmailPhoneMandatory"
+  ],
+  "date": "16 Dec 2026",
+  "version": "1.59"
  }
 ]
