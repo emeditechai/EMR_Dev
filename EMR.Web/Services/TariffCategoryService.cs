@@ -42,6 +42,7 @@ public class TariffCategoryService(IDbConnectionFactory db) : ITariffCategorySer
                 Name,
                 PatientCategory,
                 Description,
+                FallbackTariffCategoryId,
                 IsActive,
                 CreatedBy,
                 CreatedDate,
@@ -106,10 +107,10 @@ public class TariffCategoryService(IDbConnectionFactory db) : ITariffCategorySer
         var sql = @"
             INSERT INTO TariffCategoryMaster (
                 CompanyId, BranchId, Code, Name, PatientCategory,
-                Description, IsActive, CreatedBy, CreatedDate
+                Description, FallbackTariffCategoryId, IsActive, CreatedBy, CreatedDate
             ) VALUES (
                 @CompanyId, @BranchId, @Code, @Name, @PatientCategory,
-                @Description, @IsActive, @userId, GETDATE()
+                @Description, @FallbackTariffCategoryId, @IsActive, @userId, GETDATE()
             );
             SELECT SCOPE_IDENTITY();";
 
@@ -121,6 +122,7 @@ public class TariffCategoryService(IDbConnectionFactory db) : ITariffCategorySer
             model.Name,
             model.PatientCategory,
             model.Description,
+            model.FallbackTariffCategoryId,
             model.IsActive,
             userId
         });
@@ -135,6 +137,7 @@ public class TariffCategoryService(IDbConnectionFactory db) : ITariffCategorySer
                 Name            = @Name,
                 PatientCategory = @PatientCategory,
                 Description     = @Description,
+                FallbackTariffCategoryId = CASE WHEN @FallbackTariffCategoryId = @TariffCategoryId THEN NULL ELSE @FallbackTariffCategoryId END,
                 IsActive        = @IsActive,
                 ModifiedBy      = @userId,
                 ModifiedDate    = GETDATE()
@@ -146,10 +149,23 @@ public class TariffCategoryService(IDbConnectionFactory db) : ITariffCategorySer
             model.Name,
             model.PatientCategory,
             model.Description,
+            model.FallbackTariffCategoryId,
             model.IsActive,
             userId,
             model.TariffCategoryId
         });
+    }
+
+    // categories a rate can fall back to (2671): active ones of the company, not itself, and not one that falls back to it
+    public async Task<IEnumerable<SelectListItem>> GetFallbackOptionsAsync(int companyId, int? excludeId, int? selected)
+    {
+        using var con = db.CreateConnection();
+        var rows = await con.QueryAsync<(int Id, string Name)>(@"
+            SELECT TariffCategoryId, Name FROM TariffCategoryMaster
+            WHERE CompanyId = @companyId AND IsActive = 1
+              AND (@excludeId IS NULL OR (TariffCategoryId <> @excludeId AND ISNULL(FallbackTariffCategoryId, 0) <> @excludeId))
+            ORDER BY Name", new { companyId, excludeId });
+        return rows.Select(r => new SelectListItem(r.Name, r.Id.ToString(), r.Id == selected));
     }
 
     public async Task<bool> DeleteAsync(int id)

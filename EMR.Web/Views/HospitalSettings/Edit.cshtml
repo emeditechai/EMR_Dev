@@ -190,6 +190,20 @@
                     <input asp-for="NabhValidTo" type="date" class="form-control" />
                     <span asp-validation-for="NabhValidTo" class="text-danger small"></span>
                 </div>
+                <!-- hospital IDs printed on TPA / insurance claim forms (2670) -->
+                <div class="col-md-4">
+                    <label asp-for="RohiniId" class="form-label fw-semibold">ROHINI ID</label>
+                    <input asp-for="RohiniId" class="form-control" maxlength="30" placeholder="Hospital ID on the insurers' ROHINI registry" />
+                    <small class="text-muted">Printed on TPA / insurance pre-auth and claim forms.</small>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="ClinicalEstRegNo" class="form-label fw-semibold">Clinical Establishment Registration No.</label>
+                    <input asp-for="ClinicalEstRegNo" class="form-control" maxlength="60" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="HospitalPan" class="form-label fw-semibold">Hospital PAN</label>
+                    <input asp-for="HospitalPan" class="form-control text-uppercase" maxlength="20" />
+                </div>
             </div>
         </div>
     </div>

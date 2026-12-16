@@ -66,6 +66,19 @@ public class HospitalSettingsViewModel
     [MaxLength(100)]
     public string? NabhCertificateNo { get; set; }
 
+    // hospital IDs for TPA / insurance claim forms (2670)
+    [Display(Name = "ROHINI ID")]
+    [MaxLength(30)]
+    public string? RohiniId { get; set; }
+
+    [Display(Name = "Clinical Establishment Registration No.")]
+    [MaxLength(60)]
+    public string? ClinicalEstRegNo { get; set; }
+
+    [Display(Name = "Hospital PAN")]
+    [MaxLength(20)]
+    public string? HospitalPan { get; set; }
+
     [Display(Name = "NABH Valid From")]
     public string? NabhValidFrom { get; set; } // yyyy-MM-dd for HTML date input
 

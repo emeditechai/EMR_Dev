@@ -44,8 +44,12 @@ public class TariffCategoryFormViewModel
     [Display(Name = "Active")]
     public bool IsActive { get; set; } = true;
 
+    [Display(Name = "If a rate is missing here, use")]
+    public int? FallbackTariffCategoryId { get; set; }
+
     // Dropdown SelectLists
     public IEnumerable<SelectListItem> PatientCategoryOptions { get; set; } = new List<SelectListItem>();
+    public IEnumerable<SelectListItem> FallbackOptions { get; set; } = new List<SelectListItem>();
 }
 
 public class TariffCategoryDetailsViewModel

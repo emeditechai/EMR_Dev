@@ -1,0 +1,83 @@
+@* Rate card upload of a tariff category (SQLScripts 2672): 1 download, 2 upload and check, 3 save. *@
+@model EMR.Web.Models.ViewModels.TariffCategoryDetailsViewModel
+<div class="card border-0 shadow-sm rounded-3 mt-4" id="rateCard"
+     data-upload="@Url.ActionEncrypted("UploadRates", new { id = Model.TariffCategoryId })">
+    @Html.AntiForgeryToken()
+    <div class="card-header bg-white border-bottom py-3">
+        <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Rate card (Excel)</h6>
+        <small class="text-muted">For a TPA / insurer that sends its tariff as a sheet: rooms, services and procedures.</small>
+    </div>
+    <div class="card-body p-4">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="border rounded-3 p-3 h-100">
+                    <div class="fw-semibold mb-1">1. Download the sheet</div>
+                    <div class="small text-muted mb-2">Every room, service and procedure, with this card's rates today. Blank = no rate here.</div>
+                    <a class="btn btn-outline-primary btn-sm" href="@Url.ActionEncrypted("RateSheet", new { id = Model.TariffCategoryId })"><i class="bi bi-download me-1"></i>Download</a>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded-3 p-3 h-100">
+                    <div class="fw-semibold mb-1">2. Fill it in and upload</div>
+                    <div class="small text-muted mb-2">Type the payer's rates; leave a row blank to keep its fallback rate.</div>
+                    <input type="file" class="form-control form-control-sm mb-2" id="rcFile" accept=".xlsx" />
+                    <label class="small text-muted" for="rcFrom">Rates start from</label>
+                    <input type="date" class="form-control form-control-sm mb-2" id="rcFrom" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="rcPreview"><i class="bi bi-search me-1"></i>Check</button>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded-3 p-3 h-100">
+                    <div class="fw-semibold mb-1">3. Save</div>
+                    <div class="small text-muted mb-2">The old rate ends the day before; the new one starts on the date chosen. Nothing is deleted.</div>
+                    <div class="small mb-2" id="rcSummary">Check the sheet first.</div>
+                    <button type="button" class="btn btn-primary btn-sm" id="rcSave" disabled><i class="bi bi-floppy me-1"></i>Save rates</button>
+                </div>
+            </div>
+        </div>
+        <div class="table-responsive mt-3 d-none" id="rcResult" style="max-height:420px">
+            <table class="table table-sm align-middle small mb-0">
+                <thead class="table-light sticky-top"><tr><th>Sheet</th><th>Row</th><th>Item</th><th>Result</th><th class="text-end">Old</th><th class="text-end">New</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    const box = document.getElementById('rateCard'); if (!box) return;
+    const token = box.querySelector('input[name="__RequestVerificationToken"]').value;
+    const $ = id => document.getElementById(id);
+    const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmt = n => n == null ? '' : Number(n).toLocaleString(window.emrCurrency?.culture || undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const badge = { NEW: 'bg-success', CHANGED: 'bg-warning text-dark', SAME: 'bg-light text-muted border', ERROR: 'bg-danger' };
+    const word = { NEW: 'New rate', CHANGED: 'Changed', SAME: 'Same as now', ERROR: 'Error' };
+    async function send(save) {
+        const f = $('rcFile').files[0];
+        if (!f) { alert('Choose the filled sheet first.'); return; }
+        const fd = new FormData(); fd.append('file', f); fd.append('effectiveFrom', $('rcFrom').value); fd.append('save', save);
+        const btn = save ? $('rcSave') : $('rcPreview'); btn.disabled = true;
+        try {
+            const r = await fetch(box.dataset.upload, { method: 'POST', headers: { 'RequestVerificationToken': token }, body: fd });
+            const j = await r.json();
+            if (!j.success) { $('rcSummary').innerHTML = '<span class="text-danger">' + E(j.message) + '</span>' + (j.problems || []).map(p => '<div class="text-danger">' + E(p) + '</div>').join(''); $('rcSave').disabled = true; return; }
+            const rows = j.rows || [], n = s => rows.filter(x => x.Status === s).length;
+            const errs = n('ERROR') + (j.problems || []).length;
+            $('rcResult').classList.remove('d-none');
+            $('rcResult').querySelector('tbody').innerHTML =
+                (j.problems || []).map(p => `<tr><td colspan="6" class="text-danger">${E(p)}</td></tr>`).join('') +
+                rows.filter(x => x.Status !== 'SAME').map(x => `<tr><td>${E(x.Sheet)}</td><td>${x.Row}</td><td>${E(x.Item || '')}</td>
+                    <td><span class="badge ${badge[x.Status]}">${word[x.Status]}</span> ${x.Message ? '<span class="text-danger">' + E(x.Message) + '</span>' : ''}</td>
+                    <td class="text-end">${fmt(x.OldValue)}</td><td class="text-end">${fmt(x.NewValue)}</td></tr>`).join('') ||
+                '<tr><td colspan="6" class="text-muted">Every rate in the sheet is the same as now.</td></tr>';
+            if (j.saved) { $('rcSummary').innerHTML = `<span class="text-success fw-semibold">Saved: ${n('NEW')} new, ${n('CHANGED')} changed.</span>`; $('rcSave').disabled = true; return; }
+            $('rcSummary').innerHTML = `${n('NEW')} new · ${n('CHANGED')} changed · ${n('SAME')} same` + (errs ? ` · <span class="text-danger fw-semibold">${errs} to correct</span>` : '');
+            $('rcSave').disabled = errs > 0 || (n('NEW') + n('CHANGED')) === 0;
+        } catch { $('rcSummary').innerHTML = '<span class="text-danger">Could not upload the sheet.</span>'; }
+        finally { if (!save) btn.disabled = false; }
+    }
+    $('rcPreview').addEventListener('click', () => send(false));
+    $('rcSave').addEventListener('click', () => { if (confirm('Save these rates from ' + $('rcFrom').value + '?')) send(true); });
+    ['rcFile', 'rcFrom'].forEach(id => $(id).addEventListener('change', () => { $('rcSave').disabled = true; $('rcSummary').textContent = 'Check the sheet again.'; }));
+})();
+</script>

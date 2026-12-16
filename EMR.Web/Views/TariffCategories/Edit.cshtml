@@ -66,6 +66,16 @@
                             <span asp-validation-for="PatientCategory" class="text-danger small d-block mt-1"></span>
                         </div>
 
+                        <!-- Fallback rate card (2671) -->
+                        <div class="col-12">
+                            <label asp-for="FallbackTariffCategoryId" class="form-label fw-semibold">If a rate is missing here, use</label>
+                            <select asp-for="FallbackTariffCategoryId" asp-items="Model.FallbackOptions" class="form-select">
+                                <option value="">-- The hospital's default rates --</option>
+                            </select>
+                            <small class="text-muted">For example, a TPA's own rate card can use the common "TPA" rates for anything it does not list.
+                                If neither has a rate, the default rates set in Hospital Settings › IPD are used.</small>
+                        </div>
+
                         <!-- Description -->
                         <div class="col-12">
                             <label asp-for="Description" class="form-label fw-semibold">Description / Contract Scope</label>

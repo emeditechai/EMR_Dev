@@ -25,6 +25,9 @@ public class TariffCategoryMaster
     [MaxLength(500)]
     public string? Description { get; set; }
 
+    /// <summary>If a rate is missing in this category, the rate of this category is used (2671), then the hospital default.</summary>
+    public int? FallbackTariffCategoryId { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     public int? CreatedBy { get; set; }

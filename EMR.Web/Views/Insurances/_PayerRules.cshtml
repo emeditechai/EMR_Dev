@@ -1,0 +1,135 @@
+@* Payer rules (SQLScripts 2670), shared by Create and Edit. Plain words, one block per question. *@
+@model EMR.Web.Models.ViewModels.InsuranceTPAFormViewModel
+
+<!-- 4. Payer type and rates -->
+<div class="mb-4">
+    <div class="text-uppercase text-muted fw-bold small mb-3 border-bottom pb-1"><i class="bi bi-cash-coin me-1"></i>4. Payer type and rates</div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="PayerType" class="form-label fw-semibold">Payer type</label>
+            <select asp-for="PayerType" class="form-select">
+                <option value="RETAIL">Retail (individual / family policy)</option>
+                <option value="GROUP">Group / corporate policy</option>
+                <option value="PSU">PSU insurer (GIPSA / PPN)</option>
+                <option value="GOVT">Government scheme</option>
+            </select>
+            <small class="text-muted">Government schemes are handled in their own module.</small>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="TariffCategoryId" class="form-label fw-semibold">Rate card (tariff category)</label>
+            <select asp-for="TariffCategoryId" asp-items="Model.TariffCategoryOptions" class="form-select">
+                <option value="">-- Same as General --</option>
+            </select>
+            <small class="text-muted">An admission under this payer takes these bed, ICU, visit, procedure, OT and service rates.
+                For a separate rate card, add a tariff category and enter its rates in the rate masters.</small>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="MouDiscountPct" class="form-label fw-semibold">Agreed discount (MoU) %</label>
+            <input asp-for="MouDiscountPct" type="number" step="0.01" min="0" max="100" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="TdsPct" class="form-label fw-semibold">TDS deducted by payer %</label>
+            <input asp-for="TdsPct" type="number" step="0.01" min="0" max="100" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Agreement valid</label>
+            <div class="input-group">
+                <input asp-for="AgreementFrom" type="date" class="form-control" title="From" />
+                <input asp-for="AgreementTo" type="date" class="form-control" title="To" />
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 5. Time limits -->
+<div class="mb-4">
+    <div class="text-uppercase text-muted fw-bold small mb-3 border-bottom pb-1"><i class="bi bi-alarm me-1"></i>5. Time limits</div>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label asp-for="IntimationHours" class="form-label fw-semibold">Inform the payer within (hours)</label>
+            <input asp-for="IntimationHours" type="number" min="0" class="form-control" />
+            <small class="text-muted">After an emergency admission. Usually 24.</small>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="QueryReplyDays" class="form-label fw-semibold">Answer a query within (days)</label>
+            <input asp-for="QueryReplyDays" type="number" min="0" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="ClaimSubmitDays" class="form-label fw-semibold">Send the claim within (days of discharge)</label>
+            <input asp-for="ClaimSubmitDays" type="number" min="0" class="form-control" />
+        </div>
+    </div>
+</div>
+
+<!-- 6. Room-rent limit -->
+<div class="mb-4">
+    <div class="text-uppercase text-muted fw-bold small mb-3 border-bottom pb-1"><i class="bi bi-hospital me-1"></i>6. Room-rent limit</div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="RoomRentRule" class="form-label fw-semibold">Room the patient is eligible for</label>
+            <select asp-for="RoomRentRule" class="form-select" id="roomRuleSelect">
+                <option value="NONE">No limit (as per policy / pre-auth)</option>
+                <option value="PCT_SI">% of sum insured per day</option>
+                <option value="FIXED">Fixed amount per day</option>
+                <option value="ROOM_TYPE">A room category</option>
+            </select>
+            <small class="text-muted">A bigger room than this leads to a proportionate deduction on the bill.</small>
+        </div>
+        <div class="col-md-3 room-rule" data-rule="PCT_SI">
+            <label asp-for="RoomRentPctSI" class="form-label fw-semibold">Room % of sum insured</label>
+            <input asp-for="RoomRentPctSI" type="number" step="0.01" min="0" max="100" class="form-control" placeholder="e.g. 1" />
+        </div>
+        <div class="col-md-3 room-rule" data-rule="PCT_SI">
+            <label asp-for="IcuRentPctSI" class="form-label fw-semibold">ICU % of sum insured</label>
+            <input asp-for="IcuRentPctSI" type="number" step="0.01" min="0" max="100" class="form-control" placeholder="e.g. 2" />
+        </div>
+        <div class="col-md-6 room-rule" data-rule="FIXED">
+            <label asp-for="RoomRentCapAmount" class="form-label fw-semibold">Amount per day (@EMR.Common.EmrCurrency.Symbol)</label>
+            <input asp-for="RoomRentCapAmount" type="number" step="0.01" min="0" class="form-control" />
+        </div>
+        <div class="col-md-6 room-rule" data-rule="ROOM_TYPE">
+            <label asp-for="EligibleBedCategoryId" class="form-label fw-semibold">Room category</label>
+            <select asp-for="EligibleBedCategoryId" asp-items="Model.BedCategoryOptions" class="form-select">
+                <option value="">-- Select --</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<!-- 7. Portal, IDs and escalation -->
+<div class="mb-4">
+    <div class="text-uppercase text-muted fw-bold small mb-3 border-bottom pb-1"><i class="bi bi-globe me-1"></i>7. Portal, IDs and escalation</div>
+    <div class="row g-3">
+        <div class="col-md-6"><label asp-for="HospitalProviderId" class="form-label fw-semibold">Our hospital's ID with this payer</label>
+            <input asp-for="HospitalProviderId" class="form-control" maxlength="50" /></div>
+        <div class="col-md-6"><label asp-for="PortalUrl" class="form-label fw-semibold">Payer portal (web address)</label>
+            <input asp-for="PortalUrl" type="url" class="form-control" maxlength="300" placeholder="https://" /></div>
+        <div class="col-md-4"><label asp-for="PreAuthEmail" class="form-label fw-semibold">Pre-auth e-mail</label>
+            <input asp-for="PreAuthEmail" type="email" class="form-control" maxlength="150" /></div>
+        <div class="col-md-4"><label asp-for="ClaimEmail" class="form-label fw-semibold">Claim e-mail</label>
+            <input asp-for="ClaimEmail" type="email" class="form-control" maxlength="150" /></div>
+        <div class="col-md-4"><label asp-for="TollFreeNo" class="form-label fw-semibold">Toll-free / helpline</label>
+            <input asp-for="TollFreeNo" class="form-control" maxlength="30" /></div>
+        <div class="col-md-4"><label asp-for="EscalationName" class="form-label fw-semibold">Escalation contact</label>
+            <input asp-for="EscalationName" class="form-control" maxlength="150" /></div>
+        <div class="col-md-4"><label asp-for="EscalationPhone" class="form-label fw-semibold">Escalation phone</label>
+            <input asp-for="EscalationPhone" class="form-control" maxlength="20" /></div>
+        <div class="col-md-4"><label asp-for="EscalationEmail" class="form-label fw-semibold">Escalation e-mail</label>
+            <input asp-for="EscalationEmail" type="email" class="form-control" maxlength="150" /></div>
+        <div class="col-md-4"><label asp-for="IrdaiRegNo" class="form-label fw-semibold">IRDAI registration no.</label>
+            <input asp-for="IrdaiRegNo" class="form-control" maxlength="50" /></div>
+        <div class="col-md-4"><label asp-for="Gstin" class="form-label fw-semibold">Payer GSTIN</label>
+            <input asp-for="Gstin" class="form-control text-uppercase" maxlength="20" /></div>
+        <div class="col-md-4"><label asp-for="Pan" class="form-label fw-semibold">Payer PAN</label>
+            <input asp-for="Pan" class="form-control text-uppercase" maxlength="20" /></div>
+    </div>
+</div>
+
+<script>
+    // show only the fields of the chosen room-rent rule
+    (function () {
+        const sel = document.getElementById('roomRuleSelect');
+        const sync = () => document.querySelectorAll('.room-rule').forEach(d => d.classList.toggle('d-none', d.dataset.rule !== sel.value));
+        sel.addEventListener('change', sync); sync();
+    })();
+</script>

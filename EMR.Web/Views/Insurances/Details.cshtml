@@ -18,6 +18,8 @@
     </div>
 </div>
 
+<partial name="_PayerFlow" model="3" />
+
 <div class="row g-4">
     <!-- Left Column: Primary Details -->
     <div class="col-lg-8">
@@ -136,6 +138,84 @@
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rates and rules (2670) -->
+        @{
+            string Room() => Model.RoomRentRule switch
+            {
+                "PCT_SI" => $"Room {Model.RoomRentPctSI:0.##}% / ICU {Model.IcuRentPctSI:0.##}% of sum insured per day",
+                "FIXED" => $"Up to {EmrCurrency.Format(Model.RoomRentCapAmount ?? 0)} per day",
+                "ROOM_TYPE" => "A set room category",
+                _ => "No limit"
+            };
+            string PType() => Model.PayerType switch { "GROUP" => "Group / corporate", "PSU" => "PSU insurer (GIPSA / PPN)", "GOVT" => "Government scheme", _ => "Retail" };
+        }
+        <div class="card border-0 shadow-sm rounded-3 mb-4">
+            <div class="card-header bg-white border-bottom py-3">
+                <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-sliders me-2"></i>Rates and rules</h6>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3 small">
+                    <div class="col-sm-4"><div class="text-muted">Payer type</div><div class="fw-semibold">@PType()</div></div>
+                    <div class="col-sm-4"><div class="text-muted">Rate card</div><div class="fw-semibold">@if (Model.TariffCategoryId.HasValue)
+                        {
+                            <a href="@Url.ActionEncrypted("Details", "TariffCategories", new { id = Model.TariffCategoryId })" title="Open the rate card: download / upload its Excel sheet">@Model.TariffCategoryName <i class="bi bi-box-arrow-up-right small"></i></a>
+                        }
+                        else { <span>General</span> }</div></div>
+                    <div class="col-sm-4"><div class="text-muted">Agreement valid</div><div class="fw-semibold">@(Model.AgreementFrom?.ToString("dd MMM yyyy") ?? "—") to @(Model.AgreementTo?.ToString("dd MMM yyyy") ?? "—")</div></div>
+                    <div class="col-sm-4"><div class="text-muted">Inform payer within</div><div class="fw-semibold">@Model.IntimationHours hours</div></div>
+                    <div class="col-sm-4"><div class="text-muted">Answer a query within</div><div class="fw-semibold">@Model.QueryReplyDays days</div></div>
+                    <div class="col-sm-4"><div class="text-muted">Send claim within</div><div class="fw-semibold">@Model.ClaimSubmitDays days of discharge</div></div>
+                    <div class="col-sm-4"><div class="text-muted">Agreed discount / TDS</div><div class="fw-semibold">@Model.MouDiscountPct.ToString("0.##")% / @Model.TdsPct.ToString("0.##")%</div></div>
+                    <div class="col-sm-8"><div class="text-muted">Room-rent limit</div><div class="fw-semibold">@Room()</div></div>
+                    <div class="col-sm-4"><div class="text-muted">Our ID with payer</div><div class="fw-semibold">@(Model.HospitalProviderId ?? "—")</div></div>
+                    <div class="col-sm-8"><div class="text-muted">Portal</div><div class="fw-semibold text-break">@(Model.PortalUrl ?? "—")</div></div>
+                    <div class="col-sm-4"><div class="text-muted">Pre-auth e-mail</div><div class="fw-semibold text-break">@(Model.PreAuthEmail ?? "—")</div></div>
+                    <div class="col-sm-4"><div class="text-muted">Claim e-mail</div><div class="fw-semibold text-break">@(Model.ClaimEmail ?? "—")</div></div>
+                    <div class="col-sm-4"><div class="text-muted">Escalation</div><div class="fw-semibold">@(Model.EscalationName ?? "—") @Model.EscalationPhone</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Links, documents, packages (2670) -->
+        <div class="card border-0 shadow-sm rounded-3 mb-4" id="payerLists"
+             data-get="@Url.ActionEncrypted("Rules", new { id = Model.InsuranceTPA_ID })"
+             data-save="@Url.ActionEncrypted("SaveRules", new { id = Model.InsuranceTPA_ID })"
+             data-type="@Model.Type">
+            @Html.AntiForgeryToken()
+            <div class="card-header bg-white border-bottom py-2">
+                <ul class="nav nav-tabs card-header-tabs">
+                    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#plLinks" type="button">
+                        1. @(Model.Type == "TPA" ? "Insurers it works for" : "TPAs that handle its claims") <span class="badge bg-secondary" id="plLinksN"></span></button></li>
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#plDocs" type="button">
+                        2. Documents needed <span class="badge bg-secondary" id="plDocsN"></span></button></li>
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#plPkgs" type="button">
+                        3. Agreed packages <span class="badge bg-secondary" id="plPkgsN"></span></button></li>
+                </ul>
+            </div>
+            <div class="card-body tab-content">
+                <div class="tab-pane fade show active" id="plLinks">
+                    <p class="small text-muted mb-2">@(Model.Type == "TPA"
+                        ? "The insurers whose claims this TPA handles. Leave the dates empty if there is no end."
+                        : "The TPAs that handle this insurer's claims. Leave the dates empty if there is no end.")</p>
+                    <table class="table table-sm align-middle"><thead class="table-light"><tr><th>@(Model.Type == "TPA" ? "Insurer" : "TPA")</th><th style="width:160px">From</th><th style="width:160px">To</th><th style="width:40px"></th></tr></thead><tbody></tbody></table>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-add="links"><i class="bi bi-plus"></i> Add</button>
+                    <button type="button" class="btn btn-sm btn-primary float-end" data-save-part="LINKS"><i class="bi bi-floppy"></i> Save</button>
+                </div>
+                <div class="tab-pane fade" id="plDocs">
+                    <p class="small text-muted mb-2">Tick the documents this payer asks for. If none is ticked, the company's
+                        <b>TPA Document Checklist</b> is used.</p>
+                    <table class="table table-sm align-middle"><thead class="table-light"><tr><th style="width:40px"></th><th>Document</th><th style="width:150px">When</th><th style="width:110px">Must have</th></tr></thead><tbody></tbody></table>
+                    <button type="button" class="btn btn-sm btn-primary float-end" data-save-part="DOCS"><i class="bi bi-floppy"></i> Save</button>
+                </div>
+                <div class="tab-pane fade" id="plPkgs">
+                    <p class="small text-muted mb-2">Hospital packages agreed with this payer (PPN / MoU), at the agreed amount.</p>
+                    <table class="table table-sm align-middle"><thead class="table-light"><tr><th>Package</th><th style="width:130px">Payer's code</th><th style="width:130px">Agreed amount</th><th style="width:140px">From</th><th style="width:140px">To</th><th style="width:40px"></th></tr></thead><tbody></tbody></table>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-add="packages"><i class="bi bi-plus"></i> Add</button>
+                    <button type="button" class="btn btn-sm btn-primary float-end" data-save-part="PACKAGES"><i class="bi bi-floppy"></i> Save</button>
                 </div>
             </div>
         </div>
@@ -315,3 +395,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/views/Insurances/payer-lists.js" asp-append-version="true"></script>
+}

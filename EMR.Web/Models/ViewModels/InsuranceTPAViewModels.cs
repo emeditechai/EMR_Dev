@@ -26,6 +26,35 @@ public class InsuranceTPAListItemViewModel
     public int? ModifiedBy { get; set; }
     public DateTime? ModifiedDate { get; set; }
 
+
+    // ---- payer rules (2670) ----
+    public string PayerType { get; set; } = "RETAIL";        // RETAIL / GROUP / PSU / GOVT
+    public int? TariffCategoryId { get; set; }
+    public string? IrdaiRegNo { get; set; }
+    public string? HospitalProviderId { get; set; }
+    public string? PortalUrl { get; set; }
+    public string? PreAuthEmail { get; set; }
+    public string? ClaimEmail { get; set; }
+    public string? TollFreeNo { get; set; }
+    public string? EscalationName { get; set; }
+    public string? EscalationPhone { get; set; }
+    public string? EscalationEmail { get; set; }
+    public string? Gstin { get; set; }
+    public string? Pan { get; set; }
+    public int IntimationHours { get; set; } = 24;
+    public int QueryReplyDays { get; set; } = 7;
+    public int ClaimSubmitDays { get; set; } = 15;
+    public decimal MouDiscountPct { get; set; }
+    public decimal TdsPct { get; set; } = 10;
+    public string RoomRentRule { get; set; } = "NONE";       // NONE / PCT_SI / FIXED / ROOM_TYPE
+    public decimal? RoomRentPctSI { get; set; }
+    public decimal? IcuRentPctSI { get; set; }
+    public decimal? RoomRentCapAmount { get; set; }
+    public int? EligibleBedCategoryId { get; set; }
+    public DateTime? AgreementFrom { get; set; }
+    public DateTime? AgreementTo { get; set; }
+    public string? TariffCategoryName { get; set; }
+
     public int TariffsCount { get; set; }
     public List<InsuranceTariffListItemViewModel> Tariffs { get; set; } = [];
 }
@@ -97,7 +126,37 @@ public class InsuranceTPAFormViewModel
     [Display(Name = "Status")]
     public bool Status { get; set; } = true;
 
+
+    // ---- payer rules (2670) ----
+    public string PayerType { get; set; } = "RETAIL";        // RETAIL / GROUP / PSU / GOVT
+    public int? TariffCategoryId { get; set; }
+    public string? IrdaiRegNo { get; set; }
+    public string? HospitalProviderId { get; set; }
+    public string? PortalUrl { get; set; }
+    public string? PreAuthEmail { get; set; }
+    public string? ClaimEmail { get; set; }
+    public string? TollFreeNo { get; set; }
+    public string? EscalationName { get; set; }
+    public string? EscalationPhone { get; set; }
+    public string? EscalationEmail { get; set; }
+    public string? Gstin { get; set; }
+    public string? Pan { get; set; }
+    [Range(0, 720)] public int IntimationHours { get; set; } = 24;
+    [Range(0, 365)] public int QueryReplyDays { get; set; } = 7;
+    [Range(0, 365)] public int ClaimSubmitDays { get; set; } = 15;
+    [Range(0, 100)] public decimal MouDiscountPct { get; set; }
+    [Range(0, 100)] public decimal TdsPct { get; set; } = 10;
+    public string RoomRentRule { get; set; } = "NONE";       // NONE / PCT_SI / FIXED / ROOM_TYPE
+    [Range(0, 100)] public decimal? RoomRentPctSI { get; set; }
+    [Range(0, 100)] public decimal? IcuRentPctSI { get; set; }
+    [Range(0, 99999999)] public decimal? RoomRentCapAmount { get; set; }
+    public int? EligibleBedCategoryId { get; set; }
+    public DateTime? AgreementFrom { get; set; }
+    public DateTime? AgreementTo { get; set; }
+
     // Dropdown helpers
+    public List<SelectListItem> TariffCategoryOptions { get; set; } = [];
+    public List<SelectListItem> BedCategoryOptions { get; set; } = [];
     public List<SelectListItem> TypeOptions { get; set; } = [];
     public List<SelectListItem> NetworkCategoryOptions { get; set; } = [];
 }

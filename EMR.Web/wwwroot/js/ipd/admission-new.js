@@ -86,9 +86,23 @@ pick = pick || (L.tariffCategories || []).filter(t => payerCategory[p].test(t.Pa
                                           .sort((a, b) => (b.BedRates || 0) - (a.BedRates || 0) || a.Name.localeCompare(b.Name))[0];
         if (pick) $('#TariffCategoryId').val(pick.TariffCategoryId).trigger('change.select2');
         else if (!initial) Ipd.toast('No tariff category of this payer has bed rates: choose one or add rates in Master › IPD › Bed / Room Tariff.', 'warning');
+        if (p === 'INSURANCE') payerRateCard(true);
         loadBeds();
         updateMinAdvance();
     }
+    // 2671: the chosen insurer / TPA brings its own rate card (Master › Insurance / TPA › Rate card)
+    function payerRateCard(quiet) {
+        const ins = (L.insurances || []).find(r => String(r.Id) === String(document.getElementById('InsuranceTpaId').value));
+        const tc = ins && ins.TariffCategoryId ? (L.tariffCategories || []).find(t => t.TariffCategoryId === ins.TariffCategoryId) : null;
+        if (!tc) return false;
+        if (!tc.BedRates) { if (!quiet) Ipd.toast(ins.Name + ': its rate card "' + tc.Name + '" has no bed rates yet, so another card is used.', 'warning'); return false; }
+        const el = document.getElementById('TariffCategoryId');
+        if (![...el.options].some(o => o.value === String(tc.TariffCategoryId)))
+            el.insertAdjacentHTML('beforeend', `<option value="${tc.TariffCategoryId}">${E(tc.Name)} · ${tc.BedRates} bed rate${tc.BedRates > 1 ? 's' : ''}</option>`);
+        if (el.value !== String(tc.TariffCategoryId)) { $('#TariffCategoryId').val(tc.TariffCategoryId).trigger('change.select2'); if (!quiet) loadBeds(); }
+        return true;
+    }
+    $('#InsuranceTpaId').on('change', () => { if (payerType() === 'INSURANCE') payerRateCard(false); });
     document.querySelectorAll('input[name="PayerType"]').forEach(r => r.addEventListener('change', () => payerChanged(false)));
     document.getElementById('TariffCategoryId').addEventListener('change', loadBeds);
 

@@ -247,6 +247,15 @@ document.getElementById('btnCancelAdm')?.addEventListener('click', async () => {
             if (rows.some(r => String(r.TariffCategoryId) === keep)) el.value = keep;
         };
         document.getElementById('eIns').innerHTML = opt(L.insurances, 'Id', 'Name', '-- Select --');
+        // 2671: choosing an insurer / TPA picks its own rate card (when that card has bed rates); the save confirms the re-pricing
+        document.getElementById('eIns').onchange = () => {
+            if (document.getElementById('ePayer').value !== 'INSURANCE') return;
+            const ins = (L.insurances || []).find(r => String(r.Id) === document.getElementById('eIns').value);
+            const tc = ins && ins.TariffCategoryId ? (L.tariffCategories || []).find(t => t.TariffCategoryId === ins.TariffCategoryId) : null;
+            const el = document.getElementById('eTariff');
+            if (!tc || !tc.BedRates || ![...el.options].some(o => o.value === String(tc.TariffCategoryId))) return;
+            el.value = String(tc.TariffCategoryId); el.dispatchEvent(new Event('change'));
+        };
         document.getElementById('eCorp').innerHTML = opt(L.corporates, 'Id', 'Name', '-- Select --');
         document.getElementById('eSch').innerHTML = opt(L.schemes, 'Id', 'Name', '-- Select --');
         const set = (k, val) => { document.getElementById(k).value = val ?? ''; };

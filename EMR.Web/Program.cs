@@ -113,6 +113,7 @@ builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IBedCategoryService, BedCategoryService>();
 builder.Services.AddScoped<IBedService, BedService>();
 builder.Services.AddScoped<ITariffCategoryService, TariffCategoryService>();
+builder.Services.AddScoped<RateCardService>();   // 2672 rate card upload
 builder.Services.AddScoped<IBedRoomTariffService, BedRoomTariffService>();
 builder.Services.AddScoped<IHospitalServiceService, HospitalServiceService>();
 builder.Services.AddScoped<IHospitalServiceRateService, HospitalServiceRateService>();

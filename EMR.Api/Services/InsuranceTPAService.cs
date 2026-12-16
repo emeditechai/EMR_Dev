@@ -60,7 +60,9 @@ public class InsuranceTPAService(IDbConnectionFactory db) : IInsuranceTPAService
         parameters.Add("@NewInsuranceTPA_ID", dbType: DbType.Int32, direction: ParameterDirection.Output);
 
         await conn.ExecuteAsync("dbo.usp_InsuranceTPA_Create", parameters, commandType: CommandType.StoredProcedure);
-        return parameters.Get<int>("@NewInsuranceTPA_ID");
+        var newId = parameters.Get<int>("@NewInsuranceTPA_ID");
+        await SaveRulesAsync(conn, newId, request);
+        return newId;
     }
 
     public async Task<bool> UpdateAsync(int id, InsuranceTPASaveRequest request)
@@ -83,6 +85,7 @@ public class InsuranceTPAService(IDbConnectionFactory db) : IInsuranceTPAService
         parameters.Add("@ModifiedBy", request.UserId);
 
         var affected = await conn.ExecuteAsync("dbo.usp_InsuranceTPA_Update", parameters, commandType: CommandType.StoredProcedure);
+        await SaveRulesAsync(conn, id, request);
         return affected > 0;
     }
 
@@ -104,5 +107,41 @@ public class InsuranceTPAService(IDbConnectionFactory db) : IInsuranceTPAService
             new { InsuranceTPA_ID = id, ModifiedBy = userId },
             commandType: CommandType.StoredProcedure);
         return affected > 0;
+    }
+
+    // payer rules part of the master (2670)
+    private static Task SaveRulesAsync(IDbConnection conn, int id, InsuranceTPASaveRequest r) =>
+        conn.ExecuteAsync("dbo.usp_InsuranceTPA_SaveRules", new
+        {
+            InsuranceTPA_ID = id, r.PayerType, r.TariffCategoryId, r.IrdaiRegNo, r.HospitalProviderId, r.PortalUrl,
+            r.PreAuthEmail, r.ClaimEmail, r.TollFreeNo, r.EscalationName, r.EscalationPhone, r.EscalationEmail, r.Gstin, r.Pan,
+            r.IntimationHours, r.QueryReplyDays, r.ClaimSubmitDays, r.MouDiscountPct, r.TdsPct, r.RoomRentRule,
+            r.RoomRentPctSI, r.IcuRentPctSI, r.RoomRentCapAmount, r.EligibleBedCategoryId,
+            AgreementFrom = r.AgreementFrom?.Date, AgreementTo = r.AgreementTo?.Date
+        }, commandType: CommandType.StoredProcedure);
+
+    public async Task<object> GetRulesAsync(int id)
+    {
+        using var conn = db.CreateConnection();
+        using var m = await conn.QueryMultipleAsync("dbo.usp_Api_InsuranceTpa_Rules", new { InsuranceTPA_ID = id }, commandType: CommandType.StoredProcedure);
+        return new
+        {
+            links = await m.ReadAsync(), docs = await m.ReadAsync(), packages = await m.ReadAsync(),
+            others = await m.ReadAsync(), hospitalPackages = await m.ReadAsync()
+        };
+    }
+
+    public async Task<object> GetFormLookupsAsync(int companyId)
+    {
+        using var conn = db.CreateConnection();
+        using var m = await conn.QueryMultipleAsync("dbo.usp_Api_InsuranceTpa_FormLookups", new { CompanyId = companyId }, commandType: CommandType.StoredProcedure);
+        return new { tariffCategories = await m.ReadAsync(), bedCategories = await m.ReadAsync() };
+    }
+
+    public async Task SaveRuleListAsync(int id, InsuranceTpaRuleListRequest r)
+    {
+        using var conn = db.CreateConnection();
+        await conn.ExecuteAsync("dbo.usp_Api_InsuranceTpa_SaveRuleList",
+            new { InsuranceTPA_ID = id, Part = r.Part.ToUpperInvariant(), r.Json, r.UserId }, commandType: CommandType.StoredProcedure);
     }
 }

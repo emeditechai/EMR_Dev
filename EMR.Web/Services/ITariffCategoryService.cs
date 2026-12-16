@@ -16,6 +16,7 @@ public interface ITariffCategoryService
     Task<int> CreateAsync(TariffCategoryMaster model, int? userId);
     Task UpdateAsync(TariffCategoryMaster model, int? userId);
     Task<bool> DeleteAsync(int id);
+    Task<IEnumerable<SelectListItem>> GetFallbackOptionsAsync(int companyId, int? excludeId, int? selected);
 
     IEnumerable<SelectListItem> GetPatientCategoryOptions(string? selectedCategory = null);
 }

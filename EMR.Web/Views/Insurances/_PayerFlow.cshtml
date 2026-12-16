@@ -1,0 +1,24 @@
+@* Simple flow of setting up a payer (insurer / TPA). Model: the step that is on screen (1-3). *@
+@model int
+@{
+    var steps = new[]
+    {
+        (1, "bi-building", "Who is it", "Name, insurer or TPA, payer type"),
+        (2, "bi-sliders", "Rates and rules", "Rate card, days, discount, TDS, room limit, contacts"),
+        (3, "bi-link-45deg", "Links, documents, packages", "On the details page"),
+        (4, "bi-check2-circle", "Ready", "Pick it on the admission: its rates and rules apply")
+    };
+}
+<div class="d-flex flex-wrap align-items-stretch gap-2 mb-4 small">
+    @foreach (var (n, icon, title, hint) in steps)
+    {
+        var on = n == Model; var done = n < Model;
+        <div class="flex-fill border rounded-3 px-3 py-2 @(on ? "border-primary bg-primary bg-opacity-10" : done ? "bg-light" : "")">
+            <div class="fw-semibold @(on ? "text-primary" : done ? "text-success" : "text-muted")">
+                <i class="bi @(done ? "bi-check-circle-fill" : icon) me-1"></i>@n. @title
+            </div>
+            <div class="text-muted">@hint</div>
+        </div>
+        @if (n < steps.Length) { <div class="d-none d-md-flex align-items-center text-muted"><i class="bi bi-arrow-right"></i></div> }
+    }
+</div>

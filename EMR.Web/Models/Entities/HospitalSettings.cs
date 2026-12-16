@@ -49,6 +49,16 @@ public class HospitalSettings
     [MaxLength(100)]
     public string? NabhCertificateNo { get; set; }
 
+    // hospital IDs printed on TPA / insurance claim forms (2670)
+    [MaxLength(30)]
+    public string? RohiniId { get; set; }
+
+    [MaxLength(60)]
+    public string? ClinicalEstRegNo { get; set; }
+
+    [MaxLength(20)]
+    public string? HospitalPan { get; set; }
+
     public DateTime? NabhValidFrom { get; set; }
 
     public DateTime? NabhValidTo { get; set; }

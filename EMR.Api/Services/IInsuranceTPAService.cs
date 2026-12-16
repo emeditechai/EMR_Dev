@@ -21,4 +21,7 @@ public interface IInsuranceTPAService
     Task<bool> ToggleStatusAsync(int id, int? userId = null);
 
     Task<bool> DeleteAsync(int id, int? userId = null);
+    Task<object> GetRulesAsync(int id);
+    Task<object> GetFormLookupsAsync(int companyId);
+    Task SaveRuleListAsync(int id, InsuranceTpaRuleListRequest request);
 }

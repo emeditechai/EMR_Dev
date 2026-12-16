@@ -625,6 +625,9 @@ public class HospitalSettingsController(
             existing.LogoPath = await SaveLogoFileAsync(model.LogoFile, existing.LogoPath);
             existing.NabhStatus = model.NabhStatus;
             existing.NabhCertificateNo = model.NabhCertificateNo;
+            existing.RohiniId = model.RohiniId?.Trim();
+            existing.ClinicalEstRegNo = model.ClinicalEstRegNo?.Trim();
+            existing.HospitalPan = model.HospitalPan?.Trim().ToUpperInvariant();
             existing.NabhValidFrom = DateTime.TryParse(model.NabhValidFrom, out var nvf) ? nvf : null;
             existing.NabhValidTo = DateTime.TryParse(model.NabhValidTo, out var nvt) ? nvt : null;
             existing.IsTeachingHospital = model.IsTeachingHospital;
@@ -887,6 +890,9 @@ public class HospitalSettingsController(
             LogoPath = s.LogoPath,
             NabhStatus = s.NabhStatus,
             NabhCertificateNo = s.NabhCertificateNo,
+            RohiniId = s.RohiniId,
+            ClinicalEstRegNo = s.ClinicalEstRegNo,
+            HospitalPan = s.HospitalPan,
             NabhValidFrom = s.NabhValidFrom?.ToString("yyyy-MM-dd"),
             NabhValidTo = s.NabhValidTo?.ToString("yyyy-MM-dd"),
             IsTeachingHospital = s.IsTeachingHospital,
@@ -1045,6 +1051,9 @@ public class HospitalSettingsController(
             LogoPath = m.LogoPath,
             NabhStatus = m.NabhStatus,
             NabhCertificateNo = m.NabhCertificateNo,
+            RohiniId = m.RohiniId?.Trim(),
+            ClinicalEstRegNo = m.ClinicalEstRegNo?.Trim(),
+            HospitalPan = m.HospitalPan?.Trim().ToUpperInvariant(),
             NabhValidFrom = DateTime.TryParse(m.NabhValidFrom, out var nvf) ? nvf : null,
             NabhValidTo = DateTime.TryParse(m.NabhValidTo, out var nvt) ? nvt : null,
             IsTeachingHospital = m.IsTeachingHospital,

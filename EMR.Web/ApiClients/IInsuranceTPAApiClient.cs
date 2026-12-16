@@ -21,4 +21,10 @@ public interface IInsuranceTPAApiClient
     Task<bool> ToggleStatusAsync(int id, int? userId = null);
 
     Task<bool> DeleteAsync(int id, int? userId = null);
+
+    Task<System.Text.Json.JsonElement> GetRulesAsync(int id);
+
+    Task<System.Text.Json.JsonElement> GetFormLookupsAsync(int companyId);
+
+    Task SaveRuleListAsync(int id, string part, string json, int? userId);
 }

@@ -104,7 +104,39 @@ public class InsurancesController(IInsuranceTPAService insuranceService) : Contr
     [ProducesResponseType(typeof(ApiResponse<bool>), 200)]
     public async Task<IActionResult> Delete([FromRoute] int id, [FromQuery] int? userId)
     {
-        var result = await insuranceService.DeleteAsync(id, userId);
-        return Ok(ApiResponse<bool>.Ok(result, "Insurance/TPA record deleted successfully."));
+        try
+        {
+            var result = await insuranceService.DeleteAsync(id, userId);
+            return Ok(ApiResponse<bool>.Ok(result, "Insurance/TPA record deleted successfully."));
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number >= 50000)
+        {
+            return BadRequest(ApiResponse<object>.Fail(ex.Message));
+        }
+    }
+
+    /// <summary>Linked insurers / TPAs, documents and agreed packages of a payer, with the pick lists</summary>
+    [HttpGet("{id:int}/rules")]
+    public async Task<IActionResult> GetRules([FromRoute] int id) =>
+        Ok(ApiResponse<object>.Ok(await insuranceService.GetRulesAsync(id)));
+
+    /// <summary>Pick lists for the master form: tariff categories and bed categories</summary>
+    [HttpGet("form-lookups")]
+    public async Task<IActionResult> GetFormLookups([FromQuery] int companyId) =>
+        Ok(ApiResponse<object>.Ok(await insuranceService.GetFormLookupsAsync(companyId)));
+
+    /// <summary>Save one list of a payer: LINKS, DOCS or PACKAGES (replaces the list)</summary>
+    [HttpPost("{id:int}/rules")]
+    public async Task<IActionResult> SaveRuleList([FromRoute] int id, [FromBody] InsuranceTpaRuleListRequest request)
+    {
+        try
+        {
+            await insuranceService.SaveRuleListAsync(id, request);
+            return Ok(ApiResponse<bool>.Ok(true, "Saved."));
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number >= 50000)
+        {
+            return BadRequest(ApiResponse<object>.Fail(ex.Message));
+        }
     }
 }

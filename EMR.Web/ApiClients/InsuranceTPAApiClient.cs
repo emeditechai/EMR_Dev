@@ -37,25 +37,7 @@ public class InsuranceTPAApiClient(IHttpClientFactory factory) : IInsuranceTPAAp
 
     public async Task<int> CreateAsync(InsuranceTPAFormViewModel model, int? userId = null)
     {
-        var request = new
-        {
-            CompanyId = model.CompanyId,
-            Branch_ID = model.Branch_ID ?? 1,
-            Type = model.Type,
-            Name = model.Name,
-            Code = model.Code,
-            SchemeName = model.SchemeName,
-            PolicyPrefix = model.PolicyPrefix,
-            NetworkCategory = model.NetworkCategory,
-            AuthorizationRequired = model.AuthorizationRequired,
-            ContactPerson = model.ContactPerson,
-            ContactNumber = model.ContactNumber,
-            Email = model.Email,
-            Status = model.Status,
-            UserId = userId
-        };
-
-        var response = await _http.PostAsJsonAsync("api/insurances", request);
+        var response = await _http.PostAsJsonAsync("api/insurances", Body(model, null, userId));
         if (!response.IsSuccessStatusCode)
         {
             var err = await response.Content.ReadFromJsonAsync<ApiResponse<object>>();
@@ -68,26 +50,7 @@ public class InsuranceTPAApiClient(IHttpClientFactory factory) : IInsuranceTPAAp
 
     public async Task<bool> UpdateAsync(int id, InsuranceTPAFormViewModel model, int? userId = null)
     {
-        var request = new
-        {
-            InsuranceTPA_ID = id,
-            CompanyId = model.CompanyId,
-            Branch_ID = model.Branch_ID ?? 1,
-            Type = model.Type,
-            Name = model.Name,
-            Code = model.Code,
-            SchemeName = model.SchemeName,
-            PolicyPrefix = model.PolicyPrefix,
-            NetworkCategory = model.NetworkCategory,
-            AuthorizationRequired = model.AuthorizationRequired,
-            ContactPerson = model.ContactPerson,
-            ContactNumber = model.ContactNumber,
-            Email = model.Email,
-            Status = model.Status,
-            UserId = userId
-        };
-
-        var response = await _http.PutAsJsonAsync($"api/insurances/{id}", request);
+        var response = await _http.PutAsJsonAsync($"api/insurances/{id}", Body(model, id, userId));
         if (!response.IsSuccessStatusCode)
         {
             var err = await response.Content.ReadFromJsonAsync<ApiResponse<object>>();
@@ -122,5 +85,37 @@ public class InsuranceTPAApiClient(IHttpClientFactory factory) : IInsuranceTPAAp
 
         var result = await response.Content.ReadFromJsonAsync<ApiResponse<bool>>();
         return result?.Data ?? true;
+    }
+
+    private static object Body(InsuranceTPAFormViewModel m, int? id, int? userId) => new
+    {
+        InsuranceTPA_ID = id, m.CompanyId, Branch_ID = m.Branch_ID ?? 1, m.Type, m.Name, m.Code, m.SchemeName, m.PolicyPrefix,
+        m.NetworkCategory, m.AuthorizationRequired, m.ContactPerson, m.ContactNumber, m.Email, m.Status, UserId = userId,
+        m.PayerType, m.TariffCategoryId, m.IrdaiRegNo, m.HospitalProviderId, m.PortalUrl, m.PreAuthEmail, m.ClaimEmail, m.TollFreeNo,
+        m.EscalationName, m.EscalationPhone, m.EscalationEmail, m.Gstin, m.Pan, m.IntimationHours, m.QueryReplyDays, m.ClaimSubmitDays,
+        m.MouDiscountPct, m.TdsPct, m.RoomRentRule, m.RoomRentPctSI, m.IcuRentPctSI, m.RoomRentCapAmount, m.EligibleBedCategoryId,
+        m.AgreementFrom, m.AgreementTo
+    };
+
+    public async Task<System.Text.Json.JsonElement> GetRulesAsync(int id)
+    {
+        var r = await _http.GetFromJsonAsync<ApiResponse<System.Text.Json.JsonElement>>($"api/insurances/{id}/rules");
+        return r!.Data;
+    }
+
+    public async Task<System.Text.Json.JsonElement> GetFormLookupsAsync(int companyId)
+    {
+        var r = await _http.GetFromJsonAsync<ApiResponse<System.Text.Json.JsonElement>>($"api/insurances/form-lookups?companyId={companyId}");
+        return r!.Data;
+    }
+
+    public async Task SaveRuleListAsync(int id, string part, string json, int? userId)
+    {
+        var response = await _http.PostAsJsonAsync($"api/insurances/{id}/rules", new { Part = part, Json = json, UserId = userId });
+        if (!response.IsSuccessStatusCode)
+        {
+            var err = await response.Content.ReadFromJsonAsync<ApiResponse<object>>();
+            throw new InvalidOperationException(err?.Message ?? "Could not save.");
+        }
     }
 }

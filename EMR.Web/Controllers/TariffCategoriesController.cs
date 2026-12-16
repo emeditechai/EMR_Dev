@@ -12,6 +12,7 @@ namespace EMR.Web.Controllers;
 [Authorize]
 public class TariffCategoriesController(
     ITariffCategoryService tariffCategoryService,
+    RateCardService rateCardService,
     IIpdMasterApiClient ipdMasterApiClient,
     IAuditLogService auditLogService) : Controller
 {
@@ -36,13 +37,14 @@ public class TariffCategoriesController(
     }
 
     [HttpGet]
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
         return View(new TariffCategoryFormViewModel
         {
             CompanyId = User.GetCompanyId(),
             BranchId = User.GetCurrentBranchId(),
-            PatientCategoryOptions = tariffCategoryService.GetPatientCategoryOptions()
+            PatientCategoryOptions = tariffCategoryService.GetPatientCategoryOptions(),
+            FallbackOptions = await tariffCategoryService.GetFallbackOptionsAsync(User.GetCompanyId(), null, null)
         });
     }
 
@@ -63,6 +65,7 @@ public class TariffCategoriesController(
         if (!ModelState.IsValid)
         {
             model.PatientCategoryOptions = tariffCategoryService.GetPatientCategoryOptions(model.PatientCategory);
+            model.FallbackOptions = await tariffCategoryService.GetFallbackOptionsAsync(companyId, model.TariffCategoryId == 0 ? null : model.TariffCategoryId, model.FallbackTariffCategoryId);
             return View(model);
         }
 
@@ -74,6 +77,7 @@ public class TariffCategoriesController(
             Name = model.Name,
             PatientCategory = model.PatientCategory,
             Description = model.Description?.Trim(),
+            FallbackTariffCategoryId = model.FallbackTariffCategoryId,
             IsActive = model.IsActive
         }, User.GetUserId());
 
@@ -101,7 +105,9 @@ public class TariffCategoriesController(
             PatientCategory = entity.PatientCategory,
             Description = entity.Description,
             IsActive = entity.IsActive,
-            PatientCategoryOptions = tariffCategoryService.GetPatientCategoryOptions(entity.PatientCategory)
+            FallbackTariffCategoryId = entity.FallbackTariffCategoryId,
+            PatientCategoryOptions = tariffCategoryService.GetPatientCategoryOptions(entity.PatientCategory),
+            FallbackOptions = await tariffCategoryService.GetFallbackOptionsAsync(entity.CompanyId, entity.TariffCategoryId, entity.FallbackTariffCategoryId)
         });
     }
 
@@ -122,6 +128,7 @@ public class TariffCategoriesController(
         if (!ModelState.IsValid)
         {
             model.PatientCategoryOptions = tariffCategoryService.GetPatientCategoryOptions(model.PatientCategory);
+            model.FallbackOptions = await tariffCategoryService.GetFallbackOptionsAsync(companyId, model.TariffCategoryId == 0 ? null : model.TariffCategoryId, model.FallbackTariffCategoryId);
             return View(model);
         }
 
@@ -132,6 +139,7 @@ public class TariffCategoriesController(
             Name = model.Name,
             PatientCategory = model.PatientCategory,
             Description = model.Description?.Trim(),
+            FallbackTariffCategoryId = model.FallbackTariffCategoryId,
             IsActive = model.IsActive
         }, User.GetUserId());
 
@@ -149,6 +157,46 @@ public class TariffCategoriesController(
         var details = await tariffCategoryService.GetDetailsByIdAsync(id);
         if (details is null) return NotFound();
         return View(details);
+    }
+
+    // ---- rate card (2672): download the sheet, upload it to preview, upload again to save ----
+    [HttpGet]
+    public async Task<IActionResult> RateSheet(int id)
+    {
+        var cat = await tariffCategoryService.GetByIdAsync(id);
+        if (cat is null || cat.CompanyId != User.GetCompanyId()) return NotFound();
+        var bytes = await rateCardService.BuildSheetAsync(id, cat.Name, cat.CompanyId, User.GetCurrentBranchId() ?? 1);
+        var safe = string.Concat(cat.Code.Where(char.IsLetterOrDigit));
+        return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"RateCard_{safe}_{DateTime.Today:yyyyMMdd}.xlsx");
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(10_000_000)]
+    public async Task<IActionResult> UploadRates(int id, IFormFile? file, DateTime? effectiveFrom, bool save = false)
+    {
+        var cat = await tariffCategoryService.GetByIdAsync(id);
+        if (cat is null || cat.CompanyId != User.GetCompanyId()) return Json(new { success = false, message = "Tariff category not found." });
+        if (file is null || file.Length == 0) return Json(new { success = false, message = "Choose the filled rate sheet (.xlsx)." });
+        if (effectiveFrom is null) return Json(new { success = false, message = "Choose the date the rates start from." });
+        try
+        {
+            List<Dictionary<string, object?>> rows; List<string> problems;
+            await using (var s = file.OpenReadStream()) (rows, problems) = RateCardService.ReadSheet(s);
+            if (save && problems.Count > 0) return Json(new { success = false, message = "Correct the cells listed and upload again.", problems });
+            var result = (await rateCardService.ImportAsync(id, cat.CompanyId, User.GetCurrentBranchId() ?? 1, effectiveFrom.Value, rows, save, User.GetUserId())).ToList();
+            if (save)
+                await auditLogService.LogAsync("MasterData", "TariffCategories.UploadRates",
+                    $"Rate card uploaded for {cat.Name} ({cat.Code}) from {effectiveFrom:dd MMM yyyy}: {result.Count(r => r.Status is "NEW" or "CHANGED")} rates saved",
+                    branchId: User.GetCurrentBranchId());
+            return Json(new { success = true, saved = save, rows = result, problems });
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number >= 50000)
+        {
+            return Json(new { success = false, message = ex.Message });
+        }
+        catch (Exception ex) when (ex is InvalidDataException or ArgumentException or IOException or NotSupportedException)
+        {
+            return Json(new { success = false, message = "The file could not be read: upload the .xlsx downloaded from this page." });
+        }
     }
 
     [HttpPost, ValidateAntiForgeryToken]

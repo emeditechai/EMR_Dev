@@ -107,6 +107,7 @@ public class InsurancesController(
             TypeOptions = GetTypeSelectList("Insurance Company"),
             NetworkCategoryOptions = GetNetworkCategorySelectList("Both")
         };
+        await FillRuleListsAsync(model);
 
         return View(model);
     }
@@ -138,6 +139,7 @@ public class InsurancesController(
         {
             model.TypeOptions = GetTypeSelectList(model.Type);
             model.NetworkCategoryOptions = GetNetworkCategorySelectList(model.NetworkCategory);
+            await FillRuleListsAsync(model);
             return View(model);
         }
 
@@ -157,6 +159,7 @@ public class InsurancesController(
             ModelState.AddModelError(string.Empty, ex.Message);
             model.TypeOptions = GetTypeSelectList(model.Type);
             model.NetworkCategoryOptions = GetNetworkCategorySelectList(model.NetworkCategory);
+            await FillRuleListsAsync(model);
             return View(model);
         }
     }
@@ -169,25 +172,11 @@ public class InsurancesController(
             var entity = await insuranceApiClient.GetByIdAsync(id);
             if (entity is null) return NotFound();
 
-            var model = new InsuranceTPAFormViewModel
-            {
-                InsuranceTPA_ID = entity.InsuranceTPA_ID,
-                CompanyId = entity.CompanyId,
-                Branch_ID = entity.Branch_ID,
-                Type = entity.Type,
-                Name = entity.Name,
-                Code = entity.Code,
-                SchemeName = entity.SchemeName,
-                PolicyPrefix = entity.PolicyPrefix,
-                NetworkCategory = entity.NetworkCategory,
-                AuthorizationRequired = entity.AuthorizationRequired,
-                ContactPerson = entity.ContactPerson,
-                ContactNumber = entity.ContactNumber,
-                Email = entity.Email,
-                Status = entity.Status,
-                TypeOptions = GetTypeSelectList(entity.Type),
-                NetworkCategoryOptions = GetNetworkCategorySelectList(entity.NetworkCategory)
-            };
+            // same field names on both models: copy all of them (master + payer rules)
+            var model = System.Text.Json.JsonSerializer.Deserialize<InsuranceTPAFormViewModel>(System.Text.Json.JsonSerializer.Serialize(entity))!;
+            model.TypeOptions = GetTypeSelectList(entity.Type);
+            model.NetworkCategoryOptions = GetNetworkCategorySelectList(entity.NetworkCategory);
+            await FillRuleListsAsync(model);
 
             return View(model);
         }
@@ -221,6 +210,7 @@ public class InsurancesController(
         {
             model.TypeOptions = GetTypeSelectList(model.Type);
             model.NetworkCategoryOptions = GetNetworkCategorySelectList(model.NetworkCategory);
+            await FillRuleListsAsync(model);
             return View(model);
         }
 
@@ -240,6 +230,7 @@ public class InsurancesController(
             ModelState.AddModelError(string.Empty, ex.Message);
             model.TypeOptions = GetTypeSelectList(model.Type);
             model.NetworkCategoryOptions = GetNetworkCategorySelectList(model.NetworkCategory);
+            await FillRuleListsAsync(model);
             return View(model);
         }
     }
@@ -468,4 +459,47 @@ public class InsurancesController(
             Text = c,
             Selected = string.Equals(c, selected, StringComparison.OrdinalIgnoreCase)
         }).ToList();
+
+    // ---- payer rules (2670): pick lists for the form, and the three lists on the details page ----
+    private async Task FillRuleListsAsync(InsuranceTPAFormViewModel m)
+    {
+        try
+        {
+            var l = await insuranceApiClient.GetFormLookupsAsync(User.GetCompanyId());
+            m.TariffCategoryOptions = l.GetProperty("tariffCategories").EnumerateArray().Select(t => new SelectListItem
+            {
+                Value = t.GetProperty("Id").GetInt32().ToString(),
+                Text = t.GetProperty("Name").GetString() + (t.GetProperty("BedRates").GetInt32() == 0 ? " (no bed rates yet)" : ""),
+                Selected = m.TariffCategoryId == t.GetProperty("Id").GetInt32()
+            }).ToList();
+            m.BedCategoryOptions = l.GetProperty("bedCategories").EnumerateArray().Select(t => new SelectListItem
+            {
+                Value = t.GetProperty("Id").GetInt32().ToString(),
+                Text = t.GetProperty("Name").GetString(),
+                Selected = m.EligibleBedCategoryId == t.GetProperty("Id").GetInt32()
+            }).ToList();
+        }
+        catch (HttpRequestException) { /* lists stay empty; the form still saves */ }
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Rules(int id) => Json(await insuranceApiClient.GetRulesAsync(id));
+
+    public record SaveRulesBody(string Part, System.Text.Json.JsonElement Items);
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveRules(int id, [FromBody] SaveRulesBody body)
+    {
+        try
+        {
+            await insuranceApiClient.SaveRuleListAsync(id, body.Part, body.Items.GetRawText(), User.GetUserId());
+            await auditLogService.LogAsync("MasterData", "InsuranceTPA.Rules." + body.Part,
+                $"Saved {body.Part.ToLowerInvariant()} of Insurance/TPA [ID: {id}]", branchId: User.GetCurrentBranchId() ?? 1);
+            return Json(new { success = true });
+        }
+        catch (Exception ex)
+        {
+            return Json(new { success = false, message = ex.Message });
+        }
+    }
 }
