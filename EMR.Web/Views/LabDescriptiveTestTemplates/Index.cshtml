@@ -18,7 +18,11 @@
                 <i class="bi bi-file-earmark-richtext me-2"></i>Descriptive Test Template
             </h4>
         </div>
-        <div>
+        <div class="d-flex gap-2">
+            <button asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:VIEW" type="button" class="btn btn-outline-primary px-3 shadow-sm"
+                    data-bs-toggle="modal" data-bs-target="#sectionNamesModal">
+                <i class="bi bi-list-ol me-1"></i> Section Names
+            </button>
             <a asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:ADD" asp-action="BatchCreate" class="btn btn-primary px-3 shadow-sm">
                 <i class="bi bi-file-earmark-medical me-1"></i> Create Report Template
             </a>
@@ -191,6 +195,46 @@
     </div>
 </div>
 
+@* Section names (SQLScripts/2681): the list the Section Name dropdowns use. Renaming one renames it in every template. *@
+<div class="modal fade" id="sectionNamesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content" id="sectionNamesBox"
+             data-get="@Url.Action("SectionNames")" data-save="@Url.Action("SaveSectionName")">
+            @Html.AntiForgeryToken()
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-list-ol me-2"></i>Report Section Names</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-light border small mb-3">
+                    These are the sections a report template can have (Clinical History, Findings ...).
+                    <b>Add</b> a new one, or <b>rename</b> one: the new name is used in every template that has it.
+                    Turn <b>Active</b> off to stop offering a name for new sections; templates that use it keep it.
+                    <b>Mandatory</b> is only the starting value when the section is added to a template.
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light"><tr>
+                            <th style="width:80px">Order</th><th>Section name</th>
+                            <th class="text-center" style="width:95px">Mandatory</th><th class="text-center" style="width:75px">Active</th>
+                            <th class="text-center" style="width:90px">Used in</th><th style="width:80px"></th>
+                        </tr></thead>
+                        <tbody id="sectionNamesRows"><tr><td colspan="6" class="text-muted">Loading...</td></tr></tbody>
+                    </table>
+                </div>
+                <div id="sectionNamesMsg" class="small mt-2"></div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:EDIT" type="button" class="btn btn-outline-primary btn-sm" id="sectionNamesAdd">
+                    <i class="bi bi-plus-lg me-1"></i>Add Section Name
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
 <script src="~/js/views/LabDescriptiveTestTemplates/Index.js" asp-append-version="true"></script>
+<script src="~/js/views/LabDescriptiveTestTemplates/section-names.js" asp-append-version="true"></script>
 }

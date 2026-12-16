@@ -1,4 +1,6 @@
 @model EMR.Web.Models.ViewModels.LabDescriptiveTestTemplateFormViewModel
+@inject EMR.Web.Services.ReportSectionService ReportSections
+@{ var sectionList = await ReportSections.ListAsync(EMR.Web.Extensions.ClaimsPrincipalExtensions.GetCompanyId(User)); }
 
 @{
     ViewData["Title"] = "Create Descriptive Test Template";
@@ -60,16 +62,7 @@
                     <div class="col-md-6">
                         <label asp-for="Section_Name" class="form-label small fw-semibold text-muted">Section Name <span class="text-danger">*</span></label>
                         <select asp-for="Section_Name" class="form-select form-select-sm" id="sectionNameSelect">
-                            <option value="">-- Select Section --</option>
-                            <option value="Clinical History">Clinical History</option>
-                            <option value="Technique">Technique</option>
-                            <option value="Comparison">Comparison</option>
-                            <option value="Findings">Findings</option>
-                            <option value="Impression">Impression</option>
-                            <option value="Recommendation">Recommendation</option>
-                            <option value="Measurements">Measurements</option>
-                            <option value="Conclusion">Conclusion</option>
-                            <option value="Addendum">Addendum</option>
+                            @EMR.Web.Services.ReportSectionService.Options(sectionList, Model?.Section_Name)
                             <option value="Other">Other (Custom)</option>
                         </select>
                         <input type="text" class="form-control form-control-sm mt-2" id="customSectionName" style="display:none;"

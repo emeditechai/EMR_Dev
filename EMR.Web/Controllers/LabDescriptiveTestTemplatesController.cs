@@ -13,8 +13,35 @@ namespace EMR.Web.Controllers;
 public class LabDescriptiveTestTemplatesController(
     ILabDescriptiveTestTemplateApiClient templateApiClient,
     ILabMasterDashboardService dashboardService,
-    IAuditLogService auditLogService) : Controller
+    IAuditLogService auditLogService,
+    ReportSectionService reportSections) : Controller
 {
+    // ── Section names (SQLScripts/2681): the hospital's own list, managed from the Index page ──
+    [HttpGet]
+    public async Task<IActionResult> SectionNames()
+        => Json(await reportSections.ListAsync(User.GetCompanyId()));
+
+    public record SectionNameInput(int SectionId, string? SectionName, int SortOrder, bool IsMandatory, bool IsActive);
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveSectionName([FromBody] SectionNameInput m)
+    {
+        try
+        {
+            var r = await reportSections.SaveAsync(User.GetCompanyId(), m.SectionId, m.SectionName ?? "", m.SortOrder,
+                m.IsMandatory, m.IsActive, User.GetUserId());
+            await auditLogService.LogAsync("Report Section Name", m.SectionId == 0 ? "Create" : "Edit",
+                $"Section '{m.SectionName}' saved" + (r.TemplatesRenamed > 0 ? $"; renamed in {r.TemplatesRenamed} template section(s)" : ""),
+                User.GetUserId(), User.GetCurrentBranchId() ?? 1);
+            return Json(new { ok = true, r.SectionId, r.TemplatesRenamed });
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number >= 50000)
+        {
+            return Json(new { ok = false, message = ex.Message });
+        }
+    }
+
     [HttpGet]
     public async Task<IActionResult> Index(bool? status = null, string? search = null)
     {
@@ -119,15 +146,7 @@ public class LabDescriptiveTestTemplatesController(
         var model = new LabDescriptiveTestTemplateBatchFormViewModel
         {
             CompanyId = User.GetCompanyId(),
-            Sections =
-            [
-                new() { Section_Name = "Clinical History", Section_Sequence = 1, Is_Mandatory = true },
-                new() { Section_Name = "Technique", Section_Sequence = 2, Is_Mandatory = true },
-                new() { Section_Name = "Comparison", Section_Sequence = 3 },
-                new() { Section_Name = "Findings", Section_Sequence = 4, Is_Mandatory = true },
-                new() { Section_Name = "Impression", Section_Sequence = 5, Is_Mandatory = true },
-                new() { Section_Name = "Recommendation", Section_Sequence = 6 }
-            ]
+            Sections = []   // the user adds each section (Add Section)
         };
 
         return View(model);
@@ -243,7 +262,7 @@ public class LabDescriptiveTestTemplatesController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, LabDescriptiveTestTemplateBatchFormViewModel model)
+    public async Task<IActionResult> Edit(int id, LabDescriptiveTestTemplateBatchFormViewModel model, int[]? deletedTemplateIds = null)
     {
         if (model.Sections == null || model.Sections.Count == 0)
         {
@@ -281,6 +300,18 @@ public class LabDescriptiveTestTemplatesController(
 
             await templateApiClient.BatchUpdateAsync(req);
 
+            // sections removed with the x on the Edit page (only ones that belong to this test)
+            var removed = 0;
+            if (deletedTemplateIds is { Length: > 0 })
+            {
+                var own = (await templateApiClient.GetByTestIdAsync(model.Test_ID)).Select(s => s.Template_ID).ToHashSet();
+                foreach (var tid in deletedTemplateIds.Distinct().Where(own.Contains))
+                {
+                    await templateApiClient.DeleteAsync(tid);
+                    removed++;
+                }
+            }
+
             await auditLogService.LogAsync(
                 "Batch Update Descriptive Test Template",
                 "Edit",
@@ -289,7 +320,7 @@ public class LabDescriptiveTestTemplatesController(
                 User.GetCurrentBranchId() ?? 1
             );
 
-            TempData["SuccessMessage"] = $"{model.Sections.Count} template section(s) updated successfully.";
+            TempData["SuccessMessage"] = $"{model.Sections.Count} template section(s) updated successfully." + (removed > 0 ? $" {removed} section(s) deleted." : "");
             return RedirectToAction(nameof(Index));
         }
         catch (InvalidOperationException ex)
@@ -309,14 +340,24 @@ public class LabDescriptiveTestTemplatesController(
     {
         try
         {
-            var item = await templateApiClient.GetByIdAsync(id);
-            if (item == null)
+            // the list's View button sends the test's id (one test has several sections); an older link may send a section's id
+            var sections = (await templateApiClient.GetByTestIdAsync(id)).OrderBy(s => s.Section_Sequence).ToList();
+            if (sections.Count == 0)
+            {
+                LabDescriptiveTestTemplateModel? one = null;
+                try { one = await templateApiClient.GetByIdAsync(id); }
+                catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound) { }
+                if (one != null)
+                    sections = (await templateApiClient.GetByTestIdAsync(one.Test_ID)).OrderBy(s => s.Section_Sequence).ToList();
+            }
+            if (sections.Count == 0)
             {
                 TempData["ErrorMessage"] = "Template not found.";
                 return RedirectToAction(nameof(Index));
             }
 
-            return View(item);
+            ViewBag.Sections = sections;
+            return View(sections[0]);
         }
         catch (HttpRequestException)
         {

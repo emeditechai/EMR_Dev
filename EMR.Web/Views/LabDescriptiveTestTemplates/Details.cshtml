@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Descriptive Test Template Details";
+    var sections = (ViewBag.Sections as List<EMR.Web.ApiClients.Models.LabDescriptiveTestTemplateModel>) ?? new() { Model };
 }
 
 <div class="container-fluid px-4 py-3">
@@ -20,7 +21,7 @@
             </h4>
         </div>
         <div class="d-flex gap-2">
-            <a asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:EDIT" asp-action="Edit" asp-encrypted-id="@Model.Template_ID" class="btn btn-outline-primary px-3">
+            <a asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:EDIT" asp-action="Edit" asp-encrypted-id="@Model.Test_ID" class="btn btn-outline-primary px-3">
                 <i class="bi bi-pencil-square me-1"></i>Edit
             </a>
             <a asp-action="Index" class="btn btn-outline-secondary px-3">
@@ -29,160 +30,117 @@
         </div>
     </div>
 
-    <div class="row">
-        <div class="col-lg-8">
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-body p-4">
-                    <dl class="row mb-0">
-                        <dt class="col-sm-4 text-muted">Template ID</dt>
-                        <dd class="col-sm-8 fw-semibold">#@Model.Template_ID</dd>
 
-                        <dt class="col-sm-4 text-muted">Test</dt>
-                        <dd class="col-sm-8 fw-semibold">@Model.Test_Name <code class="ms-1">(@Model.Test_Code)</code></dd>
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <dl class="row mb-0">
+                <dt class="col-sm-3 text-muted">Test</dt>
+                <dd class="col-sm-9 fw-semibold">@Model.Test_Name <code class="ms-1">(@Model.Test_Code)</code></dd>
 
-                        <dt class="col-sm-4 text-muted">Section Name</dt>
-                        <dd class="col-sm-8 fw-semibold">@Model.Section_Name</dd>
+                <dt class="col-sm-3 text-muted">Sections</dt>
+                <dd class="col-sm-9">@sections.Count</dd>
 
-                        <dt class="col-sm-4 text-muted">Section Sequence</dt>
-                        <dd class="col-sm-8">@Model.Section_Sequence</dd>
+                @if (!string.IsNullOrEmpty(Model.Modality))
+                {
+                    <dt class="col-sm-3 text-muted">Modality</dt>
+                    <dd class="col-sm-9"><span class="badge bg-info-subtle text-info rounded-pill px-3">@Model.Modality</span></dd>
+                }
+                @if (!string.IsNullOrEmpty(Model.Body_Part))
+                {
+                    <dt class="col-sm-3 text-muted">Body Part</dt>
+                    <dd class="col-sm-9">@Model.Body_Part</dd>
+                }
+                @if (!string.IsNullOrEmpty(Model.Laterality))
+                {
+                    <dt class="col-sm-3 text-muted">Laterality</dt>
+                    <dd class="col-sm-9">@Model.Laterality</dd>
+                }
 
-                        <dt class="col-sm-4 text-muted">Mandatory</dt>
-                        <dd class="col-sm-8">
-                            @if (Model.Is_Mandatory)
-                            {
-                                <span class="badge bg-primary-subtle text-primary rounded-pill px-3">Yes</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3">No</span>
-                            }
-                        </dd>
-
-                        <dt class="col-sm-4 text-muted">Placeholder Tags</dt>
-                        <dd class="col-sm-8">
-                            @if (!string.IsNullOrEmpty(Model.Placeholder_Tags))
-                            {
-                                @foreach (var tag in Model.Placeholder_Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                                {
-                                    <span class="badge bg-info-subtle text-info me-1 mb-1">@tag</span>
-                                }
-                            }
-                            else
-                            {
-                                <span class="text-muted">—</span>
-                            }
-                        </dd>
-
-                        @if (!string.IsNullOrEmpty(Model.Modality))
+                <dt class="col-sm-3 text-muted">Contrast Required</dt>
+                <dd class="col-sm-9">
+                    @if (Model.Contrast_Required)
+                    {
+                        <span class="badge bg-warning-subtle text-warning rounded-pill px-3">Yes</span>
+                        @if (!string.IsNullOrEmpty(Model.Contrast_Agent))
                         {
-                            <dt class="col-sm-4 text-muted">Modality</dt>
-                            <dd class="col-sm-8"><span class="badge bg-info-subtle text-info rounded-pill px-3">@Model.Modality</span></dd>
+                            <span class="ms-1 text-muted">— @Model.Contrast_Agent</span>
                         }
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3">No</span>
+                    }
+                </dd>
 
-                        @if (!string.IsNullOrEmpty(Model.Body_Part))
-                        {
-                            <dt class="col-sm-4 text-muted">Body Part</dt>
-                            <dd class="col-sm-8">@Model.Body_Part</dd>
-                        }
-
-                        @if (!string.IsNullOrEmpty(Model.Laterality))
-                        {
-                            <dt class="col-sm-4 text-muted">Laterality</dt>
-                            <dd class="col-sm-8">@Model.Laterality</dd>
-                        }
-
-                        <dt class="col-sm-4 text-muted">Contrast Required</dt>
-                        <dd class="col-sm-8">
-                            @if (Model.Contrast_Required)
-                            {
-                                <span class="badge bg-warning-subtle text-warning rounded-pill px-3">Yes</span>
-                                @if (!string.IsNullOrEmpty(Model.Contrast_Agent))
-                                {
-                                    <span class="ms-1 text-muted">— @Model.Contrast_Agent</span>
-                                }
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3">No</span>
-                            }
-                        </dd>
-
-                        @if (!string.IsNullOrEmpty(Model.Views_Projections))
-                        {
-                            <dt class="col-sm-4 text-muted">Views / Projections</dt>
-                            <dd class="col-sm-8">@Model.Views_Projections</dd>
-                        }
-
-                        @if (!string.IsNullOrEmpty(Model.Preparation_Instructions))
-                        {
-                            <dt class="col-sm-4 text-muted">Preparation Instructions</dt>
-                            <dd class="col-sm-8">@Model.Preparation_Instructions</dd>
-                        }
-
-                        <dt class="col-sm-4 text-muted">Status</dt>
-                        <dd class="col-sm-8">
-                            @if (Model.IsActive)
-                            {
-                                <span class="badge bg-success-subtle text-success rounded-pill px-3">Active</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-danger-subtle text-danger rounded-pill px-3">Inactive</span>
-                            }
-                        </dd>
-
-                        <dt class="col-sm-4 text-muted">Created</dt>
-                        <dd class="col-sm-8">@Model.CreatedDate.ToString("dd MMM yyyy HH:mm")</dd>
-
-                        @if (Model.ModifiedDate.HasValue)
-                        {
-                            <dt class="col-sm-4 text-muted">Last Modified</dt>
-                            <dd class="col-sm-8">@Model.ModifiedDate.Value.ToString("dd MMM yyyy HH:mm")</dd>
-                        }
-                    </dl>
-                </div>
-            </div>
-
-            @if (!string.IsNullOrEmpty(Model.Default_Content_Html))
-            {
-                <div class="card border-0 shadow-sm">
-                    <div class="card-header bg-transparent fw-semibold">
-                        <i class="bi bi-file-earmark-richtext me-1"></i>Default Content Preview
-                    </div>
-                    <div class="card-body p-4">
-                        <div class="border rounded p-3 bg-light">
-                            @Html.Raw(Model.Default_Content_Html)
-                        </div>
-                    </div>
-                </div>
-            }
+                @if (!string.IsNullOrEmpty(Model.Views_Projections))
+                {
+                    <dt class="col-sm-3 text-muted">Views / Projections</dt>
+                    <dd class="col-sm-9">@Model.Views_Projections</dd>
+                }
+                @if (!string.IsNullOrEmpty(Model.Preparation_Instructions))
+                {
+                    <dt class="col-sm-3 text-muted">Preparation Instructions</dt>
+                    <dd class="col-sm-9">@Model.Preparation_Instructions</dd>
+                }
+            </dl>
         </div>
+    </div>
 
-        <div class="col-lg-4">
-            <div class="card border-0 shadow-sm">
-                <div class="card-header bg-transparent fw-semibold">
-                    <i class="bi bi-lightning me-1"></i>Quick Actions
+    @foreach (var sec in sections)
+    {
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="fw-semibold">
+                    <span class="badge bg-light text-dark border me-1">@sec.Section_Sequence</span>@sec.Section_Name
+                    @if (sec.Is_Mandatory) { <span class="badge bg-primary-subtle text-primary rounded-pill ms-1">Mandatory</span> }
+                    @if (sec.IsActive)
+                    {
+                        <span class="badge bg-success-subtle text-success rounded-pill ms-1">Active</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger-subtle text-danger rounded-pill ms-1">Inactive</span>
+                    }
                 </div>
-                <div class="card-body">
-                    <form asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:STATUS" asp-action="ToggleStatus" method="post" class="mb-2">
+                <div class="d-flex gap-2">
+                    <form asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:STATUS" asp-action="ToggleStatus" method="post">
                         @Html.AntiForgeryToken()
-                        <input type="hidden" name="id" value="@Model.Template_ID" />
-                        <input type="hidden" name="isActive" value="@((!Model.IsActive).ToString().ToLower())" />
-                        <button type="submit" class="btn btn-outline-warning w-100">
-                            <i class="bi bi-toggle-@(Model.IsActive ? "on" : "off") me-1"></i>
-                            @(Model.IsActive ? "Deactivate" : "Activate")
+                        <input type="hidden" name="id" value="@sec.Template_ID" />
+                        <input type="hidden" name="isActive" value="@((!sec.IsActive).ToString().ToLower())" />
+                        <button type="submit" class="btn btn-sm btn-outline-warning">
+                            <i class="bi bi-toggle-@(sec.IsActive ? "on" : "off") me-1"></i>@(sec.IsActive ? "Deactivate" : "Activate")
                         </button>
                     </form>
                     <form asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:DELETE" asp-action="Delete" method="post"
                           onsubmit="return confirm('Are you sure you want to delete this template section?');">
                         @Html.AntiForgeryToken()
-                        <input type="hidden" name="id" value="@Model.Template_ID" />
-                        <button type="submit" class="btn btn-outline-danger w-100">
-                            <i class="bi bi-trash me-1"></i>Delete
-                        </button>
+                        <input type="hidden" name="id" value="@sec.Template_ID" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete</button>
                     </form>
                 </div>
             </div>
+            <div class="card-body p-4">
+                @if (!string.IsNullOrEmpty(sec.Placeholder_Tags))
+                {
+                    <div class="mb-2">
+                        @foreach (var tag in sec.Placeholder_Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        {
+                            <span class="badge bg-info-subtle text-info me-1 mb-1">@tag</span>
+                        }
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(sec.Default_Content_Html))
+                {
+                    <div class="border rounded p-3 bg-light">@Html.Raw(sec.Default_Content_Html)</div>
+                }
+                else
+                {
+                    <span class="text-muted">No default content.</span>
+                }
+                <div class="small text-muted mt-2">
+                    Created @sec.CreatedDate.ToString("dd MMM yyyy HH:mm")@(sec.ModifiedDate.HasValue ? " · last modified " + sec.ModifiedDate.Value.ToString("dd MMM yyyy HH:mm") : "")
+                </div>
+            </div>
         </div>
-    </div>
+    }
 </div>

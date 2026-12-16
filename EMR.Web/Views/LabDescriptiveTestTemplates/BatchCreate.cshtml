@@ -1,4 +1,6 @@
 @model EMR.Web.Models.ViewModels.LabDescriptiveTestTemplateBatchFormViewModel
+@inject EMR.Web.Services.ReportSectionService ReportSections
+@{ var sectionList = await ReportSections.ListAsync(EMR.Web.Extensions.ClaimsPrincipalExtensions.GetCompanyId(User)); }
 
 @{
     ViewData["Title"] = "Create Report Template (Multi-Section)";
@@ -224,6 +226,9 @@
             </button>
         </div>
 
+        <div id="sectionsEmpty" class="text-center text-muted border rounded py-4 mb-3 @(Model.Sections.Count > 0 ? "d-none" : "")">
+            <i class="bi bi-plus-square fs-3 d-block mb-1"></i>No sections yet. Press <b>Add Section</b> to add the first one (for example Clinical History).
+        </div>
         <div id="sectionsContainer">
             @for (int i = 0; i < Model.Sections.Count; i++)
             {
@@ -248,18 +253,7 @@
                             <div class="row g-2">
                                 <div class="col-md-5">
                                     <label class="form-label small fw-semibold text-muted">Section Name <span class="text-danger">*</span></label>
-                                    <select name="Sections[@i].Section_Name" class="form-select form-select-sm section-name-select">
-                                        <option value="">-- Select Section --</option>
-                                        <option value="Clinical History" selected="@(Model.Sections[i].Section_Name == "Clinical History")">Clinical History</option>
-                                        <option value="Technique" selected="@(Model.Sections[i].Section_Name == "Technique")">Technique</option>
-                                        <option value="Comparison" selected="@(Model.Sections[i].Section_Name == "Comparison")">Comparison</option>
-                                        <option value="Findings" selected="@(Model.Sections[i].Section_Name == "Findings")">Findings</option>
-                                        <option value="Impression" selected="@(Model.Sections[i].Section_Name == "Impression")">Impression</option>
-                                        <option value="Recommendation" selected="@(Model.Sections[i].Section_Name == "Recommendation")">Recommendation</option>
-                                        <option value="Measurements" selected="@(Model.Sections[i].Section_Name == "Measurements")">Measurements</option>
-                                        <option value="Conclusion" selected="@(Model.Sections[i].Section_Name == "Conclusion")">Conclusion</option>
-                                        <option value="Addendum" selected="@(Model.Sections[i].Section_Name == "Addendum")">Addendum</option>
-                                    </select>
+                                    <select name="Sections[@i].Section_Name" class="form-select form-select-sm section-name-select">@EMR.Web.Services.ReportSectionService.Options(sectionList, Model.Sections[i].Section_Name)</select>
                                 </div>
                                 <div class="col-md-2">
                                     <label class="form-label small fw-semibold text-muted">Sequence</label>
@@ -326,18 +320,7 @@
                 <div class="row g-2">
                     <div class="col-md-5">
                         <label class="form-label small fw-semibold text-muted">Section Name <span class="text-danger">*</span></label>
-                        <select name="Sections[__INDEX__].Section_Name" class="form-select form-select-sm section-name-select">
-                            <option value="">-- Select Section --</option>
-                            <option value="Clinical History">Clinical History</option>
-                            <option value="Technique">Technique</option>
-                            <option value="Comparison">Comparison</option>
-                            <option value="Findings">Findings</option>
-                            <option value="Impression">Impression</option>
-                            <option value="Recommendation">Recommendation</option>
-                            <option value="Measurements">Measurements</option>
-                            <option value="Conclusion">Conclusion</option>
-                            <option value="Addendum">Addendum</option>
-                        </select>
+                        <select name="Sections[__INDEX__].Section_Name" class="form-select form-select-sm section-name-select">@EMR.Web.Services.ReportSectionService.Options(sectionList, null)</select>
                     </div>
                     <div class="col-md-2">
                         <label class="form-label small fw-semibold text-muted">Sequence</label>
@@ -370,6 +353,8 @@
 <script src="~/lib/select2/dist/js/select2.min.js"></script>
 <script src="~/lib/jodit/jodit.fat.min.js"></script>
 <script src="~/js/emr-word-editor.js" asp-append-version="true"></script>
+<div id="sectionNameApi" hidden data-get="@Url.Action("SectionNames")" data-save="@Url.Action("SaveSectionName")"></div>
+<script src="~/js/views/LabDescriptiveTestTemplates/section-name-picker.js" asp-append-version="true"></script>
 <script>
 $(function () {
     var quillInstances = {};
@@ -487,6 +472,7 @@ $(function () {
         initQuill(editorEl, sectionCount);
         sectionCount++;
         renumberSections();
+        $('#sectionsEmpty').addClass('d-none');
     });
 
     // Remove section
@@ -498,6 +484,7 @@ $(function () {
         card.slideUp(200, function () {
             $(this).remove();
             renumberSections();
+            $('#sectionsEmpty').toggleClass('d-none', $('#sectionsContainer .section-card').length > 0);
         });
     };
 

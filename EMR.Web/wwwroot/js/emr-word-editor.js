@@ -81,6 +81,11 @@
                 }
             });
             if (opts.onFocus) ed.events.on('focus', opts.onFocus);
+            // remember where the cursor was, so a Quick Insert button (outside the editor) inserts there, not at the start
+            var keep = function () {
+                try { var sel = ed.ew.getSelection(); if (sel && sel.rangeCount && ed.editor.contains(sel.getRangeAt(0).startContainer)) ed.__emrRange = sel.getRangeAt(0).cloneRange(); } catch (e) { }
+            };
+            ed.events.on('keyup mouseup change blur', keep);
             if (opts.onChange) {
                 // user edits only: setHtml() below sets the value without calling it
                 ed.events.on('change', function () { if (!ed.__emrSilent) opts.onChange(ed); });
@@ -133,8 +138,13 @@
         },
         insertText: function (ed, text) {
             if (!ed) return;
+            var r = ed.__emrRange;
             ed.s.focus();
+            if (r && ed.editor.contains(r.startContainer)) { try { ed.s.selectRange(r); } catch (e) { } }   // back to the saved cursor
             ed.s.insertHTML(window.Jodit.modules.Helpers.htmlspecialchars(text));
+            try { var sel = ed.ew.getSelection(); if (sel && sel.rangeCount) ed.__emrRange = sel.getRangeAt(0).cloneRange(); } catch (e) { }
         }
     };
+    // a Quick Insert button must not take the focus (and the cursor) away from the editor
+    document.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('.quick-insert-panel [data-insert]')) e.preventDefault(); }, true);
 })(window);
