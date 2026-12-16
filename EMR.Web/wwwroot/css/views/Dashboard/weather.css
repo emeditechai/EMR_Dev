@@ -1,0 +1,44 @@
+/* Home dashboard weather (js/views/Dashboard/weather.js): the chip in the greeting and the short animation over the page */
+.home-weather { cursor: pointer; border: 1px solid rgba(255,255,255,.3); font: inherit; font-weight: 700; font-size: .82rem; }
+.home-weather:hover { background: rgba(255,255,255,.24); }
+.home-weather .wx-label { font-weight: 600; opacity: .95; }
+.home-weather .wx-range { font-weight: 500; opacity: .8; font-size: .76rem; }
+.home-weather .wx-switch { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: .15rem;
+                           border-radius: 50%; background: rgba(255,255,255,.18); }
+.home-weather .wx-switch:hover { background: rgba(255,255,255,.35); }
+.home-weather .wx-switch[aria-checked="false"] { opacity: .55; }
+.home-weather.wx-ask { font-weight: 600; opacity: .9; }
+.home-weather .wx-icon { display: inline-block; }
+.wx-sun .wx-icon { color: #fde047; animation: wx-spin 12s linear infinite; }
+.wx-night .wx-icon { color: #fef9c3; }
+.wx-rain .wx-icon, .wx-thunder .wx-icon { color: #bfdbfe; animation: wx-bob 1.6s ease-in-out infinite; }
+.wx-snow .wx-icon, .wx-winter .wx-icon { color: #e0f2fe; animation: wx-spin 8s linear infinite; }
+.wx-clouds .wx-icon, .wx-fog .wx-icon { color: #e2e8f0; animation: wx-drift 4s ease-in-out infinite; }
+@keyframes wx-spin { to { transform: rotate(360deg); } }
+@keyframes wx-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+@keyframes wx-drift { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+
+/* special-day chip (New Year, Christmas, national days, Doctors' Day ...) */
+.home-occasion { cursor: pointer; font: inherit; font-weight: 700; font-size: .82rem; color: #fff;
+                 border: 1px solid rgba(253,224,71,.55); background: linear-gradient(90deg, rgba(253,224,71,.22), rgba(244,114,182,.22)); }
+.home-occasion:hover { background: linear-gradient(90deg, rgba(253,224,71,.35), rgba(244,114,182,.35)); }
+.home-occasion .oc-icon { display: inline-block; color: #fde047; animation: oc-pop 2.4s ease-in-out infinite; }
+.home-occasion.oc-tricolour { border-color: rgba(255,153,51,.7); background: linear-gradient(90deg, rgba(255,153,51,.35), rgba(255,255,255,.18), rgba(19,136,8,.35)); }
+.home-occasion.oc-tricolour .oc-icon { color: #ffb366; }
+.home-occasion.oc-christmas { border-color: rgba(134,239,172,.6); background: linear-gradient(90deg, rgba(220,38,38,.35), rgba(22,163,74,.35)); }
+.home-occasion.oc-christmas .oc-icon { color: #86efac; }
+.home-occasion.oc-care .oc-icon, .home-occasion.oc-hearts .oc-icon { color: #fecaca; }
+.home-occasion.oc-diwali { border-color: rgba(251,191,36,.75); background: linear-gradient(90deg, rgba(249,115,22,.4), rgba(234,179,8,.35)); }
+.home-occasion.oc-diwali .oc-icon { color: #fde047; }
+.home-occasion.oc-holi { border-color: rgba(244,114,182,.7); background: linear-gradient(90deg, rgba(236,72,153,.38), rgba(168,85,247,.32), rgba(34,197,94,.32), rgba(245,158,11,.38)); }
+.home-occasion.oc-holi .oc-icon { color: #fde68a; }
+.home-occasion.oc-eid { border-color: rgba(252,211,77,.65); background: linear-gradient(90deg, rgba(6,95,70,.45), rgba(16,185,129,.3)); }
+.home-occasion.oc-eid .oc-icon { color: #fcd34d; }
+@keyframes oc-pop { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.18) rotate(-8deg); } }
+
+/* the animation layer: over the page, never in the way of a click */
+.wx-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1025; }
+body.wx-flash::after { content: ""; position: fixed; inset: 0; background: rgba(255,255,255,.55); pointer-events: none; z-index: 1026;
+                       animation: wx-flash .38s ease-out; }
+@keyframes wx-flash { 0% { opacity: 0; } 15% { opacity: 1; } 35% { opacity: .2; } 50% { opacity: .9; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .home-weather .wx-icon, .home-occasion .oc-icon { animation: none !important; } }
