@@ -96,6 +96,16 @@ public class DoctorApiClient : IDoctorApiClient
         return result?.Success == true;
     }
 
+    public async Task<System.Text.Json.JsonElement> GetHistoryAsync(int doctorId)
+    {
+        using var res = await _http.GetAsync($"api/doctors/{doctorId}/history");
+        ApiResponse<System.Text.Json.JsonElement>? body = null;
+        try { body = await res.Content.ReadFromJsonAsync<ApiResponse<System.Text.Json.JsonElement>>(); } catch (System.Text.Json.JsonException) { }
+        if (!res.IsSuccessStatusCode || body is not { Success: true })
+            throw new InvalidOperationException(body?.Message is { Length: > 0 } m ? m : $"Doctor history could not be loaded ({(int)res.StatusCode}).");
+        return body.Data;
+    }
+
     public async Task<DoctorListItem?> GetLinkedDoctorAsync(int userId, string? email, string? displayName)
     {
         var url = $"api/doctors/linked?userId={userId}";

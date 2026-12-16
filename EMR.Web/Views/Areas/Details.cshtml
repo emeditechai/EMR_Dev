@@ -30,6 +30,10 @@
             <p class="fw-semibold">@Model.AreaName</p>
         </div>
         <div class="col-md-4">
+            <p class="text-muted small mb-1">Pincode</p>
+            <p class="fw-semibold">@(string.IsNullOrWhiteSpace(Model.Pincode) ? "—" : Model.Pincode)</p>
+        </div>
+        <div class="col-md-4">
             <p class="text-muted small mb-1">Status</p>
             @if (Model.IsActive)
             {

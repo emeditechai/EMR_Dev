@@ -2151,6 +2151,27 @@ public class OPDController(
         return Json(areas.Where(a => a.IsActive).Select(a => new { a.AreaId, a.AreaName }));
     }
 
+    /// <summary>
+    /// Pincode -> Country / State / District / City / Area for the patient form (OPD Registration, LAB B2C; SQLScripts/2680).
+    /// From the masters, or once from India Post through EMR.Api (then kept in the masters). Rows: one per area of the PIN.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> LookupPincode(string? pincode, [FromServices] EMR.Web.ApiClients.PincodeApiClient pincodes)
+    {
+        pincode = (pincode ?? "").Trim();
+        if (pincode.Length != 6 || !pincode.All(char.IsAsciiDigit) || pincode[0] == '0')
+            return Json(new { success = false, message = "Enter a 6-digit pincode." });
+        try
+        {
+            var data = await pincodes.LookupAsync(pincode);
+            return Json(new { success = true, data });
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException)
+        {
+            return Json(new { success = false, message = "The pincode could not be looked up now. Choose the city and area from the lists." });
+        }
+    }
+
     [HttpGet]
     public async Task<IActionResult> GetAvailableSlots(int doctorId, string date)
     {

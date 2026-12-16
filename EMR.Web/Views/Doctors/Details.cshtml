@@ -12,9 +12,36 @@
         <a asp-permission="MASTER.DOCTORS:EDIT" asp-action="Edit" asp-encrypted-route-id="@Model.DoctorId" class="btn btn-primary btn-sm px-3">
             <i class="bi bi-pencil me-1"></i>Edit Profile
         </a>
+        @* SQLScripts/2679: who changed what, field by field *@
+        <button type="button" class="btn btn-outline-primary btn-sm px-3" id="dhOpen" data-bs-toggle="offcanvas" data-bs-target="#dhPanel"
+                data-url="@Url.ActionEncrypted("History", "Doctors", new { id = Model.DoctorId })">
+            <i class="bi bi-clock-history me-1"></i>Audit History
+        </button>
         <a asp-action="Index" class="btn btn-outline-secondary btn-sm px-3">
             <i class="bi bi-arrow-left me-1"></i>Back
         </a>
+    </div>
+</div>
+
+@* ── Audit History (SQLScripts/2679): loaded when opened ── *@
+<div class="offcanvas offcanvas-end dh-panel" tabindex="-1" id="dhPanel" aria-labelledby="dhTitle">
+    <div class="offcanvas-header border-bottom">
+        <div>
+            <h5 class="offcanvas-title fw-bold mb-0" id="dhTitle"><i class="bi bi-clock-history text-primary me-2"></i>Audit History</h5>
+            <small class="text-muted">@Model.FullName - changes, newest first</small>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body pt-2">
+        <div class="dh-filters" id="dhFilters" role="group" aria-label="Show changes of">
+            <button type="button" class="dh-chip active" data-f="">All</button>
+            <button type="button" class="dh-chip" data-f="marketing">Marketing Executive</button>
+            <button type="button" class="dh-chip" data-f="contact">Phone &amp; Email</button>
+            <button type="button" class="dh-chip" data-f="profile">Profile</button>
+            <button type="button" class="dh-chip" data-f="mapping">Departments &amp; Branches</button>
+            <button type="button" class="dh-chip" data-f="status">Status &amp; Login</button>
+        </div>
+        <div id="dhList" class="dh-list" aria-live="polite"></div>
     </div>
 </div>
 
@@ -117,11 +144,11 @@
 
                     <div class="col-sm-6 d-flex align-items-center">
                         <div style="min-width: 120px;" class="text-secondary small fw-semibold">Email ID:</div>
-                        <div class="text-dark text-truncate small">@Model.EmailId</div>
+                        <div class="text-dark text-truncate small">@(string.IsNullOrWhiteSpace(Model.EmailId) ? "—" : Model.EmailId)</div>
                     </div>
                     <div class="col-sm-6 d-flex align-items-center">
                         <div style="min-width: 120px;" class="text-secondary small fw-semibold">Phone Number:</div>
-                        <div class="text-dark small">@Model.PhoneNumber</div>
+                        <div class="text-dark small">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "—" : Model.PhoneNumber)</div>
                     </div>
 
                     <div class="col-sm-6 d-flex align-items-center">
@@ -291,4 +318,9 @@
             </div>
         </div>
     </div>
+}
+
+@section Scripts {
+    <link rel="stylesheet" href="~/css/views/Doctors/history.css" asp-append-version="true" />
+    <script src="~/js/views/Doctors/history.js" asp-append-version="true"></script>
 }

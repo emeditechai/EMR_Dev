@@ -55,6 +55,7 @@ if (!ipdDocs.length) Ipd.toast('No doctor belongs to an IPD department. Map one 
             document.getElementById('ExpectedDischargeAt').value = Ipd.local(d);
         }
         s2();
+        await defaultCountryState();
         payerChanged(true);
         addPayRow();
         addAttendant(true);
@@ -339,6 +340,22 @@ $('#AdmittingDoctorId').on('change', function () {
         }
         if (select) el.value = select;
         $(el).trigger('change.select2');
+    }
+    // a new admission starts with Country INDIA and State West Bengal (as OPD Registration and LAB B2C); a loaded patient
+    // keeps their own address. A failure here only leaves the lists empty.
+    async function defaultCountryState() {
+        if (presetPatient || document.getElementById('CountryId').value) return;
+        try {
+            const india = (L.countries || []).find(c => String(c.Name || '').trim().toUpperCase() === 'INDIA');
+            if (!india) return;
+            await cascade('StateId', 'GetStatesByCountry', 'countryId', india.Id, 'stateId', 'stateName');
+            $('#CountryId').val(String(india.Id)).trigger('change.select2');
+            const wb = [...document.getElementById('StateId').options].find(o => o.text.trim().toLowerCase() === 'west bengal');
+            if (wb) {
+                $('#StateId').val(wb.value).trigger('change.select2');
+                await cascade('DistrictId', 'GetDistrictsByState', 'stateId', wb.value, 'districtId', 'districtName');
+            }
+        } catch { /* lists stay as they are */ }
     }
     $('#CountryId').on('change', function () { cascade('StateId', 'GetStatesByCountry', 'countryId', this.value, 'stateId', 'stateName'); ['DistrictId', 'CityId', 'AreaId'].forEach(i => { document.getElementById(i).innerHTML = '<option value="">--</option>'; }); });
     $('#StateId').on('change', function () { cascade('DistrictId', 'GetDistrictsByState', 'stateId', this.value, 'districtId', 'districtName'); });

@@ -439,7 +439,7 @@ else
         <div class="tab-pane fade module-tab-pane" id="tabLab" role="tabpanel">
             <div class="d-flex align-items-center mb-3 gap-2">
                 <span class="fw-bold" style="color:#fd7e14"><i class="bi bi-eyedropper me-1"></i>LAB Configuration</span>
-                <span class="coming-soon-badge">14 active parameters</span>
+                <span class="coming-soon-badge">15 active parameters</span>
             </div>
 
             <div class="lab-section-title">Billing &amp; Sample Collection</div>
@@ -744,6 +744,21 @@ else
                             <div class="lp-label">Custom Print on LAB Report Print Button</div>
                             <div class="lp-desc">Yes: Print on Lab Report Dispatch and Print Report on Lab Report Entry open Custom Print for a bill with more than one test (whole report, or only the ticked tests). No: Print prints the whole report straight away, as before.</div>
                             <span class="lp-pill @(Model.LabReportCustomPrint ? "yes" : "no")"><i class="bi @(Model.LabReportCustomPrint ? "bi-check-circle-fill" : "bi-x-circle-fill")"></i>@(Model.LabReportCustomPrint ? "YES" : "NO")</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @* SQLScripts/2678 *@
+            <div class="lab-section-title">Doctor Master</div>
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="lab-param" style="--lp:#2563eb;--lp-bg:#dbeafe;">
+                        <div class="lp-icon"><i class="bi bi-person-vcard"></i></div>
+                        <div>
+                            <div class="lp-label">Doctor Email &amp; Phone Mandatory</div>
+                            <div class="lp-desc">Yes: Add / Edit Doctor and the doctor upload need Email ID and Phone Number. No: both are optional; a doctor without an e-mail cannot have a login.</div>
+                            <span class="lp-pill @(Model.DoctorEmailPhoneMandatory ? "yes" : "no")"><i class="bi @(Model.DoctorEmailPhoneMandatory ? "bi-check-circle-fill" : "bi-x-circle-fill")"></i>@(Model.DoctorEmailPhoneMandatory ? "YES" : "NO")</span>
                         </div>
                     </div>
                 </div>

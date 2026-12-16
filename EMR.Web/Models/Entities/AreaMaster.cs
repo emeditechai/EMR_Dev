@@ -15,6 +15,9 @@ public class AreaMaster
     public int CityId { get; set; }
     public CityMaster? City { get; set; }
 
+    /// <summary>SQLScripts/2680: the area's PIN; typing it on a patient form fills the city and area.</summary>
+    public string? Pincode { get; set; }
+
     public bool IsActive { get; set; } = true;
     public int? CreatedBy { get; set; }
     public DateTime CreatedDate { get; set; } = DateTime.Now;

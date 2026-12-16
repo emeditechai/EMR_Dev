@@ -450,4 +450,6 @@
     <script src="~/js/ipd.js" asp-append-version="true"></script>
     <script>window.IpdPage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @base = Url.Content("~/IpdAdmission/"), canWaive, canBackdate, presetPatient, presetEstimate, presetBed, presetAdvice = ViewBag.Advice }));</script>
     <script src="~/js/ipd/admission-new.js" asp-append-version="true"></script>
+    <script src="~/js/pincode-fill.js" asp-append-version="true" data-url="@Url.Action("LookupPincode", "IpdAdmission")"
+            data-base="@Url.Content("~/IpdAdmission/")" data-ids="CountryId,StateId,DistrictId,CityId,AreaId"></script>
 }

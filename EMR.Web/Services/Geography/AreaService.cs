@@ -50,10 +50,10 @@ public class AreaService(IDbConnectionFactory db) : IAreaService
     {
         using var con = db.CreateConnection();
         return await con.ExecuteScalarAsync<int>(@"
-            INSERT INTO AreaMaster (AreaCode, AreaName, CityId, IsActive, CreatedBy, CreatedDate)
-            VALUES (@AreaCode, @AreaName, @CityId, @IsActive, @userId, GETDATE());
+            INSERT INTO AreaMaster (AreaCode, AreaName, CityId, Pincode, IsActive, CreatedBy, CreatedDate)
+            VALUES (@AreaCode, @AreaName, @CityId, @Pincode, @IsActive, @userId, GETDATE());
             SELECT SCOPE_IDENTITY();",
-            new { m.AreaCode, m.AreaName, m.CityId, m.IsActive, userId });
+            new { m.AreaCode, m.AreaName, m.CityId, m.Pincode, m.IsActive, userId });
     }
 
     public async Task UpdateAsync(AreaMaster m, int? userId)
@@ -62,10 +62,10 @@ public class AreaService(IDbConnectionFactory db) : IAreaService
         await con.ExecuteAsync(@"
             UPDATE AreaMaster SET
                 AreaCode = @AreaCode, AreaName = @AreaName,
-                CityId = @CityId, IsActive = @IsActive,
+                CityId = @CityId, Pincode = @Pincode, IsActive = @IsActive,
                 ModifiedBy = @userId, ModifiedDate = GETDATE()
             WHERE AreaId = @AreaId",
-            new { m.AreaCode, m.AreaName, m.CityId, m.IsActive, userId, m.AreaId });
+            new { m.AreaCode, m.AreaName, m.CityId, m.Pincode, m.IsActive, userId, m.AreaId });
     }
 
     public async Task<bool> DeleteAsync(int id)

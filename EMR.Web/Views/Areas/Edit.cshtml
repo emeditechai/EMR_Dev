@@ -52,6 +52,14 @@
                 <input asp-for="AreaName" class="form-control" maxlength="100" />
                 <span asp-validation-for="AreaName" class="text-danger small"></span>
             </div>
+            @* SQLScripts/2680 *@
+            <div class="col-md-3">
+                <label asp-for="Pincode" class="form-label">Pincode</label>
+                <input asp-for="Pincode" class="form-control" maxlength="6" inputmode="numeric" placeholder="6-digit PIN"
+                       oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" />
+                <div class="form-text">Typing this PIN on a patient form fills the city and this area.</div>
+                <span asp-validation-for="Pincode" class="text-danger small"></span>
+            </div>
             <div class="col-12">
                 <div class="form-check form-switch">
                     <input asp-for="IsActive" class="form-check-input" type="checkbox" role="switch" />

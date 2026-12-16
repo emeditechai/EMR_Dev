@@ -284,6 +284,8 @@ public class HospitalSettings
     /// <summary>SQLScripts/2635: Report Dispatch's report Print button opens the custom print picker (tests / same page);
     /// No = it prints the whole report straight away (default Yes).</summary>
     public bool LabReportCustomPrint { get; set; } = true;
+    /// <summary>SQLScripts/2678: Doctor Master needs Email ID and Phone Number (default Yes); No = both optional.</summary>
+    public bool DoctorEmailPhoneMandatory { get; set; } = true;
 
     public bool IsActive { get; set; } = true;
 

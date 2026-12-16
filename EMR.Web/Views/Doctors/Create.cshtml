@@ -47,18 +47,33 @@
             </div>
 
             <div class="col-md-6">
-                <label asp-for="EmailId" class="form-label fw-semibold">Email ID <span class="text-danger">*</span></label>
+                <label asp-for="EmailId" class="form-label fw-semibold">Email ID @if (Model.EmailPhoneMandatory) {<span class="text-danger">*</span>}</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-                    <input asp-for="EmailId" class="form-control" maxlength="150" placeholder="doctor@hospital.com" />
+                    @* SQLScripts/2678: the required rule only when the setting is Yes (a tag helper writes a null attribute as "") *@
+                    @if (Model.EmailPhoneMandatory)
+                    {
+                        <input asp-for="EmailId" class="form-control" maxlength="150" placeholder="doctor@hospital.com" data-val-required="Email ID is required." />
+                    }
+                    else
+                    {
+                        <input asp-for="EmailId" class="form-control" maxlength="150" placeholder="Optional - needed for a login" />
+                    }
                 </div>
                 <span asp-validation-for="EmailId" class="text-danger small"></span>
             </div>
             <div class="col-md-6">
-                <label asp-for="PhoneNumber" class="form-label fw-semibold">Phone Number <span class="text-danger">*</span></label>
+                <label asp-for="PhoneNumber" class="form-label fw-semibold">Phone Number @if (Model.EmailPhoneMandatory) {<span class="text-danger">*</span>}</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-telephone"></i></span>
-                    <input asp-for="PhoneNumber" class="form-control" maxlength="14" inputmode="tel" placeholder="10-digit mobile, e.g. 9876543210" />
+                    @if (Model.EmailPhoneMandatory)
+                    {
+                        <input asp-for="PhoneNumber" class="form-control" maxlength="14" inputmode="tel" placeholder="10-digit mobile, e.g. 9876543210" data-val-required="Phone Number is required." />
+                    }
+                    else
+                    {
+                        <input asp-for="PhoneNumber" class="form-control" maxlength="14" inputmode="tel" placeholder="Optional - 10-digit mobile" />
+                    }
                 </div>
                 <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
             </div>
@@ -187,13 +202,14 @@
             <div class="col-12">
                 <div class="form-check form-switch">
                     <input asp-for="IsLoginRequired" class="form-check-input" type="checkbox"
-                           role="switch" id="isLoginRequired" />
+                           role="switch" id="isLoginRequired" data-has-login="0" />
                     <label asp-for="IsLoginRequired" class="form-check-label fw-semibold">
                         Is Login Required
                     </label>
                     <div class="form-text text-muted">
                         Enable to create a system login account for this doctor with the <strong>Doctor</strong> role.
                     </div>
+                    <div id="loginNeedsEmail" class="small text-warning-emphasis mt-1 d-none"><i class="bi bi-info-circle me-1"></i>Enter the doctor's Email ID above to enable a login - the doctor signs in with it.</div>
                 </div>
             </div>
         </div>
@@ -248,6 +264,7 @@
     <link rel="stylesheet" href="~/lib/tom-select/dist/css/tom-select.bootstrap5.min.css" />
     <script src="~/lib/tom-select/dist/js/tom-select.complete.min.js"></script>
     <script src="~/js/views/Doctors/Create-2.js" asp-append-version="true"></script>
+    <script src="~/js/views/Doctors/doctor-login-email.js" asp-append-version="true"></script>
     @* sign-in is by e-mail (SQLScripts/2307): the login's user name is the doctor's e-mail, checked for availability while
        typing (only when a login is required); the save checks again *@
     <link rel="stylesheet" href="~/css/views/Doctors/Create.css" asp-append-version="true" />

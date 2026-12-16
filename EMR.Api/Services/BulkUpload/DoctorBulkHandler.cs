@@ -162,9 +162,21 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
         return [.. doctors.Values];
     }
 
+    /// <summary>Hospital Settings > LAB > Doctor Email &amp; Phone Mandatory of the signed-in branch (SQLScripts/2678, default Yes).
+    /// No: Email ID and Phone Number are optional, as on the Doctor form; a blank one is saved empty.</summary>
+    private async Task<bool> EmailPhoneMandatoryAsync(BulkContext ctx)
+    {
+        if (ctx.BranchId is not int branchId) return true;
+        using var con = db.CreateConnection();
+        return await con.ExecuteScalarAsync<bool?>(
+            "SELECT TOP (1) CAST(DoctorEmailPhoneMandatory AS bit) FROM dbo.HospitalSettings WHERE BranchId = @branchId",
+            new { branchId }) ?? true;
+    }
+
     // ── template ─────────────────────────────────────────────────────────────────────────────────────────────
     public async Task<BulkTemplate> BuildTemplateAsync(BulkContext ctx, bool withData)
     {
+        var contactRequired = await EmailPhoneMandatoryAsync(ctx);
         var specialities = await SpecialitiesAsync(ctx.CompanyId);
         var depts = await DepartmentsAsync(ctx.CompanyId);
         var branches = await lookups.BranchesAsync(ctx.CompanyId);
@@ -178,8 +190,8 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
             new() { Header = CName, Required = true, Note = "Without the prefix. Max 150 characters.", Width = 28 },
             new() { Header = CGender, Required = true, Options = Genders, Width = 9 },
             new() { Header = CDob, AllowNone = true, Kind = BulkColumnKind.Date, Note = "Not in the future.", Width = 12 },
-            new() { Header = CEmail, Required = true, Note = "Unique among doctors. Max 150 characters. For a doctor with a login it is the sign-in: change it on the Doctor Edit screen.", Width = 28 },
-            new() { Header = CPhone, Required = true, Note = "10-digit mobile starting with 6-9 (+91 / 0 allowed).", Width = 15 },
+            new() { Header = CEmail, Required = contactRequired, AllowNone = !contactRequired, Note = (contactRequired ? "" : "Optional (Hospital Settings). ") + "Unique among doctors. Max 150 characters. For a doctor with a login it is the sign-in: change it on the Doctor Edit screen.", Width = 28 },
+            new() { Header = CPhone, Required = contactRequired, AllowNone = !contactRequired, Note = (contactRequired ? "" : "Optional (Hospital Settings). ") + "10-digit mobile starting with 6-9 (+91 / 0 allowed).", Width = 15 },
             new() { Header = CLicense, AllowNone = true, Note = "Medical License / MMC. Unique when given. Max 80 characters.", Width = 16 },
             new() { Header = CPrimary, Required = true, RefSheet = RefSpecialitySheet, Width = 24 },
             new() { Header = CSecondary, AllowNone = true, RefSheet = RefSpecialitySheet, Note = "Different from the primary speciality.", Width = 24 },
@@ -283,6 +295,7 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
         var doctors = await DoctorsAsync(ctx);
         var byId = doctors.ToDictionary(d => d.DoctorId);
         var multiBranch = ctx.IsHO;
+        var contactRequired = await EmailPhoneMandatoryAsync(ctx);   // SQLScripts/2678
 
         var seenIds = new Dictionary<int, int>();
         var seenEmails = new Dictionary<string, int>();
@@ -315,8 +328,8 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
             var name = r.Text(CName, required: isInsert, maxLength: 150);
             var gender = r.Option(CGender, Genders, required: isInsert, current: current?.Gender);
             var dob = r.Date(CDob);
-            var email = r.Text(CEmail, required: isInsert, maxLength: 150);
-            var phone = r.Text(CPhone, required: isInsert, maxLength: 20);
+            var email = r.Text(CEmail, required: isInsert && contactRequired, maxLength: 150);
+            var phone = r.Text(CPhone, required: isInsert && contactRequired, maxLength: 20);
             var license = r.Text(CLicense, maxLength: 80);
             var primary = r.Ref(CPrimary, specialities, required: isInsert, master: "Speciality");
             var secondary = r.Ref(CSecondary, specialities, master: "Speciality");
@@ -333,6 +346,10 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
                 r.Fail(CEmail, LabBulkUploadRules.InvalidValue, $"Email ID '{email}' is not a valid email address.");
             if (phone != null && !PhoneRegex.IsMatch(phone))
                 r.Fail(CPhone, LabBulkUploadRules.InvalidValue, $"Phone Number '{phone}' must be a 10-digit mobile number starting with 6-9 (+91 optional).");
+            if (contactRequired && !isInsert && r.IsNone(CEmail))
+                r.Fail(CEmail, LabBulkUploadRules.Required, "Email ID is required (Hospital Settings > LAB > Doctor Email & Phone Mandatory).");
+            if (contactRequired && !isInsert && r.IsNone(CPhone))
+                r.Fail(CPhone, LabBulkUploadRules.Required, "Phone Number is required (Hospital Settings > LAB > Doctor Email & Phone Mandatory).");
             if (dob > DateTime.Today)
                 r.Fail(CDob, LabBulkUploadRules.InvalidValue, "Date of Birth cannot be in the future.");
             if (isInsert && !deptsGiven)
@@ -362,8 +379,8 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
                 name?.Trim() ?? before!.Name,
                 gender ?? before!.Gender,
                 r.IsNone(CDob) ? null : dob ?? before?.Dob,
-                email?.Trim() ?? before!.Email,
-                phone?.Trim() ?? before!.Phone,
+                r.IsNone(CEmail) ? "" : email?.Trim() ?? before?.Email ?? "",   // blank allowed when not mandatory (2678)
+                r.IsNone(CPhone) ? "" : phone?.Trim() ?? before?.Phone ?? "",
                 r.IsNone(CLicense) ? null : license?.Trim() ?? before?.License,
                 primary?.Id ?? before!.PrimaryId,
                 r.IsNone(CSecondary) ? null : secondary?.Id ?? before?.SecondaryId,
@@ -399,7 +416,7 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
 
             // duplicates (checked for new rows and for changed values, so existing data re-uploads unchanged)
             var self = current?.DoctorId;
-            if (emailChanged)
+            if (emailChanged && values.Email.Length > 0)
             {
                 var key = Norm(values.Email);
                 if (doctors.FirstOrDefault(d => d.DoctorId != self && Norm(d.EmailId) == key) is { } clash)
@@ -416,7 +433,7 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
                     r.Fail(CLicense, LabBulkUploadRules.DuplicateInFile, $"Medical License No '{values.License}' is already in row {first}.");
             }
             var namePhone = $"{Norm(values.Name)}|{Digits(values.Phone)}";
-            if (before == null || Norm(before.Name) != Norm(values.Name) || Digits(before.Phone) != Digits(values.Phone))
+            if (Digits(values.Phone).Length > 0 && (before == null || Norm(before.Name) != Norm(values.Name) || Digits(before.Phone) != Digits(values.Phone)))
             {
                 if (doctors.FirstOrDefault(d => d.DoctorId != self && Norm(d.FullName) == Norm(values.Name) && Digits(d.PhoneNumber) == Digits(values.Phone)) is { } clash)
                     r.Fail(CName, LabBulkUploadRules.AlreadyExists, $"Doctor '{values.Name}' with this phone number already exists (Doctor ID {clash.DoctorId}).{(clash.Visible ? $" Put {clash.DoctorId} in '{CId}' to update that doctor." : "")}");
@@ -431,9 +448,9 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
             }
 
             // only rows that will be saved claim e-mail / license / name+phone for the in-file checks
-            seenEmails[Norm(values.Email)] = r.RowNo;
+            if (values.Email.Length > 0) seenEmails[Norm(values.Email)] = r.RowNo;
             if (values.License != null) seenLicenses[Norm(values.License)] = r.RowNo;
-            seenNamePhones[namePhone] = r.RowNo;
+            if (Digits(values.Phone).Length > 0) seenNamePhones[namePhone] = r.RowNo;
 
             if (before != null && BulkValues.SameJson(before, values))
             {

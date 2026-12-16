@@ -229,6 +229,9 @@ public class HospitalSettingsViewModel
     [Display(Name = "Custom Print on LAB Report Print Button")]
     public bool LabReportCustomPrint { get; set; } = true;   // SQLScripts/2635
 
+    [Display(Name = "Doctor Email & Phone Mandatory")]
+    public bool DoctorEmailPhoneMandatory { get; set; } = true;   // SQLScripts/2678
+
     [Display(Name = "Follow up Notification Required")]
     public bool OpdFollowUpNotificationRequired { get; set; }
 

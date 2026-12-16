@@ -1,0 +1,33 @@
+/* Doctor Details > Audit History (SQLScripts/2679) */
+.dh-panel { --bs-offcanvas-width: 520px; }
+.dh-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; position: sticky; top: -8px; background: #fff; padding: 8px 0; z-index: 1; }
+.dh-chip { border: 1px solid #d0d7e2; background: #fff; color: #475569; border-radius: 999px; padding: 3px 11px; font-size: .78rem; font-weight: 600; }
+.dh-chip:hover { border-color: #93c5fd; color: #1d4ed8; }
+.dh-chip.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+.dh-list { position: relative; }
+.dh-entry { display: flex; gap: 10px; position: relative; padding-bottom: 14px; }
+.dh-entry::before { content: ""; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: #e2e8f0; }
+.dh-entry:last-child::before { display: none; }
+.dh-dot { flex: 0 0 28px; height: 28px; border-radius: 50%; background: #dbeafe; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: .8rem; }
+.dh-entry.created .dh-dot { background: #dcfce7; color: #15803d; }
+.dh-card { flex: 1; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px; background: #fff; min-width: 0; }
+.dh-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.dh-title { font-weight: 700; font-size: .86rem; color: #0f172a; }
+.dh-meta { font-size: .75rem; color: #64748b; }
+.dh-change { display: grid; grid-template-columns: 150px 1fr; gap: 6px; padding: 5px 0; border-top: 1px dashed #eef2f7; font-size: .82rem; }
+.dh-change:first-of-type { border-top: 0; }
+.dh-field { color: #475569; font-weight: 600; }
+.dh-field i { color: #94a3b8; margin-right: 5px; }
+.dh-vals { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.dh-val { background: #f1f5f9; border-radius: 4px; padding: 1px 6px; color: #0f172a; word-break: break-word; }
+.dh-change .dh-vals .dh-val:last-child { background: #ecfdf5; color: #065f46; }
+.dh-none { color: #94a3b8; font-style: italic; }
+.dh-arrow { color: #94a3b8; }
+.dh-tag { font-size: .7rem; font-weight: 700; border-radius: 4px; padding: 1px 6px; display: inline-flex; gap: 3px; align-items: center; }
+.dh-tag.add { background: #dcfce7; color: #15803d; }
+.dh-tag.del { background: #fee2e2; color: #b91c1c; }
+.dh-change .dh-vals .dh-tag.del + .dh-val { background: #fef2f2; color: #991b1b; text-decoration: line-through; }
+.dh-empty { text-align: center; color: #64748b; padding: 28px 10px; }
+.dh-empty i { font-size: 1.6rem; display: block; margin-bottom: 6px; }
+.dh-empty small { display: block; margin-top: 6px; color: #94a3b8; }
+@media (max-width: 576px) { .dh-change { grid-template-columns: 1fr; } }

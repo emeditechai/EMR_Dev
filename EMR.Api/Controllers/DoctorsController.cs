@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using EMR.Api.Models;
 using EMR.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -8,8 +9,20 @@ namespace EMR.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
-public class DoctorsController(IDoctorService doctorService) : ControllerBase
+public class DoctorsController(IDoctorService doctorService, IIpdProcService procs) : ControllerBase
 {
+    // GET api/doctors/5/history - Doctor Details > Audit History (SQLScripts/2679): every recorded change, newest first.
+    // The company comes from the token; the procedure returns nothing for another company's doctor.
+    [HttpGet("{id:int}/history")]
+    public async Task<IActionResult> History(int id)
+    {
+        if (!int.TryParse(User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier), out var userId) || userId <= 0)
+            return BadRequest(ApiResponse.Fail("A signed-in user is needed."));
+        var companyId = int.TryParse(User.FindFirstValue("CompanyId"), out var c) && c > 0 ? c : 1;
+        return Ok(ApiResponse<List<IDictionary<string, object?>>>.Ok(
+            await procs.RowsAsync("dbo.usp_Api_Doctor_ChangeHistory", new { CompanyId = companyId, DoctorId = id })));
+    }
+
     // ── GET /api/doctors?branchId=1 ──────────────────────────────────────────
 
     /// <summary>Get all doctors, optionally filtered by branch and company.</summary>

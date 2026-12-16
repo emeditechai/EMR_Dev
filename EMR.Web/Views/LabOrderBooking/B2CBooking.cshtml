@@ -348,7 +348,7 @@
                 <div class="col-12 col-sm-6 col-lg-3">
                     <label asp-for="Pincode" class="form-label fw-semibold small">Pincode</label>
                     <input asp-for="Pincode" id="Pincode" class="form-control" maxlength="6" inputmode="numeric" pattern="[0-9]{6}"
-                           placeholder="6-digit PIN" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" />
+                           placeholder="6-digit PIN" autocomplete="emr-pincode" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" />
                     <span asp-validation-for="Pincode" class="text-danger small"></span>
                 </div>
             </div>
@@ -3230,14 +3230,12 @@
                     }
                 });
             });
-            // Pincode -> Search & Add Investigation / Profile: on Enter / Tab, or when the 6th digit is typed
+            // Pincode -> Search & Add Investigation / Profile on Enter / Tab only (not on the 6th digit:
+            // the PIN fills City / Area and the user stays on Pincode to check it)
             var pin = document.getElementById('Pincode');
             if (pin) {
                 pin.addEventListener('keydown', function (e) {
                     if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) { e.preventDefault(); window.focusInvestigationSearch(); }
-                });
-                pin.addEventListener('input', function () {
-                    if (this.value.replace(/\D/g, '').length === 6 && document.activeElement === this) window.focusInvestigationSearch();
                 });
             }
             // picking a salutation moves on to the first name
@@ -4272,6 +4270,7 @@
     })();
     </script>
 <script src="~/js/views/LabOrderBooking/B2CBooking.js" asp-append-version="true"></script>
+    <script src="~/js/pincode-fill.js" asp-append-version="true" data-url="@Url.Action("LookupPincode", "OPD")" data-base="@Url.Content("~/OPD/")"></script>   @* SQLScripts/2680 *@
     <script src="~/js/doctor-suspension.js" asp-append-version="true" data-url="@Url.Action("SuspensionStatus", "Doctors")"></script>   @* SQLScripts/2484 *@
 
 

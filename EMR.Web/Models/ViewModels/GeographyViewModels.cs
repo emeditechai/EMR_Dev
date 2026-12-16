@@ -137,6 +137,11 @@ public class AreaFormViewModel
     [Display(Name = "City")]
     public int CityId { get; set; }
 
+    // SQLScripts/2680: typing this PIN on a patient form (OPD Registration, LAB B2C) fills the city and this area
+    [RegularExpression(@"^[1-9][0-9]{5}$", ErrorMessage = "Enter a 6-digit pincode (or leave it blank).")]
+    [Display(Name = "Pincode")]
+    public string? Pincode { get; set; }
+
     [Display(Name = "Active")]
     public bool IsActive { get; set; } = true;
 

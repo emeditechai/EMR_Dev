@@ -4,6 +4,8 @@ namespace EMR.Web.ApiClients;
 
 public interface IDoctorApiClient
 {
+    /// <summary>Doctor Details > Audit History (SQLScripts/2679): the doctor's recorded changes, newest first.</summary>
+    Task<System.Text.Json.JsonElement> GetHistoryAsync(int doctorId);
     Task<PagedResult<DoctorListItem>> GetListAsync(int? branchId = null, string? searchQuery = null, int pageNumber = 1, int pageSize = 10, int? companyId = null);
     /// <summary>Doctor Master list, paged and filtered on the server (SQLScripts/2315).</summary>
     /// <summary>Doctor Master Excel / CSV download (2668): every doctor matching the list's filters, with their fees.</summary>

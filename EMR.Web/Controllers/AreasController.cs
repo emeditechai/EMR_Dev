@@ -83,6 +83,7 @@ public class AreasController(
             AreaCode = model.AreaCode.Trim().ToUpper(),
             AreaName = model.AreaName.Trim(),
             CityId = model.CityId,
+            Pincode = string.IsNullOrWhiteSpace(model.Pincode) ? null : model.Pincode.Trim(),   // SQLScripts/2680
             IsActive = model.IsActive
         }, User.GetUserId());
 
@@ -113,6 +114,7 @@ public class AreasController(
             AreaCode = entity.AreaCode,
             AreaName = entity.AreaName,
             CityId = entity.CityId,
+            Pincode = entity.Pincode,
             DistrictId = districtId,
             StateId = stateId,
             CountryId = countryId,
@@ -143,6 +145,7 @@ public class AreasController(
             AreaCode = model.AreaCode.Trim().ToUpper(),
             AreaName = model.AreaName.Trim(),
             CityId = model.CityId,
+            Pincode = string.IsNullOrWhiteSpace(model.Pincode) ? null : model.Pincode.Trim(),   // SQLScripts/2680
             IsActive = model.IsActive
         }, User.GetUserId());
 

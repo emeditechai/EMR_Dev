@@ -33,16 +33,18 @@ public class DoctorFormViewModel
     [Display(Name = "Date of Birth")]
     public DateTime? DateOfBirth { get; set; }
 
-    [Required(ErrorMessage = "Email ID is required.")]
+    // required or not by Hospital Settings > LAB > Doctor Email & Phone Mandatory (SQLScripts/2678) - checked in the controller
     [EmailAddress(ErrorMessage = "Enter a valid email address.")]
     [MaxLength(150)]
     [Display(Name = "Email ID")]
-    public string EmailId { get; set; } = string.Empty;
+    public string? EmailId { get; set; }
 
-    [Required(ErrorMessage = "Phone Number is required.")]
     [RegularExpression(@"^(?:\+?91[\- ]?|0)?[6-9]\d{9}$", ErrorMessage = "Enter a valid 10-digit mobile number (starts with 6-9; +91 optional).")]
     [Display(Name = "Phone Number")]
-    public string PhoneNumber { get; set; } = string.Empty;
+    public string? PhoneNumber { get; set; }
+
+    /// <summary>SQLScripts/2678: the signed-in branch's setting, filled by the server (never read from the post).</summary>
+    public bool EmailPhoneMandatory { get; set; } = true;
 
     [MaxLength(80)]
     [Display(Name = "Medical License / MMC")]

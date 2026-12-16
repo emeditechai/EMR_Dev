@@ -130,6 +130,7 @@
                 <th>Code</th>
                 <th>Area Name</th>
                 <th>City</th>
+                <th>Pincode</th>
                 <th>Status</th>
                 <th class="text-end">Actions</th>
             </tr>
@@ -143,6 +144,7 @@
                     <td><code>@item.AreaCode</code></td>
                     <td class="fw-semibold">@item.AreaName</td>
                     <td>@(item.City?.CityName ?? "—")</td>
+                    <td>@(string.IsNullOrWhiteSpace(item.Pincode) ? "—" : item.Pincode)</td>
                     <td>
                         @if (item.IsActive)
                         {
@@ -165,7 +167,7 @@
             }
             @if (!Model.Any())
             {
-                <tr><td colspan="6" class="text-center text-muted py-4"><i class="bi bi-pin-map fs-3 d-block mb-2"></i>No areas found.</td></tr>
+                <tr><td colspan="7" class="text-center text-muted py-4"><i class="bi bi-pin-map fs-3 d-block mb-2"></i>No areas found.</td></tr>
             }
         </tbody>
     </table>
