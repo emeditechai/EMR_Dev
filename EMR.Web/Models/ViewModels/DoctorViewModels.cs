@@ -50,6 +50,11 @@ public class DoctorFormViewModel
     [Display(Name = "Medical License / MMC")]
     public string? MedicalLicenseNo { get; set; }
 
+    /// <summary>SQLScripts/2685: printed under the doctor's signature on LAB / Microbiology / Image reports.</summary>
+    [MaxLength(200, ErrorMessage = "Qualification can be up to 200 characters.")]
+    [Display(Name = "Qualification")]
+    public string? Qualification { get; set; }
+
     [Required(ErrorMessage = "Primary Speciality is required.")]
     [Display(Name = "Speciality (Primary)")]
     public int? PrimarySpecialityId { get; set; }
@@ -216,6 +221,7 @@ public class DoctorDetailsViewModel
     public string EmailId { get; set; } = string.Empty;
     public string PhoneNumber { get; set; } = string.Empty;
     public string? MedicalLicenseNo { get; set; }
+    public string? Qualification { get; set; }   // SQLScripts/2685
 
     public int PrimarySpecialityId { get; set; }
     public string PrimarySpecialityName { get; set; } = string.Empty;

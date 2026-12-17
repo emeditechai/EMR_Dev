@@ -240,6 +240,7 @@ public class UsersController(
             VehicleRegNo = user.VehicleRegNo,
             CertificationNo = user.CertificationNo,
             RegistrationNo = user.RegistrationNo,
+            Qualification = user.Qualification,
             PathologistCategoryNames = await GetCategoryNamesAsync(user.PathologistCategoryIds),
             ShiftSlotId = user.ShiftSlotId,
             ShiftSlotName = shiftSlotName,
@@ -400,6 +401,7 @@ public class UsersController(
             VehicleRegNo = model.IsLogisticsBoy ? model.VehicleRegNo?.Trim() : null,
             CertificationNo = model.IsPhlebotomist ? model.CertificationNo?.Trim() : null,
             RegistrationNo = model.IsPathologist ? model.RegistrationNo?.Trim() : null,
+            Qualification = model.IsPathologist && !string.IsNullOrWhiteSpace(model.Qualification) ? model.Qualification.Trim() : null,
             PathologistCategoryIds = PathologistCategoryCsv(model),
             ShiftSlotId = model.IsPhlebotomist && model.ShiftSlotId > 0 ? model.ShiftSlotId : null,
             AssignedZoneId = model.IsPhlebotomist && model.AssignedZoneId > 0 ? model.AssignedZoneId : null,
@@ -496,6 +498,7 @@ public class UsersController(
             VehicleRegNo = user.VehicleRegNo,
             CertificationNo = user.CertificationNo,
             RegistrationNo = user.RegistrationNo,
+            Qualification = user.Qualification,
             ShiftSlotId = user.ShiftSlotId,
             AssignedZoneId = user.AssignedZoneId,
             AssignedZoneIds = await ZoneIdsAsync(user.Id, user.AssignedZoneId),
@@ -671,6 +674,7 @@ public class UsersController(
         user.VehicleRegNo = model.IsLogisticsBoy ? model.VehicleRegNo?.Trim() : null;
         user.CertificationNo = model.IsPhlebotomist ? model.CertificationNo?.Trim() : null;
         user.RegistrationNo = model.IsPathologist ? model.RegistrationNo?.Trim() : null;
+        user.Qualification = model.IsPathologist && !string.IsNullOrWhiteSpace(model.Qualification) ? model.Qualification.Trim() : null;
         user.PathologistCategoryIds = PathologistCategoryCsv(model);
         user.ShiftSlotId = model.IsPhlebotomist && model.ShiftSlotId > 0 ? model.ShiftSlotId : null;
         user.AssignedZoneId = model.IsPhlebotomist && model.AssignedZoneId > 0 ? model.AssignedZoneId : null;

@@ -554,12 +554,8 @@ public class LabReportPdfDocument : IDocument
                     sig.Text(string.Empty);
             });
 
-            col.Item().PaddingTop(1).BorderBottom(0.7f).BorderColor("#999999")
-                .PaddingBottom(2).Text(txt =>
-                {
-                    txt.Span((p.LevelTitle ?? $"Signatory {p.LevelNo}").ToUpperInvariant()).FontSize(7).FontColor(Grey).LetterSpacing(0.06f);
-                    txt.Span($"  ({p.LevelNo}/{p.TotalLevels})").FontSize(6.5f).FontColor(Grey);
-                });
+            // the rule under the signature; no "SIGNATORY 1 (1/1)" caption - the name, qualification and Reg. No. say who signed
+            col.Item().PaddingTop(1).LineHorizontal(0.7f).LineColor("#999999");
 
             col.Item().PaddingTop(2).Text(p.Name).Bold().FontSize(9);
             if (!string.IsNullOrWhiteSpace(p.Qualification)) col.Item().Text(p.Qualification).FontSize(8);

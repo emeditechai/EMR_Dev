@@ -40,7 +40,7 @@ public static class LabBillPrintBuilder
             return new PrintBillLineItem
             {
                 TestCode     = i.TestCode,
-                TestName     = i.TestName,
+                TestName     = i.BillName,   // "(NABL)" after a NABL accredited test (SQLScripts/2683)
                 SampleType   = i.SampleType,
                 MRP          = i.Price,
                 DiscountAmount = lineDiscount,

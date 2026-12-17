@@ -64,6 +64,10 @@ else
                 <div class="col-lg-6 col-md-5">
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         <h4 class="mb-0 fw-bold text-dark">@(Model.HospitalName ?? "Hospital Name Not Set")</h4>
+                        @foreach (var nabl in new[] { Model.NablLogoPath1, Model.NablLogoPath2 }.Where(p => !string.IsNullOrWhiteSpace(p)))
+                        {
+                            <img src="@nabl" alt="NABL Logo" title="NABL logo" class="border rounded-2 bg-white p-1" style="height:34px;width:auto;" />
+                        }
                         @if (Model.IsActive)
                         {
                             <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">Active</span>

@@ -34,7 +34,8 @@ public sealed class PdfBill
     public string? PrintedBy { get; init; }
 }
 
-public sealed record PdfSignatory(string Name, string? Title, string? RegistrationNo, byte[]? Signature);
+/// <summary>A report signature: Title is the qualification ("Pathologist" when none); SignedOn prints as "Signed: ...".</summary>
+public sealed record PdfSignatory(string Name, string? Title, string? RegistrationNo, byte[]? Signature, DateTime? SignedOn = null);
 public sealed record PdfReportSection(string TestName, string? Html);
 
 /// <summary>The Image report (X-Ray, USG, ...): the findings written in the report editor, per test.</summary>
@@ -221,19 +222,24 @@ public static class PatientPdfDocuments
             col.Item().Column(c => HtmlBlocks.Compose(c, s.Html));
         }
         if (report.Signatories.Count > 0)
+            // the same signature block as the LAB report (LabReportPdfDocument): signature on a rule, name, qualification,
+            // Reg. No., signed - no "Signatory 1 (1/1)" caption
             col.Item().PaddingTop(18).Row(r =>
             {
-                r.RelativeItem();
                 foreach (var p in report.Signatories)
-                    r.ConstantItem(150).AlignCenter().Column(sg =>
+                    r.ConstantItem(150).PaddingRight(14).Column(sg =>
                     {
-                        if (p.Signature is { Length: > 0 })
-                            sg.Item().Height(34).AlignCenter().Element(e => { try { e.Image(p.Signature).FitArea(); } catch { } });
-                        else sg.Item().Height(34);
-                        sg.Item().AlignCenter().Text(p.Name).Bold();
-                        if (!string.IsNullOrWhiteSpace(p.Title)) sg.Item().AlignCenter().Text(p.Title).FontSize(8).FontColor(Grey);
-                        if (!string.IsNullOrWhiteSpace(p.RegistrationNo)) sg.Item().AlignCenter().Text($"Reg. No: {p.RegistrationNo}").FontSize(7.5f).FontColor(Grey);
+                        sg.Item().Height(26).AlignBottom().AlignLeft().Element(e =>
+                        {
+                            if (p.Signature is { Length: > 0 }) { try { e.MaxHeight(26).MaxWidth(110).Image(p.Signature).FitArea(); } catch { } }
+                        });
+                        sg.Item().PaddingTop(1).LineHorizontal(0.7f).LineColor("#999999");
+                        sg.Item().PaddingTop(2).Text(p.Name).Bold().FontSize(9);
+                        if (!string.IsNullOrWhiteSpace(p.Title)) sg.Item().Text(p.Title).FontSize(8);
+                        if (!string.IsNullOrWhiteSpace(p.RegistrationNo)) sg.Item().Text($"Reg. No.: {p.RegistrationNo}").FontSize(8);
+                        if (p.SignedOn.HasValue) sg.Item().Text($"Signed: {p.SignedOn.Value:dd/MMM/yyyy HH:mm}").FontSize(7).FontColor(Grey);
                     });
+                r.RelativeItem();
             });
         col.Item().PaddingTop(10).AlignCenter().Text("— End of report —").FontSize(8).FontColor(Grey);
     }

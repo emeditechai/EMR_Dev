@@ -57,6 +57,14 @@ public class HospitalSettingsViewModel
     [Display(Name = "Upload Logo")]
     public IFormFile? LogoFile { get; set; }
 
+    // NABL logos (SQLScripts/2684): up to two, saved exactly as uploaded
+    public string? NablLogoPath1 { get; set; }
+    public string? NablLogoPath2 { get; set; }
+    public IFormFile? NablLogoFile1 { get; set; }
+    public IFormFile? NablLogoFile2 { get; set; }
+    public bool RemoveNablLogo1 { get; set; }
+    public bool RemoveNablLogo2 { get; set; }
+
     // ── Accreditation & Classification ───────────────────────────────────────
     [Display(Name = "NABH Status")]
     [MaxLength(100)]

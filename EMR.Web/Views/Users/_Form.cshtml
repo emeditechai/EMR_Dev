@@ -668,6 +668,16 @@
                     <span asp-validation-for="RegistrationNo" class="text-danger small"></span>
                 </div>
 
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Qualification</label>
+                    <div class="input-icon-wrap">
+                        <i class="bi bi-mortarboard input-icon" style="color:#7c3aed;"></i>
+                        <input asp-for="Qualification" class="form-control ps-icon" id="txtPathoQualification" maxlength="200" placeholder="e.g. MBBS, MD (Pathology)" autocomplete="off" />
+                    </div>
+                    <div class="form-text">Printed under this pathologist's name and Reg. No. on the LAB, Microbiology and Image reports they sign.</div>
+                    <span asp-validation-for="Qualification" class="text-danger small"></span>
+                </div>
+
                 <div class="mb-1">
                     <label class="form-label fw-semibold d-flex align-items-center justify-content-between">
                         <span>Test Categories <span class="text-muted fw-normal" style="font-size:0.78rem;">(sign-off scope)</span></span>
@@ -1773,12 +1783,14 @@ function updatePathologistSummary() {
             ? `<span class="role-chip" style="color:#6b21a8;"><i class="bi bi-tags-fill" style="color:#7c3aed;"></i>${catCount} test categor${catCount === 1 ? 'y' : 'ies'}</span>`
             : '<span class="role-chip text-muted"><i class="bi bi-tags" style="color:#a78bfa;"></i>All categories</span>';
 
+        const qual = (document.getElementById('txtPathoQualification')?.value || '').trim();
+        const qualChip = qual ? `<span class="role-chip" style="color:#6b21a8;"><i class="bi bi-mortarboard-fill" style="color:#7c3aed;"></i>${qual.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch])}</span>` : '';
         const sigChip = pathoHasSignature()
             ? '<span class="role-chip" style="color:#6b21a8;"><i class="bi bi-pen-fill" style="color:#7c3aed;"></i>Signature</span>'
             : '<span class="role-chip text-muted"><i class="bi bi-pen" style="color:#a78bfa;"></i>No signature</span>';
 
         detailsContainer.innerHTML = regNo
-            ? `<div class="d-flex flex-wrap gap-1 mt-2"><span class="role-chip" style="color:#6b21a8;"><i class="bi bi-person-badge-fill" style="color:#7c3aed;"></i>${regNo}</span>${catChip}${sigChip}</div>`
+            ? `<div class="d-flex flex-wrap gap-1 mt-2"><span class="role-chip" style="color:#6b21a8;"><i class="bi bi-person-badge-fill" style="color:#7c3aed;"></i>${regNo}</span>${qualChip}${catChip}${sigChip}</div>`
             : '<div class="text-muted small mt-1" style="font-size:0.75rem;">Click Configure to enter Registration No</div>';
     }
 }

@@ -116,6 +116,7 @@ public class DoctorExportRow
     public string? PhoneNumber { get; set; }
     public string? EmailId { get; set; }
     public string? MedicalLicenseNo { get; set; }
+    public string? Qualification { get; set; }   // SQLScripts/2685
     public string? PrimarySpeciality { get; set; }
     public string? SecondarySpeciality { get; set; }
     public string Departments { get; set; } = "";

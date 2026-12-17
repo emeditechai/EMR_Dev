@@ -27,3 +27,10 @@
     .param-placeholder { background:#f8f9fc; border:1px dashed #ced4da; border-radius:10px; padding:1rem 1.2rem; }
     .param-placeholder .param-label { font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; color:#adb5bd; font-weight:700; margin-bottom:.4rem; }
     .coming-soon-badge { font-size:.65rem; background:#e9ecef; color:#6c757d; padding:2px 7px; border-radius:20px; font-weight:600; vertical-align:middle; margin-left:6px; }
+
+/* NABL logos (SQLScripts/2684): the preview shows the image at its real pixel size; only a logo wider than the
+   box is scaled down to fit on screen (the saved file is never changed) - the size line gives the real size */
+.nabl-slot { background: #fbfcfe; }
+.nabl-img-box { background: repeating-conic-gradient(#f1f3f5 0% 25%, #fff 0% 50%) 50% / 16px 16px; border: 1px dashed #ced4da;
+    border-radius: .5rem; padding: .5rem; overflow: auto; max-height: 260px; text-align: center; }
+.nabl-img { max-width: 100%; height: auto; width: auto; image-rendering: auto; }

@@ -30,6 +30,7 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
     private const string CEmail = "Email ID";
     private const string CPhone = "Phone Number";
     private const string CLicense = "Medical License No";
+    private const string CQualification = "Qualification";   // SQLScripts/2685
     private const string CPrimary = "Primary Speciality";
     private const string CSecondary = "Secondary Speciality";
     private const string CJoining = "Joining Date";
@@ -63,6 +64,7 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
         public string? EmailId { get; set; }
         public string? PhoneNumber { get; set; }
         public string? MedicalLicenseNo { get; set; }
+        public string? Qualification { get; set; }
         public int PrimarySpecialityId { get; set; }
         public int? SecondarySpecialityId { get; set; }
         public DateTime? JoiningDate { get; set; }
@@ -77,12 +79,13 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
 
     /// <summary>The values bulk upload writes; also used to detect unchanged rows.</summary>
     private sealed record DoctorValues(
-        string Prefix, string Name, string Gender, DateTime? Dob, string Email, string Phone, string? License,
+        string Prefix, string Name, string Gender, DateTime? Dob, string Email, string Phone, string? License, string? Qualification,
         int PrimaryId, int? SecondaryId, DateTime? Joining, int? ExecutiveId, bool Active, List<int> BranchIds, List<int> DeptIds);
 
     private static DoctorValues From(ExistingDoctor d) => new(
         d.NamePrefix ?? "Dr.", d.FullName, d.Gender ?? "", d.DateOfBirth, d.EmailId ?? "", d.PhoneNumber ?? "",
-        string.IsNullOrWhiteSpace(d.MedicalLicenseNo) ? null : d.MedicalLicenseNo, d.PrimarySpecialityId, d.SecondarySpecialityId,
+        string.IsNullOrWhiteSpace(d.MedicalLicenseNo) ? null : d.MedicalLicenseNo,
+        string.IsNullOrWhiteSpace(d.Qualification) ? null : d.Qualification, d.PrimarySpecialityId, d.SecondarySpecialityId,
         d.JoiningDate, d.MarketingExecutiveId, d.IsActive, [.. d.BranchIds.Order()], [.. d.DeptIds.Order()]);
 
     private static string Norm(string? s) => (s ?? "").Trim().ToUpperInvariant();
@@ -138,7 +141,7 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
     {
         using var con = db.CreateConnection();
         using var multi = await con.QueryMultipleAsync("""
-            SELECT d.DoctorId, d.NamePrefix, d.FullName, d.Gender, d.DateOfBirth, d.EmailId, d.PhoneNumber, d.MedicalLicenseNo,
+            SELECT d.DoctorId, d.NamePrefix, d.FullName, d.Gender, d.DateOfBirth, d.EmailId, d.PhoneNumber, d.MedicalLicenseNo, d.Qualification,
                    d.PrimarySpecialityId, d.SecondarySpecialityId, d.JoiningDate, d.IsActive, ISNULL(d.IsReferralDoctor, 0) AS IsReferralDoctor,
                    d.MarketingExecutiveId,
                    CAST(CASE WHEN d.LinkedUserId IS NOT NULL
@@ -193,6 +196,7 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
             new() { Header = CEmail, Required = contactRequired, AllowNone = !contactRequired, Note = (contactRequired ? "" : "Optional (Hospital Settings). ") + "Unique among doctors. Max 150 characters. For a doctor with a login it is the sign-in: change it on the Doctor Edit screen.", Width = 28 },
             new() { Header = CPhone, Required = contactRequired, AllowNone = !contactRequired, Note = (contactRequired ? "" : "Optional (Hospital Settings). ") + "10-digit mobile starting with 6-9 (+91 / 0 allowed).", Width = 15 },
             new() { Header = CLicense, AllowNone = true, Note = "Medical License / MMC. Unique when given. Max 80 characters.", Width = 16 },
+            new() { Header = CQualification, AllowNone = true, Note = "e.g. MBBS, MD (Pathology). Printed under the doctor's signature on LAB reports. Max 200 characters.", Width = 24 },
             new() { Header = CPrimary, Required = true, RefSheet = RefSpecialitySheet, Width = 24 },
             new() { Header = CSecondary, AllowNone = true, RefSheet = RefSpecialitySheet, Note = "Different from the primary speciality.", Width = 24 },
             new() { Header = CJoining, AllowNone = true, Kind = BulkColumnKind.Date, Width = 12 },
@@ -260,6 +264,7 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
                 {
                     d.DoctorId, d.NamePrefix, d.FullName, d.Gender, d.DateOfBirth, d.EmailId, d.PhoneNumber,
                     string.IsNullOrWhiteSpace(d.MedicalLicenseNo) ? null : d.MedicalLicenseNo,
+                    string.IsNullOrWhiteSpace(d.Qualification) ? null : d.Qualification,
                     specialities.ById(d.PrimarySpecialityId) is { } p ? specialities.Pick(p) : null,
                     specialities.ById(d.SecondarySpecialityId) is { } s ? specialities.Pick(s) : null,
                     d.JoiningDate,
@@ -331,6 +336,7 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
             var email = r.Text(CEmail, required: isInsert && contactRequired, maxLength: 150);
             var phone = r.Text(CPhone, required: isInsert && contactRequired, maxLength: 20);
             var license = r.Text(CLicense, maxLength: 80);
+            var qualification = r.Text(CQualification, maxLength: 200);
             var primary = r.Ref(CPrimary, specialities, required: isInsert, master: "Speciality");
             var secondary = r.Ref(CSecondary, specialities, master: "Speciality");
             var joining = r.Date(CJoining);
@@ -382,6 +388,7 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
                 r.IsNone(CEmail) ? "" : email?.Trim() ?? before?.Email ?? "",   // blank allowed when not mandatory (2678)
                 r.IsNone(CPhone) ? "" : phone?.Trim() ?? before?.Phone ?? "",
                 r.IsNone(CLicense) ? null : license?.Trim() ?? before?.License,
+                r.IsNone(CQualification) ? null : qualification?.Trim() ?? before?.Qualification,
                 primary?.Id ?? before!.PrimaryId,
                 r.IsNone(CSecondary) ? null : secondary?.Id ?? before?.SecondaryId,
                 r.IsNone(CJoining) ? null : joining ?? before?.Joining,
@@ -470,7 +477,7 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
         var args = new
         {
             ctx.CompanyId, NamePrefix = v.Prefix, FullName = v.Name, v.Gender, DateOfBirth = v.Dob, EmailId = v.Email, PhoneNumber = v.Phone,
-            MedicalLicenseNo = v.License, PrimarySpecialityId = v.PrimaryId, SecondarySpecialityId = v.SecondaryId, JoiningDate = v.Joining,
+            MedicalLicenseNo = v.License, Qualification = v.Qualification, PrimarySpecialityId = v.PrimaryId, SecondarySpecialityId = v.SecondaryId, JoiningDate = v.Joining,
             IsActive = v.Active, IsReferralDoctor = referral, CreatedBranchId = signedInBranch, UserId = ctx.UserId, DoctorId = doctorId
         };
 
@@ -479,11 +486,11 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
         {
             id = await con.ExecuteScalarAsync<int>("""
                 INSERT INTO dbo.DoctorMaster
-                    (CompanyId, NamePrefix, FullName, Gender, DateOfBirth, EmailId, PhoneNumber, MedicalLicenseNo,
+                    (CompanyId, NamePrefix, FullName, Gender, DateOfBirth, EmailId, PhoneNumber, MedicalLicenseNo, Qualification,
                      PrimarySpecialityId, SecondarySpecialityId, JoiningDate, IsActive, IsReferralDoctor,
                      CreatedBranchId, LinkedUserId, CreatedBy, CreatedDate)
                 VALUES
-                    (@CompanyId, @NamePrefix, @FullName, @Gender, @DateOfBirth, @EmailId, @PhoneNumber, @MedicalLicenseNo,
+                    (@CompanyId, @NamePrefix, @FullName, @Gender, @DateOfBirth, @EmailId, @PhoneNumber, @MedicalLicenseNo, @Qualification,
                      @PrimarySpecialityId, @SecondarySpecialityId, @JoiningDate, @IsActive, @IsReferralDoctor,
                      @CreatedBranchId, NULL, @UserId, GETDATE());
                 SELECT CAST(SCOPE_IDENTITY() AS INT);
@@ -496,7 +503,7 @@ public class DoctorBulkHandler(IDbConnectionFactory db, LabBulkLookups lookups, 
             await con.ExecuteAsync("""
                 UPDATE dbo.DoctorMaster SET
                     NamePrefix = @NamePrefix, FullName = @FullName, Gender = @Gender, DateOfBirth = @DateOfBirth,
-                    EmailId = @EmailId, PhoneNumber = @PhoneNumber, MedicalLicenseNo = @MedicalLicenseNo,
+                    EmailId = @EmailId, PhoneNumber = @PhoneNumber, MedicalLicenseNo = @MedicalLicenseNo, Qualification = @Qualification,
                     PrimarySpecialityId = @PrimarySpecialityId, SecondarySpecialityId = @SecondarySpecialityId,
                     JoiningDate = @JoiningDate, IsActive = @IsActive, ModifiedBy = @UserId, ModifiedDate = GETDATE()
                 WHERE DoctorId = @DoctorId AND CompanyId = @CompanyId;

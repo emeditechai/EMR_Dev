@@ -29,6 +29,8 @@ public class DoctorMaster
 
     [MaxLength(80)]
     public string? MedicalLicenseNo { get; set; }
+    /// <summary>e.g. "MBBS, MD (Pathology)" - printed under the doctor's signature on LAB reports (SQLScripts/2685).</summary>
+    public string? Qualification { get; set; }
 
     public int PrimarySpecialityId { get; set; }
     public int? SecondarySpecialityId { get; set; }

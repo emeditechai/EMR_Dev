@@ -287,7 +287,7 @@ public static class LabReportPrintBuilder
             .Select(s => new LabReportSignatory
             {
                 Name = s.FullName!,
-                Qualification = s.IsPathologist ? "Pathologist" : null,
+                Qualification = !string.IsNullOrWhiteSpace(s.Qualification) ? s.Qualification!.Trim() : s.IsPathologist ? "Pathologist" : null,   // 2685
                 RegistrationNo = !string.IsNullOrWhiteSpace(s.RegistrationNo) ? s.RegistrationNo : s.CertificationNo
             })
             .ToList();
@@ -311,7 +311,7 @@ public static class LabReportPrintBuilder
                 LevelTitle = string.IsNullOrWhiteSpace(l.LevelTitle) ? $"Signatory {l.LevelNo}" : l.LevelTitle,
                 IsFinalLevel = l.IsFinalLevel,
                 Name = l.FullName!,
-                Qualification = l.IsPathologist ? "Pathologist" : null,
+                Qualification = !string.IsNullOrWhiteSpace(l.Qualification) ? l.Qualification!.Trim() : l.IsPathologist ? "Pathologist" : null,   // 2685
                 RegistrationNo = l.RegistrationNo,
                 SignedOn = l.SignedOn
             })

@@ -346,6 +346,8 @@ public class LabReportSignoffLevelDto
     public int UserId { get; set; }
     public string? FullName { get; set; }
     public string? RegistrationNo { get; set; }
+    /// <summary>The signer's doctor qualification (SQLScripts/2685); null when not a doctor / not recorded.</summary>
+    public string? Qualification { get; set; }
     public string? SignaturePath { get; set; }
     public bool IsPathologist { get; set; }
     /// <summary>Null for a signatory configured in Hospital Settings (nothing was signed).</summary>
@@ -626,6 +628,8 @@ public class LabReportSignatoryDto
     public int UserId { get; set; }
     public string? FullName { get; set; }
     public string? RegistrationNo { get; set; }
+    /// <summary>The signer's doctor qualification (SQLScripts/2685); null when not a doctor / not recorded.</summary>
+    public string? Qualification { get; set; }
     public string? CertificationNo { get; set; }
     public bool IsPathologist { get; set; }
     public DateTime? EventDate { get; set; }

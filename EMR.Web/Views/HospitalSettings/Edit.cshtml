@@ -152,6 +152,39 @@
                         </div>
                     }
                 </div>
+
+                @* NABL logos (SQLScripts/2684): up to two, kept exactly as uploaded; the preview shows the real size *@
+                <div class="col-12">
+                    <label class="form-label fw-semibold mb-1"><i class="bi bi-patch-check text-success me-1"></i>NABL Logo <span class="text-muted fw-normal small">(up to 2 - png / jpg, max 2 MB, saved at actual size)</span></label>
+                    <div class="row g-3">
+                        @for (var n = 1; n <= 2; n++)
+                        {
+                            var path = n == 1 ? Model.NablLogoPath1 : Model.NablLogoPath2;
+                            <div class="col-md-6">
+                                <div class="nabl-slot border rounded-3 p-2 h-100" data-slot="@n">
+                                    <div class="d-flex align-items-center gap-2 mb-2">
+                                        <span class="badge text-bg-light border">Logo @n</span>
+                                        <input type="file" name="NablLogoFile@(n)" id="NablLogoFile@(n)" class="form-control form-control-sm nabl-file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" />
+                                    </div>
+                                    @Html.ValidationMessage("NablLogoFile" + n, null, new { @class = "text-danger small d-block" })
+                                    <input type="hidden" name="RemoveNablLogo@(n)" value="false" class="nabl-remove" />
+                                    <div class="nabl-preview @(string.IsNullOrWhiteSpace(path) ? "d-none" : "")">
+                                        <div class="nabl-img-box"><img src="@path" alt="NABL Logo @n" class="nabl-img" /></div>
+                                        <div class="d-flex align-items-center justify-content-between mt-1 gap-2">
+                                            <small class="text-muted nabl-size"></small>
+                                            <button type="button" class="btn btn-sm btn-outline-danger nabl-remove-btn"><i class="bi bi-trash3 me-1"></i>Remove</button>
+                                        </div>
+                                    </div>
+                                    <div class="nabl-removed d-none small text-danger-emphasis">
+                                        <i class="bi bi-trash3 me-1"></i>This logo will be removed when you save.
+                                        <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline nabl-undo">Undo</button>
+                                    </div>
+                                    <small class="text-muted nabl-empty @(string.IsNullOrWhiteSpace(path) ? "" : "d-none")">No NABL logo uploaded.</small>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -1742,6 +1775,7 @@
 @section Scripts {
 <script src="~/js/views/HospitalSettings/Edit-2.js" asp-append-version="true"></script>
 <script src="~/js/views/HospitalSettings/abdm-settings.js" asp-append-version="true"></script>
+<script src="~/js/views/HospitalSettings/nabl-logos.js" asp-append-version="true"></script>
 <script>
 (function () {
     const $ = id => document.getElementById(id);

@@ -90,6 +90,9 @@ public class User
 
     [MaxLength(100)]
     public string? RegistrationNo { get; set; }
+    /// <summary>Pathologist's qualification, printed under the signature on LAB reports (SQLScripts/2686).</summary>
+    [MaxLength(200)]
+    public string? Qualification { get; set; }
     public int? ShiftSlotId { get; set; }
     public ShiftMaster? ShiftSlot { get; set; }
     public int? AssignedZoneId { get; set; }

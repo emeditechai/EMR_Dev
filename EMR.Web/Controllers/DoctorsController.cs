@@ -193,12 +193,12 @@ public class DoctorsController(
 
             var doctors = new ExportSheet("Doctors", "Doctor Master", [
                 new("Doctor ID", ExportKind.Int, 10), new("Doctor Name", Width: 28), new("Gender"), new("Date of Birth", ExportKind.Date),
-                new("Mobile"), new("Email", Width: 28), new("Licence No"), new("Primary Speciality", Width: 22), new("Secondary Speciality", Width: 22),
+                new("Mobile"), new("Email", Width: 28), new("Licence No"), new("Qualification", Width: 24), new("Primary Speciality", Width: 22), new("Secondary Speciality", Width: 22),
                 new("Departments", Width: 40), new("Branches", Width: 24), new("Consulting Fees", Width: 40),
                 new("Referral Doctor", ExportKind.YesNo), new("RMO", ExportKind.YesNo), new("Under Payroll", ExportKind.YesNo),
                 new("Marketing Executive", Width: 22), new("Executive Type"), new("Status"), new("Suspended", ExportKind.YesNo),
                 new("Suspend Reason", Width: 28), new("Suspended On", ExportKind.DateTime), new("Joining Date", ExportKind.Date), new("Created On", ExportKind.DateTime)])
-                .AddRange(data.Doctors, d => [d.DoctorId, d.FullName, d.Gender, d.DateOfBirth, d.PhoneNumber, d.EmailId, d.MedicalLicenseNo,
+                .AddRange(data.Doctors, d => [d.DoctorId, d.FullName, d.Gender, d.DateOfBirth, d.PhoneNumber, d.EmailId, d.MedicalLicenseNo, d.Qualification,
                     d.PrimarySpeciality, d.SecondarySpeciality, d.Departments, d.Branches,
                     string.Join(", ", fees[d.DoctorId].Select(f => $"{f.ServiceName} ({EMR.Common.EmrCurrency.Format(f.Amount)})")),
                     d.IsReferralDoctor, d.IsRMO, d.IsUnderPayroll, d.MarketingExecutiveName, d.MarketingExecutiveType,
@@ -416,6 +416,7 @@ public class DoctorsController(
             EmailId = (model.EmailId ?? "").Trim(),
             PhoneNumber = (model.PhoneNumber ?? "").Trim(),
             MedicalLicenseNo = model.MedicalLicenseNo?.Trim(),
+            Qualification = string.IsNullOrWhiteSpace(model.Qualification) ? null : model.Qualification.Trim(),
             PrimarySpecialityId = model.PrimarySpecialityId!.Value,
             SecondarySpecialityId = model.SecondarySpecialityId,
             JoiningDate = model.JoiningDate,
@@ -465,6 +466,7 @@ public class DoctorsController(
             EmailId = doctor.EmailId,
             PhoneNumber = doctor.PhoneNumber,
             MedicalLicenseNo = doctor.MedicalLicenseNo,
+            Qualification = doctor.Qualification,
             PrimarySpecialityId = doctor.PrimarySpecialityId,
             SecondarySpecialityId = doctor.SecondarySpecialityId,
             JoiningDate = doctor.JoiningDate,
@@ -558,6 +560,7 @@ public class DoctorsController(
         doctor.EmailId = (model.EmailId ?? "").Trim();
         doctor.PhoneNumber = (model.PhoneNumber ?? "").Trim();
         doctor.MedicalLicenseNo = model.MedicalLicenseNo?.Trim();
+        doctor.Qualification = string.IsNullOrWhiteSpace(model.Qualification) ? null : model.Qualification.Trim();
         doctor.PrimarySpecialityId = model.PrimarySpecialityId!.Value;
         doctor.SecondarySpecialityId = model.SecondarySpecialityId;
         doctor.JoiningDate = model.JoiningDate;

@@ -244,6 +244,8 @@ namespace EMR.Api.Models
         public string? Type { get; set; }
         public string? TestCode { get; set; }
         public string? TestName { get; set; }
+        /// <summary>NABL accredited test / profile (SQLScripts/2683): the bill shows "(NABL)" after the name.</summary>
+        public bool IsNabl { get; set; }
         public string? SampleType { get; set; }
         public string? TATHours { get; set; }
         public string? DepartmentName { get; set; }

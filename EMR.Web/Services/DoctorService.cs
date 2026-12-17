@@ -84,6 +84,7 @@ public class DoctorService(IDbConnectionFactory db) : IDoctorService
                 d.EmailId,
                 d.PhoneNumber,
                 d.MedicalLicenseNo,
+                d.Qualification,      -- SQLScripts/2685
                 d.PrimarySpecialityId,
                 ps.SpecialityName AS PrimarySpecialityName,
                 d.SecondarySpecialityId,

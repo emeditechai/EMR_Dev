@@ -250,6 +250,12 @@ namespace EMR.Web.Models.DTOs
         public int InvestigationId { get; set; }
         public string? TestCode { get; set; }
         public string? TestName { get; set; }
+        /// <summary>NABL accredited test / profile (SQLScripts/2683): the bill shows "(NABL)" after the name.</summary>
+        public bool IsNabl { get; set; }
+        /// <summary>Name as it appears on the bill (view and print): "Test Name (NABL)" for a NABL accredited line.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string? BillName => IsNabl && !string.IsNullOrWhiteSpace(TestName) && !TestName.TrimEnd().EndsWith("(NABL)", StringComparison.OrdinalIgnoreCase)
+            ? TestName.TrimEnd() + " (NABL)" : TestName;
         public string? SampleType { get; set; }
         public string? TATHours { get; set; }
         public string? DepartmentName { get; set; }

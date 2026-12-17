@@ -581,6 +581,7 @@ public class HospitalSettingsController(
         model.BranchId = branchId.Value;
 
         ValidateLogoFile(model);
+        ValidateNablLogos(model);
         model.DoctorIpComputeMode = string.IsNullOrWhiteSpace(model.DoctorIpComputeMode) ? "Manual" : model.DoctorIpComputeMode;
         if (model.DoctorIpComputeMode != "Manual" && !TimeSpan.TryParse(model.DoctorIpAutoRunTime, out _))
             ModelState.AddModelError(nameof(model.DoctorIpAutoRunTime), "Enter the scheduled time for the automatic Doctor IP commission run.");
@@ -600,6 +601,8 @@ public class HospitalSettingsController(
         {
             var entity = MapToEntity(model, userId, User.GetCompanyId());
             entity.LogoPath = await SaveLogoFileAsync(model.LogoFile, entity.LogoPath);
+            entity.NablLogoPath1 = await SaveNablLogoAsync(model.NablLogoFile1, null, false);
+            entity.NablLogoPath2 = await SaveNablLogoAsync(model.NablLogoFile2, null, false);
             dbContext.HospitalSettings.Add(entity);
 
             await dbContext.SaveChangesAsync();
@@ -623,6 +626,8 @@ public class HospitalSettingsController(
             existing.Website = model.Website;
             existing.GSTCode = model.GSTCode;
             existing.LogoPath = await SaveLogoFileAsync(model.LogoFile, existing.LogoPath);
+            existing.NablLogoPath1 = await SaveNablLogoAsync(model.NablLogoFile1, existing.NablLogoPath1, model.RemoveNablLogo1);
+            existing.NablLogoPath2 = await SaveNablLogoAsync(model.NablLogoFile2, existing.NablLogoPath2, model.RemoveNablLogo2);
             existing.NabhStatus = model.NabhStatus;
             existing.NabhCertificateNo = model.NabhCertificateNo;
             existing.RohiniId = model.RohiniId?.Trim();
@@ -889,6 +894,8 @@ public class HospitalSettingsController(
             Website = s.Website,
             GSTCode = s.GSTCode,
             LogoPath = s.LogoPath,
+            NablLogoPath1 = s.NablLogoPath1,
+            NablLogoPath2 = s.NablLogoPath2,
             NabhStatus = s.NabhStatus,
             NabhCertificateNo = s.NabhCertificateNo,
             RohiniId = s.RohiniId,
@@ -1226,6 +1233,64 @@ public class HospitalSettingsController(
         }
     }
 
+    // NABL logo (SQLScripts/2684): png / jpg / jpeg up to 2 MB, and the content must really be such an image
+    private static readonly string[] NablLogoExts = [".png", ".jpg", ".jpeg"];
+    private void ValidateNablLogos(HospitalSettingsViewModel model)
+    {
+        foreach (var (file, key) in new[] { (model.NablLogoFile1, nameof(model.NablLogoFile1)), (model.NablLogoFile2, nameof(model.NablLogoFile2)) })
+        {
+            if (file is null || file.Length == 0) continue;
+            var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (!NablLogoExts.Contains(ext)) { ModelState.AddModelError(key, "NABL logo: png, jpg or jpeg only."); continue; }
+            if (file.Length > 2 * 1024 * 1024) { ModelState.AddModelError(key, "NABL logo must be up to 2 MB."); continue; }
+            if (!LooksLikePngOrJpeg(file)) ModelState.AddModelError(key, "This file is not a png / jpg image.");
+        }
+    }
+
+    private static bool LooksLikePngOrJpeg(IFormFile file)
+    {
+        Span<byte> head = stackalloc byte[8];
+        using var s = file.OpenReadStream();
+        var n = s.Read(head);
+        if (n >= 8 && head[0] == 0x89 && head[1] == 0x50 && head[2] == 0x4E && head[3] == 0x47) return true;   // PNG
+        return n >= 3 && head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF;                                 // JPEG
+    }
+
+    /// <summary>
+    /// Saves a NABL logo byte for byte (no resize, no re-encode: the printed logo keeps its actual size and quality).
+    /// No new file: keeps the current one, or clears it when Remove is ticked. The old file is deleted only when no
+    /// other branch uses it (Copy from Head Office copies the path, not the file).
+    /// </summary>
+    private async Task<string?> SaveNablLogoAsync(IFormFile? file, string? existingPath, bool remove)
+    {
+        if (file is null || file.Length == 0)
+        {
+            if (!remove || string.IsNullOrWhiteSpace(existingPath)) return existingPath;
+            await DeleteLogoIfUnusedAsync(existingPath);
+            return null;
+        }
+        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var fileName = $"nabl_logo_{Guid.NewGuid():N}{ext}";
+        var saveDir = Path.Combine(webHostEnvironment.WebRootPath, "uploads", "logos");
+        Directory.CreateDirectory(saveDir);
+        await using (var stream = new FileStream(Path.Combine(saveDir, fileName), FileMode.Create))
+        {
+            await file.CopyToAsync(stream);
+        }
+        await DeleteLogoIfUnusedAsync(existingPath);
+        return $"/uploads/logos/{fileName}";
+    }
+
+    private async Task DeleteLogoIfUnusedAsync(string? relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath)) return;
+        var branchId = User.GetCurrentBranchId();
+        var usedElsewhere = await dbContext.HospitalSettings.AsNoTracking()
+            .AnyAsync(x => x.BranchId != branchId
+                        && (x.LogoPath == relativePath || x.NablLogoPath1 == relativePath || x.NablLogoPath2 == relativePath));
+        if (!usedElsewhere) DeleteFileIfExists(relativePath);
+    }
+
     private async Task<string?> SaveLogoFileAsync(IFormFile? file, string? existingPath)
     {
         if (file is null || file.Length == 0)
@@ -1245,7 +1310,7 @@ public class HospitalSettingsController(
             await file.CopyToAsync(stream);
         }
 
-        DeleteFileIfExists(existingPath);
+        await DeleteLogoIfUnusedAsync(existingPath);   // a branch copied from Head Office may share the file
         return relativePath;
     }
 

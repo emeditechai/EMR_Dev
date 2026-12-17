@@ -185,6 +185,11 @@ public class UserFormViewModel
     [Display(Name = "Registration No")]
     public string? RegistrationNo { get; set; }
 
+    /// <summary>SQLScripts/2686: printed under the pathologist's signature on LAB / Microbiology / Image reports.</summary>
+    [MaxLength(200, ErrorMessage = "Qualification can be up to 200 characters.")]
+    [Display(Name = "Qualification")]
+    public string? Qualification { get; set; }
+
     [Display(Name = "Shift Slot")]
     public int? ShiftSlotId { get; set; }
 
@@ -298,6 +303,7 @@ public class UserDetailsViewModel
 
     public string? CertificationNo { get; set; }
     public string? RegistrationNo { get; set; }
+    public string? Qualification { get; set; }   // SQLScripts/2686
     public List<string> PathologistCategoryNames { get; set; } = new();
     public int? ShiftSlotId { get; set; }
     public string? ShiftSlotName { get; set; }

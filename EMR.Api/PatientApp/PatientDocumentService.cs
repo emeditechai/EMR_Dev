@@ -151,8 +151,9 @@ public sealed class PatientDocumentService(
         {
             foreach (var l in await data.GetSignoffPanelAsync(labOrderId, detail.BranchId, reportingType: ImageType) ?? new())
                 if (!string.IsNullOrWhiteSpace(l.FullName))
-                    signatories.Add(new(l.FullName!, l.LevelTitle, l.RegistrationNo,
-                        string.IsNullOrWhiteSpace(l.SignaturePath) ? null : reportPdfService.LoadSignature(l.SignaturePath)));
+                    // under the name: the qualification (2685/2686), not the "Signatory 1" level title
+                    signatories.Add(new(l.FullName!, !string.IsNullOrWhiteSpace(l.Qualification) ? l.Qualification!.Trim() : l.IsPathologist ? "Pathologist" : null, l.RegistrationNo,
+                        string.IsNullOrWhiteSpace(l.SignaturePath) ? null : reportPdfService.LoadSignature(l.SignaturePath), l.SignedOn));
         }
         catch { /* the report prints without the sign-off names */ }
 

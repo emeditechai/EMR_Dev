@@ -140,6 +140,16 @@
             </div>
 
             <div class="col-md-6">
+                <label asp-for="Qualification" class="form-label fw-semibold">Qualification</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
+                    <input asp-for="Qualification" class="form-control" maxlength="200" placeholder="e.g. MBBS, MD (Pathology)" />
+                </div>
+                <div class="form-text">Printed under the doctor's signature on LAB, Microbiology and Image reports.</div>
+                <span asp-validation-for="Qualification" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
                 <label asp-for="MarketingExecutiveId" class="form-label fw-semibold">Marketing Executive</label>
                 <div>
                     <select asp-for="MarketingExecutiveId" asp-items="Model.MarketingExecutiveOptions" class="form-select" id="marketingExecutive">

@@ -486,34 +486,38 @@
 
         void Signatures()
         {
-        <div class="signature-block" style="display: flex; justify-content: space-between;">
+        @* One signature block for every LAB report (Numeric, Microbiology, Image): the signature on a rule, then the
+           name, qualification (SQLScripts/2685-2686; "Pathologist" when none), Reg. No. and when it was signed.
+           No "Signatory 1 (1/1)" caption - the same as LabReportPdfDocument. *@
+        <div class="signature-block" style="display: flex; justify-content: flex-start; gap: 28px;">
             @{
                 var signoffLevels = ViewBag.SignoffLevels as List<EMR.Web.Models.DTOs.LabReportSignoffLevelDto>;
             }
             @if (signoffLevels != null && signoffLevels.Any())
             {
-                foreach (var level in signoffLevels.OrderBy(x => x.LevelNo))
+                foreach (var level in signoffLevels.Where(x => !string.IsNullOrWhiteSpace(x.FullName)).OrderBy(x => x.LevelNo))
                 {
-                    <div class="sig-box" style="text-align: center;">
-                        @if (!string.IsNullOrWhiteSpace(level.SignaturePath))
-                        {
-                            <img src="@level.SignaturePath" alt="Signature" style="height: 40px; object-fit: contain; margin-bottom: 5px;" />
-                        }
-                        else
-                        {
-                            <div class="sig-line" style="margin-top: 30px;"></div>
-                        }
-                        <div class="sig-title" style="font-size: 8px; font-weight: 600; color: #7f8c8d; text-transform: uppercase;">
-                            @level.LevelTitle
+                    var qual = !string.IsNullOrWhiteSpace(level.Qualification) ? level.Qualification.Trim() : level.IsPathologist ? "Pathologist" : null;
+                    <div class="sig-box" style="width: 190px; text-align: left;">
+                        <div style="height: 36px; display: flex; align-items: flex-end;">
+                            @if (!string.IsNullOrWhiteSpace(level.SignaturePath))
+                            {
+                                <img src="@level.SignaturePath" alt="Signature" style="max-height: 36px; max-width: 150px; object-fit: contain;" />
+                            }
                         </div>
-                        <div class="sig-name" style="font-size: 10px; font-weight: 700;">@level.FullName</div>
-                        @if (level.IsPathologist)
+                        <div style="border-bottom: 1px solid #999999; margin: 2px 0 3px;"></div>
+                        <div class="sig-name" style="font-size: 11px; font-weight: 700; color: #111827;">@level.FullName</div>
+                        @if (qual != null)
                         {
-                            <div class="sig-detail" style="font-size: 9px; color: #475569;">Pathologist</div>
+                            <div class="sig-detail" style="font-size: 10px; color: #111827;">@qual</div>
                         }
                         @if (!string.IsNullOrWhiteSpace(level.RegistrationNo))
                         {
-                            <div class="sig-detail" style="font-size: 9px; color: #475569;">Reg. No.: @level.RegistrationNo</div>
+                            <div class="sig-detail" style="font-size: 10px; color: #111827;">Reg. No.: @level.RegistrationNo</div>
+                        }
+                        @if (level.SignedOn.HasValue)
+                        {
+                            <div class="sig-detail" style="font-size: 8.5px; color: #6b7280;">Signed: @level.SignedOn.Value.ToString("dd/MMM/yyyy HH:mm")</div>
                         }
                     </div>
                 }

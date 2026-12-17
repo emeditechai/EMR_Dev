@@ -11,6 +11,7 @@
         EMAIL: ['Email ID', 'contact', 'bi-envelope'], PHONE: ['Phone Number', 'contact', 'bi-telephone'],
         PREFIX: ['Prefix', 'profile', 'bi-person'], NAME: ['Doctor Name', 'profile', 'bi-person'], GENDER: ['Gender', 'profile', 'bi-gender-ambiguous'],
         DOB: ['Date of Birth', 'profile', 'bi-calendar'], LICENSE: ['Medical License / MMC', 'profile', 'bi-card-text'],
+        QUALIFICATION: ['Qualification', 'profile', 'bi-mortarboard'],
         PRIMARY_SPEC: ['Primary Speciality', 'profile', 'bi-heart-pulse'], SECONDARY_SPEC: ['Secondary Speciality', 'profile', 'bi-heart-pulse'],
         JOINING: ['Joining Date', 'profile', 'bi-calendar-check'], REFERRAL: ['Referral Doctor', 'profile', 'bi-share'],
         RMO: ['RMO', 'profile', 'bi-hospital'], PAYROLL: ['Under Payroll', 'profile', 'bi-wallet2'], SIGNATURE: ['Signature', 'profile', 'bi-pen'],

@@ -41,6 +41,9 @@ public class HospitalSettings
 
     [MaxLength(500)]
     public string? LogoPath { get; set; }
+    // up to two NABL logos, kept exactly as uploaded (SQLScripts/2684)
+    public string? NablLogoPath1 { get; set; }
+    public string? NablLogoPath2 { get; set; }
 
     // ── Accreditation & Classification ───────────────────────────────────────
     [MaxLength(100)]

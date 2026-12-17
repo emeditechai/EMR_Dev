@@ -3398,6 +3398,8 @@ namespace EMR.Web.Controllers
             if (!await FranchiseOwnsOrderAsync(id)) return Forbid();
             var detail = await labOrderApiClient.GetOrderDetailAsync(id);
             if (detail == null) return NotFound();
+            // bill view (B2C / B2B order view, Tests on Bill popup): "(NABL)" after a NABL accredited test (SQLScripts/2683)
+            foreach (var it in detail.Items) it.TestName = it.BillName;
             // + cancelled tests, cancellation notes and refunds, so the order details add up after a cancellation
             var node = System.Text.Json.JsonSerializer.SerializeToNode(detail, new JsonSerializerOptions(JsonSerializerDefaults.Web))!.AsObject();
             var adj = (await EMR.Web.Services.LabBillAdjustments.LoadAsync(dbContext.Database.GetDbConnection(), [id])).GetValueOrDefault(id);
@@ -3456,7 +3458,7 @@ namespace EMR.Web.Controllers
                 return new PrintBillLineItem
                 {
                     TestCode     = i.TestCode,
-                    TestName     = i.TestName,
+                    TestName     = i.BillName,   // "(NABL)" after a NABL accredited test (SQLScripts/2683)
                     SampleType   = i.SampleType,
                     MRP          = i.Price,
                     DiscountAmount = lineDiscount,
