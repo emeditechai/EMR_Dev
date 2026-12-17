@@ -72,6 +72,13 @@ namespace EMR.Api.Services
                     new { PatientId = request.PatientId, Gender = request.PatientGender, LmpDate = request.LmpDate.Value.Date, ValidateOnly = true },
                     commandType: CommandType.StoredProcedure);
 
+            // 2687: Com Agent of a B2C bill - checked before the bill exists, stored after (usp_CreateLabOrder is unchanged)
+            int? agentCommId = !request.IsB2B && request.AgentCommId is > 0 ? request.AgentCommId : null;
+            if (agentCommId.HasValue)
+                await connection.ExecuteAsync("dbo.usp_LabOrder_SetAgentComm",
+                    new { BranchId = request.BranchId, AgentCommId = agentCommId, ValidateOnly = true },
+                    commandType: CommandType.StoredProcedure);
+
             await connection.ExecuteAsync("dbo.usp_CreateLabOrder", p, commandType: CommandType.StoredProcedure);
 
             int labOrderId = p.Get<int>("@LabOrderId");
@@ -94,6 +101,11 @@ namespace EMR.Api.Services
             if (request.LmpDate.HasValue)
                 await connection.ExecuteAsync("dbo.usp_LabOrder_SetLmp",
                     new { LabOrderId = labOrderId, Gender = request.PatientGender, LmpDate = request.LmpDate.Value.Date, ValidateOnly = false, UserId = userId },
+                    commandType: CommandType.StoredProcedure);
+
+            if (agentCommId.HasValue)
+                await connection.ExecuteAsync("dbo.usp_LabOrder_SetAgentComm",
+                    new { LabOrderId = labOrderId, BranchId = request.BranchId, AgentCommId = agentCommId, ValidateOnly = false },
                     commandType: CommandType.StoredProcedure);
 
             if (request.DueDate.HasValue)

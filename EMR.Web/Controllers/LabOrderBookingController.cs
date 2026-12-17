@@ -1155,6 +1155,7 @@ namespace EMR.Web.Controllers
                 LmpDate = string.Equals(model.Gender, "Female", StringComparison.OrdinalIgnoreCase) ? model.LmpDate : null,   // 2453
                 PatientGender = model.Gender,
                 ReferralDoctorId = model.ReferralDoctorId is > 0 ? model.ReferralDoctorId : null,
+                AgentCommId = model.AgentCommId is > 0 ? model.AgentCommId : null,   // 2687
                 CreatedBy = User.GetUserId(),
                 Items = lineItems!
             };
@@ -1542,6 +1543,7 @@ namespace EMR.Web.Controllers
                 PatientGender = model.Gender,
                 ReferralDoctorId = model.ReferralDoctorId is > 0 ? model.ReferralDoctorId : null,
                 IsB2B = model.IsB2B,
+                AgentCommId = !model.IsB2B && model.AgentCommId is > 0 ? model.AgentCommId : null,   // 2687: B2C only
                 B2BAgentId = model.B2BAgentId,
                 AgentType = model.AgentType,
                 B2BTotal = model.B2BTotal ?? (model.IsB2B ? lineItems.Sum(x => x.B2BRate ?? x.Price) : null),
@@ -2032,7 +2034,9 @@ namespace EMR.Web.Controllers
                  WHERE u.IsPhlebotomist = 1 AND u.IsActive = 1
                  ORDER BY COALESCE(u.FullName, u.Username);
                 -- Referral doctor = Doctor Master doctors assigned to a LAB-type department (script 2127)
-                EXEC dbo.usp_Lab_GetReferralDoctors @CompanyId = @CompanyId, @BranchId = @BranchId;",
+                EXEC dbo.usp_Lab_GetReferralDoctors @CompanyId = @CompanyId, @BranchId = @BranchId;
+                -- Com Agent (B2C) = franchises with an IP for Agent in this branch (script 2687)
+                EXEC dbo.usp_Lab_GetCommAgents @BranchId = @BranchId;",
                 new { CompanyId = User.GetCompanyId(), BranchId = branchId }))
             {
                 async Task<List<SelectListItem>> Next() =>
@@ -2052,6 +2056,9 @@ namespace EMR.Web.Controllers
                         // B2C / B2B referral doctor: name with the doctor's primary speciality (Doctor Master)
                         string.IsNullOrWhiteSpace(r.SpecialityName) ? r.DoctorName : $"{r.DoctorName} ({r.SpecialityName.Trim()})",
                         r.DoctorId.ToString()))
+                    .ToList();
+                model.CommAgentOptions = (await lists.ReadAsync<(int FranchiseId, string FranchiseName)>())
+                    .Select(a => new SelectListItem(a.FranchiseName, a.FranchiseId.ToString()))
                     .ToList();
             }
 

@@ -147,6 +147,10 @@ namespace EMR.Web.Models.ViewModels
         [Display(Name = "Referral Doctor")]
         public int? ReferralDoctorId { get; set; }
 
+        /// <summary>2687: Com Agent (B2C bill) - a franchise with an IP for Agent in the branch; saved as LabOrder.AgentCommID.</summary>
+        [Display(Name = "Com Agent")]
+        public int? AgentCommId { get; set; }
+
         [MaxLength(500)]
         [Display(Name = "Known Allergies")]
         public string? KnownAllergies { get; set; }
@@ -200,6 +204,7 @@ namespace EMR.Web.Models.ViewModels
         public List<SelectListItem> CountryOptions { get; set; } = new();
         public List<SelectListItem> BloodGroupOptions { get; set; } = new();
         public List<SelectListItem> ReferralDoctorOptions { get; set; } = new();
+        public List<SelectListItem> CommAgentOptions { get; set; } = new();   // 2687
         public List<SelectListItem> StateOptions { get; set; } = new();
         public List<SelectListItem> DistrictOptions { get; set; } = new();
         public List<SelectListItem> CityOptions { get; set; } = new();

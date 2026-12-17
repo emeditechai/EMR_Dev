@@ -18,6 +18,7 @@ namespace EMR.Web.Models.DTOs
         public string? AgentType { get; set; } // 'F' or 'C'
         public decimal? B2BTotal { get; set; }
         public int? ReferralDoctorId { get; set; }
+        public int? AgentCommId { get; set; }   // 2687: Com Agent of a B2C bill
         public int? CreatedBy { get; set; }
         public List<LabOrderItemRequestDto> Items { get; set; } = new();
         /// <summary>Misc charges (SQLScripts/2240): ids and quantities only - priced from the master by the procedure.</summary>

@@ -247,14 +247,14 @@
             </div>
 
             <div class="row g-3 mb-3 pt-row">
-                <div class="col-12 col-sm-6 col-lg-3">
+                <div class="col-12 col-sm-6 col-lg-2">
                     <label asp-for="ReligionId" class="form-label fw-semibold small">Religion</label>
                     <select asp-for="ReligionId" id="ddlReligion" class="form-select s2-search"
                             asp-items="Model.ReligionOptions">
                         <option value="">-- Select Religion --</option>
                     </select>
                 </div>
-                <div class="col-12 col-sm-6 col-lg-3">
+                <div class="col-12 col-sm-6 col-lg-2">
                     <label asp-for="BloodGroup" class="form-label fw-semibold small">Blood Group</label>
                     <select asp-for="BloodGroup" id="ddlBloodGroup" class="form-select s2-basic">
                         <option value="">-- Select --</option>
@@ -280,19 +280,18 @@
                         .ref-doc-hl select.form-select { background-color:#fff9db !important; border-color:#f0c419 !important; box-shadow:0 0 0 .15rem rgba(240,196,25,.25); }
                     </style>
                     <label asp-for="ReferralDoctorId" class="form-label fw-semibold small"><i class="bi bi-star-fill text-warning me-1"></i>Referral Doctor</label>
-                    <div class="d-flex align-items-stretch gap-1">
-                        <div class="flex-grow-1" style="min-width:0;">
-                            <select asp-for="ReferralDoctorId" id="ddlReferralDoctor" class="form-select s2-search"
-                                    asp-items="Model.ReferralDoctorOptions">
-                                <option value="">-- Select Referral Doctor --</option>
-                            </select>
-                        </div>
-                        <a asp-permission="LAB.LABORDERBOOKING.B2CBOOKING:ADD_DOCTOR" class="btn btn-outline-primary d-flex align-items-center justify-content-center flex-shrink-0 px-0"
-                           style="width:38px;" href="@Url.Action("Create", "Doctors")" target="_blank" rel="noopener"
-                           title="Add a doctor in Doctor Master (assign a LAB department to list here)">
-                            <i class="bi bi-plus-lg"></i>
-                        </a>
-                    </div>
+                    <select asp-for="ReferralDoctorId" id="ddlReferralDoctor" class="form-select s2-search"
+                            asp-items="Model.ReferralDoctorOptions">
+                        <option value="">-- Select Referral Doctor --</option>
+                    </select>
+                </div>
+                @* Com Agent (SQLScripts/2687): franchises with an IP for Agent in this branch; saved as LabOrder.AgentCommID *@
+                <div class="col-12 col-sm-6 col-lg-2">
+                    <label asp-for="AgentCommId" class="form-label fw-semibold small">Com Agent</label>
+                    <select asp-for="AgentCommId" id="ddlCommAgent" class="form-select s2-search"
+                            asp-items="Model.CommAgentOptions">
+                        <option value="">-- Select Agent --</option>
+                    </select>
                 </div>
             </div>
 

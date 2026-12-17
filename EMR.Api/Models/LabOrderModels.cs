@@ -19,6 +19,8 @@ namespace EMR.Api.Models
         public string? AgentType { get; set; } // 'F' or 'C'
         public decimal? B2BTotal { get; set; }
         public int? ReferralDoctorId { get; set; }
+        /// <summary>2687: Com Agent of a B2C bill (LabFranchiseMaster.Franchise_ID with an IP for Agent in the branch) - LabOrder.AgentCommID.</summary>
+        public int? AgentCommId { get; set; }
         public int? CreatedBy { get; set; }
         public List<LabOrderItemRequest> Items { get; set; } = new();
         /// <summary>Misc charges (Misc Charges Master, SQLScripts/2240): priced from the master by usp_CreateLabOrder.</summary>
