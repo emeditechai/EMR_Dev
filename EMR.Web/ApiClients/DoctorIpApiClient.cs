@@ -23,16 +23,16 @@ public class DoctorIpApiClient(IHttpClientFactory factory) : IDoctorIpApiClient
         throw new InvalidOperationException(err?.Message ?? fallback);
     }
 
-    public async Task<IEnumerable<DoctorIpListModel>> GetListAsync(int? companyId, int? branchId, bool? status = null, string? search = null)
+    public async Task<IEnumerable<DoctorIpListModel>> GetListAsync(int? companyId, int? branchId, bool? status = null, string? search = null, string? ipFor = null)
     {
         var res = await Client.GetFromJsonAsync<ApiResponse<IEnumerable<DoctorIpListModel>>>(
-            "api/doctor-ip" + Qs(("companyId", companyId), ("branchId", branchId), ("status", status), ("search", search)));
+            "api/doctor-ip" + Qs(("companyId", companyId), ("branchId", branchId), ("status", status), ("search", search), ("ipFor", ipFor)));
         return res?.Data ?? [];
     }
 
-    public async Task<DoctorIpDetailModel?> GetByIdAsync(int id)
+    public async Task<DoctorIpDetailModel?> GetByIdAsync(int id, string? ipFor = null)
     {
-        var res = await Client.GetAsync($"api/doctor-ip/{id}");
+        var res = await Client.GetAsync($"api/doctor-ip/{id}" + Qs(("ipFor", ipFor)));
         if (res.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
         await EnsureOk(res, "Failed to load Doctor IP.");
         return (await res.Content.ReadFromJsonAsync<ApiResponse<DoctorIpDetailModel>>())?.Data;
@@ -48,14 +48,17 @@ public class DoctorIpApiClient(IHttpClientFactory factory) : IDoctorIpApiClient
     public async Task ToggleStatusAsync(DoctorIpToggleStatusRequestModel req)
         => await EnsureOk(await Client.PostAsJsonAsync($"api/doctor-ip/{req.Doctor_IP_Hdr_ID}/toggle-status", req), "Failed to change status.");
 
-    public async Task DeleteAsync(int id, int? userId)
-        => await EnsureOk(await Client.DeleteAsync($"api/doctor-ip/{id}" + Qs(("userId", userId))), "Failed to delete Doctor IP.");
+    public async Task DeleteAsync(int id, int? userId, string? ipFor = null)
+        => await EnsureOk(await Client.DeleteAsync($"api/doctor-ip/{id}" + Qs(("userId", userId), ("ipFor", ipFor))), "Failed to delete the IP.");
 
     public async Task<IEnumerable<DoctorIpSpecialityModel>> GetSpecialitiesAsync(int? companyId)
         => (await Client.GetFromJsonAsync<ApiResponse<IEnumerable<DoctorIpSpecialityModel>>>("api/doctor-ip/specialities" + Qs(("companyId", companyId))))?.Data ?? [];
 
     public async Task<IEnumerable<DoctorIpLookupModel>> GetDoctorsAsync(int specialityId, int? companyId)
         => (await Client.GetFromJsonAsync<ApiResponse<IEnumerable<DoctorIpLookupModel>>>("api/doctor-ip/doctors" + Qs(("specialityId", specialityId), ("companyId", companyId))))?.Data ?? [];
+
+    public async Task<IEnumerable<DoctorIpLookupModel>> GetFranchisesAsync(int? companyId, int? branchId)
+        => (await Client.GetFromJsonAsync<ApiResponse<IEnumerable<DoctorIpLookupModel>>>("api/doctor-ip/franchises" + Qs(("companyId", companyId), ("branchId", branchId))))?.Data ?? [];
 
     public async Task<IEnumerable<DoctorIpItemModel>> GetItemsAsync(int? companyId)
         => (await Client.GetFromJsonAsync<ApiResponse<IEnumerable<DoctorIpItemModel>>>("api/doctor-ip/items" + Qs(("companyId", companyId))))?.Data ?? [];

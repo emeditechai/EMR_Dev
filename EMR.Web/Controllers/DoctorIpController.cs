@@ -15,6 +15,8 @@ namespace EMR.Web.Controllers;
 /// <summary>
 /// Doctor IP (referral doctor commission). Confidential: besides the normal page permission, every action
 /// except unlocking needs the company access code to have been entered in this session.
+/// "IP for Agent" (SQLScripts/2682): the same set-up for a franchise instead of a doctor, saved in Agent_IP_Hdr /
+/// Agent_IP_Dtl. Every record action carries ipFor ("Doctor" / "Agent") with its id, encrypted.
 /// </summary>
 [Authorize]
 public class DoctorIpController(
@@ -28,6 +30,10 @@ public class DoctorIpController(
 {
     private static readonly string[] OpenActions = [nameof(Unlock), nameof(SetAccessCode)];
     private static readonly JsonSerializerOptions RawJson = new() { PropertyNamingPolicy = null };
+
+    private const string Doctor = "Doctor", Agent = "Agent";
+    private static string NormIpFor(string? ipFor) => string.Equals(ipFor, Agent, StringComparison.OrdinalIgnoreCase) ? Agent : Doctor;
+    private static string Label(string ipFor) => ipFor == Agent ? "Agent IP" : "Doctor IP";
 
     private string UnlockKey => $"DoctorIp.UnlockedUntil.{User.GetCompanyId()}.{User.GetUserId()}";
 
@@ -177,16 +183,21 @@ public class DoctorIpController(
     // ── List / Details ────────────────────────────────────────────────────────
 
     [HttpGet]
-    public async Task<IActionResult> Index(bool? status = null, string? search = null)
+    public async Task<IActionResult> Index(bool? status = null, string? search = null, string? ipFor = null)
     {
         var branchId = User.GetCurrentBranchId();
+        var only = string.IsNullOrWhiteSpace(ipFor) ? null : NormIpFor(ipFor);
         try
         {
-            var items = (await apiClient.GetListAsync(User.GetCompanyId(), branchId, status, search)).ToList();
+            var items = new List<DoctorIpListModel>();
+            if (only != Agent) items.AddRange(await apiClient.GetListAsync(User.GetCompanyId(), branchId, status, search, Doctor));
+            if (only != Doctor) items.AddRange(await apiClient.GetListAsync(User.GetCompanyId(), branchId, status, search, Agent));
+            items = items.OrderBy(i => i.IsAgent).ThenBy(i => i.Party_Name).ThenByDescending(i => i.Effective_From).ToList();
             var until = UnlockedUntil();
             return View(new DoctorIpIndexViewModel
             {
                 Items = items,
+                SelectedIpFor = only,
                 SelectedStatus = status,
                 SearchTerm = search,
                 BranchName = await BranchNameAsync(branchId),
@@ -207,9 +218,9 @@ public class DoctorIpController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details(int id, string? ipFor = null)
     {
-        var item = await LoadOwnBranchAsync(id);
+        var item = await LoadOwnBranchAsync(id, ipFor);
         if (item == null) return RedirectToAction(nameof(Index));
         return View(item);
     }
@@ -217,28 +228,29 @@ public class DoctorIpController(
     // ── Create / Copy / Edit ─────────────────────────────────────────────────
 
     [HttpGet]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(string? ipFor = null)
     {
-        var model = new DoctorIpFormViewModel { Branch_ID = User.GetCurrentBranchId() ?? 0 };
+        var model = new DoctorIpFormViewModel { Branch_ID = User.GetCurrentBranchId() ?? 0, Ip_For = NormIpFor(ipFor) };
         await PopulateAsync(model);
         return View("Form", model);
     }
 
-    /// <summary>New Doctor IP pre-filled with another Doctor IP's tests and rates; the doctor is chosen fresh.</summary>
+    /// <summary>New IP pre-filled with another IP's tests and rates; the doctor / franchise is chosen fresh.</summary>
     [HttpGet]
-    public async Task<IActionResult> Copy(int id)
+    public async Task<IActionResult> Copy(int id, string? ipFor = null)
     {
-        var source = await LoadOwnBranchAsync(id);
+        var source = await LoadOwnBranchAsync(id, ipFor);
         if (source == null) return RedirectToAction(nameof(Index));
 
         var model = new DoctorIpFormViewModel
         {
+            Ip_For = NormIpFor(ipFor),
             Branch_ID = User.GetCurrentBranchId() ?? 0,
             Speciality_ID = source.Header.Speciality_ID ?? 0,
             Effective_From = source.Header.Effective_From,
             Effective_To = source.Header.Effective_To,
             DetailsJson = JsonSerializer.Serialize(source.Details.Select(d => { d.Doctor_IP_Dtl_ID = 0; return d; }), RawJson),
-            CopiedFrom = $"{source.Header.Doctor_Name} ({source.Header.Effective_From:dd-MMM-yyyy} to {source.Header.Effective_To:dd-MMM-yyyy})"
+            CopiedFrom = $"{source.Header.Party_Name} ({source.Header.Effective_From:dd-MMM-yyyy} to {source.Header.Effective_To:dd-MMM-yyyy})"
         };
         await PopulateAsync(model);
         return View("Form", model);
@@ -249,16 +261,18 @@ public class DoctorIpController(
     public Task<IActionResult> Create(DoctorIpFormViewModel model) => SaveAsync(model, isNew: true);
 
     [HttpGet]
-    public async Task<IActionResult> Edit(int id)
+    public async Task<IActionResult> Edit(int id, string? ipFor = null)
     {
-        var item = await LoadOwnBranchAsync(id);
+        var item = await LoadOwnBranchAsync(id, ipFor);
         if (item == null) return RedirectToAction(nameof(Index));
 
         var model = new DoctorIpFormViewModel
         {
             Doctor_IP_Hdr_ID = item.Header.Doctor_IP_Hdr_ID,
+            Ip_For = NormIpFor(ipFor),
             Speciality_ID = item.Header.Speciality_ID ?? 0,
             Doctor_ID = item.Header.Doctor_ID,
+            Franchise_ID = item.Header.Franchise_ID ?? 0,
             Branch_ID = item.Header.Branch_ID,
             Effective_From = item.Header.Effective_From,
             Effective_To = item.Header.Effective_To,
@@ -266,7 +280,7 @@ public class DoctorIpController(
             IsActive = item.Header.IsActive,
             DetailsJson = JsonSerializer.Serialize(item.Details, RawJson)
         };
-        await PopulateAsync(model, item.Header.Doctor_Name);
+        await PopulateAsync(model, item.Header.Party_Name);
         return View("Form", model);
     }
 
@@ -275,12 +289,14 @@ public class DoctorIpController(
     public async Task<IActionResult> Edit(int id, DoctorIpFormViewModel model)
     {
         if (id != model.Doctor_IP_Hdr_ID) return BadRequest();
-        if (await LoadOwnBranchAsync(id) == null) return RedirectToAction(nameof(Index));
+        model.Ip_For = NormIpFor(model.Ip_For);   // an IP never changes between doctor and agent (different tables)
+        if (await LoadOwnBranchAsync(id, model.Ip_For) == null) return RedirectToAction(nameof(Index));
         return await SaveAsync(model, isNew: false);
     }
 
     private async Task<IActionResult> SaveAsync(DoctorIpFormViewModel model, bool isNew)
     {
+        model.Ip_For = NormIpFor(model.Ip_For);
         model.Branch_ID = isNew ? User.GetCurrentBranchId() ?? 0 : model.Branch_ID;
         List<DoctorIpDetailInputModel> details;
         try
@@ -310,9 +326,11 @@ public class DoctorIpController(
             var newId = await apiClient.SaveAsync(new DoctorIpSaveRequestModel
             {
                 Doctor_IP_Hdr_ID = isNew ? 0 : model.Doctor_IP_Hdr_ID,
+                Ip_For = model.Ip_For,
                 CompanyId = User.GetCompanyId(),
-                Doctor_ID = model.Doctor_ID,
-                Speciality_ID = model.Speciality_ID,
+                Doctor_ID = model.IsAgent ? 0 : model.Doctor_ID,
+                Speciality_ID = model.IsAgent ? null : model.Speciality_ID,
+                Franchise_ID = model.IsAgent ? model.Franchise_ID : null,
                 Branch_ID = model.Branch_ID,
                 Effective_From = model.Effective_From,
                 Effective_To = model.Effective_To,
@@ -322,11 +340,12 @@ public class DoctorIpController(
                 Details = details
             });
 
-            await auditLogService.LogAsync(isNew ? "Create Doctor IP" : "Update Doctor IP", isNew ? "Create" : "Edit",
-                $"{(isNew ? "Created" : "Updated")} Doctor IP #{newId} for doctor #{model.Doctor_ID} with {details.Count} test(s)",
+            var label = Label(model.Ip_For);
+            await auditLogService.LogAsync($"{(isNew ? "Create" : "Update")} {label}", isNew ? "Create" : "Edit",
+                $"{(isNew ? "Created" : "Updated")} {label} #{newId} for " + (model.IsAgent ? $"franchise #{model.Franchise_ID}" : $"doctor #{model.Doctor_ID}") + $" with {details.Count} test(s)",
                 User.GetUserId(), User.GetCurrentBranchId() ?? 1);
 
-            TempData["SuccessMessage"] = $"Doctor IP {(isNew ? "created" : "updated")} with {details.Count} test(s).";
+            TempData["SuccessMessage"] = $"{label} {(isNew ? "created" : "updated")} with {details.Count} test(s).";
             return RedirectToAction(nameof(Index));
         }
         catch (InvalidOperationException ex)
@@ -341,13 +360,14 @@ public class DoctorIpController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToggleStatus(int id, bool isActive)
+    public async Task<IActionResult> ToggleStatus(int id, bool isActive, string? ipFor = null)
     {
-        if (await LoadOwnBranchAsync(id) == null) return RedirectToAction(nameof(Index));
+        ipFor = NormIpFor(ipFor);
+        if (await LoadOwnBranchAsync(id, ipFor) == null) return RedirectToAction(nameof(Index));
         try
         {
-            await apiClient.ToggleStatusAsync(new DoctorIpToggleStatusRequestModel { Doctor_IP_Hdr_ID = id, IsActive = isActive, UserId = User.GetUserId() });
-            await auditLogService.LogAsync("Toggle Doctor IP Status", "ToggleStatus", $"Doctor IP #{id} set {(isActive ? "Active" : "Inactive")}",
+            await apiClient.ToggleStatusAsync(new DoctorIpToggleStatusRequestModel { Doctor_IP_Hdr_ID = id, Ip_For = ipFor, IsActive = isActive, UserId = User.GetUserId() });
+            await auditLogService.LogAsync($"Toggle {Label(ipFor)} Status", "ToggleStatus", $"{Label(ipFor)} #{id} set {(isActive ? "Active" : "Inactive")}",
                 User.GetUserId(), User.GetCurrentBranchId() ?? 1);
             TempData["SuccessMessage"] = "Status updated.";
         }
@@ -360,14 +380,15 @@ public class DoctorIpController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, string? ipFor = null)
     {
-        if (await LoadOwnBranchAsync(id) == null) return RedirectToAction(nameof(Index));
+        ipFor = NormIpFor(ipFor);
+        if (await LoadOwnBranchAsync(id, ipFor) == null) return RedirectToAction(nameof(Index));
         try
         {
-            await apiClient.DeleteAsync(id, User.GetUserId());
-            await auditLogService.LogAsync("Delete Doctor IP", "Delete", $"Deleted Doctor IP #{id}", User.GetUserId(), User.GetCurrentBranchId() ?? 1);
-            TempData["SuccessMessage"] = "Doctor IP deleted.";
+            await apiClient.DeleteAsync(id, User.GetUserId(), ipFor);
+            await auditLogService.LogAsync($"Delete {Label(ipFor)}", "Delete", $"Deleted {Label(ipFor)} #{id}", User.GetUserId(), User.GetCurrentBranchId() ?? 1);
+            TempData["SuccessMessage"] = $"{Label(ipFor)} deleted.";
         }
         catch (InvalidOperationException ex)
         {
@@ -383,6 +404,14 @@ public class DoctorIpController(
     {
         var doctors = await apiClient.GetDoctorsAsync(specialityId, User.GetCompanyId());
         return Json(new { success = true, data = doctors.Select(d => new { id = d.Id, name = d.Name }) });
+    }
+
+    /// <summary>Active franchises of the current branch, for "IP for Agent".</summary>
+    [HttpGet]
+    public async Task<IActionResult> GetFranchises()
+    {
+        var list = await apiClient.GetFranchisesAsync(User.GetCompanyId(), User.GetCurrentBranchId());
+        return Json(new { success = true, data = list.Select(f => new { id = f.Id, name = f.Name }) });
     }
 
     [HttpGet]
@@ -403,29 +432,30 @@ public class DoctorIpController(
         return Json(new { success = true, data = list.Select(s => new { id = s.SubCategory_ID, name = s.SubCategory_Name }) });
     }
 
-    /// <summary>Tests and rates of another Doctor IP, for the Copy section of the form.</summary>
+    /// <summary>Tests and rates of another Doctor IP or Agent IP, for the Copy section of the form.</summary>
     [HttpGet]
-    public async Task<IActionResult> GetCopySource(int id)
+    public async Task<IActionResult> GetCopySource(int id, string? ipFor = null)
     {
-        var source = await LoadOwnBranchAsync(id);
-        if (source == null) return Json(new { success = false, message = "Source Doctor IP not found." });
+        var source = await LoadOwnBranchAsync(id, ipFor);
+        if (source == null) return Json(new { success = false, message = "Source IP not found." });
         return Json(new { success = true, data = source.Details }, RawJson);
     }
 
     // ── helpers ───────────────────────────────────────────────────────────────
 
-    private async Task<DoctorIpDetailModel?> LoadOwnBranchAsync(int id)
+    private async Task<DoctorIpDetailModel?> LoadOwnBranchAsync(int id, string? ipFor)
     {
-        var item = await apiClient.GetByIdAsync(id);
+        ipFor = NormIpFor(ipFor);
+        var item = await apiClient.GetByIdAsync(id, ipFor);
         if (item == null)
         {
-            TempData["ErrorMessage"] = "Doctor IP not found.";
+            TempData["ErrorMessage"] = $"{Label(ipFor)} not found.";
             return null;
         }
         var branchId = User.GetCurrentBranchId();
         if (branchId.HasValue && item.Header.Branch_ID != branchId.Value)
         {
-            TempData["ErrorMessage"] = "This Doctor IP belongs to another branch.";
+            TempData["ErrorMessage"] = $"This {Label(ipFor)} belongs to another branch.";
             return null;
         }
         return item;
@@ -434,7 +464,7 @@ public class DoctorIpController(
     private async Task<string?> BranchNameAsync(int? branchId)
         => branchId.HasValue ? (await dbContext.BranchMasters.FindAsync(branchId.Value))?.BranchName : null;
 
-    private async Task PopulateAsync(DoctorIpFormViewModel model, string? currentDoctorName = null)
+    private async Task PopulateAsync(DoctorIpFormViewModel model, string? currentPartyName = null)
     {
         var companyId = User.GetCompanyId();
         model.Branch_Name = await BranchNameAsync(model.Branch_ID);
@@ -449,8 +479,14 @@ public class DoctorIpController(
                 .Select(d => new SelectListItem { Value = d.Id.ToString(), Text = d.Name, Selected = d.Id == model.Doctor_ID }).ToList()
             : [];
         // Keep the saved doctor selectable even if they are no longer an active referral doctor.
-        if (model.Doctor_ID > 0 && model.DoctorOptions.All(o => o.Value != model.Doctor_ID.ToString()) && currentDoctorName != null)
-            model.DoctorOptions.Insert(0, new SelectListItem { Value = model.Doctor_ID.ToString(), Text = currentDoctorName + " (inactive / not referral)", Selected = true });
+        if (!model.IsAgent && model.Doctor_ID > 0 && model.DoctorOptions.All(o => o.Value != model.Doctor_ID.ToString()) && currentPartyName != null)
+            model.DoctorOptions.Insert(0, new SelectListItem { Value = model.Doctor_ID.ToString(), Text = currentPartyName + " (inactive / not referral)", Selected = true });
+
+        model.FranchiseOptions = (await apiClient.GetFranchisesAsync(companyId, model.Branch_ID > 0 ? model.Branch_ID : null))
+            .Select(f => new SelectListItem { Value = f.Id.ToString(), Text = f.Name, Selected = f.Id == model.Franchise_ID }).ToList();
+        // Keep the saved franchise selectable even if it is no longer active.
+        if (model.IsAgent && model.Franchise_ID > 0 && model.FranchiseOptions.All(o => o.Value != model.Franchise_ID.ToString()) && currentPartyName != null)
+            model.FranchiseOptions.Insert(0, new SelectListItem { Value = model.Franchise_ID.ToString(), Text = currentPartyName + " (inactive)", Selected = true });
 
         try
         {
@@ -460,13 +496,17 @@ public class DoctorIpController(
         }
         catch (HttpRequestException) { model.DepartmentOptions = []; }
 
-        var sources = await apiClient.GetListAsync(companyId, model.Branch_ID > 0 ? model.Branch_ID : null);
+        // Copy source: any Doctor IP or Agent IP of the branch (not the one being edited).
+        var branch = model.Branch_ID > 0 ? model.Branch_ID : (int?)null;
+        var sources = (await apiClient.GetListAsync(companyId, branch, ipFor: Doctor))
+            .Concat(await apiClient.GetListAsync(companyId, branch, ipFor: Agent));
         model.CopySourceOptions = sources
-            .Where(s => s.Doctor_IP_Hdr_ID != model.Doctor_IP_Hdr_ID && s.Item_Count > 0)
+            .Where(s => !(s.IsAgent == model.IsAgent && s.Doctor_IP_Hdr_ID == model.Doctor_IP_Hdr_ID) && s.Item_Count > 0)
             .Select(s => new SelectListItem
             {
-                Value = encryptionService.EncryptParameters(new Dictionary<string, string?> { ["id"] = s.Doctor_IP_Hdr_ID.ToString() }),
-                Text = $"{s.Doctor_Name} - {s.Speciality_Name} ({s.Effective_From:dd-MMM-yy} to {s.Effective_To:dd-MMM-yy}, {s.Item_Count} tests){(s.IsActive ? "" : " [Inactive]")}"
+                Value = encryptionService.EncryptParameters(new Dictionary<string, string?> { ["id"] = s.Doctor_IP_Hdr_ID.ToString(), ["ipFor"] = s.Ip_For }),
+                Text = (s.IsAgent ? $"Agent: {s.Franchise_Name}" : $"Doctor: {s.Doctor_Name} - {s.Speciality_Name}")
+                       + $" ({s.Effective_From:dd-MMM-yy} to {s.Effective_To:dd-MMM-yy}, {s.Item_Count} tests){(s.IsActive ? "" : " [Inactive]")}"
             }).ToList();
     }
 }

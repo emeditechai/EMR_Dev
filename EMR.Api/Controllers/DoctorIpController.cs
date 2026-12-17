@@ -10,15 +10,15 @@ namespace EMR.Api.Controllers;
 public class DoctorIpController(IDoctorIpService service) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetList([FromQuery] int? companyId, [FromQuery] int? branchId, [FromQuery] bool? status, [FromQuery] string? search)
-        => Ok(ApiResponse<IEnumerable<DoctorIpListItem>>.Ok(await service.GetListAsync(companyId, branchId, status, search)));
+    public async Task<IActionResult> GetList([FromQuery] int? companyId, [FromQuery] int? branchId, [FromQuery] bool? status, [FromQuery] string? search, [FromQuery] string? ipFor)
+        => Ok(ApiResponse<IEnumerable<DoctorIpListItem>>.Ok(await service.GetListAsync(companyId, branchId, status, search, ipFor)));
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int id)
+    public async Task<IActionResult> GetById(int id, [FromQuery] string? ipFor)
     {
-        var item = await service.GetByIdAsync(id);
+        var item = await service.GetByIdAsync(id, ipFor);
         return item == null
-            ? NotFound(ApiResponse<object>.Fail("Doctor IP not found."))
+            ? NotFound(ApiResponse<object>.Fail("IP record not found."))
             : Ok(ApiResponse<DoctorIpDetail>.Ok(item));
     }
 
@@ -52,11 +52,11 @@ public class DoctorIpController(IDoctorIpService service) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id, [FromQuery] int? userId)
+    public async Task<IActionResult> Delete(int id, [FromQuery] int? userId, [FromQuery] string? ipFor)
     {
         try
         {
-            await service.DeleteAsync(id, userId);
+            await service.DeleteAsync(id, userId, ipFor);
             return Ok(ApiResponse<bool>.Ok(true, "Doctor IP deleted successfully."));
         }
         catch (Exception ex)
@@ -72,6 +72,10 @@ public class DoctorIpController(IDoctorIpService service) : ControllerBase
     [HttpGet("doctors")]
     public async Task<IActionResult> GetDoctors([FromQuery] int specialityId, [FromQuery] int? companyId)
         => Ok(ApiResponse<IEnumerable<DoctorIpLookupItem>>.Ok(await service.GetDoctorsAsync(specialityId, companyId)));
+
+    [HttpGet("franchises")]
+    public async Task<IActionResult> GetFranchises([FromQuery] int? companyId, [FromQuery] int? branchId)
+        => Ok(ApiResponse<IEnumerable<DoctorIpLookupItem>>.Ok(await service.GetFranchisesAsync(companyId, branchId)));
 
     [HttpGet("items")]
     public async Task<IActionResult> GetItems([FromQuery] int? companyId)

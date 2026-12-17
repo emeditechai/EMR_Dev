@@ -3,6 +3,11 @@ namespace EMR.Api.Models;
 public class DoctorIpListItem
 {
     public int Doctor_IP_Hdr_ID { get; set; }
+    /// <summary>"Doctor" (Doctor_IP_Hdr) or "Agent" (Agent_IP_Hdr, SQLScripts/2682); for an agent the id above is Agent_IP_Hdr_ID.</summary>
+    public string Ip_For { get; set; } = "Doctor";
+    public string? Agent_Type { get; set; }          // F = franchise
+    public int? Franchise_ID { get; set; }
+    public string? Franchise_Name { get; set; }
     public int Doctor_ID { get; set; }
     public string Doctor_Name { get; set; } = string.Empty;
     public int? Speciality_ID { get; set; }
@@ -22,6 +27,11 @@ public class DoctorIpListItem
 public class DoctorIpHeader
 {
     public int Doctor_IP_Hdr_ID { get; set; }
+    /// <summary>"Doctor" (Doctor_IP_Hdr) or "Agent" (Agent_IP_Hdr, SQLScripts/2682); for an agent the id above is Agent_IP_Hdr_ID.</summary>
+    public string Ip_For { get; set; } = "Doctor";
+    public string? Agent_Type { get; set; }          // F = franchise
+    public int? Franchise_ID { get; set; }
+    public string? Franchise_Name { get; set; }
     public int CompanyId { get; set; }
     public int Doctor_ID { get; set; }
     public string Doctor_Name { get; set; } = string.Empty;
@@ -73,6 +83,8 @@ public class DoctorIpDetailInput
 public class DoctorIpSaveRequest
 {
     public int Doctor_IP_Hdr_ID { get; set; }
+    public string Ip_For { get; set; } = "Doctor";   // "Agent": saved to Agent_IP_Hdr for Franchise_ID
+    public int? Franchise_ID { get; set; }
     public int CompanyId { get; set; } = 1;
     public int Doctor_ID { get; set; }
     public int? Speciality_ID { get; set; }
@@ -88,6 +100,7 @@ public class DoctorIpSaveRequest
 public class DoctorIpToggleStatusRequest
 {
     public int Doctor_IP_Hdr_ID { get; set; }
+    public string Ip_For { get; set; } = "Doctor";
     public bool IsActive { get; set; }
     public int? UserId { get; set; }
 }

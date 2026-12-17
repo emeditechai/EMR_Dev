@@ -3,6 +3,14 @@ namespace EMR.Web.ApiClients.Models;
 public class DoctorIpListModel
 {
     public int Doctor_IP_Hdr_ID { get; set; }
+    /// <summary>"Doctor" (Doctor_IP_Hdr) or "Agent" (Agent_IP_Hdr, SQLScripts/2682); for an agent the id above is Agent_IP_Hdr_ID.</summary>
+    public string Ip_For { get; set; } = "Doctor";
+    public string? Agent_Type { get; set; }          // F = franchise
+    public int? Franchise_ID { get; set; }
+    public string? Franchise_Name { get; set; }
+    public bool IsAgent => string.Equals(Ip_For, "Agent", StringComparison.OrdinalIgnoreCase);
+    /// <summary>The doctor, or for an agent IP the franchise.</summary>
+    public string Party_Name => IsAgent ? Franchise_Name ?? string.Empty : Doctor_Name;
     public int Doctor_ID { get; set; }
     public string Doctor_Name { get; set; } = string.Empty;
     public int? Speciality_ID { get; set; }
@@ -22,6 +30,14 @@ public class DoctorIpListModel
 public class DoctorIpHeaderModel
 {
     public int Doctor_IP_Hdr_ID { get; set; }
+    /// <summary>"Doctor" (Doctor_IP_Hdr) or "Agent" (Agent_IP_Hdr, SQLScripts/2682); for an agent the id above is Agent_IP_Hdr_ID.</summary>
+    public string Ip_For { get; set; } = "Doctor";
+    public string? Agent_Type { get; set; }          // F = franchise
+    public int? Franchise_ID { get; set; }
+    public string? Franchise_Name { get; set; }
+    public bool IsAgent => string.Equals(Ip_For, "Agent", StringComparison.OrdinalIgnoreCase);
+    /// <summary>The doctor, or for an agent IP the franchise.</summary>
+    public string Party_Name => IsAgent ? Franchise_Name ?? string.Empty : Doctor_Name;
     public int CompanyId { get; set; }
     public int Doctor_ID { get; set; }
     public string Doctor_Name { get; set; } = string.Empty;
@@ -73,6 +89,8 @@ public class DoctorIpDetailInputModel
 public class DoctorIpSaveRequestModel
 {
     public int Doctor_IP_Hdr_ID { get; set; }
+    public string Ip_For { get; set; } = "Doctor";   // "Agent": saved to Agent_IP_Hdr for Franchise_ID
+    public int? Franchise_ID { get; set; }
     public int CompanyId { get; set; } = 1;
     public int Doctor_ID { get; set; }
     public int? Speciality_ID { get; set; }
@@ -88,6 +106,7 @@ public class DoctorIpSaveRequestModel
 public class DoctorIpToggleStatusRequestModel
 {
     public int Doctor_IP_Hdr_ID { get; set; }
+    public string Ip_For { get; set; } = "Doctor";
     public bool IsActive { get; set; }
     public int? UserId { get; set; }
 }

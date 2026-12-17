@@ -13,21 +13,28 @@ public class DoctorIpIndexViewModel
     public int UnlockMinutesLeft { get; set; }
     public bool IsSuperAdmin { get; set; }
     public List<SelectListItem> StatusOptions { get; set; } = [];
+    /// <summary>"Doctor", "Agent" or null (both).</summary>
+    public string? SelectedIpFor { get; set; }
 }
 
-public class DoctorIpFormViewModel
+public class DoctorIpFormViewModel : IValidatableObject
 {
+    /// <summary>Doctor_IP_Hdr_ID, or Agent_IP_Hdr_ID when <see cref="Ip_For"/> is "Agent".</summary>
     public int Doctor_IP_Hdr_ID { get; set; }
 
-    [Required(ErrorMessage = "Speciality is required.")]
-    [Range(1, int.MaxValue, ErrorMessage = "Speciality is required.")]
+    /// <summary>"Doctor" (referral doctor, Doctor_IP_Hdr) or "Agent" (franchise, Agent_IP_Hdr - SQLScripts/2682).</summary>
+    [Display(Name = "IP For")]
+    public string Ip_For { get; set; } = "Doctor";
+    public bool IsAgent => string.Equals(Ip_For, "Agent", StringComparison.OrdinalIgnoreCase);
+
     [Display(Name = "Speciality")]
     public int Speciality_ID { get; set; }
 
-    [Required(ErrorMessage = "Doctor is required.")]
-    [Range(1, int.MaxValue, ErrorMessage = "Doctor is required.")]
     [Display(Name = "Referral Doctor")]
     public int Doctor_ID { get; set; }
+
+    [Display(Name = "Franchise")]
+    public int Franchise_ID { get; set; }
 
     public int Branch_ID { get; set; }
     public string? Branch_Name { get; set; }
@@ -56,8 +63,22 @@ public class DoctorIpFormViewModel
 
     public List<SelectListItem> SpecialityOptions { get; set; } = [];
     public List<SelectListItem> DoctorOptions { get; set; } = [];
+    public List<SelectListItem> FranchiseOptions { get; set; } = [];
     public List<SelectListItem> DepartmentOptions { get; set; } = [];
     public List<SelectListItem> CopySourceOptions { get; set; } = [];
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (IsAgent)
+        {
+            if (Franchise_ID <= 0) yield return new ValidationResult("Franchise is required.", [nameof(Franchise_ID)]);
+        }
+        else
+        {
+            if (Speciality_ID <= 0) yield return new ValidationResult("Speciality is required.", [nameof(Speciality_ID)]);
+            if (Doctor_ID <= 0) yield return new ValidationResult("Doctor is required.", [nameof(Doctor_ID)]);
+        }
+    }
 }
 
 public class DoctorIpUnlockViewModel
