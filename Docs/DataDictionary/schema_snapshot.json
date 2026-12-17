@@ -18565,6 +18565,32 @@
    "type": "bit"
   },
   {
+   "col": "NablLogoPath1",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 1000,
+   "nullable": true,
+   "ord": 191,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "nvarchar"
+  },
+  {
+   "col": "NablLogoPath2",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 1000,
+   "nullable": true,
+   "ord": 192,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "nvarchar"
+  },
+  {
    "col": "IdentificationTypeId",
    "def": null,
    "descr": null,
@@ -34579,6 +34605,136 @@
    "scale": 7,
    "tbl": "LabReportingConditionMaster",
    "type": "datetime2"
+  },
+  {
+   "col": "SectionId",
+   "def": null,
+   "descr": null,
+   "ident": true,
+   "len": 4,
+   "nullable": false,
+   "ord": 1,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabReportSectionMaster",
+   "type": "int"
+  },
+  {
+   "col": "CompanyId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 2,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabReportSectionMaster",
+   "type": "int"
+  },
+  {
+   "col": "SectionName",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 400,
+   "nullable": false,
+   "ord": 3,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabReportSectionMaster",
+   "type": "nvarchar"
+  },
+  {
+   "col": "SortOrder",
+   "def": "((100))",
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 4,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabReportSectionMaster",
+   "type": "int"
+  },
+  {
+   "col": "IsMandatory",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 5,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "LabReportSectionMaster",
+   "type": "bit"
+  },
+  {
+   "col": "IsActive",
+   "def": "((1))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 6,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "LabReportSectionMaster",
+   "type": "bit"
+  },
+  {
+   "col": "CreatedBy",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 7,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabReportSectionMaster",
+   "type": "int"
+  },
+  {
+   "col": "CreatedDate",
+   "def": "(getdate())",
+   "descr": null,
+   "ident": false,
+   "len": 8,
+   "nullable": false,
+   "ord": 8,
+   "prec": 23,
+   "scale": 3,
+   "tbl": "LabReportSectionMaster",
+   "type": "datetime"
+  },
+  {
+   "col": "ModifiedBy",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 9,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabReportSectionMaster",
+   "type": "int"
+  },
+  {
+   "col": "ModifiedDate",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 8,
+   "nullable": true,
+   "ord": 10,
+   "prec": 23,
+   "scale": 3,
+   "tbl": "LabReportSectionMaster",
+   "type": "datetime"
   },
   {
    "col": "LabReportSerialNoId",
@@ -63039,7 +63195,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-16T17:02:58",
+ "extracted_on": "2026-12-17T08:57:43",
  "fk": [
   {
    "col": "LedgerId",
@@ -63138,6 +63294,13 @@
    "rcol": "VoucherId",
    "rtbl": "Acc_Voucher",
    "tbl": "Acc_VoucherLine"
+  },
+  {
+   "col": "Agent_IP_Hdr_ID",
+   "fk": "FK__Agent_IP___Agent__07ADB145",
+   "rcol": "Agent_IP_Hdr_ID",
+   "rtbl": "Agent_IP_Hdr",
+   "tbl": "Agent_IP_Dtl"
   },
   {
    "col": "EntryId",
@@ -67470,6 +67633,16 @@
    "tbl": "Acc_VoucherType"
   },
   {
+   "col": "Agent_IP_Dtl_ID",
+   "k": 1,
+   "tbl": "Agent_IP_Dtl"
+  },
+  {
+   "col": "Agent_IP_Hdr_ID",
+   "k": 1,
+   "tbl": "Agent_IP_Hdr"
+  },
+  {
    "col": "EntryId",
    "k": 1,
    "tbl": "AiAssistEntry"
@@ -67868,6 +68041,11 @@
    "col": "Id",
    "k": 1,
    "tbl": "DataProtectionKeys"
+  },
+  {
+   "col": "ScriptName",
+   "k": 1,
+   "tbl": "DbScriptJournal"
   },
   {
    "col": "DeptId",
@@ -69200,6 +69378,11 @@
    "tbl": "LabReportingConditionMaster"
   },
   {
+   "col": "SectionId",
+   "k": 1,
+   "tbl": "LabReportSectionMaster"
+  },
+  {
    "col": "LabReportSerialNoId",
    "k": 1,
    "tbl": "LabReportSerialNo"
@@ -70400,6 +70583,8 @@
   "Acc_VoucherLine",
   "Acc_VoucherSequence",
   "Acc_VoucherType",
+  "Agent_IP_Dtl",
+  "Agent_IP_Hdr",
   "AiAssistEntry",
   "AiAssistLog",
   "AiAssistPhrase",
@@ -70471,6 +70656,7 @@
   "CountryMaster",
   "CurrencyMaster",
   "DataProtectionKeys",
+  "DbScriptJournal",
   "DepartmentMaster",
   "DisabilityTypeMaster",
   "DiscountTypeMaster",
@@ -70719,6 +70905,7 @@
   "LabReportApproval",
   "LabReportDefaultSignatory",
   "LabReportEmailLog",
+  "LabReportSectionMaster",
   "LabReportSerialNo",
   "LabReportTestRemarks",
   "LabReportUnapproval",
@@ -71102,6 +71289,11 @@
    "cols": "CounterId, ClosingDate",
    "idx": "UX_Acc_PettyCashClosing",
    "tbl": "Acc_PettyCashClosing"
+  },
+  {
+   "cols": "Agent_IP_Hdr_ID, Item_Type, Test_ID",
+   "idx": "UX_Agent_IP_Dtl_Item",
+   "tbl": "Agent_IP_Dtl"
   },
   {
    "cols": "Module, EntryKey",
@@ -71777,6 +71969,11 @@
    "cols": "LabOrderId, FinalApprovedOn",
    "idx": "UX_LabReportEmailLog_Order_Final",
    "tbl": "LabReportEmailLog"
+  },
+  {
+   "cols": "CompanyId, SectionName",
+   "idx": "UQ_LabReportSection_Name",
+   "tbl": "LabReportSectionMaster"
   },
   {
    "cols": "LabOrderId, ReportType",

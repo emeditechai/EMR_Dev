@@ -671,5 +671,14 @@
   ],
   "date": "16 Dec 2026",
   "version": "1.59"
+ },
+ {
+  "by": "purojitbhar",
+  "changes": [
+   "New table LabReportSectionMaster (10 columns, module not yet grouped)",
+   "HospitalSettings: new column(s) NablLogoPath1, NablLogoPath2"
+  ],
+  "date": "17 Dec 2026",
+  "version": "1.60"
  }
 ]
