@@ -49,6 +49,9 @@
 .nst-ward { flex:1 1 260px; max-width:380px; } .nst-search { flex:1 1 240px; max-width:340px; } .nst-sort { flex:0 1 190px; }
 .nst-search kbd { position:absolute; right:.5rem; top:50%; transform:translateY(-50%); pointer-events:none; }
 .nst-search input:focus + kbd, .nst-search input:not(:placeholder-shown) + kbd { display:none; }
+.nst-auto { flex:0 1 200px; }
+.nst-live .nst-next { opacity:.8; font-weight:500; margin-left:.3rem; }
+.nst-live.off { background:rgba(255,255,255,.1); }
 .nst-refresh { margin-left:auto; height:34px; border-radius:8px; background:#4f46e5; border-color:#4f46e5; }
 .nst-refresh:hover { background:#4338ca; border-color:#4338ca; }
 

@@ -514,6 +514,7 @@ public class IpdAdmissionController(
                                        "ORDER_VERIFY", "ESCALATE", "ESCALATION_ACK", "MED_RECON", "TRANSFUSION", "RESTRAINT", "NEWBORN", "VISIT_CARD" })   // LAB_COLLECT, LAB_REPORT: IPD LAB orders (SQLScripts/2637)   // VISIT_CARD: visiting cards (SQLScripts/2630)   // flow-gap fixes (SQLScripts/2576)   // Clinical / Nursing tabs (SQLScripts/2565)   // Discharge tab (SQLScripts/2558)   // PREAUTH: Insurance / TPA tab (SQLScripts/2542)
                 ViewData["Can" + c] = await permissionGuard.AllowsAsync(HttpContext, PatientPage, c);
             ViewData["CanEstimate"] = await permissionGuard.AllowsAsync(HttpContext, IpdEstimationController.EstimationPage, "VIEW");
+            ViewData["CanAdmBackdate"] = await permissionGuard.AllowsAsync(HttpContext, AdmissionPage, "BACKDATE");   // 2688: Edit Admission time
             return View(model);
         }
         catch (HttpRequestException) { ViewData["PageName"] = "IPD Patient"; return View("ApiDown"); }
@@ -576,6 +577,8 @@ public class IpdAdmissionController(
         public bool IsMlc { get; set; }
         public string? Mlc { get; set; }
         public string? PackageReason { get; set; }
+        public DateTime? AdmissionAt { get; set; }          // 2688: null = unchanged
+        public string? AdmissionAtReason { get; set; }
     }
 
     [HttpPost]
@@ -584,12 +587,16 @@ public class IpdAdmissionController(
     {
         var canTariff = await permissionGuard.AllowsAsync(HttpContext, PatientPage, "CHANGE_TARIFF");
         var canPackage = await permissionGuard.AllowsAsync(HttpContext, PatientPage, "PACKAGE");
+        // 2688: an admission time more than 30 minutes back needs the Backdate permission, as a new admission
+        var canBackdate = b.AdmissionAt.HasValue && await permissionGuard.AllowsAsync(HttpContext, AdmissionPage, "BACKDATE");
         return await WriteJson(() => api.PostAsync($"/admissions/{id}/update", new
         {
             b.AdmissionType, b.AdmissionSource, b.ReferralDoctorId, b.AdmittingDoctorId, b.ConsultantDoctorId, b.DepartmentId, b.ProvisionalDiagnosis,
             b.DiagnosisCode, b.ReasonForAdmission, b.ExpectedDischargeAt, b.TariffCategoryId, b.PayerType, b.PackageId, b.Remarks, b.Payers, b.Attendants,
-            b.IsMlc, b.Mlc, CanChangeTariff = canTariff, CanChangePackage = canPackage, b.PackageReason
-        }), _ => auditLogService.LogActivityAsync(eventType: "IPD Admission", actionName: "IPD.Edit", description: $"Admission {id} details updated.",
+            b.IsMlc, b.Mlc, CanChangeTariff = canTariff, CanChangePackage = canPackage, b.PackageReason,
+            b.AdmissionAt, b.AdmissionAtReason, CanBackdate = canBackdate
+        }), _ => auditLogService.LogActivityAsync(eventType: "IPD Admission", actionName: "IPD.Edit",
+            description: $"Admission {id} details updated." + (b.AdmissionAt.HasValue ? $" Admission time set to {b.AdmissionAt:dd-MMM-yyyy hh:mm tt}: {b.AdmissionAtReason}" : ""),
             userId: User.GetUserId(), branchId: User.GetCurrentBranchId(), moduleCode: "IPD", referenceId: id));
     }
 

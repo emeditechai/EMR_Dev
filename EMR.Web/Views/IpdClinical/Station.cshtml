@@ -11,7 +11,7 @@
         <div class="nst-hero-ico"><i class="bi bi-clipboard2-pulse"></i></div>
         <div class="min-w-0">
             <h1 class="h4 fw-bold mb-0">Nursing Station</h1>
-            <div class="nst-hero-sub">Medicines and vitals due (NEWS2), new orders, doctors' prescriptions, samples and alerts · refreshes every minute and when an alert arrives</div>
+            <div class="nst-hero-sub">Medicines and vitals due (NEWS2), new orders, doctors' prescriptions, samples and alerts · refreshes automatically (choose how often) and when an alert arrives</div>
         </div>
     </div>
     <div class="nst-live" id="nsStamp"><i class="bi bi-arrow-repeat bb-spin"></i>Loading…</div>
@@ -26,6 +26,11 @@
     <div class="nst-field nst-sort"><i class="bi bi-sort-down"></i>
         <select id="nsSort" class="form-select form-select-sm" aria-label="Sort patients">
             <option value="priority">Most urgent first</option><option value="news2">NEWS2 score</option><option value="bed">Bed</option><option value="name">Patient name</option>
+        </select></div>
+    <div class="nst-field nst-auto" title="Auto refresh: how often the board reloads by itself"><i class="bi bi-arrow-repeat"></i>
+        <select id="nsAuto" class="form-select form-select-sm" aria-label="Auto refresh">
+            <option value="0">Auto refresh: Off</option><option value="30">Auto refresh: 30 sec</option><option value="60">Auto refresh: 1 min</option>
+            <option value="120">Auto refresh: 2 min</option><option value="300">Auto refresh: 5 min</option>
         </select></div>
     <button type="button" class="btn btn-sm btn-primary nst-refresh" id="nsRefresh" title="Refresh (R)"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
 </div>

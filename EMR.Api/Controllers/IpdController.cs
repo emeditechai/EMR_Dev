@@ -14,7 +14,8 @@ public record IpdAdmitRequest(Guid? RequestKey, int PatientId, DateTime? Admissi
 public record IpdUpdateRequest(string AdmissionType, string AdmissionSource, int? ReferralDoctorId, int AdmittingDoctorId, int ConsultantDoctorId,
     int? DepartmentId, string? ProvisionalDiagnosis, string? DiagnosisCode, string? ReasonForAdmission, DateTime? ExpectedDischargeAt,
     int TariffCategoryId, string PayerType, int? PackageId, string? Remarks, string? Payers, string? Attendants, bool IsMlc, string? Mlc, bool CanChangeTariff,
-    bool CanChangePackage = false, string? PackageReason = null);
+    bool CanChangePackage = false, string? PackageReason = null,
+    DateTime? AdmissionAt = null, string? AdmissionAtReason = null, bool CanBackdate = false);   // 2688: admission date and time
 public record IpdReasonRequest(string? Reason);
 public record IpdChargeAddRequest(string Lines, bool CanEditRate, bool CanDiscount);
 public record WardVisitingRequest(int? VisitorsAtATime, int? CardsPerPatient, string? Rules, string? Slots);   // SQLScripts/2630
@@ -141,7 +142,8 @@ public class IpdController(IIpdProcService ipd) : ControllerBase
         {
             c.CompanyId, c.BranchId, c.UserId, AdmissionId = id, r.AdmissionType, r.AdmissionSource, r.ReferralDoctorId, r.AdmittingDoctorId,
             r.ConsultantDoctorId, r.DepartmentId, r.ProvisionalDiagnosis, r.DiagnosisCode, r.ReasonForAdmission, r.ExpectedDischargeAt,
-            r.TariffCategoryId, r.PayerType, r.PackageId, r.Remarks, r.Payers, r.Attendants, r.IsMlc, r.Mlc, r.CanChangeTariff, r.CanChangePackage, r.PackageReason
+            r.TariffCategoryId, r.PayerType, r.PackageId, r.Remarks, r.Payers, r.Attendants, r.IsMlc, r.Mlc, r.CanChangeTariff, r.CanChangePackage, r.PackageReason,
+            r.AdmissionAt, r.AdmissionAtReason, r.CanBackdate
         })));
 
     [HttpPost("admissions/{id:int}/cancel")]

@@ -72,14 +72,20 @@
         { key: 'samples', label: 'Samples to collect', icon: 'bi-droplet-half', tone: 'teal', test: p => p.PendingSamples, value: ps => sumOf(ps, 'PendingSamples') }
     ];
     const sumOf = (ps, f) => ps.reduce((a, p) => a + (Number(p[f]) || 0), 0);
-    let filter = '', seq = 0, busy = false, loadedAt = 0, failed = '';
+    let filter = '', seq = 0, busy = false, loadedAt = 0, failed = '', autoSec = 60;
     const clock = d => d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
     function stamp() {
         const s = $('nsStamp');
         if (busy && !D) { s.innerHTML = '<i class="bi bi-arrow-repeat bb-spin"></i>Loading…'; return; }
         if (failed) { s.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i>Not updated'; s.title = failed; s.classList.add('bad'); return; }
         s.title = ''; s.classList.remove('bad');
-        s.innerHTML = busy ? '<i class="bi bi-arrow-repeat bb-spin"></i>Updating…' : `<span class="bb-dot"></span>Live · ${clock(new Date(loadedAt))}`;
+        // auto refresh on: "Live · 11:02 PM · next in 45s"; off: "Updated 11:02 PM · auto refresh off"
+        const left = autoSec > 0 && loadedAt ? Math.max(0, Math.ceil((loadedAt + autoSec * 1000 - Date.now()) / 1000)) : 0;
+        const next = left >= 60 ? Math.ceil(left / 60) + ' min' : left + 's';
+        s.classList.toggle('off', autoSec === 0);
+        s.innerHTML = busy ? '<i class="bi bi-arrow-repeat bb-spin"></i>Updating…'
+            : autoSec > 0 ? `<span class="bb-dot"></span>Live · ${clock(new Date(loadedAt))}<span class="nst-next">· next in ${next}</span>`
+            : `<i class="bi bi-pause-circle"></i>Updated ${clock(new Date(loadedAt))} · auto refresh off`;
     }
     function showError(msg) { const b = $('nsError'); b.textContent = msg || ''; b.classList.toggle('d-none', !msg); }
 
@@ -360,6 +366,19 @@
         kpis: () => KPIS.map(k => ({ key: k.key, label: k.label })),
         setFilter: key => { if (!D) return; filter = KPIS.some(k => k.key === key) ? key : ''; render(); }
     };
-    setInterval(() => { if (!document.hidden && !document.querySelector('.modal.show, .swal2-container')) { load(); loadEsc(); loadAlerts(); loadCrit(); } }, 60000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && loadedAt && Date.now() - loadedAt > 60000) { load(); loadEsc(); loadAlerts(); loadCrit(); } });
+    // Auto refresh: Off / 30 s / 1 / 2 / 5 min, kept per browser (default 1 min). Never while a popup is open or the tab is hidden;
+    // back on the tab, a board older than the interval reloads at once. Alerts still reload the board as they arrive.
+    const AUTO_KEY = 'ipd.station.autoRefresh';
+    const autoEl = $('nsAuto');
+    autoSec = (() => { const v = localStorage.getItem(AUTO_KEY); return v !== null && [...autoEl.options].some(o => o.value === v) ? Number(v) : 60; })();
+    autoEl.value = String(autoSec);
+    autoEl.addEventListener('change', () => { autoSec = Number(autoEl.value) || 0; localStorage.setItem(AUTO_KEY, String(autoSec)); stamp(); });
+    let triedAt = 0;   // a failed reload waits a full interval too, not every second
+    const refreshAll = () => { triedAt = Date.now(); load(); loadEsc(); loadAlerts(); loadCrit(); };
+    setInterval(() => {
+        if (autoSec > 0 && !busy && loadedAt && Date.now() - Math.max(loadedAt, triedAt) >= autoSec * 1000
+            && !document.hidden && !document.querySelector('.modal.show, .swal2-container')) refreshAll();
+        else stamp();   // the countdown
+    }, 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && autoSec > 0 && loadedAt && Date.now() - loadedAt > autoSec * 1000) refreshAll(); });
 })();

@@ -222,14 +222,20 @@ document.getElementById('btnCancelAdm')?.addEventListener('click', async () => {
     const M = C.mlc || null;
     function eAtt(a, primary) {
         const d = document.createElement('div'); d.className = 'row g-2 mb-2 e-att';
-        d.innerHTML = `<div class="col-3"><input class="form-control form-control-sm an" placeholder="Name" maxlength="150" value="${E(a?.Name)}" /></div><div class="col-2"><input class="form-control form-control-sm ar" placeholder="Relation" maxlength="50" value="${E(a?.Relation)}" /></div>
-            <div class="col-2"><input class="form-control form-control-sm ap" placeholder="Mobile" maxlength="15" value="${E(a?.Phone)}" /></div><div class="col-2"><select class="form-select form-select-sm ait">${opt(L.idTypes, 'Id', 'Name', 'ID type')}</select></div>
-            <div class="col-2"><input class="form-control form-control-sm ain" placeholder="ID no." maxlength="60" value="${E(a?.IdNumber)}" /></div><div class="col-1"><button type="button" class="btn btn-sm btn-outline-danger w-100"><i class="bi bi-trash"></i></button></div>`;
+        d.innerHTML = `<div class="col-3"><input class="form-control an" placeholder="Name" maxlength="150" value="${E(a?.Name)}" /></div><div class="col-2"><input class="form-control ar" placeholder="Relation" maxlength="50" value="${E(a?.Relation)}" /></div>
+            <div class="col-2"><input class="form-control ap" placeholder="Mobile" maxlength="15" value="${E(a?.Phone)}" /></div><div class="col-2"><select class="form-select ait">${opt(L.idTypes, 'Id', 'Name', 'ID type')}</select></div>
+            <div class="col-2"><input class="form-control ain" placeholder="ID no." maxlength="60" value="${E(a?.IdNumber)}" /></div><div class="col-1"><button type="button" class="btn btn-outline-danger w-100" title="Remove attendant" aria-label="Remove attendant"><i class="bi bi-trash"></i></button></div>`;
         d.querySelector('.ait').value = a?.IdTypeId || ''; d.dataset.primary = primary ? '1' : '0';
         d.dataset.address = a?.Address || ''; d.dataset.pass = a?.PassNo || '';   // not on this form: kept as they are
         d.querySelector('button').addEventListener('click', () => d.remove());
         document.getElementById('eAtts').appendChild(d);
     }
+    function eAtUi() {
+        const at = document.getElementById('eAt');
+        document.getElementById('eAtReasonWrap').classList.toggle('d-none', at.disabled || at.value === at.dataset.orig);
+    }
+    document.getElementById('eAt')?.addEventListener('input', eAtUi);
+    document.getElementById('eAt')?.addEventListener('change', eAtUi);
     function ePayerUi() { const p = document.getElementById('ePayer').value; document.querySelectorAll('.e-pf').forEach(el => el.classList.toggle('d-none', !el.classList.contains('e-' + p))); }
     document.getElementById('btnEdit')?.addEventListener('click', async () => {
         await lookups();
@@ -260,6 +266,14 @@ document.getElementById('btnCancelAdm')?.addEventListener('click', async () => {
         document.getElementById('eSch').innerHTML = opt(L.schemes, 'Id', 'Name', '-- Select --');
         const set = (k, val) => { document.getElementById(k).value = val ?? ''; };
         set('eType', H.AdmissionType); set('eSource', H.AdmissionSource); set('eAdm', H.AdmittingDoctorId); set('eCon', H.ConsultantDoctorId); set('eDept', H.DepartmentId);
+        // 2688: admission date and time - locked once the final bill is made or the patient is discharged
+        const at = document.getElementById('eAt'), atLocked = !!H.AdmissionAtLocked;
+        at.value = H.AdmissionAt ? Ipd.local(H.AdmissionAt) : ''; at.dataset.orig = at.value; at.disabled = atLocked;
+        at.max = Ipd.local(new Date());
+        document.getElementById('eAtLock').classList.toggle('d-none', !atLocked);
+        document.getElementById('eAtHint').classList.toggle('d-none', atLocked);
+        document.getElementById('eAtReason').value = ''; eAtUi();
+        Ipd.form.clear(document.getElementById('editModal'));
         set('eRef', H.ReferralDoctorId); set('eExp', H.ExpectedDischargeAt ? Ipd.local(H.ExpectedDischargeAt) : ''); set('ePkg', H.PackageId); set('eDx', H.ProvisionalDiagnosis);
         set('eIcd', H.DiagnosisCode); set('eReason', H.ReasonForAdmission); set('ePayer', H.PayerType); set('eTariff', H.TariffCategoryId); set('eRemarks', H.Remarks);
         const p = P[0] || {};
@@ -297,12 +311,22 @@ document.getElementById('ePayer')?.addEventListener('change', () => { ePayerUi()
             ReferralDoctorId: n('eRef'), ExpectedDischargeAt: g('eExp'), PackageId: n('ePkg'), ProvisionalDiagnosis: g('eDx'), DiagnosisCode: g('eIcd'), ReasonForAdmission: g('eReason'),
             PayerType: payer, TariffCategoryId: n('eTariff') || 0, Remarks: g('eRemarks'), Payers: JSON.stringify(payers), Attendants: JSON.stringify(atts),
             IsMlc: document.getElementById('eMlc').checked, Mlc: JSON.stringify(mlc) };
+        // 2688: a changed admission time - checked on the form (the server checks the rest: bed transfer, charges, financial year)
+        const atEl = document.getElementById('eAt'), atChanged = !atEl.disabled && atEl.value !== atEl.dataset.orig;
+        if (atChanged) {
+            const atReasonEl = document.getElementById('eAtReason');
+            if (!atEl.value) { Ipd.error('Enter the admission date and time.', atEl); return; }
+            if (new Date(atEl.value) > new Date(Date.now() + 5 * 60000)) { Ipd.error('The admission date and time cannot be in the future.', atEl); return; }
+            if (!atReasonEl.value.trim()) { Ipd.error('Enter the reason for changing the admission date and time.', atReasonEl); return; }
+            body.AdmissionAt = atEl.value; body.AdmissionAtReason = atReasonEl.value.trim();
+        }
         // what the change sets off: confirm before the stay is re-priced; a package change needs a reason
         const btn = e.currentTarget || e.target;
         const changes = [];
         if (String(body.TariffCategoryId) !== String(H.TariffCategoryId)) changes.push('the <b>tariff category</b> changes: bed days and the services / procedures / doctor visits at their master rate are re-priced');
         if (body.PayerType !== H.PayerType) changes.push('the <b>payer</b> changes: medicines and consumables issued are re-priced by the Price Rule of the new payer');
         if (String(body.PackageId || '') !== String(H.PackageId || '')) changes.push('the <b>package</b> changes: charges move inside / outside the package');
+        if (atChanged) changes.push('the <b>admission date &amp; time</b> changes to ' + Ipd.esc(atEl.value.replace('T', ' ')) + ': bed days are recounted from the new time');
         if (changes.length && !await Ipd.confirm('Save these changes?', '<div class="text-start small">' + changes.map(c => '• ' + c).join('<br>') + '<br><br>Hand-edited rates are kept.</div>', 'Save')) return;
         if (String(body.PackageId || '') !== String(H.PackageId || '') && H.PackageId) {
             const why = await Ipd.reason('Reason for changing the package', 'Reason'); if (!why) return;
@@ -317,6 +341,7 @@ document.getElementById('ePayer')?.addEventListener('change', () => { ePayerUi()
         if (d.TariffKept) notes.push(`${d.TariffKept} charge(s) kept at their rate (edited rate, or no rate in the new tariff)`);
         if (d.PharmacyRepriced) notes.push(`${d.PharmacyRepriced} medicine / consumable line(s) re-priced for the new payer`);
         if (d.PackageChanged) notes.push('charges re-checked against the package');
+        if (d.AdmissionAtChanged) notes.push('admission date and time changed; bed days recounted');
         if (notes.length && window.Swal) await Swal.fire({ icon: 'success', title: 'Admission updated', html: '<div class="text-start small">' + notes.map(n => '• ' + n).join('<br>') + '</div>' });
         reloadTab((document.querySelector('.ipd-tabs [data-tab].active') || {}).dataset?.tab || 'overview');   // the tab on screen now
     });

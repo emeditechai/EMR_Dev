@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="~/css/ipd-discharge.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/ipd-clinical.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/ipd-orders.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ipd-edit-admission.css" asp-append-version="true" />
     <style>.select2-container { width:100% !important; } .modal .select2-container { z-index:1060; }</style>
 }
 @Html.AntiForgeryToken()
@@ -426,57 +427,126 @@
     <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button><button type="button" class="btn btn-primary" id="btnDocSave">Upload</button></div>
 </div></div></div>
 
-<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
-    <div class="modal-header"><h6 class="modal-title fw-bold"><i class="bi bi-pencil-square me-1"></i>Edit Admission · @h.S("IpNo")</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal fade ipd-edit" id="editModal" tabindex="-1" aria-hidden="true" aria-labelledby="editModalTitle"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header">
+        <div class="d-flex align-items-center gap-3">
+            <span class="ipd-edit-ico"><i class="bi bi-pencil-square"></i></span>
+            <div>
+                <h6 class="modal-title fw-bold mb-0" id="editModalTitle">Edit Admission</h6>
+                <div class="small text-muted">@h.S("IpNo") · @h.S("PatientName") · @h.S("PatientCode")</div>
+            </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
     <div class="modal-body">
-        <div class="row g-3">
-            <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="eType">Admission Type</label><select id="eType" class="form-select"><option value="ELECTIVE">Elective / Planned</option><option value="EMERGENCY">Emergency</option><option value="DAYCARE">Day Care</option><option value="MATERNITY">Maternity</option><option value="TRANSFERIN">Transfer-in</option></select></div>
-            <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="eSource">Source</label><select id="eSource" class="form-select"><option value="DIRECT">Direct</option><option value="OPD">OPD consultation</option><option value="EMERGENCY">Emergency / Casualty</option><option value="REFERRAL">Referred by doctor</option></select></div>
-            <div class="col-6 col-lg-3 ipd-key ipd-key-doc"><label class="form-label small fw-semibold" for="eAdm"><i class="bi bi-person-badge-fill me-1"></i>Admitting Doctor</label><select id="eAdm" class="form-select e-s2"></select></div>
-            <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="eCon">Consultant</label><select id="eCon" class="form-select e-s2"></select></div>
-            <div class="col-6 col-lg-3 ipd-key ipd-key-dept"><label class="form-label small fw-semibold" for="eDept"><i class="bi bi-diagram-3-fill me-1"></i>Department</label><select id="eDept" class="form-select e-s2"></select></div>
-            <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="eRef">Referred By</label><select id="eRef" class="form-select e-s2"></select></div>
-            <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="eExp">Expected Discharge</label><input type="datetime-local" id="eExp" class="form-control" /></div>
-            <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="ePkg">Package</label><select id="ePkg" class="form-select e-s2"></select></div>
-            <div class="col-12 col-lg-6"><label class="form-label small fw-semibold" for="eDx">Provisional Diagnosis</label><input id="eDx" class="form-control" maxlength="500" /></div>
-            <div class="col-6 col-lg-2"><label class="form-label small fw-semibold" for="eIcd">ICD-10</label><input id="eIcd" class="form-control text-uppercase" maxlength="20" /></div>
-            <div class="col-12 col-lg-4"><label class="form-label small fw-semibold" for="eReason">Reason</label><input id="eReason" class="form-control" maxlength="500" /></div>
-            <div class="col-12"><hr class="my-1" /><div class="small fw-bold text-uppercase text-muted">Payer &amp; tariff @if (!Can("CHANGE_TARIFF")) {<span class="ipd-pill muted ms-1">changing needs the Change Tariff permission</span>}</div></div>
-            <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="ePayer">Payer</label><select id="ePayer" class="form-select" @(Can("CHANGE_TARIFF") ? "" : "disabled")><option value="CASH">Cash / Self</option><option value="CORPORATE">Corporate</option><option value="INSURANCE">Insurance / TPA</option><option value="SCHEME">Government Scheme</option></select></div>
-            <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="eTariff">Tariff Category</label><select id="eTariff" class="form-select" @(Can("CHANGE_TARIFF") ? "" : "disabled")></select></div>
-            <div class="col-6 col-lg-3 e-pf e-INSURANCE"><label class="form-label small fw-semibold" for="eIns">Insurance / TPA</label><select id="eIns" class="form-select"></select></div>
-            <div class="col-6 col-lg-3 e-pf e-CORPORATE"><label class="form-label small fw-semibold" for="eCorp">Corporate</label><select id="eCorp" class="form-select"></select></div>
-            <div class="col-6 col-lg-3 e-pf e-SCHEME"><label class="form-label small fw-semibold" for="eSch">Scheme</label><select id="eSch" class="form-select"></select></div>
-            <div class="col-6 col-lg-3 e-pf e-INSURANCE e-SCHEME"><label class="form-label small fw-semibold" for="ePol">Policy / Card No.</label><input id="ePol" class="form-control" maxlength="60" /></div>
-            <div class="col-6 col-lg-3 e-pf e-INSURANCE e-SCHEME"><label class="form-label small fw-semibold" for="eMem">Member ID</label><input id="eMem" class="form-control" maxlength="60" /></div>
-            <div class="col-6 col-lg-3 e-pf e-CORPORATE"><label class="form-label small fw-semibold" for="eEmp">Employee ID</label><input id="eEmp" class="form-control" maxlength="60" /></div>
-            <div class="col-6 col-lg-3 e-pf e-INSURANCE e-CORPORATE e-SCHEME"><label class="form-label small fw-semibold" for="eHolder">Card Holder</label><input id="eHolder" class="form-control" maxlength="150" /></div>
-            <div class="col-6 col-lg-3 e-pf e-INSURANCE e-CORPORATE e-SCHEME"><label class="form-label small fw-semibold" for="eHolderRel">Relation to Holder</label><input id="eHolderRel" class="form-control" maxlength="50" /></div>
-            <div class="col-6 col-lg-3 e-pf e-INSURANCE"><label class="form-label small fw-semibold" for="eValid">Policy Valid To</label><input type="date" id="eValid" class="form-control" /></div>
-            <div class="col-12"><hr class="my-1" /><div class="d-flex justify-content-between"><span class="small fw-bold text-uppercase text-muted">Attendants</span><button type="button" class="btn btn-sm btn-outline-primary" id="eAddAtt"><i class="bi bi-plus-lg"></i></button></div><div id="eAtts" class="mt-2"></div></div>
-            <div class="col-12"><hr class="my-1" /><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="eMlc" /><label class="form-check-label fw-semibold" for="eMlc">Medico-Legal Case</label></div></div>
-            <div class="col-12 d-none" id="eMlcBlock"><div class="row g-2">
-                <div class="col-6 col-lg-3"><label class="form-label small" for="emNo">MLC No.</label><input id="emNo" class="form-control" maxlength="40" /></div>
-                <div class="col-6 col-lg-3"><label class="form-label small" for="emNature">Nature</label><input id="emNature" class="form-control" maxlength="40" /></div>
-                <div class="col-6 col-lg-3"><label class="form-label small" for="emAt">Incident</label><input type="datetime-local" id="emAt" class="form-control" /></div>
-                <div class="col-6 col-lg-3"><label class="form-label small" for="emPlace">Place</label><input id="emPlace" class="form-control" maxlength="200" /></div>
-                <div class="col-6 col-lg-3"><label class="form-label small" for="emBy">Brought By</label><input id="emBy" class="form-control" maxlength="150" /></div>
-                <div class="col-6 col-lg-3"><label class="form-label small" for="emByPh">Phone</label><input id="emByPh" class="form-control" maxlength="20" /></div>
-                <div class="col-6 col-lg-3"><label class="form-label small" for="emPs">Police Station</label><input id="emPs" class="form-control" maxlength="150" /></div>
-                <div class="col-6 col-lg-3"><label class="form-label small" for="emInf">Informed At</label><input type="datetime-local" id="emInf" class="form-control" /></div>
-                <div class="col-6 col-lg-3"><label class="form-label small" for="emOff">Officer</label><input id="emOff" class="form-control" maxlength="150" /></div>
-                <div class="col-12 col-lg-9"><label class="form-label small" for="emRem">Remarks</label><input id="emRem" class="form-control" maxlength="500" /></div>
+        @* ── Admission ── *@
+        <section class="ipd-edit-sec">
+            <div class="ipd-edit-sec-h"><i class="bi bi-hospital"></i>Admission</div>
+            <div class="row g-3">
+                <div class="col-12 col-md-6 col-lg-3" id="eAtWrap">
+                    <label class="form-label small fw-semibold" for="eAt">Admission Date &amp; Time <span class="text-danger">*</span></label>
+                    <input type="datetime-local" id="eAt" class="form-control" />
+                    <div class="form-text d-none" id="eAtLock"><i class="bi bi-lock-fill me-1"></i>Locked: the final bill is made or the patient is discharged.</div>
+                    <div class="form-text" id="eAtHint">Bed days are recounted from the new time.</div>
+                </div>
+                <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="eType">Admission Type</label><select id="eType" class="form-select"><option value="ELECTIVE">Elective / Planned</option><option value="EMERGENCY">Emergency</option><option value="DAYCARE">Day Care</option><option value="MATERNITY">Maternity</option><option value="TRANSFERIN">Transfer-in</option></select></div>
+                <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="eSource">Source</label><select id="eSource" class="form-select"><option value="DIRECT">Direct</option><option value="OPD">OPD consultation</option><option value="EMERGENCY">Emergency / Casualty</option><option value="REFERRAL">Referred by doctor</option></select></div>
+                <div class="col-12 col-md-6 col-lg-3"><label class="form-label small fw-semibold" for="eExp">Expected Discharge</label><input type="datetime-local" id="eExp" class="form-control" /></div>
+                <div class="col-12 d-none" id="eAtReasonWrap"><div class="ipd-at-reason">
+                    <label class="form-label small fw-semibold" for="eAtReason">Reason for changing the admission date &amp; time <span class="text-danger">*</span></label>
+                    <input id="eAtReason" class="form-control" maxlength="300" placeholder="e.g. Patient admitted earlier, entered late" />
+                </div></div>
+            </div>
+        </section>
+
+        @* ── Doctors & department ── *@
+        <section class="ipd-edit-sec">
+            <div class="ipd-edit-sec-h"><i class="bi bi-person-badge"></i>Doctors &amp; Department</div>
+            <div class="row g-3">
+                <div class="col-12 col-md-6 col-lg-3 ipd-key ipd-key-doc"><label class="form-label small fw-semibold" for="eAdm">Admitting Doctor <span class="text-danger">*</span></label><select id="eAdm" class="form-select e-s2"></select></div>
+                <div class="col-12 col-md-6 col-lg-3"><label class="form-label small fw-semibold" for="eCon">Consultant <span class="text-danger">*</span></label><select id="eCon" class="form-select e-s2"></select></div>
+                <div class="col-12 col-md-6 col-lg-3 ipd-key ipd-key-dept"><label class="form-label small fw-semibold" for="eDept">Department</label><select id="eDept" class="form-select e-s2"></select></div>
+                <div class="col-12 col-md-6 col-lg-3"><label class="form-label small fw-semibold" for="eRef">Referred By</label><select id="eRef" class="form-select e-s2"></select></div>
+            </div>
+        </section>
+
+        @* ── Clinical ── *@
+        <section class="ipd-edit-sec">
+            <div class="ipd-edit-sec-h"><i class="bi bi-clipboard2-pulse"></i>Diagnosis</div>
+            <div class="row g-3">
+                <div class="col-12 col-lg-6"><label class="form-label small fw-semibold" for="eDx">Provisional Diagnosis</label><input id="eDx" class="form-control" maxlength="500" /></div>
+                <div class="col-5 col-lg-2"><label class="form-label small fw-semibold" for="eIcd">ICD-10</label><input id="eIcd" class="form-control text-uppercase" maxlength="20" /></div>
+                <div class="col-7 col-lg-4"><label class="form-label small fw-semibold" for="eReason">Reason for Admission</label><input id="eReason" class="form-control" maxlength="500" /></div>
+            </div>
+        </section>
+
+        @* ── Payer & tariff ── *@
+        <section class="ipd-edit-sec">
+            <div class="ipd-edit-sec-h"><i class="bi bi-wallet2"></i>Payer &amp; Tariff @if (!Can("CHANGE_TARIFF")) {<span class="ipd-pill muted ms-2">changing needs the Change Tariff permission</span>}</div>
+            <div class="row g-3">
+                <div class="col-12 col-md-6 col-lg-3"><label class="form-label small fw-semibold" for="ePayer">Payer</label><select id="ePayer" class="form-select" @(Can("CHANGE_TARIFF") ? "" : "disabled")><option value="CASH">Cash / Self</option><option value="CORPORATE">Corporate</option><option value="INSURANCE">Insurance / TPA</option><option value="SCHEME">Government Scheme</option></select></div>
+                <div class="col-12 col-md-6 col-lg-3"><label class="form-label small fw-semibold" for="eTariff">Tariff Category</label><select id="eTariff" class="form-select" @(Can("CHANGE_TARIFF") ? "" : "disabled")></select></div>
+                <div class="col-12 col-md-6 col-lg-3"><label class="form-label small fw-semibold" for="ePkg">Package</label><select id="ePkg" class="form-select e-s2"></select></div>
+                <div class="col-12 col-md-6 col-lg-3 e-pf e-INSURANCE"><label class="form-label small fw-semibold" for="eIns">Insurance / TPA</label><select id="eIns" class="form-select"></select></div>
+                <div class="col-12 col-md-6 col-lg-3 e-pf e-CORPORATE"><label class="form-label small fw-semibold" for="eCorp">Corporate</label><select id="eCorp" class="form-select"></select></div>
+                <div class="col-12 col-md-6 col-lg-3 e-pf e-SCHEME"><label class="form-label small fw-semibold" for="eSch">Scheme</label><select id="eSch" class="form-select"></select></div>
+                <div class="col-6 col-lg-3 e-pf e-INSURANCE e-SCHEME"><label class="form-label small fw-semibold" for="ePol">Policy / Card No.</label><input id="ePol" class="form-control" maxlength="60" /></div>
+                <div class="col-6 col-lg-3 e-pf e-INSURANCE e-SCHEME"><label class="form-label small fw-semibold" for="eMem">Member ID</label><input id="eMem" class="form-control" maxlength="60" /></div>
+                <div class="col-6 col-lg-3 e-pf e-CORPORATE"><label class="form-label small fw-semibold" for="eEmp">Employee ID</label><input id="eEmp" class="form-control" maxlength="60" /></div>
+                <div class="col-6 col-lg-3 e-pf e-INSURANCE e-CORPORATE e-SCHEME"><label class="form-label small fw-semibold" for="eHolder">Card Holder</label><input id="eHolder" class="form-control" maxlength="150" /></div>
+                <div class="col-6 col-lg-3 e-pf e-INSURANCE e-CORPORATE e-SCHEME"><label class="form-label small fw-semibold" for="eHolderRel">Relation to Holder</label><input id="eHolderRel" class="form-control" maxlength="50" /></div>
+                <div class="col-6 col-lg-3 e-pf e-INSURANCE"><label class="form-label small fw-semibold" for="eValid">Policy Valid To</label><input type="date" id="eValid" class="form-control" /></div>
+            </div>
+        </section>
+
+        @* ── Attendants ── *@
+        <section class="ipd-edit-sec">
+            <div class="ipd-edit-sec-h d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-people"></i>Attendants</span>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="eAddAtt"><i class="bi bi-plus-lg me-1"></i>Add Attendant</button>
+            </div>
+            <div class="row g-2 ipd-edit-att-h d-none d-md-flex">
+                <div class="col-3">Name</div><div class="col-2">Relation</div><div class="col-2">Mobile</div><div class="col-2">ID Type</div><div class="col-2">ID No.</div><div class="col-1"></div>
+            </div>
+            <div id="eAtts"></div>
+        </section>
+
+        @* ── Medico-legal ── *@
+        <section class="ipd-edit-sec">
+            <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="eMlc" /><label class="form-check-label fw-semibold" for="eMlc"><i class="bi bi-shield-exclamation me-1 text-danger"></i>Medico-Legal Case</label></div>
+            <div class="d-none mt-3" id="eMlcBlock"><div class="row g-3">
+                <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="emNo">MLC No.</label><input id="emNo" class="form-control" maxlength="40" /></div>
+                <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="emNature">Nature <span class="text-danger">*</span></label><input id="emNature" class="form-control" maxlength="40" /></div>
+                <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="emAt">Incident</label><input type="datetime-local" id="emAt" class="form-control" /></div>
+                <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="emPlace">Place</label><input id="emPlace" class="form-control" maxlength="200" /></div>
+                <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="emBy">Brought By <span class="text-danger">*</span></label><input id="emBy" class="form-control" maxlength="150" /></div>
+                <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="emByPh">Phone</label><input id="emByPh" class="form-control" maxlength="20" /></div>
+                <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="emPs">Police Station</label><input id="emPs" class="form-control" maxlength="150" /></div>
+                <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="emInf">Informed At</label><input type="datetime-local" id="emInf" class="form-control" /></div>
+                <div class="col-6 col-lg-3"><label class="form-label small fw-semibold" for="emOff">Officer</label><input id="emOff" class="form-control" maxlength="150" /></div>
+                <div class="col-12 col-lg-9"><label class="form-label small fw-semibold" for="emRem">Remarks</label><input id="emRem" class="form-control" maxlength="500" /></div>
             </div></div>
-            <div class="col-12"><label class="form-label small fw-semibold" for="eRemarks">Remarks</label><input id="eRemarks" class="form-control" maxlength="1000" /></div>
+        </section>
+
+        @* ── Remarks ── *@
+        <section class="ipd-edit-sec mb-0">
+            <label class="form-label small fw-semibold" for="eRemarks">Remarks</label>
+            <textarea id="eRemarks" class="form-control" rows="2" maxlength="1000"></textarea>
+        </section>
+    </div>
+    <div class="modal-footer justify-content-between">
+        <span class="small text-muted"><span class="text-danger">*</span> required</span>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-primary px-4" id="btnEditSave"><i class="bi bi-check2-circle me-1"></i>Save Changes</button>
         </div>
     </div>
-    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button><button type="button" class="btn btn-primary" id="btnEditSave">Save Changes</button></div>
 </div></div></div>
 
 @section Scripts {
     <script src="~/lib/select2/dist/js/select2.min.js"></script>
     <script src="~/js/ipd.js" asp-append-version="true"></script>
-    <script>window.IpdPage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { id = h.I("AdmissionId"), @base = Url.Content("~/IpdAdmission/"), openUrl = Url.IpdPatientUrl(h.I("AdmissionId")), estBase = Url.Content("~/IpdEstimation/"), patientName = h.S("PatientName"), uhid = h.S("PatientCode"), ipNo = h.S("IpNo"), age = h.S("AgeText"), gender = h.S("Gender"), doctor = h.S("ConsultantDoctorName"), department = h.S("DepartmentName"), opdNo = h.S("OpdBillNo"), netAdvance = h.M("NetAdvance"), canRefund = Can("REFUND"), bedsBase = Url.Content("~/IpdBeds/"), bedLabel = h.S("BedNumber"), payers = Model.Payers, attendants = Model.Attendants, mlc = Model.Mlc.Has() ? (object)Model.Mlc : null, h = new { AdmissionType = h.S("AdmissionType"), AdmissionSource = h.S("AdmissionSource"), AdmittingDoctorId = h.I("AdmittingDoctorId"), ConsultantDoctorId = h.I("ConsultantDoctorId"), DepartmentId = h.NI("DepartmentId"), ReferralDoctorId = h.NI("ReferralDoctorId"), ExpectedDischargeAt = h.S("ExpectedDischargeAt"), PackageId = h.NI("PackageId"), ProvisionalDiagnosis = h.S("ProvisionalDiagnosis"), DiagnosisCode = h.S("DiagnosisCode"), ReasonForAdmission = h.S("ReasonForAdmission"), PayerType = h.S("PayerType"), TariffCategoryId = h.I("TariffCategoryId"), Remarks = h.S("Remarks"), IsMlc = h.B("IsMlc") } }));</script>
+    <script>window.IpdPage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { id = h.I("AdmissionId"), @base = Url.Content("~/IpdAdmission/"), openUrl = Url.IpdPatientUrl(h.I("AdmissionId")), estBase = Url.Content("~/IpdEstimation/"), patientName = h.S("PatientName"), uhid = h.S("PatientCode"), ipNo = h.S("IpNo"), age = h.S("AgeText"), gender = h.S("Gender"), doctor = h.S("ConsultantDoctorName"), department = h.S("DepartmentName"), opdNo = h.S("OpdBillNo"), netAdvance = h.M("NetAdvance"), canRefund = Can("REFUND"), bedsBase = Url.Content("~/IpdBeds/"), bedLabel = h.S("BedNumber"), payers = Model.Payers, attendants = Model.Attendants, mlc = Model.Mlc.Has() ? (object)Model.Mlc : null, h = new { AdmissionAt = h.S("AdmissionAt"), AdmissionAtLocked = !open || status == "BILL_FINAL" || status == "DISCHARGED" || status == "CANCELLED", CanAdmBackdate = ViewData["CanAdmBackdate"] as bool? ?? false, AdmissionType = h.S("AdmissionType"), AdmissionSource = h.S("AdmissionSource"), AdmittingDoctorId = h.I("AdmittingDoctorId"), ConsultantDoctorId = h.I("ConsultantDoctorId"), DepartmentId = h.NI("DepartmentId"), ReferralDoctorId = h.NI("ReferralDoctorId"), ExpectedDischargeAt = h.S("ExpectedDischargeAt"), PackageId = h.NI("PackageId"), ProvisionalDiagnosis = h.S("ProvisionalDiagnosis"), DiagnosisCode = h.S("DiagnosisCode"), ReasonForAdmission = h.S("ReasonForAdmission"), PayerType = h.S("PayerType"), TariffCategoryId = h.I("TariffCategoryId"), Remarks = h.S("Remarks"), IsMlc = h.B("IsMlc") } }));</script>
     <script src="~/js/ipd/transfer.js" asp-append-version="true"></script>
     <script src="~/js/ipd/patient.js" asp-append-version="true"></script>
     <script>window.IpdFlow = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { url = Url.ContentEncrypted("~/IpdAdmission/Workflow", new { id = h.I("AdmissionId") }) }));</script>

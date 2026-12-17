@@ -1,0 +1,28 @@
+/* IPD Patient > Edit Admission modal (SQLScripts/2688): grouped sections, one look for every field */
+.ipd-edit .modal-content { border: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 18px 48px rgba(15, 23, 42, .18); }
+.ipd-edit .modal-header { background: linear-gradient(180deg, #f8faff 0%, #fff 100%); border-bottom: 1px solid #e7ebf3; padding: .9rem 1.25rem; }
+.ipd-edit .ipd-edit-ico { width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+    background: #eaf1ff; color: #2563eb; font-size: 1.15rem; flex-shrink: 0; }
+.ipd-edit .modal-body { background: #f5f7fb; padding: 1rem 1.25rem; }
+.ipd-edit .modal-footer { border-top: 1px solid #e7ebf3; padding: .75rem 1.25rem; background: #fff; }
+
+.ipd-edit .ipd-edit-sec { background: #fff; border: 1px solid #e7ebf3; border-radius: 10px; padding: .9rem 1rem 1rem; margin-bottom: .85rem; }
+.ipd-edit .ipd-edit-sec-h { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #475569;
+    margin-bottom: .75rem; padding-bottom: .5rem; border-bottom: 1px dashed #e2e8f0; }
+.ipd-edit .ipd-edit-sec-h i { color: #2563eb; margin-right: .4rem; font-size: .9rem; }
+.ipd-edit .ipd-edit-sec-h .btn { text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+.ipd-edit .form-label { color: #334155; margin-bottom: .3rem; }
+.ipd-edit .form-control, .ipd-edit .form-select { min-height: 38px; border-color: #d6dce8; }
+.ipd-edit .form-control:focus, .ipd-edit .form-select:focus { border-color: #86a8f5; box-shadow: 0 0 0 .18rem rgba(37, 99, 235, .14); }
+.ipd-edit .form-control:disabled, .ipd-edit .form-select:disabled { background: #f1f5f9; color: #64748b; }
+.ipd-edit .form-text { font-size: .74rem; }
+.ipd-edit #eAtLock { color: #b45309; }
+
+/* attendants: column captions over the rows */
+.ipd-edit .ipd-edit-att-h > div { font-size: .72rem; font-weight: 600; color: #64748b; padding-bottom: .25rem; }
+.ipd-edit .e-att { align-items: center; }
+.ipd-edit .e-att .btn-outline-danger { min-height: 38px; }
+
+/* the changed admission time and its reason stand out */
+.ipd-edit .ipd-at-reason { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: .6rem .75rem; }
