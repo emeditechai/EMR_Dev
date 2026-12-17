@@ -12338,6 +12338,19 @@
    "type": "bit"
   },
   {
+   "col": "Qualification",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 400,
+   "nullable": true,
+   "ord": 29,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "DoctorMaster",
+   "type": "nvarchar"
+  },
+  {
    "col": "PayoutProfileId",
    "def": null,
    "descr": null,
@@ -62973,6 +62986,19 @@
    "type": "datetime"
   },
   {
+   "col": "Qualification",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 400,
+   "nullable": true,
+   "ord": 61,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "Users",
+   "type": "nvarchar"
+  },
+  {
    "col": "VaccineId",
    "def": null,
    "descr": null,
@@ -63195,7 +63221,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-17T08:57:43",
+ "extracted_on": "2026-12-17T13:27:31",
  "fk": [
   {
    "col": "LedgerId",

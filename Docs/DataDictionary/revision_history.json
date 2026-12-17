@@ -680,5 +680,14 @@
   ],
   "date": "17 Dec 2026",
   "version": "1.60"
+ },
+ {
+  "by": "abhikporel",
+  "changes": [
+   "DoctorMaster: new column(s) Qualification",
+   "Users: new column(s) Qualification"
+  ],
+  "date": "17 Dec 2026",
+  "version": "1.61"
  }
 ]
