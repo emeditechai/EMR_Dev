@@ -31214,6 +31214,19 @@
    "type": "bit"
   },
   {
+   "col": "AgentCommID",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 44,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabOrder",
+   "type": "int"
+  },
+  {
    "col": "LabOrderItemId",
    "def": null,
    "descr": null,
@@ -63221,7 +63234,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-17T13:27:31",
+ "extracted_on": "2026-12-17T22:31:01",
  "fk": [
   {
    "col": "LedgerId",
@@ -65336,6 +65349,13 @@
    "rcol": "Test_ID",
    "rtbl": "LabInvestigationMaster",
    "tbl": "LabInvestigationProfileDetail"
+  },
+  {
+   "col": "AgentCommID",
+   "fk": "FK_LabOrder_AgentComm_Franchise",
+   "rcol": "Franchise_ID",
+   "rtbl": "LabFranchiseMaster",
+   "tbl": "LabOrder"
   },
   {
    "col": "BranchId",

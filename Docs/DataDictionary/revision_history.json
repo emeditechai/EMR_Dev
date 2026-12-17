@@ -689,5 +689,14 @@
   ],
   "date": "17 Dec 2026",
   "version": "1.61"
+ },
+ {
+  "by": "abhikporel",
+  "changes": [
+   "LabOrder: new column(s) AgentCommID",
+   "New foreign key LabOrder.AgentCommID -> LabFranchiseMaster.Franchise_ID"
+  ],
+  "date": "17 Dec 2026",
+  "version": "1.62"
  }
 ]
