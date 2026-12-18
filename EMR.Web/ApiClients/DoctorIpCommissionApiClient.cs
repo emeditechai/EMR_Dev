@@ -23,10 +23,10 @@ public class DoctorIpCommissionApiClient(IHttpClientFactory factory) : IDoctorIp
         throw new InvalidOperationException(err?.Message ?? fallback);
     }
 
-    public async Task<IEnumerable<DoctorIpCommissionPendingModel>> GetPendingAsync(int branchId, int? doctorId, DateTime? fromDate, DateTime? toDate, int? companyId)
+    public async Task<IEnumerable<DoctorIpCommissionPendingModel>> GetPendingAsync(int branchId, int? doctorId, DateTime? fromDate, DateTime? toDate, int? companyId, bool agent = false)
     {
         var res = await Client.GetFromJsonAsync<ApiResponse<IEnumerable<DoctorIpCommissionPendingModel>>>(
-            "api/doctor-ip-commission/pending" + Qs(("branchId", branchId), ("doctorId", doctorId), ("fromDate", fromDate), ("toDate", toDate), ("companyId", companyId)));
+            "api/doctor-ip-commission/pending" + Qs(("branchId", branchId), ("doctorId", doctorId), ("fromDate", fromDate), ("toDate", toDate), ("companyId", companyId), ("agent", agent ? true : null)));
         return res?.Data ?? [];
     }
 
@@ -37,10 +37,10 @@ public class DoctorIpCommissionApiClient(IHttpClientFactory factory) : IDoctorIp
         return (await res.Content.ReadFromJsonAsync<ApiResponse<IEnumerable<DoctorIpCommissionCalculateResultModel>>>())?.Data ?? [];
     }
 
-    public async Task<IEnumerable<DoctorIpCommissionPendingTestModel>> GetPendingTestsAsync(int branchId, int doctorId, DateTime fromDate, DateTime toDate, int? companyId)
+    public async Task<IEnumerable<DoctorIpCommissionPendingTestModel>> GetPendingTestsAsync(int branchId, int doctorId, DateTime fromDate, DateTime toDate, int? companyId, bool agent = false)
     {
         var res = await Client.GetFromJsonAsync<ApiResponse<IEnumerable<DoctorIpCommissionPendingTestModel>>>(
-            "api/doctor-ip-commission/pending-tests" + Qs(("branchId", branchId), ("doctorId", doctorId), ("fromDate", fromDate), ("toDate", toDate), ("companyId", companyId)));
+            "api/doctor-ip-commission/pending-tests" + Qs(("branchId", branchId), ("doctorId", doctorId), ("fromDate", fromDate), ("toDate", toDate), ("companyId", companyId), ("agent", agent ? true : null)));
         return res?.Data ?? [];
     }
 
@@ -58,16 +58,16 @@ public class DoctorIpCommissionApiClient(IHttpClientFactory factory) : IDoctorIp
         return (await res.Content.ReadFromJsonAsync<ApiResponse<DoctorIpCommissionSetPaidResultModel>>())?.Data ?? new();
     }
 
-    public async Task<IEnumerable<DoctorIpCommissionListModel>> GetListAsync(int? branchId, int? doctorId, DateTime? fromDate, DateTime? toDate, int? companyId)
+    public async Task<IEnumerable<DoctorIpCommissionListModel>> GetListAsync(int? branchId, int? doctorId, DateTime? fromDate, DateTime? toDate, int? companyId, bool agent = false)
     {
         var res = await Client.GetFromJsonAsync<ApiResponse<IEnumerable<DoctorIpCommissionListModel>>>(
-            "api/doctor-ip-commission" + Qs(("branchId", branchId), ("doctorId", doctorId), ("fromDate", fromDate), ("toDate", toDate), ("companyId", companyId)));
+            "api/doctor-ip-commission" + Qs(("branchId", branchId), ("doctorId", doctorId), ("fromDate", fromDate), ("toDate", toDate), ("companyId", companyId), ("agent", agent ? true : null)));
         return res?.Data ?? [];
     }
 
-    public async Task<DoctorIpCommissionDetailModel?> GetDetailAsync(long id)
+    public async Task<DoctorIpCommissionDetailModel?> GetDetailAsync(long id, bool agent = false)
     {
-        var res = await Client.GetAsync($"api/doctor-ip-commission/{id}");
+        var res = await Client.GetAsync($"api/doctor-ip-commission/{id}" + Qs(("agent", agent ? true : null)));
         if (res.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
         await EnsureOk(res, "Failed to load commission detail.");
         return (await res.Content.ReadFromJsonAsync<ApiResponse<DoctorIpCommissionDetailModel>>())?.Data;

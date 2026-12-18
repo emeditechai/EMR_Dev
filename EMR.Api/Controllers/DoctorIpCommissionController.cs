@@ -11,14 +11,14 @@ public class DoctorIpCommissionController(IDoctorIpCommissionService service) : 
 {
     [HttpGet]
     public async Task<IActionResult> GetList([FromQuery] int? branchId, [FromQuery] int? doctorId,
-        [FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, [FromQuery] int? companyId)
+        [FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, [FromQuery] int? companyId, [FromQuery] bool agent = false)
         => Ok(ApiResponse<IEnumerable<DoctorIpCommissionListItem>>.Ok(
-            await service.GetListAsync(branchId, doctorId, fromDate, toDate, companyId)));
+            await service.GetListAsync(branchId, doctorId, fromDate, toDate, companyId, agent)));
 
     [HttpGet("{id:long}")]
-    public async Task<IActionResult> GetDetail(long id)
+    public async Task<IActionResult> GetDetail(long id, [FromQuery] bool agent = false)
     {
-        var item = await service.GetDetailAsync(id);
+        var item = await service.GetDetailAsync(id, agent);
         return item == null
             ? NotFound(ApiResponse<object>.Fail("Commission record not found."))
             : Ok(ApiResponse<DoctorIpCommissionDetail>.Ok(item));
@@ -26,15 +26,15 @@ public class DoctorIpCommissionController(IDoctorIpCommissionService service) : 
 
     [HttpGet("pending")]
     public async Task<IActionResult> GetPending([FromQuery] int branchId, [FromQuery] int? doctorId,
-        [FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, [FromQuery] int? companyId)
+        [FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, [FromQuery] int? companyId, [FromQuery] bool agent = false)
         => Ok(ApiResponse<IEnumerable<DoctorIpCommissionPendingItem>>.Ok(
-            await service.GetPendingAsync(branchId, doctorId, fromDate, toDate, companyId)));
+            await service.GetPendingAsync(branchId, doctorId, fromDate, toDate, companyId, agent)));
 
     [HttpGet("pending-tests")]
     public async Task<IActionResult> GetPendingTests([FromQuery] int branchId, [FromQuery] int doctorId,
-        [FromQuery] DateTime fromDate, [FromQuery] DateTime toDate, [FromQuery] int? companyId)
+        [FromQuery] DateTime fromDate, [FromQuery] DateTime toDate, [FromQuery] int? companyId, [FromQuery] bool agent = false)
         => Ok(ApiResponse<IEnumerable<DoctorIpCommissionPendingTest>>.Ok(
-            await service.GetPendingTestsAsync(branchId, doctorId, fromDate, toDate, companyId)));
+            await service.GetPendingTestsAsync(branchId, doctorId, fromDate, toDate, companyId, agent)));
 
     [HttpPost("omit")]
     public async Task<IActionResult> SetOmitted([FromBody] DoctorIpCommissionOmitRequest req)
@@ -77,7 +77,7 @@ public class DoctorIpCommissionController(IDoctorIpCommissionService service) : 
     }
 
     [HttpGet("due-schedules")]
-    public async Task<IActionResult> GetDueSchedules([FromQuery] DateTime? today, [FromQuery] int? branchId)
+    public async Task<IActionResult> GetDueSchedules([FromQuery] DateTime? today, [FromQuery] int? branchId, [FromQuery] bool agent = false)
         => Ok(ApiResponse<IEnumerable<DoctorIpCommissionDueSchedule>>.Ok(
-            await service.GetDueSchedulesAsync(today ?? DateTime.Today, branchId)));
+            await service.GetDueSchedulesAsync(today ?? DateTime.Today, branchId, agent)));
 }

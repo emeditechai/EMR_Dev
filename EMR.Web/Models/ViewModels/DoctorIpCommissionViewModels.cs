@@ -16,4 +16,10 @@ public class DoctorIpCommissionIndexViewModel
     public string ComputeMode { get; set; } = "Manual";
     public TimeSpan? AutoRunTime { get; set; }
     public List<SelectListItem> DoctorOptions { get; set; } = [];
+
+    /// <summary>Agent IP commission page (AgentIpCommissionController): the party is the B2C bill's Com Agent (franchise).</summary>
+    public bool IsAgent { get; set; }
+    public string Title => IsAgent ? "Agent IP Commission" : "Doctor IP Commission";
+    public string Party => IsAgent ? "Agent" : "Doctor";
+    public string PermissionPage => IsAgent ? "MASTER.AGENTIP_COMMISSION" : "MASTER.DOCTORIP_COMMISSION";
 }

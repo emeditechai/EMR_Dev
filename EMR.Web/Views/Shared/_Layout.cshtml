@@ -373,10 +373,12 @@
             // Shortcut keys for the Doctor IP screens, which are not in the menu:
             //   Alt + Shift + D  Doctor IP (commission configuration)
             //   Alt + Shift + C  Doctor IP Commission, to run the calculation manually (Hospital Settings mode Manual / Both)
+            //   Alt + Shift + A  Agent IP Commission (B2C bill Com Agent), same
             document.addEventListener('keydown', function (e) {
                 if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
                 var url = e.code === 'KeyD' ? '@Url.Action("Index", "DoctorIp")'
-                        : e.code === 'KeyC' ? '@Html.Raw(Url.ActionEncrypted("Index", "DoctorIpCommission", new { manual = true }))' : null;
+                        : e.code === 'KeyC' ? '@Html.Raw(Url.ActionEncrypted("Index", "DoctorIpCommission", new { manual = true }))'
+                        : e.code === 'KeyA' ? '@Html.Raw(Url.ActionEncrypted("Index", "AgentIpCommission", new { manual = true }))' : null;
                 if (!url) return;
                 e.preventDefault();
                 window.location.href = url;

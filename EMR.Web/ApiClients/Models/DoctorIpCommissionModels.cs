@@ -21,6 +21,8 @@ public class DoctorIpCommissionPendingModel
 
 public class DoctorIpCommissionCalculateRequestModel
 {
+    /// <summary>True for Agent IP commission (LabOrder.AgentCommID); DoctorId is then the franchise.</summary>
+    public bool Agent { get; set; }
     public int BranchId { get; set; }
     public int? DoctorId { get; set; }
     public DateTime FromDate { get; set; }
@@ -137,6 +139,8 @@ public class DoctorIpCommissionPendingTestModel
 /// <summary>Omit / restore pending items of one doctor in a period (LabOrderItemIds).</summary>
 public class DoctorIpCommissionOmitRequestModel
 {
+    /// <summary>True for Agent IP commission (LabOrder.AgentCommID); DoctorId is then the franchise.</summary>
+    public bool Agent { get; set; }
     public int BranchId { get; set; }
     public int DoctorId { get; set; }
     public DateTime FromDate { get; set; }
@@ -156,6 +160,8 @@ public class DoctorIpCommissionOmitResultModel
 
 public class DoctorIpCommissionSetPaidRequestModel
 {
+    /// <summary>True for Agent IP commission (LabOrder.AgentCommID); DoctorId is then the franchise.</summary>
+    public bool Agent { get; set; }
     public long Commission_Hdr_ID { get; set; }
     public List<int> LabOrderIds { get; set; } = [];
     public bool IsPaid { get; set; }

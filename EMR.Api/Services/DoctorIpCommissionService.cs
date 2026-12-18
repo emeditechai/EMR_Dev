@@ -5,12 +5,18 @@ using EMR.Api.Models;
 
 namespace EMR.Api.Services;
 
+/// <summary>
+/// Doctor IP commission (referral doctor) and Agent IP commission (LabOrder.AgentCommID, SQLScripts/2689). The agent
+/// procedures return the doctor column names (Doctor_ID = franchise), so both share these models.
+/// </summary>
 public class DoctorIpCommissionService(IDbConnectionFactory db) : IDoctorIpCommissionService
 {
-    public async Task<IEnumerable<DoctorIpCommissionPendingItem>> GetPendingAsync(int branchId, int? doctorId, DateTime? fromDate, DateTime? toDate, int? companyId)
+    private static string Sp(bool agent, string name) => (agent ? "usp_AgentIpCommission_" : "usp_DoctorIpCommission_") + name;
+
+    public async Task<IEnumerable<DoctorIpCommissionPendingItem>> GetPendingAsync(int branchId, int? doctorId, DateTime? fromDate, DateTime? toDate, int? companyId, bool agent = false)
     {
         using var con = db.CreateConnection();
-        return await con.QueryAsync<DoctorIpCommissionPendingItem>("usp_DoctorIpCommission_GetPending",
+        return await con.QueryAsync<DoctorIpCommissionPendingItem>(Sp(agent, "GetPending"),
             new { BranchId = branchId, DoctorId = doctorId, FromDate = fromDate, ToDate = toDate, CompanyId = companyId },
             commandType: CommandType.StoredProcedure);
     }
@@ -18,15 +24,15 @@ public class DoctorIpCommissionService(IDbConnectionFactory db) : IDoctorIpCommi
     public async Task<IEnumerable<DoctorIpCommissionCalculateResult>> CalculateAsync(DoctorIpCommissionCalculateRequest req)
     {
         using var con = db.CreateConnection();
-        return await con.QueryAsync<DoctorIpCommissionCalculateResult>("usp_DoctorIpCommission_Calculate",
+        return await con.QueryAsync<DoctorIpCommissionCalculateResult>(Sp(req.Agent, "Calculate"),
             new { req.BranchId, req.DoctorId, req.FromDate, req.ToDate, req.CompanyId, req.UserId, req.Source },
             commandType: CommandType.StoredProcedure, commandTimeout: 120);
     }
 
-    public async Task<IEnumerable<DoctorIpCommissionPendingTest>> GetPendingTestsAsync(int branchId, int doctorId, DateTime fromDate, DateTime toDate, int? companyId)
+    public async Task<IEnumerable<DoctorIpCommissionPendingTest>> GetPendingTestsAsync(int branchId, int doctorId, DateTime fromDate, DateTime toDate, int? companyId, bool agent = false)
     {
         using var con = db.CreateConnection();
-        return await con.QueryAsync<DoctorIpCommissionPendingTest>("usp_DoctorIpCommission_GetPendingTests",
+        return await con.QueryAsync<DoctorIpCommissionPendingTest>(Sp(agent, "GetPendingTests"),
             new { BranchId = branchId, DoctorId = doctorId, FromDate = fromDate.Date, ToDate = toDate.Date, CompanyId = companyId },
             commandType: CommandType.StoredProcedure);
     }
@@ -34,7 +40,7 @@ public class DoctorIpCommissionService(IDbConnectionFactory db) : IDoctorIpCommi
     public async Task<DoctorIpCommissionOmitResult> SetOmittedAsync(DoctorIpCommissionOmitRequest req)
     {
         using var con = db.CreateConnection();
-        return await con.QueryFirstAsync<DoctorIpCommissionOmitResult>("usp_DoctorIpCommission_SetOmitted",
+        return await con.QueryFirstAsync<DoctorIpCommissionOmitResult>(Sp(req.Agent, "SetOmitted"),
             new
             {
                 req.BranchId, req.DoctorId, FromDate = req.FromDate.Date, ToDate = req.ToDate.Date, req.CompanyId, req.UserId,
@@ -46,7 +52,7 @@ public class DoctorIpCommissionService(IDbConnectionFactory db) : IDoctorIpCommi
     public async Task<DoctorIpCommissionSetPaidResult> SetPaidAsync(DoctorIpCommissionSetPaidRequest req)
     {
         using var con = db.CreateConnection();
-        return await con.QueryFirstAsync<DoctorIpCommissionSetPaidResult>("usp_DoctorIpCommission_SetPaid",
+        return await con.QueryFirstAsync<DoctorIpCommissionSetPaidResult>(Sp(req.Agent, "SetPaid"),
             new
             {
                 CommissionHdrId = req.Commission_Hdr_ID, LabOrderIdsJson = System.Text.Json.JsonSerializer.Serialize(req.LabOrderIds),
@@ -55,18 +61,18 @@ public class DoctorIpCommissionService(IDbConnectionFactory db) : IDoctorIpCommi
             commandType: CommandType.StoredProcedure);
     }
 
-    public async Task<IEnumerable<DoctorIpCommissionListItem>> GetListAsync(int? branchId, int? doctorId, DateTime? fromDate, DateTime? toDate, int? companyId)
+    public async Task<IEnumerable<DoctorIpCommissionListItem>> GetListAsync(int? branchId, int? doctorId, DateTime? fromDate, DateTime? toDate, int? companyId, bool agent = false)
     {
         using var con = db.CreateConnection();
-        return await con.QueryAsync<DoctorIpCommissionListItem>("usp_DoctorIpCommission_GetList",
+        return await con.QueryAsync<DoctorIpCommissionListItem>(Sp(agent, "GetList"),
             new { BranchId = branchId, DoctorId = doctorId, FromDate = fromDate, ToDate = toDate, CompanyId = companyId },
             commandType: CommandType.StoredProcedure);
     }
 
-    public async Task<DoctorIpCommissionDetail?> GetDetailAsync(long commissionHdrId)
+    public async Task<DoctorIpCommissionDetail?> GetDetailAsync(long commissionHdrId, bool agent = false)
     {
         using var con = db.CreateConnection();
-        using var multi = await con.QueryMultipleAsync("usp_DoctorIpCommission_GetDetail",
+        using var multi = await con.QueryMultipleAsync(Sp(agent, "GetDetail"),
             new { CommissionHdrId = commissionHdrId }, commandType: CommandType.StoredProcedure);
         var header = await multi.ReadFirstOrDefaultAsync<DoctorIpCommissionHeader>();
         if (header == null) return null;
@@ -74,10 +80,10 @@ public class DoctorIpCommissionService(IDbConnectionFactory db) : IDoctorIpCommi
         return new DoctorIpCommissionDetail { Header = header, Details = details };
     }
 
-    public async Task<IEnumerable<DoctorIpCommissionDueSchedule>> GetDueSchedulesAsync(DateTime today, int? branchId = null)
+    public async Task<IEnumerable<DoctorIpCommissionDueSchedule>> GetDueSchedulesAsync(DateTime today, int? branchId = null, bool agent = false)
     {
         using var con = db.CreateConnection();
-        return await con.QueryAsync<DoctorIpCommissionDueSchedule>("usp_DoctorIpCommission_GetDueSchedules",
+        return await con.QueryAsync<DoctorIpCommissionDueSchedule>(Sp(agent, "GetDueSchedules"),
             new { Today = today.Date, BranchId = branchId }, commandType: CommandType.StoredProcedure);
     }
 

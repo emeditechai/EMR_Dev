@@ -1,6 +1,9 @@
 @model EMR.Web.ApiClients.Models.DoctorIpCommissionDetailModel
 @{
-    ViewData["Title"] = "Doctor IP Commission Details";
+    var isAgent = ViewData["IsAgent"] as bool? == true;   // Agent IP Commission page (AgentIpCommissionController)
+    var perm = isAgent ? "MASTER.AGENTIP_COMMISSION" : "MASTER.DOCTORIP_COMMISSION";
+    var listTitle = isAgent ? "Agent IP Commission" : "Doctor IP Commission";
+    ViewData["Title"] = listTitle + " Details";
     var h = Model.Header;
     var bills = Model.Details.GroupBy(d => d.LabOrderId).Select(g => new
     {
@@ -17,7 +20,7 @@
                 <ol class="breadcrumb mb-1">
                     <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
                     <li class="breadcrumb-item text-muted">IPD Master</li>
-                    <li class="breadcrumb-item"><a asp-action="Index" asp-encrypted-route-tab="computed">Doctor IP Commission</a></li>
+                    <li class="breadcrumb-item"><a asp-action="Index" asp-encrypted-route-tab="computed">@listTitle</a></li>
                     <li class="breadcrumb-item active">Details</li>
                 </ol>
             </nav>
@@ -29,7 +32,7 @@
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
             <div class="row g-3">
-                <div class="col-md-3"><div class="text-muted small text-uppercase fw-semibold">Doctor</div><div class="fw-semibold">@h.Doctor_Name</div></div>
+                <div class="col-md-3"><div class="text-muted small text-uppercase fw-semibold">@(isAgent ? "Agent" : "Doctor")</div><div class="fw-semibold">@h.Doctor_Name</div></div>
                 <div class="col-md-2"><div class="text-muted small text-uppercase fw-semibold">Branch</div><div class="fw-semibold">@(h.Branch_Name ?? "-")</div></div>
                 <div class="col-md-3"><div class="text-muted small text-uppercase fw-semibold">Period</div><div class="fw-semibold">@h.Period_From.ToString("dd-MMM-yyyy") to @h.Period_To.ToString("dd-MMM-yyyy")</div></div>
                 <div class="col-md-2"><div class="text-muted small text-uppercase fw-semibold">Frequency</div><div class="fw-semibold">@(h.Frequency_Of_Disbursal ?? "-")</div></div>
@@ -53,8 +56,8 @@
             <h6 class="mb-0 fw-bold"><i class="bi bi-list-check me-1"></i>Bill-wise Commission</h6>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <span class="badge bg-secondary">@bills.Count bills · @Model.Details.Count tests</span>
-                <button type="button" class="btn btn-sm btn-success" id="btnPaid" asp-permission="MASTER.DOCTORIP_COMMISSION:PAY" disabled><i class="bi bi-cash-coin me-1"></i>Mark selected paid</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnUnpaid" asp-permission="MASTER.DOCTORIP_COMMISSION:PAY" disabled><i class="bi bi-arrow-counterclockwise me-1"></i>Mark selected not paid</button>
+                <button type="button" class="btn btn-sm btn-success" id="btnPaid" asp-permission="@(perm):PAY" disabled><i class="bi bi-cash-coin me-1"></i>Mark selected paid</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnUnpaid" asp-permission="@(perm):PAY" disabled><i class="bi bi-arrow-counterclockwise me-1"></i>Mark selected not paid</button>
             </div>
         </div>
         <div class="table-responsive">

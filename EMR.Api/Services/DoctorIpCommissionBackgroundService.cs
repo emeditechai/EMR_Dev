@@ -62,12 +62,17 @@ public class DoctorIpCommissionBackgroundService(
             try
             {
                 schedules = (await service.GetDueSchedulesAsync(now, branch.Branch_ID)).ToList();
+                // Agent IP commission (LabOrder.AgentCommID) runs in the same daily branch run.
+                var agentSchedules = (await service.GetDueSchedulesAsync(now, branch.Branch_ID, agent: true)).ToList();
+                agentSchedules.ForEach(a => a.Agent = true);
+                schedules.AddRange(agentSchedules);
                 foreach (var s in schedules)
                 {
                     try
                     {
                         var results = (await service.CalculateAsync(new DoctorIpCommissionCalculateRequest
                         {
+                            Agent = s.Agent,
                             BranchId = s.Branch_ID,
                             DoctorId = s.Doctor_ID,
                             FromDate = s.Period_From,
@@ -83,8 +88,8 @@ public class DoctorIpCommissionBackgroundService(
                     {
                         failed++;
                         message = ex.Message;
-                        logger.LogError(ex, "Doctor IP Commission: branch {BranchId}, doctor {DoctorId} ({Frequency}) failed.",
-                            s.Branch_ID, s.Doctor_ID, s.Frequency_Of_Disbursal);
+                        logger.LogError(ex, "Doctor IP Commission: branch {BranchId}, {Party} {DoctorId} ({Frequency}) failed.",
+                            s.Branch_ID, s.Agent ? "agent" : "doctor", s.Doctor_ID, s.Frequency_Of_Disbursal);
                     }
                 }
             }

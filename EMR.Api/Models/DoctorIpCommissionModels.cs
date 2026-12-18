@@ -21,6 +21,8 @@ public class DoctorIpCommissionPendingItem
 
 public class DoctorIpCommissionCalculateRequest
 {
+    /// <summary>True for Agent IP commission (LabOrder.AgentCommID); DoctorId is then the franchise.</summary>
+    public bool Agent { get; set; }
     public int BranchId { get; set; }
     public int? DoctorId { get; set; }
     public DateTime FromDate { get; set; }
@@ -126,6 +128,8 @@ public class DoctorIpCommissionDueSchedule
     public string Frequency_Of_Disbursal { get; set; } = string.Empty;
     public DateTime Period_From { get; set; }
     public DateTime Period_To { get; set; }
+    /// <summary>Set by the scheduler: an Agent IP (Doctor_ID is then the franchise).</summary>
+    public bool Agent { get; set; }
 }
 
 /// <summary>A pending lab order item of a doctor, for choosing the tests before the commission is calculated.</summary>
@@ -155,6 +159,8 @@ public class DoctorIpCommissionPendingTest
 /// <summary>Omit / restore pending items of one doctor in a period (LabOrderItemIds).</summary>
 public class DoctorIpCommissionOmitRequest
 {
+    /// <summary>True for Agent IP commission (LabOrder.AgentCommID); DoctorId is then the franchise.</summary>
+    public bool Agent { get; set; }
     public int BranchId { get; set; }
     public int DoctorId { get; set; }
     public DateTime FromDate { get; set; }
@@ -174,6 +180,8 @@ public class DoctorIpCommissionOmitResult
 
 public class DoctorIpCommissionSetPaidRequest
 {
+    /// <summary>True for Agent IP commission (LabOrder.AgentCommID); DoctorId is then the franchise.</summary>
+    public bool Agent { get; set; }
     public long Commission_Hdr_ID { get; set; }
     public List<int> LabOrderIds { get; set; } = [];
     public bool IsPaid { get; set; }

@@ -1,6 +1,9 @@
 @model EMR.Web.Models.ViewModels.DoctorIpCommissionIndexViewModel
 @{
-    ViewData["Title"] = "Doctor IP Commission";
+    ViewData["Title"] = Model.Title;
+    // The Agent IP Commission page (AgentIpCommissionController) uses this view with Model.IsAgent set.
+    var idParam = Model.IsAgent ? "agentId" : "doctorId";
+    var perm = Model.PermissionPage;
     var from = Model.FromDate.ToString("yyyy-MM-dd");
     var to = Model.ToDate.ToString("yyyy-MM-dd");
     var pendingActive = Model.ActiveTab != "computed";
@@ -14,17 +17,25 @@
                     <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
                     <li class="breadcrumb-item text-muted">IPD Master</li>
                     <li class="breadcrumb-item"><a asp-controller="DoctorIp" asp-action="Index">Doctor IP</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Commission</li>
+                    <li class="breadcrumb-item active" aria-current="page">@(Model.IsAgent ? "Agent Commission" : "Commission")</li>
                 </ol>
             </nav>
-            <h4 class="fw-bold mb-0 text-primary"><i class="bi bi-calculator me-2"></i>Doctor IP Commission</h4>
-            <small class="text-muted">Referral doctor commission from lab orders @(string.IsNullOrEmpty(Model.BranchName) ? "" : "- " + Model.BranchName)</small>
+            <h4 class="fw-bold mb-0 text-primary"><i class="bi bi-calculator me-2"></i>@Model.Title</h4>
+            <small class="text-muted">@(Model.IsAgent ? "Com Agent (franchise) commission from B2C lab bills" : "Referral doctor commission from lab orders") @(string.IsNullOrEmpty(Model.BranchName) ? "" : "- " + Model.BranchName)</small>
         </div>
         <div class="d-flex align-items-center gap-2">
             <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2" title="Locks again after this long without activity">
                 <i class="bi bi-unlock me-1"></i>Unlocked - @Model.UnlockMinutesLeft min
             </span>
             <a asp-controller="DoctorIp" asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-shield-lock me-1"></i>Doctor IP Master</a>
+            @if (Model.IsAgent)
+            {
+                <a asp-controller="DoctorIpCommission" asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-person-badge me-1"></i>Doctor IP Commission</a>
+            }
+            else
+            {
+                <a asp-controller="AgentIpCommission" asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-shop me-1"></i>Agent IP Commission</a>
+            }
             <form asp-controller="DoctorIp" asp-action="Lock" method="post" class="d-inline">
                 @Html.AntiForgeryToken()
                 <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-lock me-1"></i>Lock</button>
@@ -66,8 +77,8 @@
             <form method="get" asp-action="Index" class="row g-3 align-items-end">
                 <input type="hidden" name="tab" value="@Model.ActiveTab" />
                 <div class="col-md-4">
-                    <label class="form-label small fw-semibold text-muted">Referral Doctor</label>
-                    <select name="doctorId" class="form-select select2" asp-items="Model.DoctorOptions"><option value="">-- All doctors with a Doctor IP --</option></select>
+                    <label class="form-label small fw-semibold text-muted">@(Model.IsAgent ? "Com Agent (Franchise)" : "Referral Doctor")</label>
+                    <select name="@idParam" class="form-select select2" asp-items="Model.DoctorOptions"><option value="">@(Model.IsAgent ? "-- All agents with an Agent IP --" : "-- All doctors with a Doctor IP --")</option></select>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label small fw-semibold text-muted">Order Date From</label>
@@ -111,10 +122,10 @@
                         <form asp-action="Calculate" method="post" class="d-inline"
                               onsubmit="return confirm('Calculate commission for the pending tests shown? Computed tests are locked and will not be calculated again.');">
                             @Html.AntiForgeryToken()
-                            <input type="hidden" name="doctorId" value="@Model.SelectedDoctorId" />
+                            <input type="hidden" name="@idParam" value="@Model.SelectedDoctorId" />
                             <input type="hidden" name="fromDate" value="@from" />
                             <input type="hidden" name="toDate" value="@to" />
-                            <button type="submit" asp-permission="MASTER.DOCTORIP_COMMISSION:CALCULATE" class="btn btn-primary">
+                            <button type="submit" asp-permission="@(perm):CALCULATE" class="btn btn-primary">
                                 <i class="bi bi-calculator me-1"></i>Calculate Commission
                             </button>
                         </form>
@@ -125,7 +136,7 @@
                         <thead class="table-light">
                             <tr>
                                 <th class="ps-4" style="width:50px">#</th>
-                                <th>Doctor</th>
+                                <th>@Model.Party</th>
                                 <th>Frequency</th>
                                 <th>Orders Dated</th>
                                 <th class="text-center">Orders</th>
@@ -202,7 +213,7 @@
                         <thead class="table-light">
                             <tr>
                                 <th class="ps-4">Ref #</th>
-                                <th>Doctor</th>
+                                <th>@Model.Party</th>
                                 <th>Period</th>
                                 <th>Frequency</th>
                                 <th class="text-center">Orders</th>
@@ -247,7 +258,7 @@
                                             { <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle" title="@EmrCurrency.Format(c.Paid_Commission) paid, @EmrCurrency.Format(c.Unpaid_Commission) not paid">@c.Paid_Bills of @(c.Paid_Bills + c.Unpaid_Bills) bills paid</span> }
                                         </td>
                                         <td class="text-end pe-4">
-                                            <a asp-action="Details" asp-encrypted-id="@c.Commission_Hdr_ID" asp-permission="MASTER.DOCTORIP_COMMISSION:DETAILS" class="btn btn-sm btn-outline-info" title="Details"><i class="bi bi-eye"></i></a>
+                                            <a asp-action="Details" asp-encrypted-id="@c.Commission_Hdr_ID" asp-permission="@(perm):DETAILS" class="btn btn-sm btn-outline-info" title="Details"><i class="bi bi-eye"></i></a>
                                         </td>
                                     </tr>
                                 }
@@ -303,15 +314,15 @@
             <div class="modal-footer flex-wrap">
                 <input type="text" id="ipReason" class="form-control form-control-sm me-auto" style="max-width:360px" maxlength="250" placeholder="Reason for omitting (optional)" />
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
-                <button type="button" id="ipSave" asp-permission="MASTER.DOCTORIP_COMMISSION:OMIT" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save selection</button>
+                <button type="button" id="ipSave" asp-permission="@(perm):OMIT" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save selection</button>
                 @if (Model.ComputeMode != "Automatic")
                 {
-                    <button type="button" id="ipSaveCalc" asp-permission="MASTER.DOCTORIP_COMMISSION:CALCULATE" class="btn btn-success"><i class="bi bi-calculator me-1"></i>Save &amp; calculate</button>
+                    <button type="button" id="ipSaveCalc" asp-permission="@(perm):CALCULATE" class="btn btn-success"><i class="bi bi-calculator me-1"></i>Save &amp; calculate</button>
                 }
             </div>
             <form asp-action="Calculate" method="post" id="ipCalcForm" class="d-none">
                 @Html.AntiForgeryToken()
-                <input type="hidden" name="doctorId" id="ipCalcDoctor" />
+                <input type="hidden" name="@idParam" id="ipCalcDoctor" />
                 <input type="hidden" name="fromDate" value="@from" />
                 <input type="hidden" name="toDate" value="@to" />
             </form>
@@ -325,7 +336,7 @@
 <script>$(function () { $('.select2').select2({ width: '100%' }); });</script>
 <script>
 (function () {
-    const from = '@from', to = '@to';
+    const from = '@from', to = '@to', idParam = '@idParam';
     const modalEl = document.getElementById('ipTestsModal');
     const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
     const body = document.getElementById('ipTests');
@@ -349,7 +360,7 @@
         document.getElementById('ipTotals').textContent = '';
         modal.show();
         try {
-            const res = await fetch('@Url.Action("PendingTests")?' + new URLSearchParams({ doctorId: id, fromDate: from, toDate: to }));
+            const res = await fetch('@Url.Action("PendingTests")?' + new URLSearchParams({ [idParam]: id, fromDate: from, toDate: to }));
             if (!(res.headers.get('content-type') || '').includes('json')) { location.reload(); return; }
             const data = await res.json();
             if (!data.success) { body.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">' + esc(data.message) + '</td></tr>'; return; }
@@ -402,7 +413,7 @@
         const include = tests.filter(t => t.include && t.Is_Omitted).map(t => t.LabOrderItemId);
         if (!omit.length && !include.length) return { success: true, omitted: 0, restored: 0 };
         const fd = new FormData();
-        fd.append('doctorId', doctorId); fd.append('fromDate', from); fd.append('toDate', to);
+        fd.append(idParam, doctorId); fd.append('fromDate', from); fd.append('toDate', to);
         fd.append('omitIds', omit.join(',')); fd.append('includeIds', include.join(','));
         fd.append('reason', document.getElementById('ipReason').value);
         fd.append('__RequestVerificationToken', token());
@@ -421,7 +432,7 @@
             if (thenCalculate) {
                 const included = tests.filter(t => t.include && !t.Is_Waiting_Payment).length;
                 if (!included) { Swal.fire({ icon: 'warning', text: 'Nothing can be calculated: the remaining tests are omitted or their bills are not fully paid yet. The selection is saved.' }).then(() => location.reload()); return; }
-                const ok = await Swal.fire({ icon: 'question', title: 'Calculate commission?', html: `${included} test(s) will be calculated for this doctor. Computed tests are locked and will not be calculated again.`, showCancelButton: true, confirmButtonText: 'Calculate' });
+                const ok = await Swal.fire({ icon: 'question', title: 'Calculate commission?', html: `${included} test(s) will be calculated for this @(Model.Party.ToLowerInvariant()). Computed tests are locked and will not be calculated again.`, showCancelButton: true, confirmButtonText: 'Calculate' });
                 if (!ok.isConfirmed) { if (r.omitted || r.restored) location.reload(); return; }
                 document.getElementById('ipCalcDoctor').value = doctorId;
                 document.getElementById('ipCalcForm').submit();
