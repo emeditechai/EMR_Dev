@@ -31370,6 +31370,19 @@
    "type": "bit"
   },
   {
+   "col": "is_AgentIPGenerated",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": true,
+   "ord": 12,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "LabOrderItem",
+   "type": "bit"
+  },
+  {
    "col": "LabOrderMiscChargeId",
    "def": null,
    "descr": null,
@@ -63234,7 +63247,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-17T22:31:01",
+ "extracted_on": "2026-12-18T13:51:14",
  "fk": [
   {
    "col": "LedgerId",
@@ -63333,6 +63346,13 @@
    "rcol": "VoucherId",
    "rtbl": "Acc_Voucher",
    "tbl": "Acc_VoucherLine"
+  },
+  {
+   "col": "Commission_Hdr_ID",
+   "fk": "FK__Agent_IP___Commi__216D8348",
+   "rcol": "Commission_Hdr_ID",
+   "rtbl": "Agent_IP_Commission_Hdr",
+   "tbl": "Agent_IP_Commission_Dtl"
   },
   {
    "col": "Agent_IP_Hdr_ID",
@@ -67679,6 +67699,21 @@
    "tbl": "Acc_VoucherType"
   },
   {
+   "col": "Commission_Dtl_ID",
+   "k": 1,
+   "tbl": "Agent_IP_Commission_Dtl"
+  },
+  {
+   "col": "Commission_Hdr_ID",
+   "k": 1,
+   "tbl": "Agent_IP_Commission_Hdr"
+  },
+  {
+   "col": "Omitted_ID",
+   "k": 1,
+   "tbl": "Agent_IP_Commission_Omitted"
+  },
+  {
    "col": "Agent_IP_Dtl_ID",
    "k": 1,
    "tbl": "Agent_IP_Dtl"
@@ -70629,6 +70664,9 @@
   "Acc_VoucherLine",
   "Acc_VoucherSequence",
   "Acc_VoucherType",
+  "Agent_IP_Commission_Dtl",
+  "Agent_IP_Commission_Hdr",
+  "Agent_IP_Commission_Omitted",
   "Agent_IP_Dtl",
   "Agent_IP_Hdr",
   "AiAssistEntry",
@@ -71335,6 +71373,16 @@
    "cols": "CounterId, ClosingDate",
    "idx": "UX_Acc_PettyCashClosing",
    "tbl": "Acc_PettyCashClosing"
+  },
+  {
+   "cols": "LabOrderItemId",
+   "idx": "UX_Agent_IP_Commission_Dtl_Item",
+   "tbl": "Agent_IP_Commission_Dtl"
+  },
+  {
+   "cols": "LabOrderItemId",
+   "idx": "UX_Agent_IP_Commission_Omitted_Item",
+   "tbl": "Agent_IP_Commission_Omitted"
   },
   {
    "cols": "Agent_IP_Hdr_ID, Item_Type, Test_ID",

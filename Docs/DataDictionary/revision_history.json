@@ -698,5 +698,13 @@
   ],
   "date": "17 Dec 2026",
   "version": "1.62"
+ },
+ {
+  "by": "abhikporel",
+  "changes": [
+   "LabOrderItem: new column(s) is_AgentIPGenerated"
+  ],
+  "date": "18 Dec 2026",
+  "version": "1.63"
  }
 ]
