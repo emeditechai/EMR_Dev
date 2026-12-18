@@ -47,6 +47,12 @@ public class LabReportPdfDocument : IDocument
         {
             return new LabReportPdfDocument(vm, logo, includeConditions).GeneratePdf();
         }
+        catch when (vm.NablLogo != null)
+        {
+            // an unreadable NABL logo (SQLScripts/2690) never stops the report: drawn again without it (then without the logo too)
+            vm.NablLogo = null;
+            return Generate(vm, logo, includeConditions);
+        }
         catch when (logo != null)
         {
             return new LabReportPdfDocument(vm, null, includeConditions).GeneratePdf();
@@ -72,6 +78,26 @@ public class LabReportPdfDocument : IDocument
 
     public void Compose(IDocumentContainer container)
     {
+        if (vm.NablGroupPrint)
+        {
+            // NABL Group Print (SQLScripts/2690): only the NABL accredited tests (the builder drops the others), one page group,
+            // sections one after another, NABL Logo 1 beside the signatures
+            var parts = new[] { vm.Sections.Where(x => x.IsNabl).ToList(), vm.Sections.Where(x => !x.IsNabl).ToList() };
+            var last = vm.Sections.Count > 0 ? vm.Sections[^1] : null;
+            foreach (var part in parts.Where(p => p.Count > 0))
+            {
+                bool nabl = part[0].IsNabl;
+                container.Page(page => ComposePage(page, c => c.Column(col =>
+                {
+                    for (int i = 0; i < part.Count; i++)
+                    {
+                        var section = part[i];
+                        col.Item().PaddingTop(i == 0 ? 0 : 4).Element(x => ComposeSection(x, section, ReferenceEquals(section, last)));
+                    }
+                }), nabl));
+            }
+        }
+        else
         if (vm.SamePage && vm.Sections.Count > 1)
         {
             // one page group: each section's Department > Category banner heads its tests, with no page break in between
@@ -113,13 +139,13 @@ public class LabReportPdfDocument : IDocument
     private void ComposeSectionPage(PageDescriptor page, LabReportSection section, bool isLast) =>
         ComposePage(page, c => ComposeSection(c, section, isLast));
 
-    private void ComposePage(PageDescriptor page, Action<IContainer> content)
+    private void ComposePage(PageDescriptor page, Action<IContainer> content, bool nabl = false)
     {
         ConfigurePage(page);
         page.Header().Element(ComposeHeader);
         page.Content().Element(content);
         // The signature panel lives in the footer so it repeats on EVERY page of the report.
-        page.Footer().Element(c => ComposeFooter(c, withSignatures: true));
+        page.Footer().Element(c => ComposeFooter(c, withSignatures: true, nablLogo: nabl ? vm.NablLogo : null));
 
         if (vm.ShowNotApprovedWatermark)
             page.Foreground().Element(ComposeWatermark);
@@ -594,7 +620,7 @@ public class LabReportPdfDocument : IDocument
     /// The repeating page footer. On report pages it carries the signature panel, so a signature appears on every
     /// page; the Conditions of Reporting page passes <paramref name="withSignatures"/> = false.
     /// </summary>
-    private void ComposeFooter(IContainer container, bool withSignatures = false)
+    private void ComposeFooter(IContainer container, bool withSignatures = false, byte[]? nablLogo = null)
     {
         container.Column(col =>
         {
@@ -602,6 +628,15 @@ public class LabReportPdfDocument : IDocument
             {
                 col.Item().PaddingBottom(4).Row(row =>
                 {
+                    // NABL Group Print (SQLScripts/2690): NABL Logo 1 at the left of the signatures, on the NABL pages only
+                    if (nablLogo != null)
+                    {
+                        // about the height of a signature block (as the reference report): 60 pt high, kept in proportion, at most
+                        // 190 pt wide; the column is as wide as the logo so the signatures keep their room
+                        var w = vm.NablLogoAspect > 0 ? (float)Math.Clamp(60 * vm.NablLogoAspect, 40, 190) : 190f;
+                        row.ConstantItem(w + 14).PaddingRight(14).AlignBottom().Height(60).AlignLeft().AlignMiddle().Image(nablLogo).FitArea();
+                    }
+
                     if (vm.LevelSignatories.Count > 0)
                     {
                         foreach (var level in vm.LevelSignatories)

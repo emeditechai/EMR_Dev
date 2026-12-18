@@ -19,7 +19,7 @@
             // (tests = SampleCollection ids; samePage = one after another on the same page). Off: printTests stays '' = as always.
             const CUSTOM_PRINT = @((ViewData["LabCustomPrint"] as bool? ?? false) ? "true" : "false");
             const testsUrl = '@Url.Action("GetReportTestsJson", "LabReporting")';
-            let printTests = '', printSamePage = false;
+            let printTests = '', printSamePage = false, printNabl = false;   // printNabl: NABL Group Print (SQLScripts/2690)
 
             const $frame = $('#reportPrintFrame'), $loading = $('#printLoading'), $error = $('#printError');
             const $actions = $('#btnReportPrintNow, #btnReportDownload, #btnReportNewTab');
@@ -45,7 +45,7 @@
                 try {
                     const res = await fetch(pdfUrl + '?labOrderId=' + labOrderId + '&scope=' + printScope
                         + (reportType ? '&reportingType=' + reportType : '')
-                        + (printTests ? '&tests=' + printTests + '&samePage=' + printSamePage : '')
+                        + (printTests ? '&tests=' + printTests + '&samePage=' + printSamePage + (printNabl ? '&nabl=true' : '') : '')
                         + '&_=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' });
                     const type = res.headers.get('content-type') || '';
 
@@ -118,13 +118,13 @@
                     }
                     const bill = $(this).attr('data-bill');
                     if (bill) $('#printBillChip').text(bill);
-                    printTests = ''; printSamePage = false;
+                    printTests = ''; printSamePage = false; printNabl = false;
                     const show = function () { bootstrap.Modal.getOrCreateInstance(modalEl).show(); };
                     if (CUSTOM_PRINT && window.LabReportTestPicker) {
                         return window.LabReportTestPicker.open({
                             url: testsUrl, id: labOrderId, scope: printScope, bill: bill,
                             onDefault: show,
-                            onSelected: function (ids, samePage) { printTests = ids.join(','); printSamePage = !!samePage; show(); }
+                            onSelected: function (ids, samePage, nabl) { printTests = ids.join(','); printSamePage = !!samePage; printNabl = !!nabl; show(); }
                         });
                     }
                     show();

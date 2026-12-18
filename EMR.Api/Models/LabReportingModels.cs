@@ -258,6 +258,8 @@ namespace EMR.Api.Models
         public int CategoryOrder { get; set; } = 9999;
         public string? SubCategoryName { get; set; }
         public DateTime? ReceivedDate { get; set; }
+        /// <summary>2690: NABL accredited test (or the profile's flag) - NABL Group Print.</summary>
+        public bool IsNabl { get; set; }
     }
 
     public class LabReportSignatoryDto

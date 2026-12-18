@@ -488,6 +488,8 @@ namespace EMR.Web.Models.DTOs
         public int CategoryOrder { get; set; } = 9999;
         public string? SubCategoryName { get; set; }
         public DateTime? ReceivedDate { get; set; }
+        /// <summary>2690: NABL accredited test (Investigation Master, or the profile's flag) - Numeric Report Print > NABL Group Print.</summary>
+        public bool IsNabl { get; set; }
     }
 
     public class LabReportSignatoryDto

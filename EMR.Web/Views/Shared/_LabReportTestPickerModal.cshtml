@@ -14,7 +14,8 @@
                     </h6>
                     <div class="text-muted fs-9 mt-1">
                         <b>Default Print</b> prints the whole report, every Test Category on a new page. Or tick the tests to print only those -
-                        one after another on the <b>same page</b>, or each Test Category on a <b>new page</b>.
+                        one after another on the <b>same page</b>, or each Test Category on a <b>new page</b>. <b>NABL Group Print</b> prints only the
+                        <span class="rt-nabl-tag">NABL</span> tests, with the NABL logo.
                     </div>
                 </div>
                 <button type="button" class="btn-close fs-9" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -39,6 +40,8 @@
                             <button type="button" class="btn fs-8 px-3 rt-btn rt-btn-alt" id="rtSelected" title="Only the ticked tests, one after another on the same page"><i class="bi bi-layers me-1"></i>On Same Page</button>
                             <button type="button" class="btn fs-8 px-3 rt-btn rt-btn-alt" id="rtSelectedPaged" title="Only the ticked tests, each Test Category starting on a new page"><i class="bi bi-files me-1"></i>Category-wise New Page</button>
                         </div>
+                        @* 2690: NABL Group Print - only the ticked NABL accredited tests, with Hospital Settings > NABL Logo 1 *@
+                        <button type="button" class="btn btn-sm fs-8 px-3 rt-btn rt-btn-nabl" id="rtNabl" title="Only the ticked NABL accredited tests, with the NABL logo - tests that are not NABL accredited are left out"><i class="bi bi-patch-check-fill me-1"></i>NABL Group Print <span class="badge rt-nabl-count ms-1" id="rtNablCount">0</span></button>
                     </div>
                 </div>
             </div>

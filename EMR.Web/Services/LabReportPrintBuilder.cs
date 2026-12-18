@@ -138,21 +138,53 @@ public static class LabReportPrintBuilder
         {
             department = sec.DepartmentName,
             category = sec.CategoryName,
-            tests = sec.Groups.Select(g =>
+            // 2690: a profile with NABL and other tests is listed twice under its own name - its NABL tests (NABL Group Print)
+            // and its other tests (printed apart with the same profile heading); ticking both prints the profile whole
+            tests = sec.Groups.SelectMany(g => g.NablPart == null
+                    ? new[] { (g, g.SampleIds, g.IsNabl) }
+                    : new[] { (g, g.NablPart.SampleIds, true), (g, g.SampleIds.Except(g.NablPart.SampleIds).ToList(), false) })
+                .Select(x =>
             {
-                var first = g.SampleIds.Count > 0 ? items.GetValueOrDefault(g.SampleIds[0]) : null;
-                var approved = g.SampleIds.Count(id => items.GetValueOrDefault(id)?.ReportStatusId == 5);
+                var (g, ids, isNabl) = x;
+                var first = ids.Count > 0 ? items.GetValueOrDefault(ids[0]) : null;
+                var approved = ids.Count(id => items.GetValueOrDefault(id)?.ReportStatusId == 5);
                 return new
                 {
                     title = g.Title ?? g.PackageHeading ?? first?.PackageName ?? "Tests",
                     package = string.IsNullOrWhiteSpace(first?.PackageName) || first!.PackageName == "—" ? null : first.PackageName,
-                    sampleIds = g.SampleIds,
-                    parameters = g.SampleIds.Count,
+                    sampleIds = ids,
+                    parameters = ids.Count,
                     approved,
-                    validated = g.SampleIds.Count - approved
+                    validated = ids.Count - approved,
+                    nabl = isNabl,   // 2690: NABL Group Print
+                    split = g.NablPart != null   // 2690: part of a profile (its NABL tests, or its other tests)
                 };
             }).ToList()
         }).ToList();
+    }
+
+    /// <summary>
+    /// Numeric Report Print > NABL Group Print (SQLScripts/2690): only the NABL accredited tests are printed (sections marked
+    /// IsNabl, with NABL Logo 1 beside the signatures), in the report's Department / Category order; a test that is not NABL
+    /// accredited (Investigation Master flag of the test itself - also inside a profile, whose heading then prints with its
+    /// NABL tests only) is left out.
+    /// False (nothing changed) when none of the printed tests is NABL accredited.
+    /// </summary>
+    public static bool ApplyNablGroups(LabReportPrintViewModel vm)
+    {
+        if (!vm.Sections.Any(s => s.Groups.Any(g => g.IsNabl || g.NablPart != null))) return false;
+        vm.Sections = vm.Sections
+            .Select(s => new LabReportSection
+            {
+                DepartmentName = s.DepartmentName, CategoryName = s.CategoryName, IsNabl = true,
+                // a profile with NABL and other tests keeps its heading with the NABL tests only
+                Groups = s.Groups.Select(g => g.IsNabl ? g : g.NablPart).OfType<LabReportGroup>().ToList()
+            })
+            .Where(s => s.Groups.Count > 0).ToList();
+        // the preview's "n test(s) on this report" counts only the NABL tests printed
+        vm.IncludedTestCount = vm.Sections.SelectMany(s => s.Groups).Sum(g => g.SampleIds.Count);
+        vm.NablGroupPrint = true;
+        return true;
     }
 
     /// <summary>"12,15,18" -> the SampleCollection ids of the tests ticked in the test picker; null = the whole report.</summary>
@@ -210,6 +242,7 @@ public static class LabReportPrintBuilder
         if (!string.IsNullOrWhiteSpace(s.HospitalName)) vm.HospitalName = s.HospitalName;
         if (!string.IsNullOrWhiteSpace(s.HospitalType)) vm.HospitalType = s.HospitalType;
         vm.HospitalLogoPath = s.LogoPath;
+        vm.NablLogoPath = s.NablLogoPath1;   // 2684 / 2690: NABL Logo 1, printed on the NABL pages of NABL Group Print
         vm.HospitalAddress = s.Address;
         vm.HospitalPhone = s.ContactNumber1;
         vm.HospitalEmail = s.EmailAddress;
@@ -442,9 +475,26 @@ public static class LabReportPrintBuilder
             bool firstOfPackage = true;
             foreach (var sub in unit.SubGroups)
             {
-                var group = new LabReportGroup
+                // 2690: each test follows its own Investigation Master "NABL Accredited Test" flag, also inside a profile
+                bool IsNablItem(LabReportingItemDto i) => sampleMeta.TryGetValue(i.SamplecollectionID, out var nm) && nm.IsNabl;
+                var group = MakeGroup(sub, unit.PackageName != null && firstOfPackage ? unit.PackageName : null);
+                group.IsNabl = sub.Items.Count > 0 && sub.Items.All(IsNablItem);
+                if (!group.IsNabl && sub.Items.Any(IsNablItem))
                 {
-                    PackageHeading = unit.PackageName != null && firstOfPackage ? unit.PackageName : null,
+                    // a profile with NABL and other tests: NABL Group Print prints the profile heading with its NABL tests only
+                    var nablSub = new SubGroup { Key = sub.Key, Title = sub.Title, Items = sub.Items.Where(IsNablItem).ToList() };
+                    group.NablPart = MakeGroup(nablSub, group.PackageHeading);
+                    group.NablPart.IsNabl = true;
+                }
+                firstOfPackage = false;
+                section.Groups.Add(group);
+            }
+
+            LabReportGroup MakeGroup(SubGroup sub, string? packageHeading)
+            {
+                return new LabReportGroup
+                {
+                    PackageHeading = packageHeading,
                     Title = sub.Title,
                     SampleType = string.Join(" / ", sub.Items
                         .Select(i => i.SampleTypeName)
@@ -456,8 +506,6 @@ public static class LabReportPrintBuilder
                     LabRemarks = BuildLabRemarks(sub, remarksByKey, remarkKeys),
                     SampleIds = sub.Items.Select(i => i.SamplecollectionID).ToList()
                 };
-                firstOfPackage = false;
-                section.Groups.Add(group);
             }
 
             // Package-level lab remark goes under the last group of the package.

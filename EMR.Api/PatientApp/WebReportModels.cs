@@ -323,6 +323,7 @@ public class LabReportSampleMetaDto
     public int CategoryOrder { get; set; } = 9999;
     public string? SubCategoryName { get; set; }
     public DateTime? ReceivedDate { get; set; }
+    public bool IsNabl { get; set; }   // 2690
 }
 
 // from EMR.Web/Models/DTOs/LabReportingDtos.cs

@@ -109,6 +109,17 @@ public class LabReportPrintViewModel
     /// </summary>
     public bool SamePage { get; set; }
 
+    /// <summary>
+    /// SQLScripts/2690, Numeric Report Print > NABL Group Print: only the NABL accredited tests are printed, with
+    /// <see cref="NablLogo"/> beside the signatures; the Department / Category sections follow one another on the same page.
+    /// </summary>
+    public bool NablGroupPrint { get; set; }
+    /// <summary>Hospital Settings > NABL Logo 1 (SQLScripts/2684) and its image, read before the PDF is drawn.</summary>
+    public string? NablLogoPath { get; set; }
+    public byte[]? NablLogo { get; set; }
+    /// <summary>Width / height of <see cref="NablLogo"/> (0 = unknown) - its column beside the signatures is as wide as the logo.</summary>
+    public double NablLogoAspect { get; set; }
+
     /// <summary>Hospital Settings > LAB > Print Conditions of Reporting (SQLScripts/2615): the "Conditions of Reporting" page
     /// at the end of the report. Default No (not printed).</summary>
     public bool ShowConditions { get; set; }
@@ -142,6 +153,8 @@ public class LabReportSection
     public string DepartmentName { get; set; } = string.Empty;
     public string CategoryName { get; set; } = string.Empty;
     public List<LabReportGroup> Groups { get; set; } = new();
+    /// <summary>NABL Group Print (SQLScripts/2690): the section holds only NABL accredited tests.</summary>
+    public bool IsNabl { get; set; }
 }
 
 /// <summary>A package heading, a profile heading, or a standalone investigation, with its result rows.</summary>
@@ -175,6 +188,10 @@ public class LabReportGroup
     public List<string> LabRemarks { get; set; } = new();
     /// <summary>The SampleCollection ids of the group's tests (the dispatch desk's test picker sends them back to print).</summary>
     public List<long> SampleIds { get; set; } = new();
+    /// <summary>SQLScripts/2690: every test of the group is NABL accredited (each test's own Investigation Master flag).</summary>
+    public bool IsNabl { get; set; }
+    /// <summary>SQLScripts/2690: a profile with NABL and other tests - the same heading with its NABL tests only (NABL Group Print).</summary>
+    public LabReportGroup? NablPart { get; set; }
 }
 
 public class LabReportRow

@@ -43,3 +43,18 @@
     --bs-btn-active-color: #fff; --bs-btn-active-bg: #1e40af; --bs-btn-active-border-color: #1e40af;
     --bs-btn-disabled-color: #64748b; --bs-btn-disabled-bg: #f1f5f9; --bs-btn-disabled-border-color: #cbd5e1; --bs-btn-disabled-opacity: 1; }
 #modalReportTests .rt-sel-group .btn-group > .rt-btn-alt + .rt-btn-alt { margin-left: -1px; }
+/* ── 2690: NABL Group Print - teal, apart from the blue "Print ticked" options; NABL tag on accredited tests ── */
+#modalReportTests .rt-nabl-tag { display: inline-block; font-size: .6rem; font-weight: 700; letter-spacing: .04em; color: #0f766e; background: #f0fdfa;
+    border: 1px solid #5eead4; border-radius: 4px; padding: 0 .3rem; margin-left: .25rem; vertical-align: middle; }
+#modalReportTests .rt-btn-nabl {
+    --bs-btn-color: #fff; --bs-btn-bg: #0f766e; --bs-btn-border-color: #0f766e;
+    --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #115e59; --bs-btn-hover-border-color: #115e59;
+    --bs-btn-active-color: #fff; --bs-btn-active-bg: #134e4a; --bs-btn-active-border-color: #134e4a;
+    --bs-btn-disabled-color: #64748b; --bs-btn-disabled-bg: #f1f5f9; --bs-btn-disabled-border-color: #cbd5e1; --bs-btn-disabled-opacity: 1;
+    --bs-btn-focus-shadow-rgb: 15, 118, 110; white-space: nowrap; }
+#modalReportTests .rt-nabl-count { background: rgba(255, 255, 255, .25); color: inherit; }
+#modalReportTests .rt-btn-nabl:disabled .rt-nabl-count { background: #e2e8f0; }
+
+/* 2690: the not-NABL part of a profile that has NABL and other tests */
+.rt-part-tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 4px; font-size: 10.5px; font-weight: 600;
+    line-height: 17px; vertical-align: middle; color: #64748b; background: #f1f5f9; border: 1px solid #e2e8f0; }
