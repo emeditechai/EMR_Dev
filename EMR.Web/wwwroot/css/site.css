@@ -666,6 +666,16 @@ body {
   outline: none !important;
 }
 
+/* Select Branch: the whole "CODE - Name (HO / LAB)" stays readable - room kept for the arrow, no text under it */
+.auth-input.auth-branch-select {
+  padding: 0 0.5rem 0 0 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  width: 100%;
+}
+
 .auth-input:focus {
   outline: none !important;
   box-shadow: none !important;

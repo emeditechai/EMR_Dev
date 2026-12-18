@@ -61,7 +61,7 @@
                         <span class="auth-input-icon" style="padding-top:1.55rem"><i class="bi bi-diagram-3-fill"></i></span>
                         <div class="flex-grow-1">
                             <label asp-for="BranchId" class="auth-label">Available Branches</label>
-                            <select asp-for="BranchId" asp-items="Model.Branches" class="form-select auth-input" style="padding-left:0">
+                            <select asp-for="BranchId" asp-items="Model.Branches" class="form-select auth-input auth-branch-select">
                                 <option value="">-- Select Branch --</option>
                             </select>
                             <span asp-validation-for="BranchId" class="text-danger small"></span>

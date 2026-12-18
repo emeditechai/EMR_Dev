@@ -401,6 +401,16 @@ public class AccountController(
     [Authorize]
     public Task<IActionResult> SwitchBranch() => BranchSelectionView(isSwitch: true);
 
+    /// <summary>Branch dropdown text: "HO - Head Office (HO / LAB)" - the Head Office and / or LAB branch marked after the name.</summary>
+    private static string BranchOptionText(BranchMaster b)
+    {
+        var tags = new List<string>(2);
+        if (b.IsHOBranch) tags.Add("HO");
+        if (b.IsLab) tags.Add("LAB");
+        var text = $"{b.BranchCode?.Trim()} - {b.BranchName?.Trim()}";
+        return tags.Count > 0 ? $"{text} ({string.Join(" / ", tags)})" : text;
+    }
+
     private async Task<IActionResult> BranchSelectionView(bool isSwitch)
     {
         var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -421,9 +431,7 @@ public class AccountController(
 
         var branchOptions = user.UserBranches
             .Where(x => x.Branch.IsActive)
-            .Select(x => new SelectListItem(
-                $"{x.Branch.BranchCode} - {x.Branch.BranchName}",
-                x.BranchId.ToString()))
+            .Select(x => new SelectListItem(BranchOptionText(x.Branch), x.BranchId.ToString()))
             .ToList();
 
         var currentBranchId = User.GetCurrentBranchId();
