@@ -706,5 +706,13 @@
   ],
   "date": "18 Dec 2026",
   "version": "1.63"
+ },
+ {
+  "by": "purojitbhar",
+  "changes": [
+   "HospitalSettings: new column(s) AgentIpCommissionAfterDiscount, AgentIpComputeMode, AgentIpAutoRunTime, TpaIntimationHours, TpaPreAuthSlaMinutes, TpaFinalSlaMinutes, TpaClaimSubmitDays, TpaQueryReplyDays, TpaWarnPercent, TpaPreAuthChecks, TpaRedFlagCheck, TpaNonPayableCheck, TpaRoomProportionate, TpaApprovalHeads, TpaImplants, TpaDoctorQuery, TpaSentLog, TpaPrints, TpaRemittanceUpload, TpaMouLedger, TpaSecondaryPayer, TpaDoctorFeeAdjust, TpaClaimReopen, TpaPatientWhatsApp, TpaStatusChip, TpaClaimPdf, TpaDayCareCycles"
+  ],
+  "date": "20 Dec 2026",
+  "version": "1.64"
  }
 ]

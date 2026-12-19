@@ -18604,6 +18604,357 @@
    "type": "nvarchar"
   },
   {
+   "col": "AgentIpCommissionAfterDiscount",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 193,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "AgentIpComputeMode",
+   "def": "('Manual')",
+   "descr": null,
+   "ident": false,
+   "len": 10,
+   "nullable": false,
+   "ord": 194,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "varchar"
+  },
+  {
+   "col": "AgentIpAutoRunTime",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 3,
+   "nullable": true,
+   "ord": 195,
+   "prec": 8,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "time"
+  },
+  {
+   "col": "TpaIntimationHours",
+   "def": "((24))",
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 196,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "int"
+  },
+  {
+   "col": "TpaPreAuthSlaMinutes",
+   "def": "((60))",
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 197,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "int"
+  },
+  {
+   "col": "TpaFinalSlaMinutes",
+   "def": "((180))",
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 198,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "int"
+  },
+  {
+   "col": "TpaClaimSubmitDays",
+   "def": "((15))",
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 199,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "int"
+  },
+  {
+   "col": "TpaQueryReplyDays",
+   "def": "((7))",
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 200,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "int"
+  },
+  {
+   "col": "TpaWarnPercent",
+   "def": "((80))",
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 201,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "int"
+  },
+  {
+   "col": "TpaPreAuthChecks",
+   "def": "((1))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 202,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaRedFlagCheck",
+   "def": "((1))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 203,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaNonPayableCheck",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 204,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaRoomProportionate",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 205,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaApprovalHeads",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 206,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaImplants",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 207,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaDoctorQuery",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 208,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaSentLog",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 209,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaPrints",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 210,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaRemittanceUpload",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 211,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaMouLedger",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 212,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaSecondaryPayer",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 213,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaDoctorFeeAdjust",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 214,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaClaimReopen",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 215,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaPatientWhatsApp",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 216,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaStatusChip",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 217,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaClaimPdf",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 218,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "TpaDayCareCycles",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 219,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
    "col": "IdentificationTypeId",
    "def": null,
    "descr": null,
@@ -63247,7 +63598,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-18T13:51:14",
+ "extracted_on": "2026-12-20T01:05:18",
  "fk": [
   {
    "col": "LedgerId",
@@ -65014,11 +65365,39 @@
    "tbl": "IpdSurgeryNoteVersion"
   },
   {
+   "col": "AdmissionId",
+   "fk": "FK_IpdTpaApprovalHead_Adm",
+   "rcol": "AdmissionId",
+   "rtbl": "IpdAdmission",
+   "tbl": "IpdTpaApprovalHead"
+  },
+  {
+   "col": "AdmissionId",
+   "fk": "FK_IpdTpaCase_Adm",
+   "rcol": "AdmissionId",
+   "rtbl": "IpdAdmission",
+   "tbl": "IpdTpaCase"
+  },
+  {
+   "col": "AdmissionId",
+   "fk": "FK_IpdTpaCaseLog_Adm",
+   "rcol": "AdmissionId",
+   "rtbl": "IpdAdmission",
+   "tbl": "IpdTpaCaseLog"
+  },
+  {
    "col": "DocTypeId",
    "fk": "FK_IpdTpaChecklist_Type",
    "rcol": "DocTypeId",
    "rtbl": "IpdTpaDocType",
    "tbl": "IpdTpaChecklist"
+  },
+  {
+   "col": "AdmissionId",
+   "fk": "FK_IpdTpaImplant_Adm",
+   "rcol": "AdmissionId",
+   "rtbl": "IpdAdmission",
+   "tbl": "IpdTpaImplant"
   },
   {
    "col": "AdmissionId",
@@ -67714,6 +68093,11 @@
    "tbl": "Agent_IP_Commission_Omitted"
   },
   {
+   "col": "Run_ID",
+   "k": 1,
+   "tbl": "Agent_IP_Commission_RunLog"
+  },
+  {
    "col": "Agent_IP_Dtl_ID",
    "k": 1,
    "tbl": "Agent_IP_Dtl"
@@ -68839,6 +69223,11 @@
    "tbl": "IpdClaimEvent"
   },
   {
+   "col": "ReopenId",
+   "k": 1,
+   "tbl": "IpdClaimReopen"
+  },
+  {
    "col": "SettlementId",
    "k": 1,
    "tbl": "IpdClaimSettlement"
@@ -69099,14 +69488,59 @@
    "tbl": "IpdSurgeryNoteVersion"
   },
   {
+   "col": "AdmissionId",
+   "k": 1,
+   "tbl": "IpdTpaApprovalHead"
+  },
+  {
+   "col": "Head",
+   "k": 2,
+   "tbl": "IpdTpaApprovalHead"
+  },
+  {
+   "col": "AdmissionId",
+   "k": 1,
+   "tbl": "IpdTpaCase"
+  },
+  {
+   "col": "LogId",
+   "k": 1,
+   "tbl": "IpdTpaCaseLog"
+  },
+  {
    "col": "ChecklistId",
    "k": 1,
    "tbl": "IpdTpaChecklist"
   },
   {
+   "col": "AdmissionId",
+   "k": 1,
+   "tbl": "IpdTpaCycle"
+  },
+  {
+   "col": "AdjustId",
+   "k": 1,
+   "tbl": "IpdTpaDoctorAdjust"
+  },
+  {
    "col": "DocTypeId",
    "k": 1,
    "tbl": "IpdTpaDocType"
+  },
+  {
+   "col": "ImplantId",
+   "k": 1,
+   "tbl": "IpdTpaImplant"
+  },
+  {
+   "col": "NonPayableId",
+   "k": 1,
+   "tbl": "IpdTpaNonPayable"
+  },
+  {
+   "col": "NotifyId",
+   "k": 1,
+   "tbl": "IpdTpaNotify"
   },
   {
    "col": "ReqId",
@@ -70667,6 +71101,7 @@
   "Agent_IP_Commission_Dtl",
   "Agent_IP_Commission_Hdr",
   "Agent_IP_Commission_Omitted",
+  "Agent_IP_Commission_RunLog",
   "Agent_IP_Dtl",
   "Agent_IP_Hdr",
   "AiAssistEntry",
@@ -70872,6 +71307,7 @@
   "IpdCharge",
   "IpdClaim",
   "IpdClaimEvent",
+  "IpdClaimReopen",
   "IpdClaimSettlement",
   "IpdClaimWriteOff",
   "IpdCodeStatusLog",
@@ -70922,8 +71358,16 @@
   "IpdStatusLog",
   "IpdSurgeryNote",
   "IpdSurgeryNoteVersion",
+  "IpdTpaApprovalHead",
+  "IpdTpaCase",
+  "IpdTpaCaseLog",
   "IpdTpaChecklist",
+  "IpdTpaCycle",
   "IpdTpaDocType",
+  "IpdTpaDoctorAdjust",
+  "IpdTpaImplant",
+  "IpdTpaNonPayable",
+  "IpdTpaNotify",
   "IpdTransferReq",
   "IpdTransfusion",
   "IpdVisitRx",
@@ -71385,6 +71829,11 @@
    "tbl": "Agent_IP_Commission_Omitted"
   },
   {
+   "cols": "Branch_ID, Run_Date",
+   "idx": "UX_Agent_IP_Commission_RunLog",
+   "tbl": "Agent_IP_Commission_RunLog"
+  },
+  {
    "cols": "Agent_IP_Hdr_ID, Item_Type, Test_ID",
    "idx": "UX_Agent_IP_Dtl_Item",
    "tbl": "Agent_IP_Dtl"
@@ -71805,7 +72254,7 @@
    "tbl": "IpdBill"
   },
   {
-   "cols": "BillId",
+   "cols": "BillId, PayerSeq",
    "idx": "UX_IpdClaim_Bill",
    "tbl": "IpdClaim"
   },
@@ -71883,6 +72332,11 @@
    "cols": "CompanyId, Name",
    "idx": "UQ_IpdTpaDocType_Name",
    "tbl": "IpdTpaDocType"
+  },
+  {
+   "cols": "CompanyId, Keyword",
+   "idx": "UQ_IpdTpaNonPayable",
+   "tbl": "IpdTpaNonPayable"
   },
   {
    "cols": "AdmissionId, Seq",
