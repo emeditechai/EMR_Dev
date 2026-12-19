@@ -38,7 +38,7 @@
                     ${P.canAssign ? `<input type="checkbox" class="form-check-input pick" data-pick="${b.BedId}" ${picked.has(b.BedId) ? 'checked' : ''} aria-label="Pick bed ${E(b.BedNumber)}" />` : ''}
                     <div class="no">${E(b.BedNumber)}${b.IsIcu ? ' <span class="badge text-bg-danger">ICU</span>' : ''}</div>
                     <div class="pt">${b.AdmissionId ? E(b.PatientName) + ' · ' + E(b.IpNo) : '<span class="text-muted">Empty bed</span>'}</div>
-                    ${ns.map(a => `<span class="nu-chip" title="${E(Ipd.date(a.FromDate))} to ${E(Ipd.date(a.ToDate))}${a.Remarks ? ' · ' + E(a.Remarks) : ''}"><i class="bi bi-person"></i>${E(a.NurseName)} <small>${E(a.ShiftName ? a.ShiftName.split(' (')[0] : 'Whole day')}</small></span>`).join('')}
+                    ${ns.map(a => `<span class="nu-chip" title="${E(Ipd.date(a.FromDate))} to ${E(Ipd.date(a.ToDate))}${a.Remarks ? ' · ' + E(a.Remarks) : ''}"><i class="bi bi-person"></i>${E(a.NurseName)} <small>${E(a.ShiftName ? a.ShiftName.split(' (')[0] : 'Whole day')}${a.IsWard ? ' · ward' : ''}</small></span>`).join('')}
                     ${b.AdmissionId && !ns.length ? '<div class="nu-empty"><i class="bi bi-exclamation-triangle"></i> No nurse given</div>' : ''}
                   </div>`;
             }).join('')}</div></div>`).join('') : '<div class="alert alert-light border">No beds in this ward.</div>';
@@ -131,8 +131,14 @@
         if (!r.success) return Ipd.error(r.error);
         bootstrap.Modal.getInstance($('assignModal'))?.hide();
         const d = r.data || {};
-        if (d.SkippedBeds) Swal.fire({ icon: 'info', title: `${d.Saved} bed(s) assigned`, text: `Already given to this nurse for those days and shift, so skipped: ${d.SkippedBeds}` });
-        else Ipd.toast(`${d.Saved} bed(s) assigned`);
+        // every bed of a ward chosen = the whole ward is given (also beds added to it later)
+        const parts = [];
+        if (d.SavedWards) parts.push(`whole ward: ${d.WardNames}`);
+        if (d.Saved) parts.push(`${d.Saved} bed(s)`);
+        const title = parts.length ? 'Assigned ' + parts.join(' + ') : 'Nothing new to assign';
+        const skipped = [d.SkippedWards ? `ward ${d.SkippedWards}` : '', d.SkippedBeds || ''].filter(Boolean).join(', ');
+        if (skipped) Swal.fire({ icon: 'info', title, text: `Already given to this nurse for those days and shift, so skipped: ${skipped}` });
+        else Ipd.toast(title);
         picked.clear(); refresh();
     });
 
