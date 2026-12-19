@@ -18604,6 +18604,45 @@
    "type": "nvarchar"
   },
   {
+   "col": "AgentIpCommissionAfterDiscount",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 193,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
+   "col": "AgentIpComputeMode",
+   "def": "('Manual')",
+   "descr": null,
+   "ident": false,
+   "len": 10,
+   "nullable": false,
+   "ord": 194,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "varchar"
+  },
+  {
+   "col": "AgentIpAutoRunTime",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 3,
+   "nullable": true,
+   "ord": 195,
+   "prec": 8,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "time"
+  },
+  {
    "col": "IdentificationTypeId",
    "def": null,
    "descr": null,
@@ -31364,6 +31403,19 @@
    "len": 1,
    "nullable": true,
    "ord": 11,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "LabOrderItem",
+   "type": "bit"
+  },
+  {
+   "col": "is_AgentIPGenerated",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": true,
+   "ord": 12,
    "prec": 1,
    "scale": 0,
    "tbl": "LabOrderItem",
@@ -63234,7 +63286,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-17T22:31:01",
+ "extracted_on": "2026-12-19T10:52:14",
  "fk": [
   {
    "col": "LedgerId",
@@ -63333,6 +63385,13 @@
    "rcol": "VoucherId",
    "rtbl": "Acc_Voucher",
    "tbl": "Acc_VoucherLine"
+  },
+  {
+   "col": "Commission_Hdr_ID",
+   "fk": "FK__Agent_IP___Commi__216D8348",
+   "rcol": "Commission_Hdr_ID",
+   "rtbl": "Agent_IP_Commission_Hdr",
+   "tbl": "Agent_IP_Commission_Dtl"
   },
   {
    "col": "Agent_IP_Hdr_ID",
@@ -67679,6 +67738,26 @@
    "tbl": "Acc_VoucherType"
   },
   {
+   "col": "Commission_Dtl_ID",
+   "k": 1,
+   "tbl": "Agent_IP_Commission_Dtl"
+  },
+  {
+   "col": "Commission_Hdr_ID",
+   "k": 1,
+   "tbl": "Agent_IP_Commission_Hdr"
+  },
+  {
+   "col": "Omitted_ID",
+   "k": 1,
+   "tbl": "Agent_IP_Commission_Omitted"
+  },
+  {
+   "col": "Run_ID",
+   "k": 1,
+   "tbl": "Agent_IP_Commission_RunLog"
+  },
+  {
    "col": "Agent_IP_Dtl_ID",
    "k": 1,
    "tbl": "Agent_IP_Dtl"
@@ -70629,6 +70708,10 @@
   "Acc_VoucherLine",
   "Acc_VoucherSequence",
   "Acc_VoucherType",
+  "Agent_IP_Commission_Dtl",
+  "Agent_IP_Commission_Hdr",
+  "Agent_IP_Commission_Omitted",
+  "Agent_IP_Commission_RunLog",
   "Agent_IP_Dtl",
   "Agent_IP_Hdr",
   "AiAssistEntry",
@@ -71335,6 +71418,21 @@
    "cols": "CounterId, ClosingDate",
    "idx": "UX_Acc_PettyCashClosing",
    "tbl": "Acc_PettyCashClosing"
+  },
+  {
+   "cols": "LabOrderItemId",
+   "idx": "UX_Agent_IP_Commission_Dtl_Item",
+   "tbl": "Agent_IP_Commission_Dtl"
+  },
+  {
+   "cols": "LabOrderItemId",
+   "idx": "UX_Agent_IP_Commission_Omitted_Item",
+   "tbl": "Agent_IP_Commission_Omitted"
+  },
+  {
+   "cols": "Branch_ID, Run_Date",
+   "idx": "UX_Agent_IP_Commission_RunLog",
+   "tbl": "Agent_IP_Commission_RunLog"
   },
   {
    "cols": "Agent_IP_Hdr_ID, Item_Type, Test_ID",
