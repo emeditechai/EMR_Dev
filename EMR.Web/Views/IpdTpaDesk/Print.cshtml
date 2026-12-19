@@ -1,0 +1,71 @@
+@using EMR.Web.ApiClients
+@using System.Text.Json
+@{
+    // TPA prints (SQLScripts/2697 option TpaPrints): PREAUTH (pre-auth request, Part A style), INTERIM (approved / used /
+    // balance), CLAIM (claim summary, Part B style), ESTIMATE (patient's estimated share). Data from the TPA case.
+    Layout = "_IpdPrintLayout";
+    var kind = ViewData["Kind"] as string;
+    var h = (JsonElement)ViewData["Head"]!;
+    var heads = ViewData["Heads"] as List<JsonElement> ?? new();
+    var np = ViewData["NonPayable"] as List<JsonElement> ?? new();
+    var imp = ViewData["Implants"] as List<JsonElement> ?? new();
+    var claims = ViewData["Claims"] as List<JsonElement> ?? new();
+    var room = (JsonElement)ViewData["Room"]!;
+    ViewData["DocTitle"] = kind switch { "INTERIM" => "Interim Bill - Insurance", "CLAIM" => "Claim Summary (Part B - hospital)", "ESTIMATE" => "Estimate - Patient's Share", _ => "Cashless Pre-authorisation Request (Part A)" };
+    decimal npTotal = np.Sum(x => x.M("Net")), approved = h.M("Approved"), bill = h.M("BillSoFar");
+    decimal roomCut = room.Has() ? room.M("Deduction") : 0;
+    decimal coPay = Math.Round((bill - npTotal - roomCut) * h.M("CoPayPercent") / 100m, 2);
+    decimal patient = Math.Max(0, bill - approved) + npTotal + roomCut + coPay + h.M("Deductible");
+}
+<table class="info">
+    <tr><td class="k">Patient</td><td class="b">@h.S("PatientName")</td><td class="k">UHID / IP No.</td><td class="mono">@h.S("PatientCode") / @h.S("IpNo")</td><td class="k">Admitted</td><td>@h.Dt("AdmissionAt")</td></tr>
+    <tr><td class="k">Insurer / TPA</td><td>@h.S("PayerName")</td><td class="k">Policy / member</td><td>@h.S("PolicyNo") @h.S("MemberId")</td><td class="k">Policy period</td><td>@h.Dt("PolicyFrom", "dd-MMM-yyyy") - @h.Dt("PolicyTo", "dd-MMM-yyyy")</td></tr>
+    <tr><td class="k">Treating doctor</td><td>@h.S("DoctorName")</td><td class="k">Ward / bed</td><td>@h.S("WardName") / @h.S("BedNumber")</td><td class="k">Admission type</td><td>@h.S("AdmissionType")@(h.B("IsMlc") ? " · MLC " + h.S("MlcNo") : "")</td></tr>
+    <tr><td class="k">Pre-auth / TPA ref.</td><td class="mono">@h.S("PreAuthNo") @h.S("TpaRefNo")</td><td class="k">Sum insured / balance</td><td>@(h.M("SumInsured").Rs()) / @(h.M("BalanceSumInsured").Rs())</td><td class="k">Room eligibility</td><td>@h.S("RoomEligibility")</td></tr>
+</table>
+@if (kind == "PREAUTH")
+{
+    <table class="info" style="margin-top:8px">
+        <tr><td class="k">Diagnosis</td><td colspan="3">@h.S("Diagnosis") @(string.IsNullOrWhiteSpace(h.S("Icd10Code")) ? "" : "(ICD-10 " + h.S("Icd10Code") + ")")</td></tr>
+        <tr><td class="k">Line of treatment</td><td colspan="3">@h.S("TreatmentPlan") @(string.IsNullOrWhiteSpace(h.S("ProcedureCode")) ? "" : "(procedure " + h.S("ProcedureCode") + ")")</td></tr>
+        <tr><td class="k">Expected stay</td><td>@h.S("ExpectedDays") day(s)</td><td class="k">Estimated cost</td><td class="b">@(h.M("EstimatedAmount").Rs())</td></tr>
+        <tr><td class="k">Amount requested</td><td class="b">@(h.M("RequestedAmount").Rs())</td><td class="k">Cover notes</td><td>@h.S("CoverNotes")</td></tr>
+    </table>
+    <p style="margin-top:30px">I confirm the above is true to the best of my knowledge. &nbsp; Treating doctor: ____________________ &nbsp; Patient / attendant: ____________________ &nbsp; Hospital seal</p>
+}
+else
+{
+    <table class="grid" style="margin-top:8px">
+        <thead><tr><th>Head</th><th class="r">Approved</th><th class="r">Billed</th><th class="r">Difference</th></tr></thead>
+        <tbody>
+        @foreach (var x in heads) { <tr><td>@x.S("Head")</td><td class="r">@(x.M("Approved") > 0 ? x.M("Approved").Rs() : "")</td><td class="r">@x.M("Billed").Rs()</td><td class="r">@(x.M("Approved") > 0 ? (x.M("Approved") - x.M("Billed")).Rs() : "")</td></tr> }
+        <tr class="b"><td>Total</td><td class="r">@approved.Rs()</td><td class="r">@bill.Rs()</td><td class="r">@((approved - bill).Rs())</td></tr>
+        </tbody>
+    </table>
+    @if (np.Count > 0)
+    {
+        <div class="b" style="margin-top:8px">Items not payable by the insurer (patient pays): @npTotal.Rs()</div>
+        <div>@string.Join(", ", np.Select(x => x.S("ItemName") + " " + x.M("Net").Rs()))</div>
+    }
+    @if (roomCut > 0) { <div style="margin-top:6px">Room rent above eligibility (@room.M("PerDay").Rs() a day against @room.M("EligiblePerDay").Rs()): proportionate deduction estimate <b>@roomCut.Rs()</b></div> }
+    @if (imp.Count > 0)
+    {
+        <div class="b" style="margin-top:8px">Implants</div>
+        <div>@string.Join("; ", imp.Select(x => $"{x.S("Name")} {x.S("Make")} batch {x.S("BatchNo")} serial {x.S("SerialNo")} MRP {x.M("Mrp").Rs()}"))</div>
+    }
+    @if (kind == "CLAIM")
+    {
+        foreach (var c in claims) { <div style="margin-top:8px">Claim <b>@c.S("ClaimNo")</b> · @c.S("Status") · amount @c.M("ClaimAmount").Rs() · submitted @c.Dt("SubmittedAt") @c.S("SubmissionRef")</div> }
+        <p style="margin-top:30px">Certified that the bills are correct and the treatment was given as stated. &nbsp; Hospital authorised signatory: ____________________ &nbsp; Seal</p>
+    }
+    else
+    {
+        <table class="info" style="margin-top:8px">
+            <tr><td class="k">Above the approval</td><td class="r">@(Math.Max(0, bill - approved).Rs())</td><td class="k">Non-payable items</td><td class="r">@npTotal.Rs()</td></tr>
+            <tr><td class="k">Room proportionate</td><td class="r">@roomCut.Rs()</td><td class="k">Co-pay (@h.M("CoPayPercent")%) + deductible</td><td class="r">@((coPay + h.M("Deductible")).Rs())</td></tr>
+            <tr class="b"><td class="k">Patient's estimated share</td><td class="r" colspan="3">@patient.Rs()</td></tr>
+        </table>
+        <p class="small">An estimate on today's bill. The insurer's final decision decides the actual amount.</p>
+        @if (kind == "ESTIMATE") { <p style="margin-top:30px">Explained to me and understood. &nbsp; Patient / attendant: ____________________ &nbsp; Date: __________</p> }
+    }
+}

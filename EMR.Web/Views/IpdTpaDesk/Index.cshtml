@@ -1,0 +1,46 @@
+@{
+    // IPD > Insurance Desk (SQLScripts/2693-2696): one status per insurance admission with its clock, status tiles,
+    // approved / bill so far / balance, the approval step bar and the timeline. js/ipd/tpa-desk.js
+    ViewData["Title"] = "Insurance Desk";
+    var canAll = ViewData["CanAll"] as bool? ?? false;
+}
+@section HeadStyles {
+    <link rel="stylesheet" href="~/css/ipd.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ipd-tpa.css" asp-append-version="true" />
+}
+@Html.AntiForgeryToken()
+<div class="ipdx-section-head mb-3">
+    <div><h2 class="fs-4"><i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Insurance Desk</h2>
+        <p>Every insurance admission with its TPA status and how long it has been there. Overdue cases come first. Time limits: Hospital Settings &gt; IPD &gt; TPA (the TPA master's own hours / days win).</p></div>
+    <div class="d-flex gap-2 flex-wrap align-items-center no-print">
+        <select id="fTpa" class="form-select form-select-sm" style="width:auto"><option value="">All insurers / TPAs</option></select>
+        <input type="search" id="fQ" class="form-control form-control-sm" style="width:190px" placeholder="Patient, IP no., TPA ref." />
+        <input type="search" id="fWard" class="form-control form-control-sm" style="width:150px" placeholder="Ward / doctor" />
+        <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="fOver"><label class="form-check-label small" for="fOver">Overdue only</label></div>
+        @if (canAll)
+        {
+            <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="fAll"><label class="form-check-label small" for="fAll">All branches</label></div>
+        }
+        <button type="button" class="btn btn-sm btn-light border" id="export" title="Export to Excel (CSV)"><i class="bi bi-file-earmark-excel"></i></button>
+        <button type="button" class="btn btn-sm btn-light border" id="reload" title="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
+    </div>
+</div>
+<div class="ipdx-kpis mb-3" id="tiles" style="grid-template-columns:repeat(auto-fill, minmax(140px, 1fr))"></div>
+<div class="small mb-2" id="filterNote"></div>
+<div class="reg-section"><div class="reg-section-body p-0">
+    <div class="table-responsive"><table class="table ipd-table table-hover mb-0 align-middle">
+        <thead><tr><th>Patient</th><th>Ward / doctor</th><th>Insurer / TPA</th><th>TPA status</th><th>Time in status</th><th>Approval flow</th>
+            <th class="text-end">Approved</th><th class="text-end">Bill so far</th><th class="text-end">Balance</th><th class="no-print"></th></tr></thead>
+        <tbody id="rows"><tr><td colspan="10" class="text-muted small p-3">Loading…</td></tr></tbody>
+    </table></div>
+</div></div>
+<div class="modal fade" id="tlModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title" id="tlTitle">Timeline</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body" id="tlBody"></div>
+</div></div></div>
+@section Scripts {
+    <script src="~/js/ipd.js" asp-append-version="true"></script>
+    <script>window.TpaDeskPage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { @base = Url.Content("~/IpdTpaDesk/") }));</script>
+    <script src="~/js/ipd/tpa-desk-common.js" asp-append-version="true"></script>
+    <script src="~/js/ipd/tpa-desk.js" asp-append-version="true"></script>
+}

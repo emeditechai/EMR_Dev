@@ -11,10 +11,10 @@ public record IpdPreAuthSplitRequest(decimal CoPayPercent, decimal Deductible, d
 public record IpdTpaChecklistRequest(int? PreAuthId, int? ClaimId, int DocTypeId, bool IsDone, string? Remarks);
 public record IpdTpaDocumentRequest(int? PreAuthId, int? ClaimId, int? DocTypeId, string? Title, string FilePath, string? Remarks);
 public record IpdClaimUpdateRequest(string? TpaClaimRef, string? Remarks);
-public record IpdClaimSubmitRequest(DateTime? SubmittedAt, string Mode, string? SubmissionRef, string? Remarks);
+public record IpdClaimSubmitRequest(DateTime? SubmittedAt, string Mode, string? SubmissionRef, string? Remarks, string? RedFlagReason = null);   // 2695
 public record IpdClaimEventRequest(string EventType, DateTime? EventAt, string? RefNo, string? Remarks);
 public record IpdClaimSettleRequest(DateTime SettledOn, string? Mode, string? UtrNo, decimal Amount, decimal TdsAmount, decimal DisallowedAmount,
-    string? DisallowReason, string? DisallowAction, string? Remarks);
+    string? DisallowReason, string? DisallowAction, string? Remarks, string? DeductionCode = null);   // 2695
 public record IpdReasonOnlyRequest(string? Reason);
 public record IpdWriteOffDecisionRequest(bool Approve, string? Remarks);
 public record IpdTpaDocTypeRequest(int? DocTypeId, string Name, string Stage, bool IsMandatory, int SortOrder, bool IsActive);
@@ -94,7 +94,7 @@ public class IpdInsuranceController(IIpdProcService ipd) : ControllerBase
 
     [HttpPost("claims/{id:int}/submit")]
     public Task<IActionResult> Submit(int id, [FromBody] IpdClaimSubmitRequest r) => Run(async c =>
-        Row(await ipd.RowAsync("dbo.usp_Api_IpdClaim_Submit", new { c.CompanyId, c.BranchId, c.UserId, ClaimId = id, r.SubmittedAt, r.Mode, r.SubmissionRef, r.Remarks })));
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdClaim_Submit", new { c.CompanyId, c.BranchId, c.UserId, ClaimId = id, r.SubmittedAt, r.Mode, r.SubmissionRef, r.Remarks, r.RedFlagReason })));
 
     [HttpPost("claims/{id:int}/event")]
     public Task<IActionResult> ClaimEvent(int id, [FromBody] IpdClaimEventRequest r) => Run(async c =>
@@ -103,7 +103,7 @@ public class IpdInsuranceController(IIpdProcService ipd) : ControllerBase
     [HttpPost("claims/{id:int}/settle")]
     public Task<IActionResult> Settle(int id, [FromBody] IpdClaimSettleRequest r) => Run(async c =>
         Row(await ipd.RowAsync("dbo.usp_Api_IpdClaim_Settle", new { c.CompanyId, c.BranchId, c.UserId, ClaimId = id, SettledOn = r.SettledOn.Date, r.Mode, r.UtrNo,
-            r.Amount, r.TdsAmount, r.DisallowedAmount, r.DisallowReason, r.DisallowAction, r.Remarks })));
+            r.Amount, r.TdsAmount, r.DisallowedAmount, r.DisallowReason, r.DisallowAction, r.Remarks, r.DeductionCode })));
 
     [HttpPost("claim-settlements/{id:int}/cancel")]
     public Task<IActionResult> CancelSettlement(int id, [FromBody] IpdReasonOnlyRequest r) => Run(async c =>

@@ -22,7 +22,10 @@ public static class NotifyText
         OpdFollowUp = "OPD_FOLLOWUP", OpdVideo = "OPD_VIDEO", Certificate = "CERTIFICATE", MemPoints = "MEM_POINTS", MemCard = "MEM_CARD",
         MemRenewal = "MEM_RENEWAL", PhBill = "PH_BILL", PhLoyalty = "PH_LOYALTY", PhRefill = "PH_REFILL", PhWalletExpiry = "PH_WALLET_EXPIRY",
         PortalLogin = "PORTAL_LOGIN", MemRedeemOtp = "MEM_REDEEM_OTP", PhLoyaltyOtp = "PH_LOYALTY_OTP", PatientAppOtp = "PATIENT_APP_OTP",
-        HomeCollectionOtp = "HOME_COLLECTION_OTP", LabReschedule = "LAB_RESCHEDULE";
+        HomeCollectionOtp = "HOME_COLLECTION_OTP", LabReschedule = "LAB_RESCHEDULE",
+        // SQLScripts/2699: IPD insurance status (TpaWhatsAppWorker)
+        IpdTpaPreAuthSent = "IPD_TPA_PREAUTH_SENT", IpdTpaQuery = "IPD_TPA_QUERY", IpdTpaApproved = "IPD_TPA_APPROVED", IpdTpaEnhanceSent = "IPD_TPA_ENHANCE_SENT",
+        IpdTpaFinalSent = "IPD_TPA_FINAL_SENT", IpdTpaFinalApproved = "IPD_TPA_FINAL_APPROVED", IpdTpaRejected = "IPD_TPA_REJECTED";
     public const string WhatsApp = "WHATSAPP";
     public const string Email = "EMAIL";
 

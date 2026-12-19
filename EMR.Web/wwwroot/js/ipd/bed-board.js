@@ -63,7 +63,15 @@
             money = new Map(rows.map(r => [r.AdmissionId, r])); moneyAt = Date.now(); moneyFailed = false;
         } catch { if (my !== moneySeq) return; moneyFailed = true; }   // the board works without it; the panel says so
         paintMoney();
+        loadChips();
     }
+    // 2698: TPA status chip (Hospital Settings > IPD > TPA); nothing when switched off
+    let tpaChips = new Map();
+    async function loadChips() {
+        try { const rows = await Ipd.get(base + 'TpaChips') || []; tpaChips = new Map(rows.map(r => [r.AdmissionId, r])); } catch { return; }
+        document.querySelectorAll('#board [data-tpa]').forEach(el => { el.innerHTML = chipHtml(tpaChips.get(Number(el.dataset.tpa))); });
+    }
+    const chipHtml = c => !c ? '' : (`<span class="badge ${c.Overdue ? 'text-bg-danger' : 'text-bg-info'}" title="TPA status">${E(String(c.Status).replace(/_/g, ' ').toLowerCase())}</span>`);
     function setBusy(on) {
         $id('refresh').querySelector('i').classList.toggle('bb-spin', on);
         $id('refresh').disabled = on;
@@ -176,6 +184,7 @@
             body = `<div class="bb-name" title="${E(b.PatientName)}">${E(b.PatientName)}</div>
                 <div class="bb-sub">${E([b.AgeText, (b.Gender || '').charAt(0)].filter(Boolean).join(' / '))} · Day ${b.DayCount}${b.ConsultantName ? ' · ' + E(b.ConsultantName) : ''}</div>
                 <div class="bb-row"><span class="font-monospace">${E(b.IpNo)}</span><span data-money="${b.AdmissionId}">${moneyHtml(money.get(b.AdmissionId))}</span></div>
+                <div class="bb-row" data-tpa="${b.AdmissionId}">${chipHtml(tpaChips.get(b.AdmissionId))}</div>
                 ${leaving(b) ? `<div class="bb-going" title="${b.AdmStatus === 'BILL_FINAL' ? 'Final bill made: the gate pass frees the bed' : 'Discharge advised'}"><i class="bi bi-box-arrow-right"></i><span>${b.AdmStatus === 'BILL_FINAL' ? 'Bill final · gate pass due' : 'Discharge advised'}${b.PlannedDischargeAt ? ' · ' + Ipd.dt(b.PlannedDischargeAt) : ''}</span></div>` : ''}`;
         } else if (b.Status === 'Reserved') {
             body = `<div class="bb-name">${E(b.ResPatientName || 'Reserved')}</div><div class="bb-sub">${b.ExpectedAdmitAt ? 'Expected ' + Ipd.dt(b.ExpectedAdmitAt) : E(b.StatusReason || '')}</div>

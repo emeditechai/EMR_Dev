@@ -420,6 +420,64 @@ public class HospitalSettingsViewModel
     [Display(Name = "Bed Days After the Final Bill Stop the Gate Pass")]
     public bool IpdGatePassStaleBillCheck { get; set; } = true;   // SQLScripts/2643
 
+    // SQLScripts/2693: TPA / insurance (the TPA master's own hours / days win when set)
+    [Display(Name = "Tell the TPA Within (hours of admission)")]
+    [Range(1, 168)]
+    public int TpaIntimationHours { get; set; } = 24;
+    [Display(Name = "Pre-auth Decision Expected Within (minutes)")]
+    [Range(15, 1440)]
+    public int TpaPreAuthSlaMinutes { get; set; } = 60;
+    [Display(Name = "Final Authorisation Expected Within (minutes)")]
+    [Range(15, 1440)]
+    public int TpaFinalSlaMinutes { get; set; } = 180;
+    [Display(Name = "Send the Claim Within (days of the final bill)")]
+    [Range(1, 180)]
+    public int TpaClaimSubmitDays { get; set; } = 15;
+    [Display(Name = "Answer a TPA Query Within (days)")]
+    [Range(1, 60)]
+    public int TpaQueryReplyDays { get; set; } = 7;
+    [Display(Name = "Warn When the Bill Reaches (% of approval)")]
+    [Range(50, 100)]
+    public int TpaWarnPercent { get; set; } = 80;
+    [Display(Name = "Checks Before the Pre-auth Request")]
+    public bool TpaPreAuthChecks { get; set; } = true;
+    [Display(Name = "Red Flags Need a Reason Before the Claim Is Sent")]
+    public bool TpaRedFlagCheck { get; set; } = true;
+    // SQLScripts/2697: optional TPA parts (off by default)
+    [Display(Name = "Show Non-payable Items on the Case")]
+    public bool TpaNonPayableCheck { get; set; }
+    [Display(Name = "Room Rent Proportionate Deduction Estimate")]
+    public bool TpaRoomProportionate { get; set; }
+    [Display(Name = "Approved Amount per Head")]
+    public bool TpaApprovalHeads { get; set; }
+    [Display(Name = "Implant Register on the Case")]
+    public bool TpaImplants { get; set; }
+    [Display(Name = "TPA Queries to the Treating Doctor")]
+    public bool TpaDoctorQuery { get; set; }
+    [Display(Name = "Log of Documents Sent to the Payer")]
+    public bool TpaSentLog { get; set; }
+    [Display(Name = "TPA Prints")]
+    public bool TpaPrints { get; set; }
+    [Display(Name = "Remittance Advice Upload in Bulk Settlement")]
+    public bool TpaRemittanceUpload { get; set; }
+    // SQLScripts/2698
+    [Display(Name = "MoU Discount to Its Own Ledger")]
+    public bool TpaMouLedger { get; set; }
+    [Display(Name = "Second Payer's Claim")]
+    public bool TpaSecondaryPayer { get; set; }
+    [Display(Name = "Doctor Fee Adjustment for TPA Deductions")]
+    public bool TpaDoctorFeeAdjust { get; set; }
+    [Display(Name = "Reopen a Claim (Reconsideration)")]
+    public bool TpaClaimReopen { get; set; }
+    [Display(Name = "WhatsApp the Patient at Each TPA Status")]
+    public bool TpaPatientWhatsApp { get; set; }
+    [Display(Name = "TPA Status Chip on Bed Board and Patient")]
+    public bool TpaStatusChip { get; set; }
+    [Display(Name = "One-click Claim File PDF")]
+    public bool TpaClaimPdf { get; set; }
+    [Display(Name = "Day-care Cycles under One Approval")]
+    public bool TpaDayCareCycles { get; set; }
+
     [Display(Name = "Round Off Pharmacy Bill")]
     public bool PharmacyRoundOffBill { get; set; } = true;
 

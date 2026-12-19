@@ -6,6 +6,9 @@
     const url = P.base, can = P.can;
     let rows = [], lookups = null, cur = null, curId = null;
 
+    // 2695: reason of the disallowed part (TPA MIS groups deductions by it)
+    const DEDUCTIONS = [['NONPAYABLE', 'Non-payable items'], ['ROOM', 'Room rent / proportionate'], ['PACKAGE', 'Package difference'], ['COPAY', 'Co-pay / deductible'],
+        ['MOU', 'MoU / tariff discount'], ['NOTNECESSARY', 'Not medically necessary'], ['OTHER', 'Other']];
     const MODES = [['PORTAL', 'TPA / insurer portal'], ['COURIER', 'Courier'], ['EMAIL', 'E-mail'], ['HAND', 'By hand']];
 
     async function loadLookups() {
@@ -146,6 +149,8 @@
             <div class="col-md-5 st-dis d-none"><label class="form-label small fw-semibold">TPA's reason for the disallowance <span class="text-danger">*</span></label><input id="stWhy" class="form-control form-control-sm" maxlength="300"></div>
             <div class="col-md-4 st-dis d-none"><label class="form-label small fw-semibold">The disallowed amount is</label>
                 <select id="stAct" class="form-select form-select-sm"><option value="PATIENT">collected from the patient</option><option value="WRITEOFF">written off (needs approval)</option></select></div>
+            <div class="col-md-3 st-dis d-none"><label class="form-label small fw-semibold">Deduction reason <span class="text-danger">*</span></label>
+                <select id="stCode" class="form-select form-select-sm"><option value="">-- choose --</option>${DEDUCTIONS.map(d => `<option value="${d[0]}">${d[1]}</option>`).join('')}</select></div>
             <div class="col-md-12"><label class="form-label small fw-semibold">Remarks</label><input id="stRem" class="form-control form-control-sm" maxlength="300"></div>
             <div class="col-md-9 small align-self-center" id="stCheck"></div>
             <div class="col-md-3"><button type="button" class="btn btn-sm btn-success w-100" id="stGo"><i class="bi bi-cash-coin me-1"></i>Save settlement</button></div></div>`);
@@ -213,7 +218,14 @@
         }));
         $('sbGo')?.addEventListener('click', async () => {
             if (!await Ipd.confirm('Submit the claim?', `${esc(c.ClaimNo)} for ${money(c.ClaimAmount)} to ${esc(c.PayerName || 'the TPA')}.`, 'Submit')) return;
-            const r = await Ipd.post(url + 'Submit?id=' + c.ClaimId, { submittedAt: $('sbAt').value, mode: $('sbMode').value, submissionRef: $('sbRef').value.trim() || null });
+            const body = { submittedAt: $('sbAt').value, mode: $('sbMode').value, submissionRef: $('sbRef').value.trim() || null };
+            let r = await Ipd.post(url + 'Submit?id=' + c.ClaimId, body);
+            // 2695: red flags need a reason (Hospital Settings > IPD > TPA)
+            if (!r.success && /^Red flags/.test(r.error || '')) {
+                const why = await Ipd.reason('Red flags on this claim', (r.error || '').replace(/ Enter the reason.*$/, '') + ' Reason to send it anyway:');
+                if (!why) return;
+                r = await Ipd.post(url + 'Submit?id=' + c.ClaimId, { ...body, redFlagReason: why });
+            }
             if (!r.success) return Ipd.error(r.error); Ipd.toast('Claim submitted'); after();
         });
         document.querySelectorAll('#cmBody [data-ev]').forEach(b => b.addEventListener('click', async () => {
@@ -234,7 +246,9 @@
             $('stGo').addEventListener('click', async () => {
                 const body = { settledOn: $('stOn').value, mode: $('stMode').value, utrNo: $('stUtr').value.trim() || null, amount: Number($('stAmt').value) || 0,
                                tdsAmount: Number($('stTds').value) || 0, disallowedAmount: Number($('stDis').value) || 0, disallowReason: $('stWhy').value.trim() || null,
-                               disallowAction: Number($('stDis').value) > 0 ? $('stAct').value : null, remarks: $('stRem').value.trim() || null };
+                               disallowAction: Number($('stDis').value) > 0 ? $('stAct').value : null, remarks: $('stRem').value.trim() || null,
+                               deductionCode: Number($('stDis').value) > 0 ? ($('stCode').value || null) : null };
+                if (body.disallowedAmount > 0 && !body.deductionCode) return Ipd.error('Choose the reason of the deduction.');
                 if (body.amount + body.tdsAmount + body.disallowedAmount <= 0) return Ipd.error('Enter the amount received, TDS or the disallowed amount.');
                 const html = `Received <b>${money(body.amount)}</b>, TDS <b>${money(body.tdsAmount)}</b>${body.disallowedAmount > 0 ? `, disallowed <b>${money(body.disallowedAmount)}</b> (${body.disallowAction === 'PATIENT' ? 'now payable by the patient' : 'write-off for approval'})` : ''}.<br><small class="text-muted">The receipt is posted to the bank and the TPA's ledger.</small>`;
                 if (!await Ipd.confirm('Save the settlement?', html, 'Save')) return;

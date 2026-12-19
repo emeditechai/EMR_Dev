@@ -160,6 +160,33 @@ public class HospitalSettings
     public int IpdReservationHoldHours { get; set; } = 24;
     /// <summary>SQLScripts/2643: Yes = bed days after the final bill's up-to time stop the gate pass; No = the gate pass goes on the final bill, those days are not charged.</summary>
     public bool IpdGatePassStaleBillCheck { get; set; } = true;
+    /// <summary>SQLScripts/2693: TPA / insurance clocks and checks (Insurance Desk); the TPA master's own hours / days win.</summary>
+    public int TpaIntimationHours { get; set; } = 24;
+    public int TpaPreAuthSlaMinutes { get; set; } = 60;
+    public int TpaFinalSlaMinutes { get; set; } = 180;
+    public int TpaClaimSubmitDays { get; set; } = 15;
+    public int TpaQueryReplyDays { get; set; } = 7;
+    public int TpaWarnPercent { get; set; } = 80;
+    public bool TpaPreAuthChecks { get; set; } = true;
+    public bool TpaRedFlagCheck { get; set; } = true;
+    /// <summary>SQLScripts/2697: optional TPA parts, off by default.</summary>
+    public bool TpaNonPayableCheck { get; set; }
+    public bool TpaRoomProportionate { get; set; }
+    public bool TpaApprovalHeads { get; set; }
+    public bool TpaImplants { get; set; }
+    public bool TpaDoctorQuery { get; set; }
+    public bool TpaSentLog { get; set; }
+    public bool TpaPrints { get; set; }
+    public bool TpaRemittanceUpload { get; set; }
+    /// <summary>SQLScripts/2698: more optional TPA parts, off by default.</summary>
+    public bool TpaMouLedger { get; set; }
+    public bool TpaSecondaryPayer { get; set; }
+    public bool TpaDoctorFeeAdjust { get; set; }
+    public bool TpaClaimReopen { get; set; }
+    public bool TpaPatientWhatsApp { get; set; }
+    public bool TpaStatusChip { get; set; }
+    public bool TpaClaimPdf { get; set; }
+    public bool TpaDayCareCycles { get; set; }
     public bool PharmacyRoundOffBill { get; set; } = true;
     public string PharmacyBillPrintFormat { get; set; } = "A4";
     public bool PharmacyBillNotificationRequired { get; set; } = false;

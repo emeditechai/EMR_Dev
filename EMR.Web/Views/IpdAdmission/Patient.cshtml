@@ -71,6 +71,10 @@
                 @if (h.M("OutsidePackageAmount") > 0) { <span class="ipd-pill warn" title="@h.I("OutsidePackageLines") line(s) not covered by the package (Billing tab)"><i class="bi bi-box-arrow-up-right"></i>@h.M("OutsidePackageAmount").Rs() billed outside the package</span> }
                 @if (h.B("NoTariff")) { <span class="ipd-pill warn" title="Master > IPD > Bed/Room Tariff has no rate for this bed and tariff category"><i class="bi bi-exclamation-circle"></i>No bed rate</span> }
                 @* flow-gap alerts (SQLScripts/2575); a pill with data-gap opens its dialog (js/ipd/gaps.js) *@
+                @if (ViewData["TpaChip"] is System.Text.Json.JsonElement tc && tc.ValueKind == System.Text.Json.JsonValueKind.Object)
+                {
+                    <span class="ipd-pill @(tc.B("Overdue") ? "alert" : "info")" title="TPA / insurance status@(tc.B("Overdue") ? " - overdue" : "")"><i class="bi bi-shield-check"></i>TPA: @System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(tc.S("Status").Replace('_', ' ').ToLowerInvariant())</span>
+                }
                 @if (h.B("IsDeceased")) { <span class="ipd-pill alert"><i class="bi bi-flower1"></i>Deceased</span> }
                 @if (!h.B("AllergyRecorded")) { <a href="#" class="ipd-pill warn text-decoration-none" data-gap="allergy" title="Record the allergy status (or No known allergies)"><i class="bi bi-exclamation-triangle"></i>Allergy status not recorded</a> }
                 else if (Can("ALLERGY") && open) { <a href="#" class="ipd-pill muted text-decoration-none" data-gap="allergy" title="Edit the allergy status"><i class="bi bi-pencil"></i>Allergies</a> }

@@ -515,6 +515,9 @@ public class IpdAdmissionController(
                 ViewData["Can" + c] = await permissionGuard.AllowsAsync(HttpContext, PatientPage, c);
             ViewData["CanEstimate"] = await permissionGuard.AllowsAsync(HttpContext, IpdEstimationController.EstimationPage, "VIEW");
             ViewData["CanAdmBackdate"] = await permissionGuard.AllowsAsync(HttpContext, AdmissionPage, "BACKDATE");   // 2688: Edit Admission time
+            // 2698: TPA status chip in the header (Hospital Settings > IPD > TPA); empty when switched off
+            try { ViewData["TpaChip"] = (await api.SetsAsync($"/tpa-desk/chips?admissionId={id}")).ElementAtOrDefault(0).Items().FirstOrDefault(); }
+            catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException) { ViewData["TpaChip"] = null; }
             return View(model);
         }
         catch (HttpRequestException) { ViewData["PageName"] = "IPD Patient"; return View("ApiDown"); }

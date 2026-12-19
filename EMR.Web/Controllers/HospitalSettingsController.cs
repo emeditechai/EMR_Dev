@@ -736,6 +736,30 @@ public class HospitalSettingsController(
             existing.IpdReleaseBedTo = model.IpdReleaseBedTo == "AVAILABLE" ? "AVAILABLE" : "CLEANING";
             existing.IpdReservationHoldHours = Math.Clamp(model.IpdReservationHoldHours, 1, 168);
             existing.IpdGatePassStaleBillCheck = model.IpdGatePassStaleBillCheck;   // SQLScripts/2643
+            existing.TpaIntimationHours = Math.Clamp(model.TpaIntimationHours, 1, 168);   // SQLScripts/2693
+            existing.TpaPreAuthSlaMinutes = Math.Clamp(model.TpaPreAuthSlaMinutes, 15, 1440);
+            existing.TpaFinalSlaMinutes = Math.Clamp(model.TpaFinalSlaMinutes, 15, 1440);
+            existing.TpaClaimSubmitDays = Math.Clamp(model.TpaClaimSubmitDays, 1, 180);
+            existing.TpaQueryReplyDays = Math.Clamp(model.TpaQueryReplyDays, 1, 60);
+            existing.TpaWarnPercent = Math.Clamp(model.TpaWarnPercent, 50, 100);
+            existing.TpaPreAuthChecks = model.TpaPreAuthChecks;
+            existing.TpaRedFlagCheck = model.TpaRedFlagCheck;
+            existing.TpaNonPayableCheck = model.TpaNonPayableCheck;   // 2697
+            existing.TpaRoomProportionate = model.TpaRoomProportionate;   // 2697
+            existing.TpaApprovalHeads = model.TpaApprovalHeads;   // 2697
+            existing.TpaImplants = model.TpaImplants;   // 2697
+            existing.TpaDoctorQuery = model.TpaDoctorQuery;   // 2697
+            existing.TpaSentLog = model.TpaSentLog;   // 2697
+            existing.TpaPrints = model.TpaPrints;   // 2697
+            existing.TpaRemittanceUpload = model.TpaRemittanceUpload;   // 2697
+            existing.TpaMouLedger = model.TpaMouLedger;   // 2698
+            existing.TpaSecondaryPayer = model.TpaSecondaryPayer;   // 2698
+            existing.TpaDoctorFeeAdjust = model.TpaDoctorFeeAdjust;   // 2698
+            existing.TpaClaimReopen = model.TpaClaimReopen;   // 2698
+            existing.TpaPatientWhatsApp = model.TpaPatientWhatsApp;   // 2698
+            existing.TpaStatusChip = model.TpaStatusChip;   // 2698
+            existing.TpaClaimPdf = model.TpaClaimPdf;   // 2698
+            existing.TpaDayCareCycles = model.TpaDayCareCycles;   // 2698
             existing.PharmacyRoundOffBill = model.PharmacyRoundOffBill;
             existing.PharmacyBillPrintFormat = model.PharmacyBillPrintFormat is "A5" or "80MM" ? model.PharmacyBillPrintFormat : "A4";
             existing.PharmacyBillNotificationRequired = model.PharmacyBillNotificationRequired;
@@ -998,6 +1022,11 @@ public class HospitalSettingsController(
             IpdBlockWardGenderMismatch = s.IpdBlockWardGenderMismatch, IpdConsentRequired = s.IpdConsentRequired,
             IpdReleaseBedTo = s.IpdReleaseBedTo, IpdReservationHoldHours = s.IpdReservationHoldHours,
             IpdGatePassStaleBillCheck = s.IpdGatePassStaleBillCheck,
+            TpaIntimationHours = s.TpaIntimationHours, TpaPreAuthSlaMinutes = s.TpaPreAuthSlaMinutes, TpaFinalSlaMinutes = s.TpaFinalSlaMinutes,
+            TpaClaimSubmitDays = s.TpaClaimSubmitDays, TpaQueryReplyDays = s.TpaQueryReplyDays, TpaWarnPercent = s.TpaWarnPercent,
+            TpaPreAuthChecks = s.TpaPreAuthChecks, TpaRedFlagCheck = s.TpaRedFlagCheck,
+            TpaNonPayableCheck = s.TpaNonPayableCheck, TpaRoomProportionate = s.TpaRoomProportionate, TpaApprovalHeads = s.TpaApprovalHeads, TpaImplants = s.TpaImplants, TpaDoctorQuery = s.TpaDoctorQuery, TpaSentLog = s.TpaSentLog, TpaPrints = s.TpaPrints, TpaRemittanceUpload = s.TpaRemittanceUpload,
+            TpaMouLedger = s.TpaMouLedger, TpaSecondaryPayer = s.TpaSecondaryPayer, TpaDoctorFeeAdjust = s.TpaDoctorFeeAdjust, TpaClaimReopen = s.TpaClaimReopen, TpaPatientWhatsApp = s.TpaPatientWhatsApp, TpaStatusChip = s.TpaStatusChip, TpaClaimPdf = s.TpaClaimPdf, TpaDayCareCycles = s.TpaDayCareCycles,
             PharmacyRoundOffBill = s.PharmacyRoundOffBill,
             PharmacyBillPrintFormat = s.PharmacyBillPrintFormat,
             PharmacyBillNotificationRequired = s.PharmacyBillNotificationRequired,
@@ -1162,6 +1191,12 @@ public class HospitalSettingsController(
             IpdBlockWardGenderMismatch = m.IpdBlockWardGenderMismatch, IpdConsentRequired = m.IpdConsentRequired,
             IpdReleaseBedTo = m.IpdReleaseBedTo == "AVAILABLE" ? "AVAILABLE" : "CLEANING", IpdReservationHoldHours = Math.Clamp(m.IpdReservationHoldHours, 1, 168),
             IpdGatePassStaleBillCheck = m.IpdGatePassStaleBillCheck,
+            TpaIntimationHours = Math.Clamp(m.TpaIntimationHours, 1, 168), TpaPreAuthSlaMinutes = Math.Clamp(m.TpaPreAuthSlaMinutes, 15, 1440),
+            TpaFinalSlaMinutes = Math.Clamp(m.TpaFinalSlaMinutes, 15, 1440), TpaClaimSubmitDays = Math.Clamp(m.TpaClaimSubmitDays, 1, 180),
+            TpaQueryReplyDays = Math.Clamp(m.TpaQueryReplyDays, 1, 60), TpaWarnPercent = Math.Clamp(m.TpaWarnPercent, 50, 100),
+            TpaPreAuthChecks = m.TpaPreAuthChecks, TpaRedFlagCheck = m.TpaRedFlagCheck,
+            TpaNonPayableCheck = m.TpaNonPayableCheck, TpaRoomProportionate = m.TpaRoomProportionate, TpaApprovalHeads = m.TpaApprovalHeads, TpaImplants = m.TpaImplants, TpaDoctorQuery = m.TpaDoctorQuery, TpaSentLog = m.TpaSentLog, TpaPrints = m.TpaPrints, TpaRemittanceUpload = m.TpaRemittanceUpload,
+            TpaMouLedger = m.TpaMouLedger, TpaSecondaryPayer = m.TpaSecondaryPayer, TpaDoctorFeeAdjust = m.TpaDoctorFeeAdjust, TpaClaimReopen = m.TpaClaimReopen, TpaPatientWhatsApp = m.TpaPatientWhatsApp, TpaStatusChip = m.TpaStatusChip, TpaClaimPdf = m.TpaClaimPdf, TpaDayCareCycles = m.TpaDayCareCycles,
             PharmacyRoundOffBill = m.PharmacyRoundOffBill,
             PharmacyBillPrintFormat = m.PharmacyBillPrintFormat is "A5" or "80MM" ? m.PharmacyBillPrintFormat : "A4",
             PharmacyBillNotificationRequired = m.PharmacyBillNotificationRequired,

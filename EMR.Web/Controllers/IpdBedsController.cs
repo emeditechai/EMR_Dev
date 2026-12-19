@@ -69,6 +69,10 @@ public class IpdBedsController(IpdApiClient api, IActionPermissionGuard permissi
             : new { admit = Url.ActionEncrypted("New", "IpdAdmission", new { bedId = b.I("BedId"), patientId = b.NI("ResPatientId") }) });
 
     /// <summary>Bill / advance / balance of the occupied beds (SQLScripts/2645), fetched after the board is drawn.</summary>
+    /// <summary>TPA status of the insured patients (SQLScripts/2698, Hospital Settings > IPD > TPA "status chip"): empty when off.</summary>
+    [HttpGet]
+    public Task<IActionResult> TpaChips() => Read(async () => (await api.SetsAsync("/tpa-desk/chips")).ElementAtOrDefault(0).Items());
+
     [HttpGet]
     public Task<IActionResult> BoardMoney() => Read(async () => await api.GetAsync("/beds/board/money"));
 

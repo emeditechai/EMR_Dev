@@ -721,6 +721,167 @@
                         Off: the final bill can be made earlier and the patient leave later. The gate pass goes on the final bill, the later days are not charged, and the admission log notes them.</div>
                 </div>
 
+                <div class="col-12 small fw-bold text-uppercase mt-4" style="color:#198754;letter-spacing:.05em">TPA / insurance (Insurance Desk)</div>
+                <div class="col-md-3">
+                    <label asp-for="TpaIntimationHours" class="form-label fw-semibold small"></label>
+                    <input asp-for="TpaIntimationHours" type="number" min="1" max="168" class="form-control" />
+                    <div class="form-text">Emergency and planned admissions. A TPA's own value in the TPA master wins.</div>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="TpaPreAuthSlaMinutes" class="form-label fw-semibold small"></label>
+                    <input asp-for="TpaPreAuthSlaMinutes" type="number" min="15" max="1440" class="form-control" />
+                    <div class="form-text">IRDAI: 60 minutes. Also used for enhancements.</div>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="TpaFinalSlaMinutes" class="form-label fw-semibold small"></label>
+                    <input asp-for="TpaFinalSlaMinutes" type="number" min="15" max="1440" class="form-control" />
+                    <div class="form-text">IRDAI: 180 minutes (3 hours) for the discharge authorisation.</div>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="TpaClaimSubmitDays" class="form-label fw-semibold small"></label>
+                    <input asp-for="TpaClaimSubmitDays" type="number" min="1" max="180" class="form-control" />
+                    <div class="form-text">Days after the final bill. A TPA's own value wins.</div>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="TpaQueryReplyDays" class="form-label fw-semibold small"></label>
+                    <input asp-for="TpaQueryReplyDays" type="number" min="1" max="60" class="form-control" />
+                    <div class="form-text">A TPA's own value wins.</div>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="TpaWarnPercent" class="form-label fw-semibold small"></label>
+                    <input asp-for="TpaWarnPercent" type="number" min="50" max="100" class="form-control" />
+                    <div class="form-text">The desk and the case show a warning at this % and at 100 %.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaPreAuthChecks">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaPreAuthChecks"></label>
+                    </div>
+                    <div class="form-text">On: the pre-auth request needs the TPA intimation, the policy check, the patient's consent to share records and the MLC no. of an MLC case (recorded on the Insurance Desk case).</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaRedFlagCheck">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaRedFlagCheck"></label>
+                    </div>
+                    <div class="form-text">On: a claim with a red flag (stay under 24 h, re-admission within 30 days, MLC without number, new policy, bill over approval, under investigation, summary not signed) is sent only with a reason.</div>
+                </div>
+
+                <div class="col-12 small fw-bold text-uppercase mt-4" style="color:#198754;letter-spacing:.05em">TPA / insurance - optional (off = not used)</div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaNonPayableCheck">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaNonPayableCheck"></label>
+                    </div>
+                    <div class="form-text">Bill lines that match the non-payable list (IpdTpaNonPayable, IRDAI items such as gloves, admission kit, toiletries) with their total, also on the interim bill.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaRoomProportionate">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaRoomProportionate"></label>
+                    </div>
+                    <div class="form-text">Room rent above the payer's eligibility (TPA master: % of sum insured or a fixed cap): the proportionate deduction is estimated on the case.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaApprovalHeads">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaApprovalHeads"></label>
+                    </div>
+                    <div class="form-text">Enter the approval letter's amount per head (bed, doctor, lab ...) and compare it with the bill.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaImplants">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaImplants"></label>
+                    </div>
+                    <div class="form-text">Implant name, make, batch, serial, MRP, invoice and sticker, for the claim file.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaDoctorQuery">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaDoctorQuery"></label>
+                    </div>
+                    <div class="form-text">Send a TPA query to the doctor and record the reply; open ones show on the Insurance Desk.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaSentLog">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaSentLog"></label>
+                    </div>
+                    <div class="form-text">Record every document / e-mail sent to the TPA (what, to whom, how).</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaPrints">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaPrints"></label>
+                    </div>
+                    <div class="form-text">Pre-auth request (Part A style), interim bill, claim summary (Part B style) and the patient's estimated share, printed from the case.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaRemittanceUpload">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaRemittanceUpload"></label>
+                    </div>
+                    <div class="form-text">Paste or upload the TPA's remittance advice (CSV: claim no., amount, TDS, deducted) to fill the bulk settlement.</div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaMouLedger">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaMouLedger"></label>
+                    </div>
+                    <div class="form-text">A deduction with reason "MoU discount" goes to the ledger TPA MoU Discount: not collected from the patient, no write-off approval.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaSecondaryPayer">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaSecondaryPayer"></label>
+                    </div>
+                    <div class="form-text">After the first payer settles, claim what it left to the patient from the admission's second payer (payer no. 2). Accounts: patient receivable moves to that TPA.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaDoctorFeeAdjust">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaDoctorFeeAdjust"></label>
+                    </div>
+                    <div class="form-text">Record the amount to adjust from a doctor's fee when the TPA cuts it; the doctor payout team marks it done.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaClaimReopen">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaClaimReopen"></label>
+                    </div>
+                    <div class="form-text">After a grievance / reconsideration, part of the written-off amount is owed by the TPA again and can be settled. Accounts: write-off reversed.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaPatientWhatsApp">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaPatientWhatsApp"></label>
+                    </div>
+                    <div class="form-text">Pre-auth sent, query, approved, enhancement, final sent / approved, rejected: by the branch's WhatsApp set-up, every 5 minutes, 8 am to 9 pm.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaStatusChip">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaStatusChip"></label>
+                    </div>
+                    <div class="form-text">The case's TPA status (and overdue) on the bed board tiles and in the IPD patient header (billing and discharge tabs).</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaClaimPdf">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaClaimPdf"></label>
+                    </div>
+                    <div class="form-text">Claim cover page plus every uploaded claim / pre-auth / TPA document in one PDF, from the Insurance Desk case.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-2 border rounded w-100 bg-light ps-5">
+                        <input class="form-check-input" type="checkbox" role="switch" asp-for="TpaDayCareCycles">
+                        <label class="form-check-label fw-semibold small" asp-for="TpaDayCareCycles"></label>
+                    </div>
+                    <div class="form-text">Chemo / dialysis: an approval covers N cycles; each cycle's day-care admission links to it and gets its own approved amount.</div>
+                </div>
+
                 <div class="col-12 small fw-bold text-uppercase mt-4" style="color:#198754;letter-spacing:.05em">Advance &amp; estimate</div>
                 <div class="col-md-3">
                     <label asp-for="IpdMinAdvanceDays" class="form-label fw-semibold small"></label>
