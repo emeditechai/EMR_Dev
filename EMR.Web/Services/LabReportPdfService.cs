@@ -24,6 +24,10 @@ public interface ILabReportPdfService
 
     /// <summary>Hospital logo bytes for the letterhead (png / jpg inside wwwroot only).</summary>
     byte[]? LoadLogo(string? logoPath);
+    /// <summary>NABL Logo 1 with its blank margins cut off (NABL Group Print, SQLScripts/2690).</summary>
+    byte[]? LoadNablLogo(string? logoPath);
+    /// <summary>Width / height of an image (0 when it cannot be read).</summary>
+    double ImageAspect(byte[]? image);
 
     /// <summary>Reads an uploaded signature from App_Data/signatures (png / jpg only).</summary>
     byte[]? LoadSignature(string? signaturePath);
@@ -464,6 +468,53 @@ public class LabReportPdfService(
         {
             return null;   // a missing signature must never stop a report printing
         }
+    }
+
+    /// <summary>
+    /// NABL Group Print (SQLScripts/2690): NABL Logo 1 with its blank margins cut off (transparent, or white on a jpg), so the
+    /// seals themselves fill the space beside the signatures. The uploaded file is not changed; on any trouble the logo as stored.
+    /// </summary>
+    public byte[]? LoadNablLogo(string? logoPath)
+    {
+        var bytes = LoadLogo(logoPath);
+        if (bytes is null) return null;
+        try
+        {
+            using var bmp = SkiaSharp.SKBitmap.Decode(bytes);
+            if (bmp is null || bmp.Width < 8 || bmp.Height < 8) return bytes;
+            int minX = bmp.Width, minY = bmp.Height, maxX = -1, maxY = -1;
+            for (var y = 0; y < bmp.Height; y++)
+                for (var x = 0; x < bmp.Width; x++)
+                {
+                    var c = bmp.GetPixel(x, y);
+                    if (c.Alpha < 16 || (c.Red > 245 && c.Green > 245 && c.Blue > 245)) continue;   // blank
+                    if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+                }
+            if (maxX < 0) return bytes;   // nothing drawn: keep it as it is
+            var pad = Math.Max(2, (maxY - minY) / 40);
+            var rect = new SkiaSharp.SKRectI(Math.Max(0, minX - pad), Math.Max(0, minY - pad), Math.Min(bmp.Width, maxX + pad + 1), Math.Min(bmp.Height, maxY + pad + 1));
+            if (rect.Width >= bmp.Width - 2 && rect.Height >= bmp.Height - 2) return bytes;   // no margin to cut
+            using var cut = new SkiaSharp.SKBitmap(rect.Width, rect.Height);
+            if (!bmp.ExtractSubset(cut, rect)) return bytes;
+            using var img = SkiaSharp.SKImage.FromBitmap(cut);
+            using var png = img.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+            return png?.ToArray() ?? bytes;
+        }
+        catch
+        {
+            return bytes;
+        }
+    }
+
+    public double ImageAspect(byte[]? image)
+    {
+        if (image is null) return 0;
+        try
+        {
+            using var codec = SkiaSharp.SKCodec.Create(new MemoryStream(image));
+            return codec is null || codec.Info.Height <= 0 ? 0 : (double)codec.Info.Width / codec.Info.Height;
+        }
+        catch { return 0; }
     }
 
     /// <summary>Reads the hospital logo from wwwroot (png/jpg only, and only from inside wwwroot).</summary>

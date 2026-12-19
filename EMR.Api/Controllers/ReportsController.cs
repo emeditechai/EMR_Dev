@@ -151,7 +151,7 @@ public class ReportsController : ControllerBase
             ["doctorip-business"]     = ("dbo.usp_Api_LabReport_DoctorIpBusiness",     new[] { "CommissionStatus" },      new[] { "DoctorId" }),
             ["doctorip-pending"]      = ("dbo.usp_Api_LabReport_DoctorIpPending",      new[] { "ItemType", "Frequency", "BillPayment" }, new[] { "DoctorId" }),
             ["doctorip-unconfigured"] = ("dbo.usp_Api_LabReport_DoctorIpUnconfigured", new[] { "Reason" },                new[] { "DoctorId" }),
-            // Franchise (Com Agent) commission, the same set for LabOrder.AgentCommID (SQLScripts/2690)
+            // Franchise (Com Agent) commission, the same set for LabOrder.AgentCommID (SQLScripts/2691)
             ["agentip-statement"]     = ("dbo.usp_Api_LabReport_AgentIpStatement",     new[] { "ItemType", "PaidStatus" },              new[] { "AgentId" }),
             ["agentip-itemwise"]      = ("dbo.usp_Api_LabReport_AgentIpStatement",     new[] { "ItemType" },              new[] { "AgentId" }),
             ["agentip-business"]      = ("dbo.usp_Api_LabReport_AgentIpBusiness",      new[] { "CommissionStatus" },      new[] { "AgentId" }),

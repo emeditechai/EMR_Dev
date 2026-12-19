@@ -5,7 +5,8 @@
  * prints only the ticked tests - "On Same Page" one after another, or "Category-wise New Page" each Test Category on a new
  * page. The server builds the PDF either way.
  *
- * window.LabReportTestPicker.open({ url, id, scope, bill, onDefault(), onSelected(sampleIds, samePage) })
+ * window.LabReportTestPicker.open({ url, id, scope, bill, onDefault(), onSelected(sampleIds, samePage, nabl) })
+ *   nabl  NABL Group Print (SQLScripts/2690): only the ticked NABL accredited tests, with NABL Logo 1
  *   url   GetReportTestsJson; the tests are read first and the picker opens only when there is a choice to make -
  *         one test, or a failed read, goes straight to the Default Print (the picker never blocks a print).
  */
@@ -46,6 +47,9 @@
                     + '<input class="form-check-input rt-chk" type="checkbox" data-i="' + i + '" checked>'
                     + '<span class="rt-name">' + esc(t.title)
                     + (t.package ? ' <span class="rt-pkg" title="Package">' + esc(t.package) + '</span>' : '')
+                    + (t.nabl ? ' <span class="rt-nabl-tag" title="NABL accredited test">NABL</span>' : '')
+                    // 2690: a profile with NABL and other tests is listed twice - this row is its tests that are not NABL accredited
+                    + (t.split && !t.nabl ? ' <span class="rt-part-tag" title="The tests of this profile that are not NABL accredited - printed apart, under the same profile heading">Non-NABL tests</span>' : '')
                     + (t.parameters > 1 ? '<span class="rt-params">' + t.parameters + ' parameters</span>' : '') + '</span>'
                     + statusBadge(t)
                     + '</label>';
@@ -68,6 +72,11 @@
         $('#rtCount').text($on.length + ' of ' + $all.length + ' test(s) ticked');
         $('#rtSelCount').text($on.length);
         $('#rtSelected, #rtSelectedPaged').prop('disabled', $on.length === 0);
+        // 2690: NABL Group Print needs at least one ticked NABL accredited test; hidden when the report has none
+        const nabl = $on.filter(function () { return !!tests[+$(this).data('i')].nabl; }).length;
+        const anyNabl = tests.some(function (t) { return !!t.nabl; });
+        $('#rtNabl').toggleClass('d-none', !anyNabl).prop('disabled', nabl === 0);
+        $('#rtNablCount').text(nabl);
     }
 
     function close(then) {
@@ -110,14 +119,19 @@
         $('#rtDefault').on('click', function () {
             const c = ctx; close(function () { c.onDefault(); });
         });
-        function printTicked(samePage) {
+        function printTicked(samePage, nabl) {
             const ids = [];
-            $('#rtList .rt-chk:checked').each(function () { (tests[+$(this).data('i')].sampleIds || []).forEach(function (x) { ids.push(x); }); });
-            if (!ids.length) { if (window.toastr) toastr.warning('Tick at least one test to print.'); return; }
-            const c = ctx; close(function () { c.onSelected(ids, samePage); });
+            $('#rtList .rt-chk:checked').each(function () {
+                const t = tests[+$(this).data('i')];
+                if (nabl && !t.nabl) return;   // 2690: NABL Group Print sends only the NABL accredited tests
+                (t.sampleIds || []).forEach(function (x) { ids.push(x); });
+            });
+            if (!ids.length) { if (window.toastr) toastr.warning(nabl ? 'Tick at least one NABL accredited test.' : 'Tick at least one test to print.'); return; }
+            const c = ctx; close(function () { c.onSelected(ids, samePage, !!nabl); });
         }
         $('#rtSelected').on('click', function () { printTicked(true); });          // one after another on the same page
         $('#rtSelectedPaged').on('click', function () { printTicked(false); });    // each Test Category on a new page
+        $('#rtNabl').on('click', function () { printTicked(true, true); });        // 2690: only the NABL accredited tests, with the NABL logo
     });
 
     window.LabReportTestPicker = { open: open };

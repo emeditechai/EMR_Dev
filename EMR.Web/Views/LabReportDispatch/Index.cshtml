@@ -755,10 +755,10 @@
             // Numeric = Lab Report, Template = Microbiology Report: two PDFs of the same bill
             let printReportType = 'Numeric';
             // 2613: the tests ticked in the test picker (SampleCollection ids), printed on the same page; '' = the whole report
-            let printTests = '', printSamePage = false;
+            let printTests = '', printSamePage = false, printNabl = false;   // printNabl: NABL Group Print (SQLScripts/2690)
             const reportUrl = (id, mode) => pdfUrl + '?q=' + encodeURIComponent(encMap[id] || '') + '&mode=' + mode + '&scope=' + printScope
                 + '&reportingType=' + printReportType
-                + (printTests ? '&tests=' + encodeURIComponent(printTests) + '&samePage=' + printSamePage : '') + '&_=' + Date.now();
+                + (printTests ? '&tests=' + encodeURIComponent(printTests) + '&samePage=' + printSamePage + (printNabl ? '&nabl=true' : '') : '') + '&_=' + Date.now();
             const $frame = $('#dispatchPrintFrame'), $loading = $('#printLoading'), $error = $('#printError');
             const $actions = $('#btnReportPrintNow, #btnReportDownload, #btnReportNewTab');
 
@@ -814,7 +814,7 @@
                     const seq = res.headers.get('X-Report-Print-Sequence');
                     $('#printDuplicateChip').toggleClass('d-none', !isDup).text(isDup ? 'DUPLICATE · Print #' + seq : '');
                     $('#printSubtitle').text(tests + ' ' + (printScope === 'approved' ? 'approved' : printScope === 'pending' ? 'validated (not approved)' : 'validated/approved') + ' test(s) on this report'
-                        + (printTests ? (printSamePage ? ' • ticked tests on the same page' : ' • ticked tests, each Test Category on a new page') : '')
+                        + (printTests ? (printNabl ? ' • NABL accredited tests only, with the NABL logo' : printSamePage ? ' • ticked tests on the same page' : ' • ticked tests, each Test Category on a new page') : '')
                         + (watermark ? ' • watermarked until every printed test is approved' : '')
                         + (isDup ? ' • this bill was printed before, so the copy is marked DUPLICATE' : ''));
                 } catch (e) {
@@ -1004,9 +1004,10 @@
                 printReportType = type || 'Numeric';
                 printTests = sel && sel.tests && sel.tests.length ? sel.tests.join(',') : '';
                 printSamePage = !!(printTests && sel.samePage);
+                printNabl = !!(printTests && sel.nabl);
                 printLogged = false;
                 $('#printBillChip').text(bill || '—');
-                $('#dispatchReportTitle').text((printReportType === 'Template' ? 'Microbiology Report' : 'Lab Report') + (printTests ? ' · Selected Tests' : ''));
+                $('#dispatchReportTitle').text((printReportType === 'Template' ? 'Microbiology Report' : 'Lab Report') + (printNabl ? ' · NABL Group' : printTests ? ' · Selected Tests' : ''));
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();
             }
 
@@ -1026,7 +1027,7 @@
                     return window.LabReportTestPicker.open({
                         url: reportTestsUrl, id: id, scope: scope, bill: bill,
                         onDefault: function () { openPdfPrint(id, scope, bill, 'Numeric'); },
-                        onSelected: function (ids, samePage) { openPdfPrint(id, scope, bill, 'Numeric', { tests: ids, samePage: samePage }); }
+                        onSelected: function (ids, samePage, nabl) { openPdfPrint(id, scope, bill, 'Numeric', { tests: ids, samePage: samePage, nabl: nabl }); }
                     });
                 }
                 openPdfPrint(id, scope, bill, type);

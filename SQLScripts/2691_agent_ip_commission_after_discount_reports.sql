@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration: 2690_agent_ip_commission_after_discount_reports.sql
+-- Migration: 2691_agent_ip_commission_after_discount_reports.sql
 -- Description: Agent IP (franchise / Com Agent) commission - commission after discount, and the standard reports.
 --   1. Hospital Settings > LAB (per branch): AgentIpCommissionAfterDiscount, default 0 = No.
 --        No : commission on the item's rate (LabOrderItem.Price), as before.
@@ -594,7 +594,7 @@ OPEN gr; FETCH NEXT FROM gr INTO @role, @pageId, @companyId;
 WHILE @@FETCH_STATUS = 0
 BEGIN
     EXEC dbo.usp_Auth_RolePermission_Upsert @Role_ID = @role, @Page_ID = @pageId, @Permission = 'A', @CompanyId = @companyId,
-         @Reason = N'Franchise commission reports granted to Administrator (script 2690)';
+         @Reason = N'Franchise commission reports granted to Administrator (script 2691)';
     FETCH NEXT FROM gr INTO @role, @pageId, @companyId;
 END
 CLOSE gr; DEALLOCATE gr;
@@ -694,7 +694,7 @@ OPEN ag; FETCH NEXT FROM ag INTO @r, @pg, @perm, @cid;
 WHILE @@FETCH_STATUS = 0
 BEGIN
     EXEC dbo.usp_Auth_RolePermission_Upsert @Role_ID = @r, @Page_ID = @pg, @Permission = @perm, @CompanyId = @cid,
-         @Reason = N'Agent IP Commission: same permission as Doctor IP Commission (script 2690)';
+         @Reason = N'Agent IP Commission: same permission as Doctor IP Commission (script 2691)';
     FETCH NEXT FROM ag INTO @r, @pg, @perm, @cid;
 END
 CLOSE ag; DEALLOCATE ag;
@@ -709,5 +709,5 @@ IF @labMenu IS NOT NULL AND EXISTS (SELECT 1 FROM dbo.PageMaster WHERE Page_Code
          @Show_In_Menu = 0, @Sort_Order = 130, @Icon = N'bi bi-shop me-2 text-primary', @Page_ID = @agPage OUTPUT;
 GO
 
-PRINT 'Script 2690 applied: Agent IP commission after discount, franchise commission reports, franchise run mode.';
+PRINT 'Script 2691 applied: Agent IP commission after discount, franchise commission reports, franchise run mode.';
 GO

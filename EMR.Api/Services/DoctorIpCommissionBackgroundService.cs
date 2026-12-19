@@ -6,7 +6,7 @@ namespace EMR.Api.Services;
 /// Scheduled Doctor IP commission. Every few minutes it asks which branches are due: Hospital Settings mode
 /// Automatic / Both, the branch's run time reached, and not yet run today (Doctor_IP_Commission_RunLog).
 /// Franchise (Agent IP) commission is checked the same way with its own Hospital Settings mode and time
-/// (AgentIpComputeMode / AgentIpAutoRunTime) and its own run log (Agent_IP_Commission_RunLog), SQLScripts/2690.
+/// (AgentIpComputeMode / AgentIpAutoRunTime) and its own run log (Agent_IP_Commission_RunLog), SQLScripts/2691.
 /// Times are the server's local time.
 /// </summary>
 public class DoctorIpCommissionBackgroundService(

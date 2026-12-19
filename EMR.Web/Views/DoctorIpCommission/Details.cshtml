@@ -11,7 +11,7 @@
         Billed = g.Sum(x => x.Billed_Amount), Commission = g.Sum(x => x.Commission_Amount)
     }).OrderBy(b => b.First.Order_Date).ThenBy(b => b.LabOrderId).ToList();
     var paidAmt = Model.Details.Where(d => d.Is_Paid).Sum(d => d.Commission_Amount);
-    // Agent IP (SQLScripts/2690): discount taken off the rate before commission - shown only when any line has one
+    // Agent IP (SQLScripts/2691): discount taken off the rate before commission - shown only when any line has one
     var anyDisc = Model.Details.Any(d => (d.Discount_Amount ?? 0) > 0);
 }
 

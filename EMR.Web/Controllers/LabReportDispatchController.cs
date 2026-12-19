@@ -273,7 +273,7 @@ public class LabReportDispatchController(
     // tests / samePage (SQLScripts/2613): only the tests ticked in the test picker (SampleCollection ids) - samePage = one after
     // another on the same page, otherwise each Test Category on a new page as usual. Without tests: the whole report, as always.
     public async Task<IActionResult> PrintReportPdf(int labOrderId, string mode = "preview", string? scope = null, string? reportingType = null,
-        string? tests = null, bool samePage = false)
+        string? tests = null, bool samePage = false, bool nabl = false)
     {
         // Numeric = the Lab Report (default, as always); Template = the Microbiology Report
         var reportType = LabReportTypes.Normalize(reportingType);
@@ -326,6 +326,15 @@ public class LabReportDispatchController(
                     }
                 });
 
+            // 2690: NABL Group Print - only the NABL accredited tests, with NABL Logo 1
+            if (nabl)
+            {
+                if (!LabReportPrintBuilder.ApplyNablGroups(vm))
+                    return Conflict(new { message = "None of the tests to print is NABL accredited (Investigation Master > NABL Accredited Test). Use Default Print." });
+                vm.NablLogo = reportPdfService.LoadNablLogo(vm.NablLogoPath);
+                vm.NablLogoAspect = reportPdfService.ImageAspect(vm.NablLogo);
+            }
+
             var pdf = LabReportPdfDocument.Generate(vm, reportPdfService.LoadLogo(vm.HospitalLogoPath));
 
             // Recorded only once the document exists, so a failed render is never counted as a print.
@@ -335,7 +344,7 @@ public class LabReportDispatchController(
                     + $"({(vm.IsDuplicate ? $"duplicate copy, print #{vm.PrintSequence}" : "original copy")}"
                     + $"{(scope == LabReportPrintBuilder.ScopeApproved ? ", approved tests only" : "")}"
                     + $"{(scope == LabReportPrintBuilder.ScopePending ? $", {LabReportPdfService.PendingCopyMarker}" : "")}"
-                    + $"{(sampleIds is not null ? $", {vm.IncludedTestCount} selected test(s){(samePage ? " on the same page" : ", each Test Category on a new page")}" : "")}).",
+                    + $"{(sampleIds is not null ? $", {vm.IncludedTestCount} selected test(s){(vm.NablGroupPrint ? ", NABL accredited tests only, with the NABL logo" : samePage ? " on the same page" : ", each Test Category on a new page")}" : "")}).",
                     vm.PrintSequence);
 
             var safeBill = new string((vm.BillNo ?? $"Order{labOrderId}").Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray());

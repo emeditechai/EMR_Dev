@@ -700,12 +700,11 @@
   "version": "1.62"
  },
  {
-  "by": "purojitbhar",
+  "by": "abhikporel",
   "changes": [
-   "HospitalSettings: new column(s) AgentIpCommissionAfterDiscount, AgentIpComputeMode, AgentIpAutoRunTime",
    "LabOrderItem: new column(s) is_AgentIPGenerated"
   ],
-  "date": "19 Dec 2026",
+  "date": "18 Dec 2026",
   "version": "1.63"
  }
 ]

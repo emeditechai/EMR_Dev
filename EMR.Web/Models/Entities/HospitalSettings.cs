@@ -285,9 +285,9 @@ public class HospitalSettings
     public TimeSpan? DoctorIpAutoRunTime { get; set; }
     /// <summary>Doctor IP: include lab bills that are not fully paid (default No = they wait for the next cycle after payment). SQLScripts/2534.</summary>
     public bool DoctorIpIncludeUnpaidBills { get; set; } = false;
-    /// <summary>Agent IP (franchise / Com Agent) commission on the rate less the bill's discount (default No = on the rate). SQLScripts/2690.</summary>
+    /// <summary>Agent IP (franchise / Com Agent) commission on the rate less the bill's discount (default No = on the rate). SQLScripts/2691.</summary>
     public bool AgentIpCommissionAfterDiscount { get; set; } = false;
-    /// <summary>How franchise (Agent IP) commission is computed: Manual / Automatic / Both, separate from Doctor IP. SQLScripts/2690.</summary>
+    /// <summary>How franchise (Agent IP) commission is computed: Manual / Automatic / Both, separate from Doctor IP. SQLScripts/2691.</summary>
     [System.ComponentModel.DataAnnotations.MaxLength(10)]
     public string AgentIpComputeMode { get; set; } = "Manual";
     /// <summary>Time of day the scheduled franchise commission job runs (Automatic / Both).</summary>

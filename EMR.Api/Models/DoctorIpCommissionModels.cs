@@ -104,8 +104,8 @@ public class DoctorIpCommissionDetailItem
     public string? Paid_Reference { get; set; }
     public string? Paid_Remarks { get; set; }
     public string? Paid_By_Name { get; set; }
-    /// <summary>Agent IP only (SQLScripts/2690): the item's rate and the discount taken off it before commission
-    /// (Billed_Amount = rate - discount). Null for doctor rows and for agent rows computed before 2690.</summary>
+    /// <summary>Agent IP only (SQLScripts/2691): the item's rate and the discount taken off it before commission
+    /// (Billed_Amount = rate - discount). Null for doctor rows and for agent rows computed before 2691.</summary>
     public decimal? Rate_Amount { get; set; }
     public decimal? Discount_Percent { get; set; }
     public decimal? Discount_Amount { get; set; }
@@ -159,8 +159,8 @@ public class DoctorIpCommissionPendingTest
     public bool Is_Waiting_Payment { get; set; }
     public DateTime? Omitted_On { get; set; }
     public string? Omitted_By_Name { get; set; }
-    /// <summary>Agent IP only (SQLScripts/2690): the item's rate and the discount taken off it before commission
-    /// (Billed_Amount = rate - discount). Null for doctor rows and for agent rows computed before 2690.</summary>
+    /// <summary>Agent IP only (SQLScripts/2691): the item's rate and the discount taken off it before commission
+    /// (Billed_Amount = rate - discount). Null for doctor rows and for agent rows computed before 2691.</summary>
     public decimal? Rate_Amount { get; set; }
     public decimal? Discount_Percent { get; set; }
     public decimal? Discount_Amount { get; set; }

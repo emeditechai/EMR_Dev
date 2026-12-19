@@ -18604,45 +18604,6 @@
    "type": "nvarchar"
   },
   {
-   "col": "AgentIpCommissionAfterDiscount",
-   "def": "((0))",
-   "descr": null,
-   "ident": false,
-   "len": 1,
-   "nullable": false,
-   "ord": 193,
-   "prec": 1,
-   "scale": 0,
-   "tbl": "HospitalSettings",
-   "type": "bit"
-  },
-  {
-   "col": "AgentIpComputeMode",
-   "def": "('Manual')",
-   "descr": null,
-   "ident": false,
-   "len": 10,
-   "nullable": false,
-   "ord": 194,
-   "prec": 0,
-   "scale": 0,
-   "tbl": "HospitalSettings",
-   "type": "varchar"
-  },
-  {
-   "col": "AgentIpAutoRunTime",
-   "def": null,
-   "descr": null,
-   "ident": false,
-   "len": 3,
-   "nullable": true,
-   "ord": 195,
-   "prec": 8,
-   "scale": 0,
-   "tbl": "HospitalSettings",
-   "type": "time"
-  },
-  {
    "col": "IdentificationTypeId",
    "def": null,
    "descr": null,
@@ -63286,7 +63247,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-19T10:52:14",
+ "extracted_on": "2026-12-18T13:51:14",
  "fk": [
   {
    "col": "LedgerId",
@@ -67753,11 +67714,6 @@
    "tbl": "Agent_IP_Commission_Omitted"
   },
   {
-   "col": "Run_ID",
-   "k": 1,
-   "tbl": "Agent_IP_Commission_RunLog"
-  },
-  {
    "col": "Agent_IP_Dtl_ID",
    "k": 1,
    "tbl": "Agent_IP_Dtl"
@@ -70711,7 +70667,6 @@
   "Agent_IP_Commission_Dtl",
   "Agent_IP_Commission_Hdr",
   "Agent_IP_Commission_Omitted",
-  "Agent_IP_Commission_RunLog",
   "Agent_IP_Dtl",
   "Agent_IP_Hdr",
   "AiAssistEntry",
@@ -71428,11 +71383,6 @@
    "cols": "LabOrderItemId",
    "idx": "UX_Agent_IP_Commission_Omitted_Item",
    "tbl": "Agent_IP_Commission_Omitted"
-  },
-  {
-   "cols": "Branch_ID, Run_Date",
-   "idx": "UX_Agent_IP_Commission_RunLog",
-   "tbl": "Agent_IP_Commission_RunLog"
   },
   {
    "cols": "Agent_IP_Hdr_ID, Item_Type, Test_ID",

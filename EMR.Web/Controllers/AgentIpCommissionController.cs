@@ -17,7 +17,7 @@ namespace EMR.Web.Controllers;
 /// the rates of its IP for Agent, by the same rules as <see cref="DoctorIpCommissionController"/> (SQLScripts/2689).
 /// Confidential: opens only while Doctor IP is unlocked with the company access code (one unlock for all Doctor IP
 /// screens). Uses the Doctor IP Commission views with <see cref="DoctorIpCommissionIndexViewModel.IsAgent"/> set.
-/// The Reports > LAB franchise commission pages in this controller (SQLScripts/2690) need only their page permission.
+/// The Reports > LAB franchise commission pages in this controller (SQLScripts/2691) need only their page permission.
 /// </summary>
 [Authorize]
 public class AgentIpCommissionController(
@@ -309,7 +309,7 @@ public class AgentIpCommissionController(
         }
     }
 
-    /// <summary>Hospital Settings > LAB: the franchise commission run mode and time (separate from Doctor IP, SQLScripts/2690).</summary>
+    /// <summary>Hospital Settings > LAB: the franchise commission run mode and time (separate from Doctor IP, SQLScripts/2691).</summary>
     private async Task<(string Mode, TimeSpan? RunTime)> RunSettingsAsync(int branchId)
     {
         var s = await dbContext.HospitalSettings.AsNoTracking()

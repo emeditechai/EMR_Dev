@@ -927,7 +927,7 @@ namespace EMR.Web.Controllers
         /// tests / samePage (SQLScripts/2635, Custom Print): only the tests ticked in the test picker (SampleCollection ids) -
         /// samePage = one after another on the same page, else each Test Category on a new page. Without tests: as always.
         public async Task<IActionResult> PrintReportPdf(int labOrderId, bool download = false, bool conditions = true, string? scope = null, string? reportingType = null,
-            string? tests = null, bool samePage = false)
+            string? tests = null, bool samePage = false, bool nabl = false)
         {
             if (labOrderId <= 0)
                 return BadRequest(new { message = "Valid LabOrderId is required." });
@@ -965,6 +965,15 @@ namespace EMR.Web.Controllers
                             _ => "Nothing to print yet. Validate at least one test to print a report."
                         }
                     });
+
+                // 2690: NABL Group Print - only the NABL accredited tests, with NABL Logo 1
+                if (nabl)
+                {
+                    if (!LabReportPrintBuilder.ApplyNablGroups(vm))
+                        return Conflict(new { message = "None of the tests to print is NABL accredited (Investigation Master > NABL Accredited Test). Use Default Print." });
+                    vm.NablLogo = reportPdfService.LoadNablLogo(vm.NablLogoPath);
+                    vm.NablLogoAspect = reportPdfService.ImageAspect(vm.NablLogo);
+                }
 
                 var pdf = LabReportPdfDocument.Generate(vm, reportPdfService.LoadLogo(vm.HospitalLogoPath), conditions);
 
