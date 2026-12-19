@@ -1158,6 +1158,56 @@
                 })();
             </script>
 
+            <div class="lab-section-title">Franchise (Com Agent) Commission</div>
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="lab-param" style="--lp:#b45309;--lp-bg:#fef3c7;">
+                        <div class="lp-icon"><i class="bi bi-shop"></i></div>
+                        <div class="lp-body w-100">
+                            <div class="lp-label">Franchise Commission Run</div>
+                            <div class="lp-desc">Manual: from the Agent IP Commission screen. Automatic: by the scheduled job. Both: either way. Separate from Doctor IP.</div>
+                            <select asp-for="AgentIpComputeMode" class="form-select form-select-sm mt-2" id="selAgentIpMode">
+                                <option value="Manual">Manual</option>
+                                <option value="Automatic">Automatic (scheduled)</option>
+                                <option value="Both">Both</option>
+                            </select>
+                            <span asp-validation-for="AgentIpComputeMode" class="text-danger small d-block mt-1"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-xl-4" id="divAgentIpRunTime">
+                    <div class="lab-param" style="--lp:#0369a1;--lp-bg:#e0f2fe;">
+                        <div class="lp-icon"><i class="bi bi-alarm-fill"></i></div>
+                        <div class="lp-body w-100">
+                            <div class="lp-label">Franchise Scheduled Time <span class="text-danger">*</span></div>
+                            <div class="lp-desc">Time of day (server time) the scheduled job computes commission for franchises whose disbursal period has closed.</div>
+                            <input asp-for="AgentIpAutoRunTime" type="time" class="form-control form-control-sm mt-2" />
+                            <span asp-validation-for="AgentIpAutoRunTime" class="text-danger small d-block mt-1"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="lab-param" style="--lp:#7c3aed;--lp-bg:#ede9fe;">
+                        <div class="lp-icon"><i class="bi bi-percent"></i></div>
+                        <div class="lp-body">
+                            <div class="lp-label">Franchise Commission After Discount</div>
+                            <div class="lp-desc">Yes: the Com Agent (franchise) commission is worked out on each test's rate less the bill's discount. A discount in % is taken off each rate; a discount in amount is turned into a % of the rates it was given on, then taken off each rate; a department-wise or membership discount uses the test's own discount. No: commission on the full rate.</div>
+                            <div class="form-check form-switch lp-switch ps-0">
+                                <input class="form-check-input" type="checkbox" role="switch" asp-for="AgentIpCommissionAfterDiscount">
+                                <label class="form-check-label" asp-for="AgentIpCommissionAfterDiscount">Deduct the discount before franchise commission</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <script>
+                (function () {
+                    var sel = document.getElementById('selAgentIpMode'), box = document.getElementById('divAgentIpRunTime');
+                    function sync() { box.style.display = sel.value === 'Manual' ? 'none' : ''; }
+                    sel.addEventListener('change', sync); sync();
+                })();
+            </script>
+
             <div class="lab-section-title">Membership Card</div>
             <div class="row g-3 mb-4">
                 <div class="col-12 col-md-6 col-xl-3">

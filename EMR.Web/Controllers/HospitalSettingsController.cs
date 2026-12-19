@@ -585,6 +585,9 @@ public class HospitalSettingsController(
         model.DoctorIpComputeMode = string.IsNullOrWhiteSpace(model.DoctorIpComputeMode) ? "Manual" : model.DoctorIpComputeMode;
         if (model.DoctorIpComputeMode != "Manual" && !TimeSpan.TryParse(model.DoctorIpAutoRunTime, out _))
             ModelState.AddModelError(nameof(model.DoctorIpAutoRunTime), "Enter the scheduled time for the automatic Doctor IP commission run.");
+        model.AgentIpComputeMode = string.IsNullOrWhiteSpace(model.AgentIpComputeMode) ? "Manual" : model.AgentIpComputeMode;
+        if (model.AgentIpComputeMode != "Manual" && !TimeSpan.TryParse(model.AgentIpAutoRunTime, out _))
+            ModelState.AddModelError(nameof(model.AgentIpAutoRunTime), "Enter the scheduled time for the automatic franchise commission run.");
 
         if (!ModelState.IsValid)
         {
@@ -665,6 +668,9 @@ public class HospitalSettingsController(
             existing.LabReportConditionsPrintRequired = model.LabReportConditionsPrintRequired;
             existing.DoctorIpComputeMode = model.DoctorIpComputeMode;
             existing.DoctorIpIncludeUnpaidBills = model.DoctorIpIncludeUnpaidBills;
+            existing.AgentIpCommissionAfterDiscount = model.AgentIpCommissionAfterDiscount;
+            existing.AgentIpComputeMode = model.AgentIpComputeMode;
+            existing.AgentIpAutoRunTime = model.AgentIpComputeMode != "Manual" && TimeSpan.TryParse(model.AgentIpAutoRunTime, out var agRun) ? agRun : null;
             existing.MembershipCardNoPrefix = string.IsNullOrWhiteSpace(model.MembershipCardNoPrefix) ? "MC" : model.MembershipCardNoPrefix.Trim().ToUpperInvariant();
             existing.MembershipCardWhatsAppRequired = model.MembershipCardWhatsAppRequired;
             existing.MembershipCardEmailRequired = model.MembershipCardEmailRequired;
@@ -934,6 +940,9 @@ public class HospitalSettingsController(
             LabReportConditionsPrintRequired = s.LabReportConditionsPrintRequired,
             DoctorIpComputeMode = string.IsNullOrWhiteSpace(s.DoctorIpComputeMode) ? "Manual" : s.DoctorIpComputeMode,
             DoctorIpIncludeUnpaidBills = s.DoctorIpIncludeUnpaidBills,
+            AgentIpCommissionAfterDiscount = s.AgentIpCommissionAfterDiscount,
+            AgentIpComputeMode = string.IsNullOrWhiteSpace(s.AgentIpComputeMode) ? "Manual" : s.AgentIpComputeMode,
+            AgentIpAutoRunTime = s.AgentIpAutoRunTime.HasValue ? s.AgentIpAutoRunTime.Value.ToString(@"hh\:mm") : null,
             MembershipCardNoPrefix = string.IsNullOrWhiteSpace(s.MembershipCardNoPrefix) ? "MC" : s.MembershipCardNoPrefix,
             MembershipCardWhatsAppRequired = s.MembershipCardWhatsAppRequired,
             MembershipCardEmailRequired = s.MembershipCardEmailRequired,
@@ -1093,6 +1102,9 @@ public class HospitalSettingsController(
             LabReportConditionsPrintRequired = m.LabReportConditionsPrintRequired,
             DoctorIpComputeMode = m.DoctorIpComputeMode,
             DoctorIpIncludeUnpaidBills = m.DoctorIpIncludeUnpaidBills,
+            AgentIpCommissionAfterDiscount = m.AgentIpCommissionAfterDiscount,
+            AgentIpComputeMode = string.IsNullOrWhiteSpace(m.AgentIpComputeMode) ? "Manual" : m.AgentIpComputeMode,
+            AgentIpAutoRunTime = m.AgentIpComputeMode != "Manual" && TimeSpan.TryParse(m.AgentIpAutoRunTime, out var agRun) ? agRun : null,
             MembershipCardNoPrefix = string.IsNullOrWhiteSpace(m.MembershipCardNoPrefix) ? "MC" : m.MembershipCardNoPrefix.Trim().ToUpperInvariant(),
             MembershipCardWhatsAppRequired = m.MembershipCardWhatsAppRequired,
             MembershipCardEmailRequired = m.MembershipCardEmailRequired,

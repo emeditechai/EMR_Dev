@@ -5,6 +5,8 @@ namespace EMR.Api.Services;
 /// <summary>
 /// Scheduled Doctor IP commission. Every few minutes it asks which branches are due: Hospital Settings mode
 /// Automatic / Both, the branch's run time reached, and not yet run today (Doctor_IP_Commission_RunLog).
+/// Franchise (Agent IP) commission is checked the same way with its own Hospital Settings mode and time
+/// (AgentIpComputeMode / AgentIpAutoRunTime) and its own run log (Agent_IP_Commission_RunLog), SQLScripts/2690.
 /// Times are the server's local time.
 /// </summary>
 public class DoctorIpCommissionBackgroundService(
@@ -28,7 +30,8 @@ public class DoctorIpCommissionBackgroundService(
         {
             try
             {
-                await RunDueBranchesAsync();
+                await RunDueBranchesAsync(agent: false);
+                await RunDueBranchesAsync(agent: true);
             }
             catch (Exception ex)
             {
@@ -44,15 +47,17 @@ public class DoctorIpCommissionBackgroundService(
         catch (OperationCanceledException) { return false; }
     }
 
-    private async Task RunDueBranchesAsync()
+    private async Task RunDueBranchesAsync(bool agent)
     {
         using var scope = serviceProvider.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IDoctorIpCommissionService>();
         var now = DateTime.Now;
 
-        foreach (var branch in await service.GetDueBranchesAsync(now))
+        var party = agent ? "Agent IP" : "Doctor IP";
+
+        foreach (var branch in await service.GetDueBranchesAsync(now, agent))
         {
-            var runId = await service.StartRunAsync(branch.Branch_ID, now);
+            var runId = await service.StartRunAsync(branch.Branch_ID, now, agent);
             if (runId == null) continue;   // another instance took today's run
 
             int items = 0, failed = 0;
@@ -61,11 +66,8 @@ public class DoctorIpCommissionBackgroundService(
             var schedules = new List<DoctorIpCommissionDueSchedule>();
             try
             {
-                schedules = (await service.GetDueSchedulesAsync(now, branch.Branch_ID)).ToList();
-                // Agent IP commission (LabOrder.AgentCommID) runs in the same daily branch run.
-                var agentSchedules = (await service.GetDueSchedulesAsync(now, branch.Branch_ID, agent: true)).ToList();
-                agentSchedules.ForEach(a => a.Agent = true);
-                schedules.AddRange(agentSchedules);
+                schedules = (await service.GetDueSchedulesAsync(now, branch.Branch_ID, agent)).ToList();
+                schedules.ForEach(s => s.Agent = agent);
                 foreach (var s in schedules)
                 {
                     try
@@ -88,8 +90,8 @@ public class DoctorIpCommissionBackgroundService(
                     {
                         failed++;
                         message = ex.Message;
-                        logger.LogError(ex, "Doctor IP Commission: branch {BranchId}, {Party} {DoctorId} ({Frequency}) failed.",
-                            s.Branch_ID, s.Agent ? "agent" : "doctor", s.Doctor_ID, s.Frequency_Of_Disbursal);
+                        logger.LogError(ex, "{Party} Commission: branch {BranchId}, {DoctorId} ({Frequency}) failed.",
+                            party, s.Branch_ID, s.Doctor_ID, s.Frequency_Of_Disbursal);
                     }
                 }
             }
@@ -97,13 +99,13 @@ public class DoctorIpCommissionBackgroundService(
             {
                 failed++;
                 message = ex.Message;
-                logger.LogError(ex, "Doctor IP Commission: branch {BranchId} failed.", branch.Branch_ID);
+                logger.LogError(ex, "{Party} Commission: branch {BranchId} failed.", party, branch.Branch_ID);
             }
 
             await service.FinishRunAsync(runId.Value, schedules.Count, items, commission, failed,
-                message is { Length: > 500 } ? message[..500] : message);
-            logger.LogInformation("Doctor IP Commission: branch {BranchId} scheduled run done - {Schedules} doctor period(s) due, {Items} item(s), commission {EMR.Common.EmrCurrency.Number(Commission)}, {Failed} failure(s).",
-                branch.Branch_ID, schedules.Count, items, commission, failed);
+                message is { Length: > 500 } ? message[..500] : message, agent);
+            logger.LogInformation("{Party} Commission: branch {BranchId} scheduled run done - {Schedules} period(s) due, {Items} item(s), commission {Commission}, {Failed} failure(s).",
+                party, branch.Branch_ID, schedules.Count, items, EMR.Common.EmrCurrency.Number(commission), failed);
         }
     }
 }

@@ -15,9 +15,17 @@
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1">
                     <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
-                    <li class="breadcrumb-item text-muted">IPD Master</li>
-                    <li class="breadcrumb-item"><a asp-controller="DoctorIp" asp-action="Index">Doctor IP</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">@(Model.IsAgent ? "Agent Commission" : "Commission")</li>
+                    @if (Model.IsAgent)
+                    {
+                        <li class="breadcrumb-item text-muted">LAB</li>
+                        <li class="breadcrumb-item active" aria-current="page">Franchise Commission</li>
+                    }
+                    else
+                    {
+                        <li class="breadcrumb-item text-muted">IPD Master</li>
+                        <li class="breadcrumb-item"><a asp-controller="DoctorIp" asp-action="Index">Doctor IP</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Commission</li>
+                    }
                 </ol>
             </nav>
             <h4 class="fw-bold mb-0 text-primary"><i class="bi bi-calculator me-2"></i>@Model.Title</h4>
@@ -27,14 +35,15 @@
             <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2" title="Locks again after this long without activity">
                 <i class="bi bi-unlock me-1"></i>Unlocked - @Model.UnlockMinutesLeft min
             </span>
-            <a asp-controller="DoctorIp" asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-shield-lock me-1"></i>Doctor IP Master</a>
             @if (Model.IsAgent)
             {
-                <a asp-controller="DoctorIpCommission" asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-person-badge me-1"></i>Doctor IP Commission</a>
+                @* the franchise rates are kept on the IP master as "IP for Agent" *@
+                <a asp-controller="DoctorIp" asp-action="Index" asp-encrypted-route-ipFor="Agent" class="btn btn-outline-secondary btn-sm"><i class="bi bi-percent me-1"></i>IP for Agent (rates)</a>
+                <a asp-controller="AgentIpCommission" asp-action="ReportStatement" class="btn btn-outline-primary btn-sm"><i class="bi bi-receipt-cutoff me-1"></i>Franchise reports</a>
             }
             else
             {
-                <a asp-controller="AgentIpCommission" asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-shop me-1"></i>Agent IP Commission</a>
+                <a asp-controller="DoctorIp" asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-shield-lock me-1"></i>Doctor IP Master</a>
             }
             <form asp-controller="DoctorIp" asp-action="Lock" method="post" class="d-inline">
                 @Html.AntiForgeryToken()
@@ -67,7 +76,13 @@
         }
         else
         {
-            <span class="text-muted">- the scheduled job runs daily at <strong>@(Model.AutoRunTime?.ToString(@"hh\:mm") ?? "--:--")</strong> for doctors whose disbursal period has closed@(Model.ComputeMode == "Automatic" ? "; the Calculate button is switched off." : ", and you can also calculate from this screen.")</span>
+            <span class="text-muted">- the scheduled job runs daily at <strong>@(Model.AutoRunTime?.ToString(@"hh\:mm") ?? "--:--")</strong> for @(Model.IsAgent ? "franchises" : "doctors") whose disbursal period has closed@(Model.ComputeMode == "Automatic" ? "; the Calculate button is switched off." : ", and you can also calculate from this screen.")</span>
+        }
+        @if (Model.IsAgent)
+        {
+            <span class="vr mx-1"></span>
+            <span>Commission after discount: <strong>@(Model.CommissionAfterDiscount ? "Yes" : "No")</strong></span>
+            <span class="text-muted">- @(Model.CommissionAfterDiscount ? "the bill's discount is taken off each test's rate before the commission %" : "commission on the full rate of each test")</span>
         }
         <span class="text-muted ms-auto">Set in Hospital Settings &rsaquo; LAB.</span>
     </div>
@@ -287,7 +302,7 @@
             <div class="modal-header">
                 <div>
                     <h5 class="modal-title fw-bold" id="ipTestsTitle"><i class="bi bi-list-check me-2"></i>Select tests</h5>
-                    <div class="small text-muted">Orders @Model.FromDate.ToString("dd-MMM-yyyy") to @Model.ToDate.ToString("dd-MMM-yyyy"). Untick a test to omit it from the IP calculation.</div>
+                    <div class="small text-muted">Orders @Model.FromDate.ToString("dd-MMM-yyyy") to @Model.ToDate.ToString("dd-MMM-yyyy"). Untick a test, or a whole bill, to omit it from the IP calculation.</div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -304,7 +319,7 @@
                             <tr>
                                 <th class="ps-3" style="width:40px"><input type="checkbox" class="form-check-input" id="ipAll" title="Include / omit all shown" /></th>
                                 <th>Bill</th><th>Date</th><th>Patient</th><th>Test / Profile / Package</th>
-                                <th class="text-end">Billed (@(EmrCurrency.Symbol))</th><th class="text-end">Rate %</th><th class="text-end pe-3">Commission (@(EmrCurrency.Symbol))</th>
+                                <th class="text-end">@(Model.IsAgent ? "Commission on" : "Billed") (@(EmrCurrency.Symbol))</th><th class="text-end">Rate %</th><th class="text-end pe-3">Commission (@(EmrCurrency.Symbol))</th>
                             </tr>
                         </thead>
                         <tbody id="ipTests"></tbody>
@@ -334,121 +349,8 @@
 <link href="~/lib/select2/dist/css/select2.min.css" rel="stylesheet" />
 <script src="~/lib/select2/dist/js/select2.min.js"></script>
 <script>$(function () { $('.select2').select2({ width: '100%' }); });</script>
-<script>
-(function () {
-    const from = '@from', to = '@to', idParam = '@idParam';
-    const modalEl = document.getElementById('ipTestsModal');
-    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-    const body = document.getElementById('ipTests');
-    const saveBtn = document.getElementById('ipSave');
-    const calcBtn = document.getElementById('ipSaveCalc');
-    const canOmit = !!saveBtn;
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const money = n => Number(n || 0).toLocaleString('@(EmrCurrency.Culture)', { minimumFractionDigits: @(EmrCurrency.Decimals), maximumFractionDigits: @(EmrCurrency.Decimals) });
-    const day = d => new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-    const token = () => document.querySelector('#ipCalcForm input[name="__RequestVerificationToken"]').value;
-    let doctorId = null, tests = [], changed = false;
-
-    document.querySelectorAll('.ip-select').forEach(b => b.addEventListener('click', () => open(b.dataset.doctor, b.dataset.name)));
-
-    async function open(id, name) {
-        doctorId = id; changed = false;
-        document.getElementById('ipTestsTitle').innerHTML = '<i class="bi bi-list-check me-2"></i>Select tests - ' + esc(name);
-        document.getElementById('ipFilter').value = '';
-        document.getElementById('ipReason').value = '';
-        body.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4"><span class="spinner-border spinner-border-sm me-2"></span>Loading tests...</td></tr>';
-        document.getElementById('ipTotals').textContent = '';
-        modal.show();
-        try {
-            const res = await fetch('@Url.Action("PendingTests")?' + new URLSearchParams({ [idParam]: id, fromDate: from, toDate: to }));
-            if (!(res.headers.get('content-type') || '').includes('json')) { location.reload(); return; }
-            const data = await res.json();
-            if (!data.success) { body.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">' + esc(data.message) + '</td></tr>'; return; }
-            tests = data.tests.map(t => ({ ...t, include: !t.Is_Omitted }));
-            render();
-        } catch { body.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">Could not load the tests. Try again.</td></tr>'; }
-    }
-
-    function shown() {
-        const q = document.getElementById('ipFilter').value.trim().toLowerCase();
-        return tests.filter(t => !q || [t.BillNo, t.Patient_Name, t.Test_Code, t.Test_Name].some(v => String(v ?? '').toLowerCase().includes(q)));
-    }
-
-    function render() {
-        const rows = shown();
-        body.innerHTML = rows.length ? rows.map(t => `
-            <tr class="${t.include ? '' : 'table-secondary text-muted'}">
-                <td class="ps-3"><input type="checkbox" class="form-check-input ip-chk" data-id="${t.LabOrderItemId}" ${t.include ? 'checked' : ''} ${canOmit ? '' : 'disabled'}></td>
-                <td class="small font-monospace">${esc(t.BillNo)}</td>
-                <td class="small">${day(t.Order_Date)}</td>
-                <td>${esc(t.Patient_Name)}</td>
-                <td><div class="${t.include ? 'fw-semibold' : 'text-decoration-line-through'}">${esc(t.Test_Name)}</div>
-                    <div class="small text-muted">${esc(t.Test_Code || '')} · ${esc(t.Item_Type)}${t.Is_Omitted ? ' · <span class="text-secondary"><i class="bi bi-slash-circle me-1"></i>omitted' + (t.Omitted_By_Name ? ' by ' + esc(t.Omitted_By_Name) : '') + (t.Omit_Reason ? ': ' + esc(t.Omit_Reason) : '') + '</span>' : ''}${t.Is_Waiting_Payment ? ' · <span class="text-info-emphasis"><i class="bi bi-hourglass me-1"></i>bill not fully paid (due @(EmrCurrency.Symbol)' + money(t.Bill_Balance_Due) + '), waits for payment</span>' : ''}</div></td>
-                <td class="text-end">${money(t.Billed_Amount)}</td>
-                <td class="text-end">${money(t.Commission_Rate)}</td>
-                <td class="text-end pe-3 fw-semibold">${t.include ? money(t.Commission_Amount) : '<span class="text-muted">0.00</span>'}</td>
-            </tr>`).join('') : '<tr><td colspan="8" class="text-center text-muted py-4">No pending tests.</td></tr>';
-        const inc = tests.filter(t => t.include && !t.Is_Waiting_Payment), om = tests.filter(t => !t.include), wt = tests.filter(t => t.include && t.Is_Waiting_Payment);
-        document.getElementById('ipTotals').innerHTML =
-            `<span class="me-3">Included <strong>${inc.length}</strong> · commission <strong>${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(money(inc.reduce((a, t) => a + t.Commission_Amount, 0)))}</strong></span>` +
-            (wt.length ? `<span class="me-3 text-info-emphasis">Waiting payment <strong>${wt.length}</strong> · ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(money(wt.reduce((a, t) => a + t.Commission_Amount, 0)))}</span>` : '') +
-            `<span class="text-muted">Omitted <strong>${om.length}</strong> · ${(window.emrMoneyText ?? (v => '@(EmrCurrency.Symbol)' + v))(money(om.reduce((a, t) => a + t.Commission_Amount, 0)))}</span>`;
-        const all = document.getElementById('ipAll');
-        all.disabled = !canOmit || !rows.length;
-        all.checked = rows.length > 0 && rows.every(t => t.include);
-        all.indeterminate = rows.some(t => t.include) && !all.checked;
-    }
-
-    body.addEventListener('change', e => {
-        const c = e.target.closest('.ip-chk'); if (!c) return;
-        const t = tests.find(x => x.LabOrderItemId == c.dataset.id); if (t) { t.include = c.checked; changed = true; render(); }
-    });
-    const setShown = on => { if (!canOmit) return; shown().forEach(t => t.include = on); changed = true; render(); };
-    document.getElementById('ipAll').addEventListener('change', e => setShown(e.target.checked));
-    document.querySelectorAll('.ip-bulk').forEach(b => b.addEventListener('click', () => setShown(b.dataset.on === '1')));
-    document.getElementById('ipFilter').addEventListener('input', render);
-
-    async function save() {
-        const omit = tests.filter(t => !t.include && !t.Is_Omitted).map(t => t.LabOrderItemId);
-        const include = tests.filter(t => t.include && t.Is_Omitted).map(t => t.LabOrderItemId);
-        if (!omit.length && !include.length) return { success: true, omitted: 0, restored: 0 };
-        const fd = new FormData();
-        fd.append(idParam, doctorId); fd.append('fromDate', from); fd.append('toDate', to);
-        fd.append('omitIds', omit.join(',')); fd.append('includeIds', include.join(','));
-        fd.append('reason', document.getElementById('ipReason').value);
-        fd.append('__RequestVerificationToken', token());
-        const res = await fetch('@Url.Action("SaveOmitted")', { method: 'POST', body: fd });
-        if (!(res.headers.get('content-type') || '').includes('json')) { location.reload(); return null; }
-        return await res.json();
-    }
-
-    async function run(btn, thenCalculate) {
-        const old = btn.innerHTML; btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving';
-        try {
-            const r = await save();
-            if (!r) return;
-            if (!r.success) { Swal.fire({ icon: 'error', text: r.message }); return; }
-            if (thenCalculate) {
-                const included = tests.filter(t => t.include && !t.Is_Waiting_Payment).length;
-                if (!included) { Swal.fire({ icon: 'warning', text: 'Nothing can be calculated: the remaining tests are omitted or their bills are not fully paid yet. The selection is saved.' }).then(() => location.reload()); return; }
-                const ok = await Swal.fire({ icon: 'question', title: 'Calculate commission?', html: `${included} test(s) will be calculated for this @(Model.Party.ToLowerInvariant()). Computed tests are locked and will not be calculated again.`, showCancelButton: true, confirmButtonText: 'Calculate' });
-                if (!ok.isConfirmed) { if (r.omitted || r.restored) location.reload(); return; }
-                document.getElementById('ipCalcDoctor').value = doctorId;
-                document.getElementById('ipCalcForm').submit();
-                return;
-            }
-            await Swal.fire({ icon: 'success', title: 'Selection saved', text: `${r.omitted} test(s) omitted, ${r.restored} included again.`, timer: 2200, showConfirmButton: false });
-            location.reload();
-        } catch { Swal.fire({ icon: 'error', text: 'Could not save the selection. Try again.' }); }
-        finally { btn.disabled = false; btn.innerHTML = old; }
-    }
-    if (saveBtn) saveBtn.addEventListener('click', () => run(saveBtn, false));
-    if (calcBtn) calcBtn.addEventListener('click', () => run(calcBtn, true));
-
-    modalEl.addEventListener('hide.bs.modal', e => {
-        if (changed && canOmit && !confirm('Close without saving the test selection?')) e.preventDefault();
-    });
-})();
-</script>
+<script>window.ipCommission = { from: '@from', to: '@to', idParam: '@idParam', party: '@(Model.Party.ToLowerInvariant())',
+    pendingTestsUrl: '@Url.Action("PendingTests")', saveOmittedUrl: '@Url.Action("SaveOmitted")',
+    culture: '@(EmrCurrency.Culture)', decimals: @(EmrCurrency.Decimals), symbol: '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(EmrCurrency.Symbol))' };</script>
+<script src="~/js/views/DoctorIpCommission/Index.js" asp-append-version="true"></script>
 }

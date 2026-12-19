@@ -87,24 +87,24 @@ public class DoctorIpCommissionService(IDbConnectionFactory db) : IDoctorIpCommi
             new { Today = today.Date, BranchId = branchId }, commandType: CommandType.StoredProcedure);
     }
 
-    public async Task<IEnumerable<DoctorIpCommissionDueBranch>> GetDueBranchesAsync(DateTime now)
+    public async Task<IEnumerable<DoctorIpCommissionDueBranch>> GetDueBranchesAsync(DateTime now, bool agent = false)
     {
         using var con = db.CreateConnection();
-        return await con.QueryAsync<DoctorIpCommissionDueBranch>("usp_DoctorIpCommission_GetDueBranches",
+        return await con.QueryAsync<DoctorIpCommissionDueBranch>(Sp(agent, "GetDueBranches"),
             new { Now = now }, commandType: CommandType.StoredProcedure);
     }
 
-    public async Task<long?> StartRunAsync(int branchId, DateTime runDate)
+    public async Task<long?> StartRunAsync(int branchId, DateTime runDate, bool agent = false)
     {
         using var con = db.CreateConnection();
-        return await con.QueryFirstOrDefaultAsync<long?>("usp_DoctorIpCommission_StartRun",
+        return await con.QueryFirstOrDefaultAsync<long?>(Sp(agent, "StartRun"),
             new { BranchId = branchId, RunDate = runDate.Date }, commandType: CommandType.StoredProcedure);
     }
 
-    public async Task FinishRunAsync(long runId, int schedulesDue, int itemsComputed, decimal totalCommission, int failedCount, string? message)
+    public async Task FinishRunAsync(long runId, int schedulesDue, int itemsComputed, decimal totalCommission, int failedCount, string? message, bool agent = false)
     {
         using var con = db.CreateConnection();
-        await con.ExecuteAsync("usp_DoctorIpCommission_FinishRun",
+        await con.ExecuteAsync(Sp(agent, "FinishRun"),
             new { RunId = runId, SchedulesDue = schedulesDue, ItemsComputed = itemsComputed, TotalCommission = totalCommission, FailedCount = failedCount, Message = message },
             commandType: CommandType.StoredProcedure);
     }

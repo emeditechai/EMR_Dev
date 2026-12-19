@@ -2,7 +2,7 @@
 @{
     var isAgent = ViewData["IsAgent"] as bool? == true;   // Agent IP Commission page (AgentIpCommissionController)
     var perm = isAgent ? "MASTER.AGENTIP_COMMISSION" : "MASTER.DOCTORIP_COMMISSION";
-    var listTitle = isAgent ? "Agent IP Commission" : "Doctor IP Commission";
+    var listTitle = isAgent ? "Franchise (Agent IP) Commission" : "Doctor IP Commission";
     ViewData["Title"] = listTitle + " Details";
     var h = Model.Header;
     var bills = Model.Details.GroupBy(d => d.LabOrderId).Select(g => new
@@ -11,6 +11,8 @@
         Billed = g.Sum(x => x.Billed_Amount), Commission = g.Sum(x => x.Commission_Amount)
     }).OrderBy(b => b.First.Order_Date).ThenBy(b => b.LabOrderId).ToList();
     var paidAmt = Model.Details.Where(d => d.Is_Paid).Sum(d => d.Commission_Amount);
+    // Agent IP (SQLScripts/2690): discount taken off the rate before commission - shown only when any line has one
+    var anyDisc = Model.Details.Any(d => (d.Discount_Amount ?? 0) > 0);
 }
 
 <div class="container-fluid px-4 py-3">
@@ -19,7 +21,7 @@
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1">
                     <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
-                    <li class="breadcrumb-item text-muted">IPD Master</li>
+                    <li class="breadcrumb-item text-muted">@(isAgent ? "LAB" : "IPD Master")</li>
                     <li class="breadcrumb-item"><a asp-action="Index" asp-encrypted-route-tab="computed">@listTitle</a></li>
                     <li class="breadcrumb-item active">Details</li>
                 </ol>
@@ -66,7 +68,7 @@
                     <tr>
                         <th class="ps-3" style="width:36px"><input type="checkbox" class="form-check-input" id="chkAll" title="Select all bills" /></th>
                         <th>Bill No</th><th>Order Date</th><th>Patient</th><th>Type</th><th>Test / Profile / Package</th>
-                        <th class="text-end">Billed (@(EmrCurrency.Symbol))</th><th class="text-end">Commission %</th><th class="text-end">Commission (@(EmrCurrency.Symbol))</th><th class="pe-3">Commission paid</th>
+                        @if (anyDisc) { <th class="text-end">Rate (@(EmrCurrency.Symbol))</th><th class="text-end">Discount (@(EmrCurrency.Symbol))</th> }<th class="text-end">@(anyDisc ? "Commission on" : "Billed") (@(EmrCurrency.Symbol))</th><th class="text-end">Commission %</th><th class="text-end">Commission (@(EmrCurrency.Symbol))</th><th class="pe-3">Commission paid</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -86,6 +88,11 @@
                                 }
                                 <td>@d.Item_Type</td>
                                 <td><span class="font-monospace small text-muted me-1">@d.Test_Code</span>@d.Test_Name</td>
+                                @if (anyDisc)
+                                {
+                                    <td class="text-end">@EmrCurrency.Number(d.Rate_Amount ?? d.Billed_Amount)</td>
+                                    <td class="text-end">@if ((d.Discount_Amount ?? 0) > 0) { <span class="text-danger">@EmrCurrency.Number(d.Discount_Amount!.Value)</span><div class="small text-muted">@((d.Discount_Percent ?? 0).ToString("0.##"))%</div> } else { <span class="text-muted">-</span> }</td>
+                                }
                                 <td class="text-end">@EmrCurrency.Number(d.Billed_Amount)</td>
                                 <td class="text-end">@d.Commission_Rate.ToString("0.##")</td>
                                 <td class="text-end fw-semibold">@EmrCurrency.Number(d.Commission_Amount)</td>
@@ -110,6 +117,11 @@
                     }
                     <tr class="table-light fw-bold">
                         <td colspan="6" class="ps-3">Total</td>
+                        @if (anyDisc)
+                        {
+                            <td class="text-end">@EmrCurrency.Number(Model.Details.Sum(d => d.Rate_Amount ?? d.Billed_Amount))</td>
+                            <td class="text-end text-danger">@EmrCurrency.Number(Model.Details.Sum(d => d.Discount_Amount ?? 0))</td>
+                        }
                         <td class="text-end">@EmrCurrency.Number(Model.Details.Sum(d => d.Billed_Amount))</td>
                         <td></td>
                         <td class="text-end">@EmrCurrency.Number(Model.Details.Sum(d => d.Commission_Amount))</td>

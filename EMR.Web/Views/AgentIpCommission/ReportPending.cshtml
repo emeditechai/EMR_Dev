@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "Franchise Commission Pending";
+    ViewData["ReportSubtitle"] = "Com Agent tests that have a commission rate but are not computed yet";
+    ViewData["ReportIcon"] = "bi-hourglass-split";
+    ViewData["ReportAccent"] = "#b45309";
+    ViewData["DateLabel"] = "order date";
+    ViewData["ScopeNote"] = "Confidential - all Com Agents (franchises) of this branch";
+}
+<partial name="~/Views/Reports/_LabReportShell.cshtml" />
+
+@section Scripts {
+<script src="~/js/lab-report.js" asp-append-version="true"></script>
+<script>window.agentIpReport = { dataUrl: '@Url.Action("GetReportData", "AgentIpCommission")', branchName: '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(User.FindFirst("BranchName")?.Value ?? ""))' };</script>
+<script src="~/js/views/AgentIpCommission/ReportPending.js" asp-append-version="true"></script>
+}

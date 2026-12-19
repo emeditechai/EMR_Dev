@@ -17,11 +17,13 @@ namespace EMR.Web.Controllers;
 /// the rates of its IP for Agent, by the same rules as <see cref="DoctorIpCommissionController"/> (SQLScripts/2689).
 /// Confidential: opens only while Doctor IP is unlocked with the company access code (one unlock for all Doctor IP
 /// screens). Uses the Doctor IP Commission views with <see cref="DoctorIpCommissionIndexViewModel.IsAgent"/> set.
+/// The Reports > LAB franchise commission pages in this controller (SQLScripts/2690) need only their page permission.
 /// </summary>
 [Authorize]
 public class AgentIpCommissionController(
     IDoctorIpCommissionApiClient apiClient,
     IDoctorIpApiClient doctorIpApiClient,
+    IReportApiClient reportApiClient,
     ApplicationDbContext dbContext,
     IAuditLogService auditLogService) : Controller
 {
@@ -38,8 +40,18 @@ public class AgentIpCommissionController(
         return long.TryParse(raw, out var ticks) ? new DateTime(ticks, DateTimeKind.Utc) : null;
     }
 
+    // Reports > LAB pages: governed by the normal page permission only, no access code (as the Doctor IP reports).
+    private static readonly string[] OpenActions =
+        [nameof(ReportBusiness), nameof(ReportStatement), nameof(ReportItemWise), nameof(ReportPending), nameof(ReportUnconfigured), nameof(GetReportData)];
+
     public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
+        if (OpenActions.Contains(context.RouteData.Values["action"]?.ToString(), StringComparer.OrdinalIgnoreCase))
+        {
+            await next();
+            return;
+        }
+
         var until = UnlockedUntil();
         if (until == null || until.Value < DateTime.UtcNow)
         {
@@ -78,11 +90,13 @@ public class AgentIpCommissionController(
             var until = UnlockedUntil();
             var (mode, runTime) = await RunSettingsAsync(branchId.Value);
             if (manual && mode == "Automatic")
-                TempData["ErrorMessage"] = "IP commission is set to Automatic in Hospital Settings, so it cannot be run manually. Change the run mode to Manual or Both to calculate from this screen.";
+                TempData["ErrorMessage"] = "Franchise commission is set to Automatic in Hospital Settings > LAB, so it cannot be run manually. Change Franchise Commission Run to Manual or Both to calculate from this screen.";
 
             return View(IndexView, new DoctorIpCommissionIndexViewModel
             {
                 IsAgent = true,
+                CommissionAfterDiscount = await dbContext.HospitalSettings.AsNoTracking()
+                    .Where(x => x.BranchId == branchId.Value && x.IsActive).Select(x => x.AgentIpCommissionAfterDiscount).FirstOrDefaultAsync(),
                 ComputeMode = mode,
                 AutoRunTime = runTime,
                 PendingItems = pending.ToList(),
@@ -114,7 +128,7 @@ public class AgentIpCommissionController(
         if (!branchId.HasValue) return RedirectToAction(nameof(Index));
         if ((await RunSettingsAsync(branchId.Value)).Mode == "Automatic")
         {
-            TempData["ErrorMessage"] = "IP commission is set to Automatic in Hospital Settings; it is computed by the scheduled job only.";
+            TempData["ErrorMessage"] = "Franchise commission is set to Automatic in Hospital Settings > LAB; it is computed by the scheduled job only.";
             return this.RedirectToActionEncrypted(nameof(Index), new { agentId });
         }
         if (fromDate == default || toDate == default || toDate.Date < fromDate.Date)
@@ -295,13 +309,62 @@ public class AgentIpCommissionController(
         }
     }
 
-    /// <summary>Hospital Settings > LAB: the Doctor IP run mode and time also govern Agent IP commission.</summary>
+    /// <summary>Hospital Settings > LAB: the franchise commission run mode and time (separate from Doctor IP, SQLScripts/2690).</summary>
     private async Task<(string Mode, TimeSpan? RunTime)> RunSettingsAsync(int branchId)
     {
         var s = await dbContext.HospitalSettings.AsNoTracking()
             .Where(x => x.BranchId == branchId && x.IsActive)
-            .Select(x => new { x.DoctorIpComputeMode, x.DoctorIpAutoRunTime })
+            .Select(x => new { x.AgentIpComputeMode, x.AgentIpAutoRunTime })
             .FirstOrDefaultAsync();
-        return (string.IsNullOrWhiteSpace(s?.DoctorIpComputeMode) ? "Manual" : s!.DoctorIpComputeMode, s?.DoctorIpAutoRunTime);
+        return (string.IsNullOrWhiteSpace(s?.AgentIpComputeMode) ? "Manual" : s!.AgentIpComputeMode, s?.AgentIpAutoRunTime);
+    }
+
+    // ── Reports > LAB > Franchise commission (Views/AgentIpCommission/Report*.cshtml on the shared LAB report shell) ──
+
+    private static readonly Dictionary<string, string[]> ReportFilters = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["agentip-business"]     = ["agentId", "commissionStatus"],
+        ["agentip-statement"]    = ["agentId", "itemType", "paidStatus"],
+        ["agentip-itemwise"]     = ["agentId", "itemType"],
+        ["agentip-pending"]      = ["agentId", "itemType", "frequency", "billPayment"],
+        ["agentip-unconfigured"] = ["agentId", "reason"],
+    };
+
+    [HttpGet] public IActionResult ReportBusiness() => View();
+    [HttpGet] public IActionResult ReportStatement() => View();
+    [HttpGet] public IActionResult ReportItemWise() => View();
+    [HttpGet] public IActionResult ReportPending() => View();
+    [HttpGet] public IActionResult ReportUnconfigured() => View();
+
+    [HttpGet]
+    public async Task<IActionResult> GetReportData(string report, string fromDate, string toDate, string? search)
+    {
+        if (string.IsNullOrWhiteSpace(report) || !ReportFilters.TryGetValue(report, out var filters))
+            return Json(new { success = false, message = "Unknown report." });
+        var branchId = User.GetCurrentBranchId();
+        if (!branchId.HasValue) return Json(new { success = false, message = "Select a branch first." });
+
+        if (!DateTime.TryParse(fromDate, out var fDate)) fDate = DateTime.Today;
+        if (!DateTime.TryParse(toDate, out var tDate)) tDate = DateTime.Today;
+        if (tDate < fDate) (fDate, tDate) = (tDate, fDate);
+        if ((tDate - fDate).TotalDays > 366)
+            return Json(new { success = false, message = "Please select a date range of up to one year." });
+
+        var query = new Dictionary<string, string?>
+        {
+            ["branchId"] = branchId.Value.ToString(),
+            ["fromDate"] = fDate.ToString("yyyy-MM-dd"),
+            ["toDate"] = tDate.ToString("yyyy-MM-dd"),
+            ["search"] = search,
+            ["userId"] = User.GetUserId().ToString(),
+            ["isAdmin"] = "true",
+            ["isSuperAdmin"] = User.IsSuperAdmin() ? "true" : "false"
+        };
+        foreach (var f in filters) query[f] = Request.Query[f].ToString();
+
+        var result = await reportApiClient.RunLabReportRawAsync(report, query);
+        if (!result.IsSuccess)
+            return Json(new { success = false, message = result.ErrorMessage ?? "Unable to load the report." });
+        return Content("{\"success\":true,\"scope\":\"ALL\",\"data\":" + result.Data + "}", "application/json");
     }
 }

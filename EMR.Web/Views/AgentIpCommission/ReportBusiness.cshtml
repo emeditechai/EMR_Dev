@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "Franchise (Com Agent) Business";
+    ViewData["ReportSubtitle"] = "B2C lab bills of each Com Agent (franchise), with commission computed and pending";
+    ViewData["ReportIcon"] = "bi-person-badge";
+    ViewData["ReportAccent"] = "#1d4ed8";
+    ViewData["DateLabel"] = "order date";
+    ViewData["ScopeNote"] = "Confidential - all Com Agents (franchises) of this branch";
+}
+<partial name="~/Views/Reports/_LabReportShell.cshtml" />
+
+@section Scripts {
+<script src="~/js/lab-report.js" asp-append-version="true"></script>
+<script>window.agentIpReport = { dataUrl: '@Url.Action("GetReportData", "AgentIpCommission")', branchName: '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(User.FindFirst("BranchName")?.Value ?? ""))' };</script>
+<script src="~/js/views/AgentIpCommission/ReportBusiness.js" asp-append-version="true"></script>
+}

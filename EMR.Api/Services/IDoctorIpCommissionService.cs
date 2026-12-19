@@ -12,7 +12,8 @@ public interface IDoctorIpCommissionService
     Task<IEnumerable<DoctorIpCommissionListItem>> GetListAsync(int? branchId, int? doctorId, DateTime? fromDate, DateTime? toDate, int? companyId, bool agent = false);
     Task<DoctorIpCommissionDetail?> GetDetailAsync(long commissionHdrId, bool agent = false);
     Task<IEnumerable<DoctorIpCommissionDueSchedule>> GetDueSchedulesAsync(DateTime today, int? branchId = null, bool agent = false);
-    Task<IEnumerable<DoctorIpCommissionDueBranch>> GetDueBranchesAsync(DateTime now);
-    Task<long?> StartRunAsync(int branchId, DateTime runDate);
-    Task FinishRunAsync(long runId, int schedulesDue, int itemsComputed, decimal totalCommission, int failedCount, string? message);
+    /// <param name="agent">true: franchise (Agent IP) run - own Hospital Settings mode / time and run log (SQLScripts/2690).</param>
+    Task<IEnumerable<DoctorIpCommissionDueBranch>> GetDueBranchesAsync(DateTime now, bool agent = false);
+    Task<long?> StartRunAsync(int branchId, DateTime runDate, bool agent = false);
+    Task FinishRunAsync(long runId, int schedulesDue, int itemsComputed, decimal totalCommission, int failedCount, string? message, bool agent = false);
 }

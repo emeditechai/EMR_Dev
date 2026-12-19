@@ -19,7 +19,9 @@ public class DoctorIpCommissionIndexViewModel
 
     /// <summary>Agent IP commission page (AgentIpCommissionController): the party is the B2C bill's Com Agent (franchise).</summary>
     public bool IsAgent { get; set; }
-    public string Title => IsAgent ? "Agent IP Commission" : "Doctor IP Commission";
+    /// <summary>Agent page: Hospital Settings > LAB "Franchise commission after discount" (SQLScripts/2690).</summary>
+    public bool CommissionAfterDiscount { get; set; }
+    public string Title => IsAgent ? "Franchise (Agent IP) Commission" : "Doctor IP Commission";
     public string Party => IsAgent ? "Agent" : "Doctor";
     public string PermissionPage => IsAgent ? "MASTER.AGENTIP_COMMISSION" : "MASTER.DOCTORIP_COMMISSION";
 }

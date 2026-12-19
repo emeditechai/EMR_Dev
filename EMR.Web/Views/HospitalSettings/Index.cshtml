@@ -665,6 +665,34 @@ else
                 </div>
             </div>
 
+            <div class="lab-section-title">Franchise (Com Agent) Commission</div>
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="lab-param" style="--lp:#b45309;--lp-bg:#fef3c7;">
+                        <div class="lp-icon"><i class="bi bi-shop"></i></div>
+                        <div>
+                            <div class="lp-label">Franchise Commission Run</div>
+                            <div class="lp-desc">Manual: from the Agent IP Commission screen. Automatic: by the scheduled job. Both: either way.</div>
+                            <span class="lp-pill yes"><i class="bi bi-gear-fill"></i>@((Model.AgentIpComputeMode ?? "Manual").ToUpperInvariant())</span>
+                            @if (Model.AgentIpComputeMode != "Manual" && !string.IsNullOrEmpty(Model.AgentIpAutoRunTime))
+                            {
+                                <span class="lp-pill yes ms-1"><i class="bi bi-alarm-fill"></i>DAILY AT @Model.AgentIpAutoRunTime</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="lab-param" style="--lp:#7c3aed;--lp-bg:#ede9fe;">
+                        <div class="lp-icon"><i class="bi bi-percent"></i></div>
+                        <div>
+                            <div class="lp-label">Franchise Commission After Discount</div>
+                            <div class="lp-desc">Yes: the Com Agent commission is on each test's rate less the bill's discount (an amount discount is turned into a % first). No: on the full rate.</div>
+                            <span class="lp-pill @(Model.AgentIpCommissionAfterDiscount ? "yes" : "no")"><i class="bi @(Model.AgentIpCommissionAfterDiscount ? "bi-check-circle-fill" : "bi-x-circle-fill")"></i>@(Model.AgentIpCommissionAfterDiscount ? "YES" : "NO")</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="lab-section-title">Membership Card</div>
             <div class="row g-3 mb-4">
                 <div class="col-12 col-md-6 col-xl-4">

@@ -235,6 +235,16 @@ public class HospitalSettingsViewModel
 
     [Display(Name = "Doctor IP: Include Bills Not Fully Paid")]
     public bool DoctorIpIncludeUnpaidBills { get; set; } = false;   // "HH:mm" string for HTML time input
+
+    [Display(Name = "Franchise Commission After Discount")]
+    public bool AgentIpCommissionAfterDiscount { get; set; } = false;
+
+    [Display(Name = "Franchise Commission Run")]
+    [RegularExpression("^(Manual|Automatic|Both)$", ErrorMessage = "Choose Manual, Automatic or Both.")]
+    public string AgentIpComputeMode { get; set; } = "Manual";
+
+    [Display(Name = "Franchise Scheduled Time")]
+    public string? AgentIpAutoRunTime { get; set; }   // "HH:mm" for the HTML time input
     [Display(Name = "Required Patient Portal")]
     public bool LabPatientPortalRequired { get; set; }
 
