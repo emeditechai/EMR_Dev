@@ -17,6 +17,9 @@ public interface ILabCriticalNotificationService
     void QueueSend(IReadOnlyCollection<long> communicationIds);
 
     Task SendAsync(IReadOnlyCollection<long> communicationIds);
+
+    /// <summary>Sends messages already claimed with usp_LabCritical_ClaimForSend (SQLScripts/2701).</summary>
+    Task SendClaimedAsync(IReadOnlyCollection<long> communicationIds);
 }
 
 public class LabCriticalNotificationService(
@@ -67,6 +70,20 @@ public class LabCriticalNotificationService(
 
     public async Task SendAsync(IReadOnlyCollection<long> communicationIds)
     {
+        List<long> claimed;
+        using (var con = db.CreateConnection())
+        {
+            // claim first (SQLScripts/2701): the sweeper below may be looking at the same queued message
+            claimed = (await con.QueryAsync<long>("dbo.usp_LabCritical_ClaimForSend",
+                new { CommunicationIds = string.Join(",", communicationIds) }, commandType: CommandType.StoredProcedure)).ToList();
+            if (claimed.Count == 0) return;
+        }
+        await SendClaimedAsync(claimed);
+    }
+
+    public async Task SendClaimedAsync(IReadOnlyCollection<long> communicationIds)
+    {
+        if (communicationIds.Count == 0) return;
         List<MessageRow> rows;
         using (var con = db.CreateConnection())
         {
@@ -154,5 +171,36 @@ public class LabCriticalNotificationService(
             + EmailLayout.P($"{E(f.RecordedBy)}<br>{E(f.LabName)}", muted: true),
             heading: "Critical value alert",
             organisation: f.LabName);
+    }
+}
+
+/// <summary>
+/// Sends critical value messages queued where EMR.Web did not see the save (SQLScripts/2701): the Nursing Station mobile app
+/// informs the under-care doctor through EMR.Api (POST api/ipd/lab-critical/inform), which only queues the WhatsApp / e-mail.
+/// Every 20 seconds this claims what has been QUEUED for 15 seconds or more and sends it through the branch's configuration.
+/// </summary>
+public sealed class LabCriticalQueueSweeper(IServiceScopeFactory scopeFactory, ILogger<LabCriticalQueueSweeper> logger) : BackgroundService
+{
+    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(20);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        try { await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken); } catch (OperationCanceledException) { return; }
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                using var scope = scopeFactory.CreateScope();
+                List<long> ids;
+                using (var con = scope.ServiceProvider.GetRequiredService<IDbConnectionFactory>().CreateConnection())
+                {
+                    ids = (await con.QueryAsync<long>("dbo.usp_LabCritical_ClaimForSend", new { CommunicationIds = (string?)null, OlderThanSeconds = 15 },
+                        commandType: CommandType.StoredProcedure)).ToList();
+                }
+                if (ids.Count > 0) await scope.ServiceProvider.GetRequiredService<ILabCriticalNotificationService>().SendClaimedAsync(ids);
+            }
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested) { logger.LogError(ex, "[LAB-CRITICAL] Queue sweep failed"); }
+            try { await Task.Delay(Interval, stoppingToken); } catch (OperationCanceledException) { return; }
+        }
     }
 }

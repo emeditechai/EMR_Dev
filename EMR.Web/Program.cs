@@ -365,6 +365,7 @@ builder.Services.AddScoped<ILabReportEmailService,            LabReportEmailServ
 builder.Services.AddScoped<ILabReportWhatsAppService,         LabReportWhatsAppService>();
 builder.Services.AddScoped<IMembershipPointsWhatsAppService, MembershipPointsWhatsAppService>();
 builder.Services.AddScoped<ILabCriticalNotificationService,   LabCriticalNotificationService>();
+builder.Services.AddHostedService<LabCriticalQueueSweeper>();   // sends what the Nursing Station app queued through EMR.Api (SQLScripts/2701)
 // the bell: in-app notifications pushed live to the signed-in user (SQLScripts/2263)
 builder.Services.AddSignalR();
 builder.Services.AddScoped<EMR.Web.Services.Notifications.INotificationService, EMR.Web.Services.Notifications.NotificationService>();
