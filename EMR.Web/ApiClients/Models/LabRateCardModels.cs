@@ -9,6 +9,8 @@ public class LabRateCardHeaderModel
     public int? B2CIdentity_ID { get; set; }
     public string? Entity_Name { get; set; }
     public string Rate_Type { get; set; } = string.Empty;
+    public int? TariffCategoryId { get; set; }
+    public string? TariffCategoryName { get; set; }
     public DateTime Effective_From { get; set; }
     public DateTime Effective_To { get; set; }
     /// <summary>Government scheme rate list (e.g. WBHS): each line carries the scheme's own code.</summary>
@@ -61,6 +63,8 @@ public class LabRateCardSaveRequestModel
     /// <summary>Government scheme rate list (e.g. WBHS): each line carries the scheme's own code.</summary>
     public bool Is_Govt_Scheme { get; set; }
     public string? Scheme_Name { get; set; }
+    /// <summary>IPD lists only: tariff category (TPA rate card); null = every payer.</summary>
+    public int? TariffCategoryId { get; set; }
     public bool Status { get; set; }
     public int? UserId { get; set; }
     public List<LabRateCardDetailModel> Details { get; set; } = [];

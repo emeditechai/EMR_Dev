@@ -61,6 +61,7 @@
             <thead>
                 <tr>
                     <th>Branch</th>
+                    @if (rp != "MASTER.LABRATELISTB2C") { <th>Tariff Category</th> }
                     <th>Effective From</th>
                     <th>Effective To</th>
                     <th>Items Count</th>
@@ -95,6 +96,7 @@
             },
             columns: [
                 { data: 'Branch_Name' },
+                @if (rp != "MASTER.LABRATELISTB2C") { <text>{ data: 'TariffCategoryName' },</text> }
                 { 
                     data: 'Effective_From',
                     render: function(data) { return data ? data.substring(0,10) : ''; }

@@ -22,6 +22,9 @@ public class LabRateCardFormViewModel
     public SelectList? FranchiseList { get; set; }
     public SelectList? CorporateList { get; set; }
     public string Rate_Type { get; set; } = "B2C";
+    /// <summary>IPD lists only: the tariff category (a TPA's rate card) the list is for; empty = every payer.</summary>
+    public int? TariffCategoryId { get; set; }
+    public SelectList? TariffCategoryList { get; set; }
     public DateTime Effective_From { get; set; } = DateTime.Today;
     public DateTime Effective_To { get; set; } = new DateTime(2099, 12, 31);
     public bool Status { get; set; } = true;

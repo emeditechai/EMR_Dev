@@ -85,6 +85,7 @@ public class LabRateCardService(IDbConnectionFactory db) : ILabRateCardService
         p.Add("@Effective_To", req.Effective_To);
         p.Add("@Status", req.Status);
         p.Add("@UserId", req.UserId);
+        p.Add("@TariffCategoryId", req.Rate_Type == "IPD" ? req.TariffCategoryId : null);
         p.Add("@Details", dt.AsTableValuedParameter("dbo.udt_LabRateCardDetail"));
 
         await con.ExecuteAsync("usp_Api_LabRateCardMaster_Save", p, commandType: CommandType.StoredProcedure);

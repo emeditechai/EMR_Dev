@@ -58,6 +58,12 @@ public class LabRateListIpdController(
         catch { return []; }
     }
 
+    // tariff categories of the company: an IPD LAB list can be for one of them (a TPA's rate card); empty = every payer
+    private async Task<SelectList> GetTariffCategoryListAsync(int? selected) =>
+        new(await dbContext.TariffCategoryMasters.Where(t => t.CompanyId == User.GetCompanyId() && (t.IsActive || t.TariffCategoryId == selected))
+            .OrderBy(t => t.Name).Select(t => new SelectListItem { Value = t.TariffCategoryId.ToString(), Text = t.Name }).ToListAsync(),
+            "Value", "Text", selected);
+
     private async Task<List<SelectListItem>> GetSubCategoryListAsync()
     {
         try
@@ -145,6 +151,7 @@ public class LabRateListIpdController(
             item.Branch_ID,
             item.Branch_Name,
             item.Rate_Type,
+            TariffCategoryName = item.TariffCategoryName ?? "All payers",
             item.Effective_From,
             item.Effective_To,
             item.Status,
@@ -174,7 +181,8 @@ public class LabRateListIpdController(
             SourceBranchList = new SelectList(allBranches, "Value", "Text"),
             DepartmentList = new SelectList(depts, "Value", "Text"),
             CategoryList = new SelectList(cats, "Value", "Text"),
-            SubCategoryList = new SelectList(subCats, "Value", "Text")
+            SubCategoryList = new SelectList(subCats, "Value", "Text"),
+            TariffCategoryList = await GetTariffCategoryListAsync(null)
         };
         return View("~/Views/LabRateListB2C/Form.cshtml", vm);
     }
@@ -207,6 +215,8 @@ public class LabRateListIpdController(
             CompanyId = item.Header.CompanyId,
             Branch_ID = item.Header.Branch_ID,
             Rate_Type = item.Header.Rate_Type,
+            TariffCategoryId = item.Header.TariffCategoryId,
+            TariffCategoryList = await GetTariffCategoryListAsync(item.Header.TariffCategoryId),
             Effective_From = item.Header.Effective_From,
             Effective_To = item.Header.Effective_To,
             Status = item.Header.Status,
@@ -252,6 +262,7 @@ public class LabRateListIpdController(
             vm.DepartmentList = new SelectList(depts, "Value", "Text");
             vm.CategoryList = new SelectList(cats, "Value", "Text");
             vm.SubCategoryList = new SelectList(subCats, "Value", "Text");
+            vm.TariffCategoryList = await GetTariffCategoryListAsync(vm.TariffCategoryId);
             return View("~/Views/LabRateListB2C/Form.cshtml", vm);
         }
 
@@ -268,6 +279,7 @@ public class LabRateListIpdController(
                 CompanyId = vm.CompanyId,
                 Branch_ID = vm.Branch_ID,
                 Rate_Type = vm.Rate_Type,
+                TariffCategoryId = vm.TariffCategoryId,
                 Effective_From = vm.Effective_From,
                 Effective_To = vm.Effective_To,
                 Status = vm.Status,
@@ -293,6 +305,7 @@ public class LabRateListIpdController(
             vm.DepartmentList = new SelectList(depts, "Value", "Text");
             vm.CategoryList = new SelectList(cats, "Value", "Text");
             vm.SubCategoryList = new SelectList(subCats, "Value", "Text");
+            vm.TariffCategoryList = await GetTariffCategoryListAsync(vm.TariffCategoryId);
             return View("~/Views/LabRateListB2C/Form.cshtml", vm);
         }
     }

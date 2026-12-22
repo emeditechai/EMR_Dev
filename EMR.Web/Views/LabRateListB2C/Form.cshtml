@@ -33,6 +33,16 @@
                     </select>
                     <span asp-validation-for="Branch_ID" class="text-danger"></span>
                 </div>
+                @if (rk == "IPD")
+                {
+                    <div class="col-md-3">
+                        <label asp-for="TariffCategoryId" class="form-label">Tariff Category (TPA rate card)</label>
+                        <select asp-for="TariffCategoryId" asp-items="Model.TariffCategoryList" class="form-select select2">
+                            <option value="">All payers (common list)</option>
+                        </select>
+                        <small class="text-muted">A TPA list needs only the tests whose rate differs; the rest come from its fallback category, then the common list.</small>
+                    </div>
+                }
                 <div class="col-md-3">
                     <label asp-for="Effective_From" class="form-label">Effective From <span class="text-danger">*</span></label>
                     <input asp-for="Effective_From" class="form-control" type="date" required />
