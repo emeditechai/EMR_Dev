@@ -25,15 +25,21 @@
             <h4 class="fw-bold mb-0 text-primary">
                 <i class="bi bi-pencil-square me-2"></i>Edit Report Template
             </h4>
-            <small class="text-muted">Editing all sections for: <strong>@Model.Test_Name</strong></small>
+            <small class="text-muted">Editing the template <strong>@Model.OriginalTemplate_Name</strong> of: <strong>@Model.Test_Name</strong></small>
         </div>
+        <a asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:ADD" asp-action="BatchCreate" asp-encrypted-route-copyFrom="@Model.Key_Template_ID"
+           class="btn btn-outline-secondary btn-sm" title="Start a new template for this test with the same sections and content (saved changes only)">
+            <i class="bi bi-files me-1"></i>Copy as New Template
+        </a>
     </div>
 
-    <form asp-action="Edit" asp-encrypted-id="@Model.Test_ID" method="post" id="batchEditForm">
+    <form asp-action="Edit" asp-encrypted-id="@Model.Key_Template_ID" method="post" id="batchEditForm">
         @Html.AntiForgeryToken()
         <input type="hidden" asp-for="CompanyId" />
         <input type="hidden" asp-for="Test_ID" />
         <input type="hidden" asp-for="Test_Name" />
+        <input type="hidden" asp-for="OriginalTemplate_Name" />
+        <input type="hidden" asp-for="Key_Template_ID" />
 
         @if (ViewData.ModelState.ErrorCount > 0)
         {
@@ -60,6 +66,18 @@
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold text-muted">Test (Radiology)</label>
                         <input type="text" class="form-control form-control-sm" value="@Model.Test_Name" disabled />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Template_Name" class="form-label small fw-semibold text-muted">Template Name <span class="text-danger">*</span></label>
+                        <input asp-for="Template_Name" class="form-control form-control-sm" id="templateNameInput" maxlength="150" autocomplete="off" />
+                        <div class="small text-danger d-none" id="templateNameTaken"></div>
+                        <div class="form-text">Unique for this test. Renaming keeps all its sections.</div>
+                    </div>
+                    <div class="col-12 d-none" id="existingTemplatesBox">
+                        <div class="border rounded bg-light px-3 py-2 small">
+                            <span class="fw-semibold text-secondary me-2"><i class="bi bi-collection me-1"></i>Other templates of this test:</span>
+                            <span id="existingTemplatesList"></span>
+                        </div>
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Modality" class="form-label small fw-semibold text-muted">Modality</label>
@@ -349,6 +367,8 @@
 <script src="~/js/emr-word-editor.js" asp-append-version="true"></script>
 <div id="sectionNameApi" hidden data-get="@Url.Action("SectionNames")" data-save="@Url.Action("SaveSectionName")"></div>
 <script src="~/js/views/LabDescriptiveTestTemplates/section-name-picker.js" asp-append-version="true"></script>
+<div id="templateNameApi" hidden data-list="@Url.Action("TestTemplates")" data-own="@Model.OriginalTemplate_Name"></div>
+<script src="~/js/views/LabDescriptiveTestTemplates/template-name.js" asp-append-version="true"></script>
 <script>
 $(function () {
     var quillInstances = {};

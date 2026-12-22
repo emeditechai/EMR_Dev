@@ -85,6 +85,16 @@ public class LabDescriptiveTestTemplateBatchFormViewModel
 
     public string? Test_Name { get; set; }
 
+    // 2704: a test can have several templates; the name is unique per test
+    [Required(ErrorMessage = "Template name is required.")]
+    [StringLength(150)]
+    [Display(Name = "Template Name")]
+    public string Template_Name { get; set; } = "Default";
+
+    public string? OriginalTemplate_Name { get; set; }   // Edit: the name when the page opened
+    public int Key_Template_ID { get; set; }             // Edit: the template's first section (its id in the URL)
+    public string? CopiedFrom { get; set; }              // Create: "Copied from ..." note
+
     [StringLength(50)]
     [Display(Name = "Modality")]
     public string? Modality { get; set; }

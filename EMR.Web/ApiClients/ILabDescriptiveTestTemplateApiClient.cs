@@ -4,7 +4,7 @@ namespace EMR.Web.ApiClients;
 
 public interface ILabDescriptiveTestTemplateApiClient
 {
-    Task<IEnumerable<LabDescriptiveTestTemplateModel>> GetListAsync(bool? status = null, string? search = null, int? testId = null, int? companyId = null);
+    Task<IEnumerable<LabDescriptiveTestTemplateModel>> GetListAsync(bool? status = null, string? search = null, int? testId = null, int? companyId = null, string? templateName = null);
     Task<LabDescriptiveTestTemplateModel?> GetByIdAsync(int id);
     Task<int> CreateAsync(LabDescriptiveTestTemplateCreateRequestModel req);
     Task<List<int>> BatchCreateAsync(LabDescriptiveTestTemplateBatchCreateRequestModel req);

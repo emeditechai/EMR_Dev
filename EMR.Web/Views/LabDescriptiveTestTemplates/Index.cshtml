@@ -102,11 +102,12 @@
                         <th style="width:50px">#</th>
                         <th>Test Name</th>
                         <th>Test Code</th>
+                        <th>Template Name</th>
                         <th>Modality</th>
                         <th>Body Part</th>
                         <th style="width:100px" class="text-center">Sections</th>
                         <th style="width:90px">Status</th>
-                        <th style="width:120px">Actions</th>
+                        <th style="width:160px">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -120,6 +121,13 @@
                                 <td class="text-muted">@rowNum</td>
                                 <td class="fw-semibold">@item.Test_Name</td>
                                 <td><code>@item.Test_Code</code></td>
+                                <td>
+                                    <span class="fw-semibold">@item.Template_Name</span>
+                                    @if (item.TemplateCount > 1)
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary rounded-pill ms-1" title="This test has @item.TemplateCount templates">1 of @item.TemplateCount</span>
+                                    }
+                                </td>
                                 <td>@(item.Modality ?? "—")</td>
                                 <td>@(item.Body_Part ?? "—")</td>
                                 <td class="text-center">
@@ -137,19 +145,23 @@
                                 </td>
                                 <td>
                                     <div class="btn-group btn-group-sm">
-                                        <a asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:EDIT" asp-action="Edit" asp-encrypted-id="@item.Test_ID"
-                                           class="btn btn-outline-primary" title="Edit All Sections">
+                                        <a asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:EDIT" asp-action="Edit" asp-encrypted-id="@item.Key_Template_ID"
+                                           class="btn btn-outline-primary" title="Edit this template">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
-                                        <a asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:DETAILS" asp-action="Details" asp-encrypted-id="@item.Test_ID"
+                                        <a asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:DETAILS" asp-action="Details" asp-encrypted-id="@item.Key_Template_ID"
                                            class="btn btn-outline-info" title="View Details">
                                             <i class="bi bi-eye"></i>
                                         </a>
-                                        <form asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:DELETE" asp-action="DeleteByTestId" method="post" class="d-inline"
-                                              onsubmit="return confirm('Are you sure you want to delete all @item.SectionCount section(s) for this test?')">
+                                        <a asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:ADD" asp-action="BatchCreate" asp-encrypted-route-copyFrom="@item.Key_Template_ID"
+                                           class="btn btn-outline-secondary" title="Copy: a new template for this test with the same sections and content">
+                                            <i class="bi bi-files"></i>
+                                        </a>
+                                        <form asp-permission="MASTER.LABDESCRIPTIVETESTTEMPLATES:DELETE" asp-action="DeleteTemplate" method="post" class="d-inline"
+                                              onsubmit="return confirm('Delete the template \'@item.Template_Name.Replace("'", "")\' and its @item.SectionCount section(s)?')">
                                             @Html.AntiForgeryToken()
-                                            <input type="hidden" name="testId" value="@item.Test_ID" />
-                                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete All Sections">
+                                            <input type="hidden" name="templateId" value="@item.Key_Template_ID" />
+                                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete this template">
                                                 <i class="bi bi-trash"></i>
                                             </button>
                                         </form>
@@ -161,7 +173,7 @@
                     else
                     {
                         <tr>
-                            <td colspan="8" class="text-center text-muted py-5">
+                            <td colspan="9" class="text-center text-muted py-5">
                                 <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                                 No descriptive test templates found.
                             </td>

@@ -15,9 +15,10 @@ public class LabDescriptiveTestTemplateController(ILabDescriptiveTestTemplateSer
         [FromQuery] bool? status,
         [FromQuery] string? search,
         [FromQuery] int? testId,
-        [FromQuery] int? companyId)
+        [FromQuery] int? companyId,
+        [FromQuery] string? templateName)
     {
-        var data = await service.GetListAsync(status, search, testId, companyId);
+        var data = await service.GetListAsync(status, search, testId, companyId, templateName);
         return Ok(ApiResponse<IEnumerable<LabDescriptiveTestTemplateListItem>>.Ok(data));
     }
 

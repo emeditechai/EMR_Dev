@@ -4,7 +4,7 @@ namespace EMR.Api.Services;
 
 public interface ILabDescriptiveTestTemplateService
 {
-    Task<IEnumerable<LabDescriptiveTestTemplateListItem>> GetListAsync(bool? status, string? search, int? testId, int? companyId);
+    Task<IEnumerable<LabDescriptiveTestTemplateListItem>> GetListAsync(bool? status, string? search, int? testId, int? companyId, string? templateName = null);
     Task<LabDescriptiveTestTemplateListItem?> GetByIdAsync(int id);
     Task<int> CreateAsync(LabDescriptiveTestTemplateCreateRequest req);
     Task<List<int>> BatchCreateAsync(LabDescriptiveTestTemplateBatchCreateRequest req);

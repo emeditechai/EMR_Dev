@@ -6,6 +6,7 @@ public class LabDescriptiveTestTemplateListItem
     public int Test_ID { get; set; }
     public string Test_Name { get; set; } = string.Empty;
     public string Test_Code { get; set; } = string.Empty;
+    public string Template_Name { get; set; } = "Default";   // 2704: a test can have several named templates
     public string Section_Name { get; set; } = string.Empty;
     public int Section_Sequence { get; set; }
     public bool Is_Mandatory { get; set; }
@@ -41,6 +42,7 @@ public class LabDescriptiveTestTemplateCreateRequest
     public string? Contrast_Agent { get; set; }
     public string? Views_Projections { get; set; }
     public string? Preparation_Instructions { get; set; }
+    public string? Template_Name { get; set; }   // 2704
     public int CompanyId { get; set; } = 1;
     public int? UserId { get; set; }
 }
@@ -61,6 +63,7 @@ public class LabDescriptiveTestTemplateUpdateRequest
     public string? Contrast_Agent { get; set; }
     public string? Views_Projections { get; set; }
     public string? Preparation_Instructions { get; set; }
+    public string? Template_Name { get; set; }   // 2704
     public bool IsActive { get; set; }
     public int? UserId { get; set; }
 }
@@ -82,6 +85,7 @@ public class LabDescriptiveTestTemplateBatchCreateRequest
     public string? Contrast_Agent { get; set; }
     public string? Views_Projections { get; set; }
     public string? Preparation_Instructions { get; set; }
+    public string? Template_Name { get; set; }   // 2704
     public int CompanyId { get; set; } = 1;
     public int? UserId { get; set; }
     public List<LabDescriptiveTestTemplateSectionRequest> Sections { get; set; } = [];
@@ -106,6 +110,8 @@ public class LabDescriptiveTestTemplateBatchUpdateRequest
     public string? Contrast_Agent { get; set; }
     public string? Views_Projections { get; set; }
     public string? Preparation_Instructions { get; set; }
+    public string? Template_Name { get; set; }            // 2704: new name (rename when it differs)
+    public string? OriginalTemplate_Name { get; set; }    // 2704: the name the template had when the page opened
     public int? UserId { get; set; }
     public List<LabDescriptiveTestTemplateSectionUpdateRequest> Sections { get; set; } = [];
 }
@@ -126,6 +132,9 @@ public class LabDescriptiveTestTemplateGroupedItem
     public int Test_ID { get; set; }
     public string Test_Name { get; set; } = string.Empty;
     public string Test_Code { get; set; } = string.Empty;
+    public string Template_Name { get; set; } = "Default";   // 2704
+    public int Key_Template_ID { get; set; }                 // 2704: the template's first section, used as its id
+    public int TemplateCount { get; set; }                   // 2704: templates this test has
     public string? Modality { get; set; }
     public string? Body_Part { get; set; }
     public int SectionCount { get; set; }

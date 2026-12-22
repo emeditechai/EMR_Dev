@@ -34,6 +34,8 @@
     <form asp-action="BatchCreate" method="post" id="batchForm">
         @Html.AntiForgeryToken()
         <input type="hidden" asp-for="CompanyId" />
+        <input type="hidden" asp-for="Test_Name" id="testNameHidden" />
+        <input type="hidden" asp-for="CopiedFrom" />
 
         @if (ViewData.ModelState.ErrorCount > 0)
         {
@@ -50,6 +52,14 @@
             </div>
         }
 
+        @if (!string.IsNullOrEmpty(Model.CopiedFrom))
+        {
+            <div class="alert alert-info py-2 small mb-3">
+                <i class="bi bi-files me-1"></i>Copied from the template <strong>@Model.CopiedFrom</strong>: every section and its content is filled in below.
+                Give this template its own name, change what you need, then press <b>Save All Sections</b>.
+            </div>
+        }
+
         <!-- Test & Radiology Details Card -->
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-header bg-transparent fw-semibold">
@@ -61,8 +71,25 @@
                         <label asp-for="Test_ID" class="form-label small fw-semibold text-muted">Test (Radiology) <span class="text-danger">*</span></label>
                         <select asp-for="Test_ID" class="form-select form-select-sm" id="testSelect">
                             <option value="">-- Select Test --</option>
+                            @if (Model.Test_ID > 0)
+                            {
+                                <option value="@Model.Test_ID" selected>@(Model.Test_Name ?? $"Test #{Model.Test_ID}")</option>
+                            }
                         </select>
                         <span asp-validation-message-for="Test_ID" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Template_Name" class="form-label small fw-semibold text-muted">Template Name <span class="text-danger">*</span></label>
+                        <input asp-for="Template_Name" class="form-control form-control-sm" id="templateNameInput" maxlength="150"
+                               placeholder="e.g. Normal study, Fatty liver" autocomplete="off" />
+                        <div class="small text-danger d-none" id="templateNameTaken"></div>
+                        <div class="form-text">A test can have several templates; each needs its own name.</div>
+                    </div>
+                    <div class="col-12 d-none" id="existingTemplatesBox">
+                        <div class="border rounded bg-light px-3 py-2 small">
+                            <span class="fw-semibold text-secondary me-2"><i class="bi bi-collection me-1"></i>Templates this test already has:</span>
+                            <span id="existingTemplatesList"></span>
+                        </div>
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Modality" class="form-label small fw-semibold text-muted">Modality</label>
@@ -274,7 +301,7 @@
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label small fw-semibold text-muted">Default Content</label>
-                                    <div class="quill-editor" data-index="@i"></div>
+                                    <div class="quill-editor" data-index="@i" data-content="@System.Net.WebUtility.HtmlEncode(Model.Sections[i].Default_Content_Html ?? "")"></div>
                                     <input type="hidden" name="Sections[@i].Default_Content_Html" class="hidden-content" />
                                 </div>
                             </div>
@@ -355,6 +382,8 @@
 <script src="~/js/emr-word-editor.js" asp-append-version="true"></script>
 <div id="sectionNameApi" hidden data-get="@Url.Action("SectionNames")" data-save="@Url.Action("SaveSectionName")"></div>
 <script src="~/js/views/LabDescriptiveTestTemplates/section-name-picker.js" asp-append-version="true"></script>
+<div id="templateNameApi" hidden data-list="@Url.Action("TestTemplates")" data-own=""></div>
+<script src="~/js/views/LabDescriptiveTestTemplates/template-name.js" asp-append-version="true"></script>
 <script>
 $(function () {
     var quillInstances = {};
@@ -363,6 +392,10 @@ $(function () {
 
     function initQuill(container, index) {
         var quill = EmrWordEditor.create(container, { placeholder: 'Enter default content for this section...', onFocus: function () { activeQuillIndex = index; } });
+
+        // copied template (2704): the section's content
+        var existingContent = $(container).attr('data-content');
+        if (existingContent) quill.value = EmrWordEditor.normalize($('<textarea/>').html(existingContent).text());
 
         quillInstances[index] = quill;
         return quill;
@@ -388,6 +421,9 @@ $(function () {
             processResults: function (data) { return { results: data }; }
         }
     });
+
+    if ($('#contrastToggle').is(':checked')) $('#contrastFields').show();
+    if ($('#modalitySelect').val()) setTimeout(function () { $('#modalitySelect').trigger('change'); });
 
     // Contrast toggle
     $('#contrastToggle').on('change', function () {

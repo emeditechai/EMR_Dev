@@ -7,13 +7,14 @@ public class LabDescriptiveTestTemplateApiClient(IHttpClientFactory factory) : I
 {
     private HttpClient Client => factory.CreateClient("EmrApi");
 
-    public async Task<IEnumerable<LabDescriptiveTestTemplateModel>> GetListAsync(bool? status = null, string? search = null, int? testId = null, int? companyId = null)
+    public async Task<IEnumerable<LabDescriptiveTestTemplateModel>> GetListAsync(bool? status = null, string? search = null, int? testId = null, int? companyId = null, string? templateName = null)
     {
         var query = new List<string>();
         if (status.HasValue) query.Add($"status={status.Value.ToString().ToLower()}");
         if (!string.IsNullOrWhiteSpace(search)) query.Add($"search={Uri.EscapeDataString(search)}");
         if (testId.HasValue) query.Add($"testId={testId.Value}");
         if (companyId.HasValue) query.Add($"companyId={companyId.Value}");
+        if (!string.IsNullOrWhiteSpace(templateName)) query.Add($"templateName={Uri.EscapeDataString(templateName)}");
 
         var queryString = query.Count > 0 ? "?" + string.Join("&", query) : "";
         var res = await Client.GetFromJsonAsync<ApiResponse<IEnumerable<LabDescriptiveTestTemplateModel>>>($"api/lab-descriptive-test-templates{queryString}");

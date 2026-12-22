@@ -7,12 +7,12 @@ namespace EMR.Api.Services;
 
 public class LabDescriptiveTestTemplateService(IDbConnectionFactory db) : ILabDescriptiveTestTemplateService
 {
-    public async Task<IEnumerable<LabDescriptiveTestTemplateListItem>> GetListAsync(bool? status, string? search, int? testId, int? companyId)
+    public async Task<IEnumerable<LabDescriptiveTestTemplateListItem>> GetListAsync(bool? status, string? search, int? testId, int? companyId, string? templateName = null)
     {
         using var con = db.CreateConnection();
         return await con.QueryAsync<LabDescriptiveTestTemplateListItem>(
             "usp_Api_LabDescriptiveTestTemplate_GetList",
-            new { Status = status, Search = search, TestId = testId, CompanyId = companyId },
+            new { Status = status, Search = search, TestId = testId, CompanyId = companyId, TemplateName = templateName },
             commandType: CommandType.StoredProcedure
         );
     }
@@ -46,6 +46,7 @@ public class LabDescriptiveTestTemplateService(IDbConnectionFactory db) : ILabDe
         p.Add("@Preparation_Instructions", req.Preparation_Instructions);
         p.Add("@CompanyId", req.CompanyId);
         p.Add("@UserId", req.UserId);
+        p.Add("@Template_Name", req.Template_Name);
         p.Add("@NewId", dbType: DbType.Int32, direction: ParameterDirection.Output);
 
         await con.ExecuteAsync("usp_Api_LabDescriptiveTestTemplate_Create", p, commandType: CommandType.StoredProcedure);
@@ -59,6 +60,7 @@ public class LabDescriptiveTestTemplateService(IDbConnectionFactory db) : ILabDe
         using var tx = con.BeginTransaction();
 
         var ids = new List<int>();
+        var first = true;
         foreach (var section in req.Sections)
         {
             var p = new DynamicParameters();
@@ -77,6 +79,9 @@ public class LabDescriptiveTestTemplateService(IDbConnectionFactory db) : ILabDe
             p.Add("@Preparation_Instructions", req.Preparation_Instructions);
             p.Add("@CompanyId", req.CompanyId);
             p.Add("@UserId", req.UserId);
+            p.Add("@Template_Name", req.Template_Name);
+            p.Add("@IsNewTemplate", first);   // 2704: the template name must be new for the test
+            first = false;
             p.Add("@NewId", dbType: DbType.Int32, direction: ParameterDirection.Output);
 
             await con.ExecuteAsync("usp_Api_LabDescriptiveTestTemplate_Create", p, transaction: tx, commandType: CommandType.StoredProcedure);
@@ -109,7 +114,8 @@ public class LabDescriptiveTestTemplateService(IDbConnectionFactory db) : ILabDe
                 Views_Projections = req.Views_Projections,
                 Preparation_Instructions = req.Preparation_Instructions,
                 IsActive = req.IsActive,
-                UserId = req.UserId
+                UserId = req.UserId,
+                Template_Name = req.Template_Name
             },
             commandType: CommandType.StoredProcedure
         );
@@ -140,14 +146,19 @@ public class LabDescriptiveTestTemplateService(IDbConnectionFactory db) : ILabDe
         );
     }
 
+    // Used by reporting: the test's first template only (the one whose oldest section was created first).
+    // 2704: a test can have several named templates; reporting does not choose between them yet.
     public async Task<IEnumerable<LabDescriptiveTestTemplateListItem>> GetByTestIdAsync(int testId)
     {
         using var con = db.CreateConnection();
-        return await con.QueryAsync<LabDescriptiveTestTemplateListItem>(
+        var all = (await con.QueryAsync<LabDescriptiveTestTemplateListItem>(
             "usp_Api_LabDescriptiveTestTemplate_GetList",
-            new { Status = (bool?)null, Search = (string?)null, TestId = testId, CompanyId = (int?)null },
+            new { Status = (bool?)null, Search = (string?)null, TestId = testId, CompanyId = (int?)null, TemplateName = (string?)null },
             commandType: CommandType.StoredProcedure
-        );
+        )).ToList();
+        if (all.Count == 0) return all;
+        var firstName = all.OrderBy(x => x.Template_ID).First().Template_Name;
+        return all.Where(x => string.Equals(x.Template_Name, firstName, StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
     public async Task BatchUpdateAsync(LabDescriptiveTestTemplateBatchUpdateRequest req)
@@ -155,6 +166,15 @@ public class LabDescriptiveTestTemplateService(IDbConnectionFactory db) : ILabDe
         using var con = db.CreateConnection();
         con.Open();
         using var tx = con.BeginTransaction();
+
+        // 2704: rename the template first (unique per test), then save its sections under the new name
+        var name = string.IsNullOrWhiteSpace(req.Template_Name) ? req.OriginalTemplate_Name : req.Template_Name.Trim();
+        if (!string.IsNullOrWhiteSpace(req.OriginalTemplate_Name) && !string.IsNullOrWhiteSpace(name) && name != req.OriginalTemplate_Name)
+        {
+            await con.ExecuteAsync("usp_Api_LabDescriptiveTestTemplate_Rename",
+                new { Test_ID = req.Test_ID, OldName = req.OriginalTemplate_Name, NewName = name, UserId = req.UserId },
+                transaction: tx, commandType: CommandType.StoredProcedure);
+        }
 
         foreach (var section in req.Sections)
         {
@@ -177,7 +197,8 @@ public class LabDescriptiveTestTemplateService(IDbConnectionFactory db) : ILabDe
                     Views_Projections = req.Views_Projections,
                     Preparation_Instructions = req.Preparation_Instructions,
                     IsActive = section.IsActive,
-                    UserId = req.UserId
+                    UserId = req.UserId,
+                    Template_Name = name
                 },
                 transaction: tx,
                 commandType: CommandType.StoredProcedure
@@ -192,18 +213,24 @@ public class LabDescriptiveTestTemplateService(IDbConnectionFactory db) : ILabDe
         using var con = db.CreateConnection();
         var allItems = await con.QueryAsync<LabDescriptiveTestTemplateListItem>(
             "usp_Api_LabDescriptiveTestTemplate_GetList",
-            new { Status = status, Search = search, TestId = (int?)null, CompanyId = companyId },
+            new { Status = status, Search = search, TestId = (int?)null, CompanyId = companyId, TemplateName = (string?)null },
             commandType: CommandType.StoredProcedure
         );
 
-        return allItems.GroupBy(x => x.Test_ID).Select(g =>
+        // 2704: one row per template (test + template name)
+        var perTest = allItems.GroupBy(x => x.Test_ID)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Template_Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        return allItems.GroupBy(x => (x.Test_ID, Name: x.Template_Name.ToUpperInvariant())).Select(g =>
         {
-            var first = g.First();
+            var first = g.OrderBy(x => x.Template_ID).First();
             return new LabDescriptiveTestTemplateGroupedItem
             {
                 Test_ID = first.Test_ID,
                 Test_Name = first.Test_Name,
                 Test_Code = first.Test_Code,
+                Template_Name = first.Template_Name,
+                Key_Template_ID = first.Template_ID,
+                TemplateCount = perTest[first.Test_ID],
                 Modality = first.Modality,
                 Body_Part = first.Body_Part,
                 SectionCount = g.Count(),
