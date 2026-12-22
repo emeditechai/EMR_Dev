@@ -155,6 +155,25 @@
                             <div class="fw-bold text-dark">@(Model.Agreement_Valid_To?.ToString("dd MMM yyyy") ?? "N/A")</div>
                         </div>
 
+                        <!-- Bank Details (SQLScripts/2705) -->
+                        <div class="col-12 border-top pt-3"><h6 class="fw-bold mb-0 text-dark"><i class="bi bi-bank me-2 text-primary"></i>Bank Details</h6></div>
+                        <div class="col-md-3">
+                            <div class="text-muted small fw-semibold">Bank Name</div>
+                            <div class="fw-bold text-dark">@(string.IsNullOrEmpty(Model.Bank_Name) ? "N/A" : Model.Bank_Name)</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-muted small fw-semibold">Branch Name</div>
+                            <div class="fw-bold text-dark">@(string.IsNullOrEmpty(Model.Bank_Branch_Name) ? "N/A" : Model.Bank_Branch_Name)</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-muted small fw-semibold">IFSC Code</div>
+                            <div class="fw-bold text-dark">@(string.IsNullOrEmpty(Model.Bank_IFSC) ? "N/A" : Model.Bank_IFSC)</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-muted small fw-semibold">Account Number</div>
+                            <div class="fw-bold text-dark">@(string.IsNullOrEmpty(Model.Bank_Account_No) ? "N/A" : Model.Bank_Account_No)</div>
+                        </div>
+
                     </div>
                 </div>
             </div>

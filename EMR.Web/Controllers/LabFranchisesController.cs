@@ -114,6 +114,7 @@ public class LabFranchisesController(
     {
         var companyId = User.GetCompanyId();
         ApplyPrepaidRules(model);
+        CheckBankPair(model);
         // the login e-mail must be free here and in the central user register (server side, as User Master)
         if (await LoginEmailProblemAsync(model.Email, 0) is string emailProblem)
             ModelState.AddModelError(nameof(model.Email), emailProblem);
@@ -153,6 +154,11 @@ public class LabFranchisesController(
                 IsNotificationRequired = model.IsNotificationRequired,
                 PreprintedBarcode = model.PreprintedBarcode,
                 IsReportHeaderRequired = model.IsReportHeaderRequired,
+                Bank_Name = model.Bank_Name?.Trim(),
+                Bank_Branch_Name = model.Bank_Branch_Name?.Trim(),
+                Bank_IFSC = model.Bank_IFSC?.Replace(" ", "").Trim().ToUpperInvariant(),
+                Bank_Account_No = model.Bank_Account_No?.Replace(" ", "").Trim(),
+                Save_Bank_Details = true,
                 Credit_Facility_Type = model.Credit_Facility_Type,
                 Credit_Limit = model.Credit_Limit,
                 Credit_Days = model.Credit_Days,
@@ -213,6 +219,15 @@ public class LabFranchisesController(
         }
     }
 
+    // 2705: the IFSC code and the account number go together (formats are checked by the view model)
+    private void CheckBankPair(LabFranchiseWizardViewModel model)
+    {
+        var hasIfsc = !string.IsNullOrWhiteSpace(model.Bank_IFSC);
+        var hasAcc = !string.IsNullOrWhiteSpace(model.Bank_Account_No);
+        if (hasIfsc && !hasAcc) ModelState.AddModelError(nameof(model.Bank_Account_No), "Enter the account number for this IFSC code.");
+        if (hasAcc && !hasIfsc) ModelState.AddModelError(nameof(model.Bank_IFSC), "Enter the IFSC code for this account number.");
+    }
+
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
@@ -247,6 +262,10 @@ public class LabFranchisesController(
                 IsNotificationRequired = item.IsNotificationRequired,
                 PreprintedBarcode = item.PreprintedBarcode,
                 IsReportHeaderRequired = item.IsReportHeaderRequired,
+                Bank_Name = item.Bank_Name,
+                Bank_Branch_Name = item.Bank_Branch_Name,
+                Bank_IFSC = item.Bank_IFSC,
+                Bank_Account_No = item.Bank_Account_No,
                 Bypass_Credit_Limit = item.Bypass_Credit_Limit,
                 Bypass_Effective_From = item.Bypass_Effective_From,
                 Bypass_Effective_To = item.Bypass_Effective_To,
@@ -294,6 +313,7 @@ public class LabFranchisesController(
         }
 
         ApplyPrepaidRules(model);
+        CheckBankPair(model);
         var companyId = User.GetCompanyId();
 
         if (id != model.Franchise_ID)
@@ -336,6 +356,11 @@ public class LabFranchisesController(
                 IsNotificationRequired = model.IsNotificationRequired,
                 PreprintedBarcode = model.PreprintedBarcode,
                 IsReportHeaderRequired = model.IsReportHeaderRequired,
+                Bank_Name = model.Bank_Name?.Trim(),
+                Bank_Branch_Name = model.Bank_Branch_Name?.Trim(),
+                Bank_IFSC = model.Bank_IFSC?.Replace(" ", "").Trim().ToUpperInvariant(),
+                Bank_Account_No = model.Bank_Account_No?.Replace(" ", "").Trim(),
+                Save_Bank_Details = true,
                 Credit_Facility_Type = model.Credit_Facility_Type,
                 Credit_Limit = model.Credit_Limit,
                 Credit_Days = model.Credit_Days,

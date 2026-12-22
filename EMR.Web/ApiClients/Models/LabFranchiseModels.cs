@@ -23,6 +23,11 @@ public class LabFranchiseModel
     public bool IsNotificationRequired { get; set; }
     public bool PreprintedBarcode { get; set; } = true;
     public bool IsReportHeaderRequired { get; set; }
+    // 2705: bank details (Indian IFSC / account number formats, checked by usp_Api_LabFranchiseMaster_SaveBank)
+    public string? Bank_Name { get; set; }
+    public string? Bank_Branch_Name { get; set; }
+    public string? Bank_IFSC { get; set; }
+    public string? Bank_Account_No { get; set; }
     public bool Bypass_Credit_Limit { get; set; }
     public DateTime? Bypass_Effective_From { get; set; }
     public DateTime? Bypass_Effective_To { get; set; }
@@ -66,6 +71,13 @@ public class LabFranchiseCreateRequestModel
     public bool IsNotificationRequired { get; set; } = false;
     public bool PreprintedBarcode { get; set; } = true;
     public bool IsReportHeaderRequired { get; set; }
+    // 2705: bank details (Indian IFSC / account number formats, checked by usp_Api_LabFranchiseMaster_SaveBank)
+    public string? Bank_Name { get; set; }
+    public string? Bank_Branch_Name { get; set; }
+    public string? Bank_IFSC { get; set; }
+    public string? Bank_Account_No { get; set; }
+    // true when the form sent the bank fields; bulk upload and older approval requests leave the bank details as they are
+    public bool Save_Bank_Details { get; set; }
 
     // Credit Limit Details
     public int Credit_Facility_Type { get; set; } = 1;
@@ -99,6 +111,13 @@ public class LabFranchiseUpdateRequestModel
     public bool IsNotificationRequired { get; set; }
     public bool PreprintedBarcode { get; set; }
     public bool IsReportHeaderRequired { get; set; }
+    // 2705: bank details (Indian IFSC / account number formats, checked by usp_Api_LabFranchiseMaster_SaveBank)
+    public string? Bank_Name { get; set; }
+    public string? Bank_Branch_Name { get; set; }
+    public string? Bank_IFSC { get; set; }
+    public string? Bank_Account_No { get; set; }
+    // true when the form sent the bank fields; bulk upload and older approval requests leave the bank details as they are
+    public bool Save_Bank_Details { get; set; }
 
     // Credit Limit Details
     public int Credit_Facility_Type { get; set; }

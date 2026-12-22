@@ -90,6 +90,25 @@ public class LabFranchiseWizardViewModel
     [Display(Name = "Report Header Required")]
     public bool IsReportHeaderRequired { get; set; }
 
+    // === Tab 1: Bank Details (SQLScripts/2705) - optional; Indian formats ===
+    [StringLength(100, ErrorMessage = "Bank Name cannot exceed 100 characters.")]
+    [Display(Name = "Bank Name")]
+    public string? Bank_Name { get; set; }
+
+    [StringLength(100, ErrorMessage = "Branch Name cannot exceed 100 characters.")]
+    [Display(Name = "Branch Name")]
+    public string? Bank_Branch_Name { get; set; }
+
+    // RBI format: 4 letters (bank), the digit 0, then 6 letters/digits (branch), e.g. SBIN0001234
+    [RegularExpression(@"^\s*[A-Za-z]{4}0[A-Za-z0-9]{6}\s*$", ErrorMessage = "Enter a valid 11-character IFSC code: 4 letters, then 0, then 6 letters or digits (e.g. SBIN0001234).")]
+    [Display(Name = "IFSC Code")]
+    public string? Bank_IFSC { get; set; }
+
+    // Indian bank account numbers: 9 to 18 digits
+    [RegularExpression(@"^\s*[0-9]{9,18}\s*$", ErrorMessage = "Enter a valid account number: 9 to 18 digits, numbers only.")]
+    [Display(Name = "Account Number")]
+    public string? Bank_Account_No { get; set; }
+
     // Shown and changed only through the "Bypass Cr Limit" popup on Edit - not posted with the main form.
     public bool Bypass_Credit_Limit { get; set; }
     public DateTime? Bypass_Effective_From { get; set; }

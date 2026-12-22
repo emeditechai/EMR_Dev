@@ -40,6 +40,7 @@ public class LabFranchiseService(IDbConnectionFactory connectionFactory) : ILabF
 
     public async Task<int> CreateAsync(LabFranchiseCreateRequestModel request)
     {
+        if (request.Save_Bank_Details) ValidateBank(request.Bank_IFSC, request.Bank_Account_No);   // before anything is saved
         using var connection = connectionFactory.CreateConnection();
         var parameters = new DynamicParameters();
         parameters.Add("@CompanyId", request.CompanyId);
@@ -76,11 +77,36 @@ public class LabFranchiseService(IDbConnectionFactory connectionFactory) : ILabF
             commandType: CommandType.StoredProcedure
         );
 
-        return parameters.Get<int>("@NewId");
+        var newId = parameters.Get<int>("@NewId");
+        if (request.Save_Bank_Details)
+            await SaveBankAsync(connection, newId, request.Bank_Name, request.Bank_Branch_Name, request.Bank_IFSC, request.Bank_Account_No, request.UserId);
+        return newId;
     }
+
+    // 2705: Indian formats - IFSC = 4 letters, 0, 6 letters/digits; account number = 9 to 18 digits. Both or neither.
+    private static readonly System.Text.RegularExpressions.Regex IfscRx = new(@"^[A-Z]{4}0[A-Z0-9]{6}$");
+    private static readonly System.Text.RegularExpressions.Regex AccountRx = new(@"^[0-9]{9,18}$");
+    private static void ValidateBank(string? ifsc, string? accountNo)
+    {
+        ifsc = ifsc?.Replace(" ", "").Trim().ToUpperInvariant();
+        accountNo = accountNo?.Replace(" ", "").Trim();
+        if (!string.IsNullOrEmpty(ifsc) && !IfscRx.IsMatch(ifsc))
+            throw new InvalidOperationException("Invalid IFSC code. It has 11 characters: 4 letters, then 0, then 6 letters or digits (e.g. SBIN0001234).");
+        if (!string.IsNullOrEmpty(accountNo) && !AccountRx.IsMatch(accountNo))
+            throw new InvalidOperationException("Invalid bank account number. It must be 9 to 18 digits, numbers only.");
+        if (string.IsNullOrEmpty(ifsc) != string.IsNullOrEmpty(accountNo))
+            throw new InvalidOperationException("Enter both the IFSC code and the account number for the bank details.");
+    }
+
+    // 2705: bank details are saved by their own procedure (it checks the IFSC and account number formats)
+    private static Task SaveBankAsync(IDbConnection connection, int franchiseId, string? bankName, string? branchName, string? ifsc, string? accountNo, int? userId) =>
+        connection.ExecuteAsync("dbo.usp_Api_LabFranchiseMaster_SaveBank",
+            new { Franchise_ID = franchiseId, Bank_Name = bankName, Bank_Branch_Name = branchName, Bank_IFSC = ifsc, Bank_Account_No = accountNo, UserId = userId },
+            commandType: CommandType.StoredProcedure);
 
     public async Task UpdateAsync(LabFranchiseUpdateRequestModel request)
     {
+        if (request.Save_Bank_Details) ValidateBank(request.Bank_IFSC, request.Bank_Account_No);   // before anything is saved
         using var connection = connectionFactory.CreateConnection();
         var parameters = new DynamicParameters();
         parameters.Add("@Franchise_ID", request.Franchise_ID);
@@ -115,6 +141,8 @@ public class LabFranchiseService(IDbConnectionFactory connectionFactory) : ILabF
             parameters,
             commandType: CommandType.StoredProcedure
         );
+        if (request.Save_Bank_Details)
+            await SaveBankAsync(connection, request.Franchise_ID, request.Bank_Name, request.Bank_Branch_Name, request.Bank_IFSC, request.Bank_Account_No, request.UserId);
     }
 
     public async Task ToggleStatusAsync(LabFranchiseToggleStatusRequestModel request)

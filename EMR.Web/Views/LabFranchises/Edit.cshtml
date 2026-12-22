@@ -219,6 +219,37 @@
                                 </div>
                             </div>
 
+                            <!-- Bank Details (SQLScripts/2705): optional; Indian IFSC and account number formats -->
+                            <div class="col-12 mt-2">
+                                <div class="border rounded-3 p-3 bg-light-subtle">
+                                    <h6 class="fw-bold text-dark mb-3"><i class="bi bi-bank me-2 text-primary"></i>Bank Details</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label asp-for="Bank_Name" class="form-label fw-semibold"></label>
+                                            <input asp-for="Bank_Name" class="form-control" placeholder="e.g. State Bank of India" maxlength="100" />
+                                            <span asp-validation-for="Bank_Name" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label asp-for="Bank_Branch_Name" class="form-label fw-semibold"></label>
+                                            <input asp-for="Bank_Branch_Name" class="form-control" placeholder="e.g. Park Street" maxlength="100" />
+                                            <span asp-validation-for="Bank_Branch_Name" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label asp-for="Bank_IFSC" class="form-label fw-semibold"></label>
+                                            <input asp-for="Bank_IFSC" class="form-control text-uppercase bank-ifsc" placeholder="e.g. SBIN0001234" maxlength="11" autocomplete="off" />
+                                            <small class="text-muted">11 characters: 4 letters, then 0, then 6 letters or digits.</small>
+                                            <span asp-validation-for="Bank_IFSC" class="text-danger small d-block"></span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label asp-for="Bank_Account_No" class="form-label fw-semibold"></label>
+                                            <input asp-for="Bank_Account_No" class="form-control bank-account" placeholder="9 to 18 digits" maxlength="18" inputmode="numeric" autocomplete="off" />
+                                            <small class="text-muted">Numbers only, 9 to 18 digits. Enter it with the IFSC code.</small>
+                                            <span asp-validation-for="Bank_Account_No" class="text-danger small d-block"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                         </div>
                     </div>
                     <div class="card-footer bg-light p-3 d-flex justify-content-end">
@@ -362,6 +393,7 @@
     @* SQLScripts/2490 / 2515: the login e-mail is checked while typing; Save waits for it *@
     <script src="~/js/views/LabFranchises/login-email.js" asp-append-version="true" data-check-url="@Url.Action("CheckLoginEmail", "LabFranchises")" data-franchise-id="@Model.Franchise_ID"></script>
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/views/LabFranchises/bank-details.js" asp-append-version="true"></script>
     <script>
         (function () {
             var sw = document.getElementById('bypassCreditLimitSwitch');

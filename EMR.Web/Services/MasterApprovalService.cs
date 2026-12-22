@@ -91,7 +91,7 @@ public class MasterApprovalService(IDbConnectionFactory db, INotificationService
     private static readonly HashSet<string> Hidden = new(StringComparer.OrdinalIgnoreCase)
     {
         "UserId", "CompanyId", "Franchise_ID", "Corporate_ID", "Profile_ID", "Credit_ID", "Branch_ID",
-        "CorporateTypeOptions", "BillingCycleOptions", "Franchise_Code", "Corporate_Code"
+        "CorporateTypeOptions", "BillingCycleOptions", "Franchise_Code", "Corporate_Code", "Save_Bank_Details"
     };
 
     private static readonly Dictionary<string, Dictionary<string, string>> Codes = new()
@@ -120,7 +120,11 @@ public class MasterApprovalService(IDbConnectionFactory db, INotificationService
         ["IsReportHeaderRequired"] = "Report Header Required",
         ["PreprintedBarcode"] = "Preprinted Barcode",
         ["IsNotificationRequired"] = "Notification Required",
-        ["Agreement_Doc_Path"] = "Agreement Document"
+        ["Agreement_Doc_Path"] = "Agreement Document",
+        ["Bank_Name"] = "Bank Name",
+        ["Bank_Branch_Name"] = "Bank Branch",
+        ["Bank_IFSC"] = "IFSC Code",
+        ["Bank_Account_No"] = "Account Number"
     };
 
     public async Task<ApprovalMatrixHit?> FindMatrixAsync(int companyId, string moduleCode, int branchId)
