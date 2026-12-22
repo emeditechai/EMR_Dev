@@ -33541,6 +33541,19 @@
    "type": "nvarchar"
   },
   {
+   "col": "TariffCategoryId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 16,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabRateCardMaster",
+   "type": "int"
+  },
+  {
    "col": "RefRange_ID",
    "def": null,
    "descr": null,
@@ -63598,7 +63611,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-20T01:05:18",
+ "extracted_on": "2026-12-22T23:07:48",
  "fk": [
   {
    "col": "LedgerId",
@@ -65838,6 +65851,13 @@
    "fk": "FK_LabRateCardMaster_Branch",
    "rcol": "BranchID",
    "rtbl": "Branchmaster",
+   "tbl": "LabRateCardMaster"
+  },
+  {
+   "col": "TariffCategoryId",
+   "fk": "FK_LabRateCardMaster_TariffCategory",
+   "rcol": "TariffCategoryId",
+   "rtbl": "TariffCategoryMaster",
    "tbl": "LabRateCardMaster"
   },
   {
