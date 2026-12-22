@@ -3529,12 +3529,26 @@
                 return;
             }
 
-            if (!hasAnyAge && (!dobInp || !dobInp.value)) {
+            // Age is mandatory: blank, or 0 Y / 0 M / 0 D, is not accepted. A Date of Birth fills the age first.
+            if ((!hasAnyAge || (y === 0 && m === 0 && d === 0)) && dobInp && dobInp.value) {
+                window._refreshAge?.();
+                y = parseInt(yInp?.value, 10) || 0;
+                m = parseInt(mInp?.value, 10) || 0;
+                d = parseInt(dInp?.value, 10) || 0;
+                hasAnyAge = (yInp && yInp.value.trim() !== '') || (mInp && mInp.value.trim() !== '') || (dInp && dInp.value.trim() !== '');
+            }
+            var bornToday = dobInp && dobInp.value && new Date(dobInp.value).toDateString() === new Date().toDateString();
+            if (!hasAnyAge || (y === 0 && m === 0 && d === 0 && !bornToday)) {
                 e.preventDefault();
                 e.stopPropagation();
-                yInp?.classList.add('is-invalid');
+                [yInp, mInp, dInp].forEach(function (i) { i?.classList.add('is-invalid'); });
                 yInp?.focus();
-                if (feedback) { feedback.textContent = 'Age or Date of Birth is required.'; feedback.classList.remove('d-none'); }
+                if (feedback) {
+                    feedback.textContent = hasAnyAge
+                        ? 'Age cannot be 0. Enter years, months or days.'
+                        : 'Age is required. Enter years, months or days (or Date of Birth).';
+                    feedback.classList.remove('d-none');
+                }
                 this.classList.add('was-validated');
                 return;
             } else {

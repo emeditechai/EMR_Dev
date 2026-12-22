@@ -619,3 +619,7 @@
             content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
             background: linear-gradient(90deg, #4f46e5, #7c3aed 45%, #0d9488);
         }
+
+/* Report Status always starts the second row of banner cards (the rows share one grid; without this it would fill a
+   gap left in row 1, e.g. now that the Payment Status card is gone) */
+.reporting-entry-wrapper #rowBannerStatusTimeline > .info-pill:first-child { grid-column-start: 1; }

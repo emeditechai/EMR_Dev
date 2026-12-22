@@ -211,36 +211,23 @@
                             <span class="pill-label">Referred By</span>
                             <span class="pill-val text-truncate" style="max-width: 150px;" title="@(d.ReferralDoctorName ?? "Self")">@(string.IsNullOrWhiteSpace(d.ReferralDoctorName) ? "Self" : d.ReferralDoctorName)</span>
                         </div>
-                        <div class="info-pill" id="pillPayment">
-                            @if (Model.B2BClient != null)
+                        @* Payment Status card removed from report entry; a B2B order still shows its Credit Facility Type *@
+                        @if (Model.B2BClient != null)
+                        {
+                            var cftClass = Model.B2BClient.CreditFacilityType switch
                             {
-                                var cftClass = Model.B2BClient.CreditFacilityType switch
-                                {
-                                    1 => "bg-info-subtle text-info border-info-subtle",
-                                    2 => "bg-warning-subtle text-warning border-warning-subtle",
-                                    3 => "bg-secondary-subtle text-secondary border-secondary-subtle",
-                                    _ => "bg-info-subtle text-info border-info-subtle"
-                                };
+                                1 => "bg-info-subtle text-info border-info-subtle",
+                                2 => "bg-warning-subtle text-warning border-warning-subtle",
+                                3 => "bg-secondary-subtle text-secondary border-secondary-subtle",
+                                _ => "bg-info-subtle text-info border-info-subtle"
+                            };
+                            <div class="info-pill" id="pillPayment">
                                 <span class="pill-label">Credit Facility Type</span>
                                 <div>
                                     <span class="badge @cftClass border py-0.5 px-1.5 fs-9 fw-bold">@(string.IsNullOrWhiteSpace(Model.B2BClient.CreditFacilityTypeName) ? "—" : Model.B2BClient.CreditFacilityTypeName)</span>
                                 </div>
-                            }
-                            else
-                            {
-                                <span class="pill-label">Payment Status</span>
-                                <div>
-                                    @if (d.PaymentStatus == "P" || d.BalanceDue <= 0)
-                                    {
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-1.5 fs-9 fw-bold">Paid (@(EmrCurrency.Symbol)@d.TotalPaid.ToString("0.00"))</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle py-0.5 px-1.5 fs-9 fw-bold">Due: @(EmrCurrency.Symbol)@d.BalanceDue.ToString("0.00")</span>
-                                    }
-                                </div>
-                            }
-                        </div>
+                            </div>
+                        }
                     </div>
 
                     <!-- Row 2: Workflow Milestones & Timestamps -->

@@ -986,7 +986,15 @@ namespace EMR.Web.Controllers
                 int d = model.AgeDays ?? 0;
                 if (y == 0 && m == 0 && d == 0 && !model.DateOfBirth.HasValue)
                 {
-                    ModelState.AddModelError(nameof(model.AgeYears), "Age is required.");
+                    ModelState.AddModelError(nameof(model.AgeYears), "Age cannot be 0. Enter years, months or days.");
+                }
+                else if (y == 0 && m == 0 && d == 0)
+                {
+                    // 0/0/0 with a Date of Birth: take the age from the DOB instead of making the patient born today
+                    if (model.DateOfBirth!.Value > DateTime.Today)
+                        ModelState.AddModelError(nameof(model.DateOfBirth), "Date of Birth cannot be in the future.");
+                    else
+                        (model.AgeYears, model.AgeMonths, model.AgeDays) = EMR.Common.AgeCalculator.FromDateOfBirth(model.DateOfBirth.Value);
                 }
                 else
                 {
@@ -1009,7 +1017,7 @@ namespace EMR.Web.Controllers
             }
             else
             {
-                ModelState.AddModelError(nameof(model.AgeYears), "Age or Date of Birth is required.");
+                ModelState.AddModelError(nameof(model.AgeYears), "Age is required. Enter years, months or days (or Date of Birth).");
             }
             if (LmpError(model) is { } lmpError) ModelState.AddModelError(nameof(model.LmpDate), lmpError);   // 2453
             // a suspended doctor cannot be the referral doctor of a booking (SQLScripts/2484)

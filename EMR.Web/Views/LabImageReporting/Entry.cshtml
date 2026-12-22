@@ -130,36 +130,23 @@
                             <span class="pill-label">Referred By</span>
                             <span class="pill-val text-truncate" style="max-width: 150px;" title="@(d.ReferralDoctorName ?? "Self")">@(string.IsNullOrWhiteSpace(d.ReferralDoctorName) ? "Self" : d.ReferralDoctorName)</span>
                         </div>
-                        <div class="info-pill" id="pillPayment">
-                            @if (Model.B2BClient != null)
+                        @* Payment Status card removed from report entry; a B2B order still shows its Credit Facility Type *@
+                        @if (Model.B2BClient != null)
+                        {
+                            var cftClass = Model.B2BClient.CreditFacilityType switch
                             {
-                                var cftClass = Model.B2BClient.CreditFacilityType switch
-                                {
-                                    1 => "bg-info-subtle text-info border-info-subtle",
-                                    2 => "bg-warning-subtle text-warning border-warning-subtle",
-                                    3 => "bg-secondary-subtle text-secondary border-secondary-subtle",
-                                    _ => "bg-info-subtle text-info border-info-subtle"
-                                };
+                                1 => "bg-info-subtle text-info border-info-subtle",
+                                2 => "bg-warning-subtle text-warning border-warning-subtle",
+                                3 => "bg-secondary-subtle text-secondary border-secondary-subtle",
+                                _ => "bg-info-subtle text-info border-info-subtle"
+                            };
+                            <div class="info-pill" id="pillPayment">
                                 <span class="pill-label">Credit Facility Type</span>
                                 <div>
                                     <span class="badge @cftClass border py-0.5 px-1.5 fs-9 fw-bold">@(string.IsNullOrWhiteSpace(Model.B2BClient.CreditFacilityTypeName) ? "—" : Model.B2BClient.CreditFacilityTypeName)</span>
                                 </div>
-                            }
-                            else
-                            {
-                                <span class="pill-label">Payment Status</span>
-                                <div>
-                                    @if (d.PaymentStatus == "P" || d.BalanceDue <= 0)
-                                    {
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-1.5 fs-9 fw-bold">Paid (@(EmrCurrency.Symbol)@d.TotalPaid.ToString("0.00"))</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle py-0.5 px-1.5 fs-9 fw-bold">Due: @(EmrCurrency.Symbol)@d.BalanceDue.ToString("0.00")</span>
-                                    }
-                                </div>
-                            }
-                        </div>
+                            </div>
+                        }
                     </div>
 
                     <!-- Row 2: Workflow Milestones & Timestamps -->
@@ -578,7 +565,9 @@
             const PATHOLOGIST_APPROVAL_REQUIRED = @(pathologistApprovalRequired.ToString().ToLower());
             const CAN_APPROVE = @(canApprove.ToString().ToLower());
             const CAN_VALIDATE = @(canValidate.ToString().ToLower());
-            const PRINT_URL = '@Url.Action("Print", "LabImageReporting")';
+            // encrypted ?q= print link per sample, rendered by the server (scripts cannot encrypt)
+            const PRINT_URLS = @Json.Serialize((d.Items ?? new()).Select(x => x.SamplecollectionID).Distinct()
+                .ToDictionary(id => id.ToString(), id => Url.ActionEncrypted("Print", "LabImageReporting", new { labOrderId = d.LabOrderId, sampleCollectionId = id })));
 
             let currentTestId = 0;
             let currentSampleCollectionId = 0;
@@ -710,11 +699,11 @@
                           </button>`;
                 }
                 if (approved) {
-                    h += `<a href="${PRINT_URL}?labOrderId=${labOrderId}&sampleCollectionId=${sampleId}" target="_blank" class="btn btn-sm btn-outline-dark px-2.5 d-inline-flex align-items-center gap-1" title="Print the final report">
+                    h += `<a href="${PRINT_URLS[sampleId] || '#'}" target="_blank" class="btn btn-sm btn-outline-dark px-2.5 d-inline-flex align-items-center gap-1" title="Print the final report">
                               <i class="bi bi-printer"></i>Print
                           </a>`;
                 } else if (statusId === 3) {
-                    h += `<a href="${PRINT_URL}?labOrderId=${labOrderId}&sampleCollectionId=${sampleId}" target="_blank" class="btn btn-sm btn-outline-warning text-warning-emphasis px-2.5 d-inline-flex align-items-center gap-1" title="Validated, not yet approved: prints with a PROVISIONAL watermark">
+                    h += `<a href="${PRINT_URLS[sampleId] || '#'}" target="_blank" class="btn btn-sm btn-outline-warning text-warning-emphasis px-2.5 d-inline-flex align-items-center gap-1" title="Validated, not yet approved: prints with a PROVISIONAL watermark">
                               <i class="bi bi-printer"></i>Print (Provisional)
                           </a>`;
                 }
