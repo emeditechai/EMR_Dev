@@ -29030,6 +29030,58 @@
    "type": "datetime"
   },
   {
+   "col": "Bank_Name",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 200,
+   "nullable": true,
+   "ord": 31,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabFranchiseMaster",
+   "type": "nvarchar"
+  },
+  {
+   "col": "Bank_Branch_Name",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 200,
+   "nullable": true,
+   "ord": 32,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabFranchiseMaster",
+   "type": "nvarchar"
+  },
+  {
+   "col": "Bank_IFSC",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 11,
+   "nullable": true,
+   "ord": 33,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabFranchiseMaster",
+   "type": "varchar"
+  },
+  {
+   "col": "Bank_Account_No",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 18,
+   "nullable": true,
+   "ord": 34,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabFranchiseMaster",
+   "type": "varchar"
+  },
+  {
    "col": "WalletId",
    "def": null,
    "descr": null,
@@ -63624,7 +63676,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-23T01:15:25",
+ "extracted_on": "2026-12-23T01:27:11",
  "fk": [
   {
    "col": "LedgerId",
