@@ -669,6 +669,7 @@ public class HospitalSettingsController(
             existing.DoctorIpComputeMode = model.DoctorIpComputeMode;
             existing.DoctorIpIncludeUnpaidBills = model.DoctorIpIncludeUnpaidBills;
             existing.AgentIpCommissionAfterDiscount = model.AgentIpCommissionAfterDiscount;
+            existing.NoDoctorIpIfAgentIp = model.NoDoctorIpIfAgentIp;
             existing.AgentIpComputeMode = model.AgentIpComputeMode;
             existing.AgentIpAutoRunTime = model.AgentIpComputeMode != "Manual" && TimeSpan.TryParse(model.AgentIpAutoRunTime, out var agRun) ? agRun : null;
             existing.MembershipCardNoPrefix = string.IsNullOrWhiteSpace(model.MembershipCardNoPrefix) ? "MC" : model.MembershipCardNoPrefix.Trim().ToUpperInvariant();
@@ -965,6 +966,7 @@ public class HospitalSettingsController(
             DoctorIpComputeMode = string.IsNullOrWhiteSpace(s.DoctorIpComputeMode) ? "Manual" : s.DoctorIpComputeMode,
             DoctorIpIncludeUnpaidBills = s.DoctorIpIncludeUnpaidBills,
             AgentIpCommissionAfterDiscount = s.AgentIpCommissionAfterDiscount,
+            NoDoctorIpIfAgentIp = s.NoDoctorIpIfAgentIp,
             AgentIpComputeMode = string.IsNullOrWhiteSpace(s.AgentIpComputeMode) ? "Manual" : s.AgentIpComputeMode,
             AgentIpAutoRunTime = s.AgentIpAutoRunTime.HasValue ? s.AgentIpAutoRunTime.Value.ToString(@"hh\:mm") : null,
             MembershipCardNoPrefix = string.IsNullOrWhiteSpace(s.MembershipCardNoPrefix) ? "MC" : s.MembershipCardNoPrefix,
@@ -1132,6 +1134,7 @@ public class HospitalSettingsController(
             DoctorIpComputeMode = m.DoctorIpComputeMode,
             DoctorIpIncludeUnpaidBills = m.DoctorIpIncludeUnpaidBills,
             AgentIpCommissionAfterDiscount = m.AgentIpCommissionAfterDiscount,
+            NoDoctorIpIfAgentIp = m.NoDoctorIpIfAgentIp,
             AgentIpComputeMode = string.IsNullOrWhiteSpace(m.AgentIpComputeMode) ? "Manual" : m.AgentIpComputeMode,
             AgentIpAutoRunTime = m.AgentIpComputeMode != "Manual" && TimeSpan.TryParse(m.AgentIpAutoRunTime, out var agRun) ? agRun : null,
             MembershipCardNoPrefix = string.IsNullOrWhiteSpace(m.MembershipCardNoPrefix) ? "MC" : m.MembershipCardNoPrefix.Trim().ToUpperInvariant(),

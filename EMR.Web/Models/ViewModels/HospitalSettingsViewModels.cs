@@ -239,6 +239,9 @@ public class HospitalSettingsViewModel
     [Display(Name = "Franchise Commission After Discount")]
     public bool AgentIpCommissionAfterDiscount { get; set; } = false;
 
+    [Display(Name = "No Doctor Commission if Franchise Commission")]
+    public bool NoDoctorIpIfAgentIp { get; set; } = false;
+
     [Display(Name = "Franchise Commission Run")]
     [RegularExpression("^(Manual|Automatic|Both)$", ErrorMessage = "Choose Manual, Automatic or Both.")]
     public string AgentIpComputeMode { get; set; } = "Manual";

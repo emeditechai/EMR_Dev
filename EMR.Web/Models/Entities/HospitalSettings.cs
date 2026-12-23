@@ -314,6 +314,8 @@ public class HospitalSettings
     public bool DoctorIpIncludeUnpaidBills { get; set; } = false;
     /// <summary>Agent IP (franchise / Com Agent) commission on the rate less the bill's discount (default No = on the rate). SQLScripts/2691.</summary>
     public bool AgentIpCommissionAfterDiscount { get; set; } = false;
+    /// <summary>No referral doctor (Doctor IP) commission on a bill that earns franchise (Agent IP) commission (default No = both earn). SQLScripts/2707.</summary>
+    public bool NoDoctorIpIfAgentIp { get; set; } = false;
     /// <summary>How franchise (Agent IP) commission is computed: Manual / Automatic / Both, separate from Doctor IP. SQLScripts/2691.</summary>
     [System.ComponentModel.DataAnnotations.MaxLength(10)]
     public string AgentIpComputeMode { get; set; } = "Manual";

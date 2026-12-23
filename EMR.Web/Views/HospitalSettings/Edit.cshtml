@@ -1360,6 +1360,19 @@
                         </div>
                     </div>
                 </div>
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="lab-param" style="--lp:#be123c;--lp-bg:#ffe4e6;">
+                        <div class="lp-icon"><i class="bi bi-person-x-fill"></i></div>
+                        <div class="lp-body">
+                            <div class="lp-label">No Doctor Commission if Franchise Commission</div>
+                            <div class="lp-desc">Yes: if the franchise earns commission on a bill, the referral doctor gets none on it. No: both can earn.</div>
+                            <div class="form-check form-switch lp-switch ps-0">
+                                <input class="form-check-input" type="checkbox" role="switch" asp-for="NoDoctorIpIfAgentIp">
+                                <label class="form-check-label" asp-for="NoDoctorIpIfAgentIp">Franchise only, no doctor commission</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
             <script>
                 (function () {

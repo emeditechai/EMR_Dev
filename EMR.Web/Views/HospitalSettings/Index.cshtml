@@ -694,6 +694,16 @@ else
                         </div>
                     </div>
                 </div>
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="lab-param" style="--lp:#be123c;--lp-bg:#ffe4e6;">
+                        <div class="lp-icon"><i class="bi bi-person-x-fill"></i></div>
+                        <div>
+                            <div class="lp-label">No Doctor Commission if Franchise Commission</div>
+                            <div class="lp-desc">Yes: if the franchise earns commission on a bill, the referral doctor gets none on it. No: both can earn.</div>
+                            <span class="lp-pill @(Model.NoDoctorIpIfAgentIp ? "yes" : "no")"><i class="bi @(Model.NoDoctorIpIfAgentIp ? "bi-check-circle-fill" : "bi-x-circle-fill")"></i>@(Model.NoDoctorIpIfAgentIp ? "YES" : "NO")</span>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="lab-section-title">Membership Card</div>
