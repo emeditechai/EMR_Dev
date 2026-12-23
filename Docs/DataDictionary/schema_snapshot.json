@@ -18955,6 +18955,19 @@
    "type": "bit"
   },
   {
+   "col": "NoDoctorIpIfAgentIp",
+   "def": "((0))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 220,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
    "col": "IdentificationTypeId",
    "def": null,
    "descr": null,
@@ -63676,7 +63689,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-23T01:27:11",
+ "extracted_on": "2026-12-23T11:08:21",
  "fk": [
   {
    "col": "LedgerId",
