@@ -29979,6 +29979,123 @@
    "type": "int"
   },
   {
+   "col": "LabImageReportTemplateUsedId",
+   "def": null,
+   "descr": null,
+   "ident": true,
+   "len": 4,
+   "nullable": false,
+   "ord": 1,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabImageReportTemplateUsed",
+   "type": "int"
+  },
+  {
+   "col": "LabOrderId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 2,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabImageReportTemplateUsed",
+   "type": "int"
+  },
+  {
+   "col": "SampleCollectionId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 8,
+   "nullable": false,
+   "ord": 3,
+   "prec": 19,
+   "scale": 0,
+   "tbl": "LabImageReportTemplateUsed",
+   "type": "bigint"
+  },
+  {
+   "col": "TestId",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": false,
+   "ord": 4,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabImageReportTemplateUsed",
+   "type": "int"
+  },
+  {
+   "col": "TemplateName",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 300,
+   "nullable": false,
+   "ord": 5,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabImageReportTemplateUsed",
+   "type": "nvarchar"
+  },
+  {
+   "col": "CreatedBy",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 6,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabImageReportTemplateUsed",
+   "type": "int"
+  },
+  {
+   "col": "CreatedDate",
+   "def": "(getdate())",
+   "descr": null,
+   "ident": false,
+   "len": 8,
+   "nullable": false,
+   "ord": 7,
+   "prec": 23,
+   "scale": 3,
+   "tbl": "LabImageReportTemplateUsed",
+   "type": "datetime"
+  },
+  {
+   "col": "ModifiedBy",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 4,
+   "nullable": true,
+   "ord": 8,
+   "prec": 10,
+   "scale": 0,
+   "tbl": "LabImageReportTemplateUsed",
+   "type": "int"
+  },
+  {
+   "col": "ModifiedDate",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 8,
+   "nullable": true,
+   "ord": 9,
+   "prec": 23,
+   "scale": 3,
+   "tbl": "LabImageReportTemplateUsed",
+   "type": "datetime"
+  },
+  {
    "col": "Test_ID",
    "def": null,
    "descr": null,
@@ -63689,7 +63806,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-23T11:08:21",
+ "extracted_on": "2026-12-23T18:04:30",
  "fk": [
   {
    "col": "LedgerId",
@@ -69881,6 +69998,11 @@
    "tbl": "LabHomeVisitEvent"
   },
   {
+   "col": "LabImageReportTemplateUsedId",
+   "k": 1,
+   "tbl": "LabImageReportTemplateUsed"
+  },
+  {
    "col": "Test_ID",
    "k": 1,
    "tbl": "LabInvestigationMaster"
@@ -71510,6 +71632,7 @@
   "LabFtpSettings",
   "LabHomeVisit",
   "LabHomeVisitEvent",
+  "LabImageReportTemplateUsed",
   "LabInvestigationMaster",
   "LabInvestigationProfileDetail",
   "LabInvestigationProfileHeader",
@@ -72555,6 +72678,11 @@
    "cols": "ClientEventId",
    "idx": "UQ_LabHomeVisitEvent_Client",
    "tbl": "LabHomeVisitEvent"
+  },
+  {
+   "cols": "SampleCollectionId, TestId",
+   "idx": "UX_LabImageReportTemplateUsed_Sample_Test",
+   "tbl": "LabImageReportTemplateUsed"
   },
   {
    "cols": "Profile_Code",
