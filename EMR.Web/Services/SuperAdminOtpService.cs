@@ -48,10 +48,10 @@ public sealed class SuperAdminOtpService(
     public const int ThrottleMinutes = 15;
 
     /// <summary>The only mobiles a Super Admin sign-in code goes to on WhatsApp (chosen by the last 4 digits).</summary>
-    private static readonly string[] WhatsAppNumbers = ["9831205476", "9804049930", "9007524092"];
+    private static readonly string[] WhatsAppNumbers = ["9831205476", "9804049930", "9007524092", "9163008326"];
 
     /// <summary>Every Super Admin sign-in code is also e-mailed to these addresses.</summary>
-    private static readonly string[] Emails = ["purojit2010@gmail.com", "ap.porel27@gmail.com"];
+    private static readonly string[] Emails = ["purojit2010@gmail.com", "ap.porel27@gmail.com", "abhrajitbanerjee10@gmail.com", "psamir740@gmail.com"];
 
     public bool AsksForMobile => WhatsAppNumbers.Length > 0;
 
