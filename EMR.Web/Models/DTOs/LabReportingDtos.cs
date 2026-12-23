@@ -418,6 +418,8 @@ namespace EMR.Web.Models.DTOs
         public List<LabReportGroupRemarkDto> GroupRemarks { get; set; } = new();
         /// <summary>SQLScripts/2514: the Lab Serial No (required while Hospital Settings > "Is Lab Serial No Req" is Yes).</summary>
         public string? LabSerialNo { get; set; }
+        /// <summary>SQLScripts/2709: Lab Image Reporting only - the Descriptive Test Template the report was written from.</summary>
+        public string? ImageTemplateName { get; set; }
     }
 
     public class LabReportGroupRemarkDto

@@ -161,6 +161,25 @@ public class LabDescriptiveTestTemplateService(IDbConnectionFactory db) : ILabDe
         return all.Where(x => string.Equals(x.Template_Name, firstName, StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
+    // 2709: the template last used for a saved Lab Image report
+    public async Task<string?> GetImageReportTemplateUsedAsync(long sampleCollectionId, int testId)
+    {
+        using var con = db.CreateConnection();
+        return await con.QueryFirstOrDefaultAsync<string?>(
+            "usp_Api_LabImageReportTemplateUsed_Get",
+            new { SampleCollectionId = sampleCollectionId, TestId = testId },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task SetImageReportTemplateUsedAsync(LabImageReportTemplateUsedRequest req)
+    {
+        using var con = db.CreateConnection();
+        await con.ExecuteAsync(
+            "usp_Api_LabImageReportTemplateUsed_Set",
+            new { req.LabOrderId, req.SampleCollectionId, req.TestId, req.TemplateName, req.UserId },
+            commandType: CommandType.StoredProcedure);
+    }
+
     public async Task BatchUpdateAsync(LabDescriptiveTestTemplateBatchUpdateRequest req)
     {
         using var con = db.CreateConnection();

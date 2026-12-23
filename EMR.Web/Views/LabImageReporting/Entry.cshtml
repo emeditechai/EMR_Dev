@@ -439,6 +439,11 @@
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
+                    @* 2704: shown only when the test has more than one Descriptive Test Template *@
+                    <div class="d-none align-items-center gap-1" id="editorTemplatePickerWrap">
+                        <label for="editorTemplateSelect" class="fs-9 fw-semibold text-muted mb-0 text-nowrap"><i class="bi bi-layout-text-sidebar me-1"></i>Template</label>
+                        <select class="form-select form-select-sm py-1 fs-9" id="editorTemplateSelect" style="min-width: 190px; max-width: 280px;" title="Choose the report template for this test"></select>
+                    </div>
                     <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2.5 fs-9" id="btnResetToDefaultTemplate" title="Reset editor to default template">
                         <i class="bi bi-arrow-counterclockwise me-1"></i>Reload Original Template
                     </button>
@@ -574,6 +579,7 @@
             let currentTestName = '';
             let currentItemStatusId = 0;
             let currentPlaceholders = {};
+            let currentTemplateName = null;   // 2709: template the editor content came from (saved with the report)
 
             // Word-style editor (fonts, sizes, tables, bullets); its popups open inside the modal so they can take focus
             const quill = EmrWordEditor.create(document.getElementById('imageReportEditor'), {
@@ -813,19 +819,58 @@
                 $('#previewBox_' + sampleId).addClass('d-none');
             });
 
+            // ── Template picker (2704: several named templates per test) ───────
+            // Filled from the GetTemplateJson answer; hidden when the test has one template (or none).
+            function fillTemplatePicker(res) {
+                const list = Array.isArray(res.templates) ? res.templates : [];
+                const $wrap = $('#editorTemplatePickerWrap'), $sel = $('#editorTemplateSelect');
+                currentTemplateName = res.templateName || null;   // saved report: the template it was last saved from (2709), if known
+                $sel.empty();
+                if (list.length < 2) { $wrap.removeClass('d-flex').addClass('d-none'); return; }
+                const knownSaved = res.isSaved && res.templateName;
+                if (res.isSaved && !knownSaved) $sel.append($('<option>', { value: '', text: 'Saved report' }));
+                list.forEach(function (t) {
+                    $sel.append($('<option>', { value: t.name, text: t.name + (t.active === false ? ' (inactive)' : '') }));
+                });
+                $sel.val(res.isSaved && !knownSaved ? '' : (res.templateName || list[0].name));
+                $sel.data('current', $sel.val());
+                $wrap.removeClass('d-none').addClass('d-flex');
+            }
+
+            // a different template replaces the editor content with that template (asks first, like Reload)
+            $('#editorTemplateSelect').on('change', function () {
+                const $sel = $(this), name = $sel.val(), prev = $sel.data('current');
+                if (!name) { $sel.val(prev); return; }   // "Saved report" is only a label
+                Swal.fire({
+                    title: 'Use template "' + name + '"?',
+                    text: 'The report in the editor will be replaced with this template. Any changes not yet submitted will be lost.',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#0d6efd',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Yes, use this template'
+                }).then((result) => {
+                    if (result.isConfirmed) loadTemplateForEditor(true, name);
+                    else $sel.val(prev);
+                });
+            });
+
             // Load template via AJAX into Quill editor
-            function loadTemplateForEditor(forceDefault) {
+            function loadTemplateForEditor(forceDefault, templateName) {
                 EmrWordEditor.setHtml(quill, '<p>Loading report template...</p>');
                 $('#modalReportEditor').modal('show');
+                if (!forceDefault) $('#editorTemplatePickerWrap').removeClass('d-flex').addClass('d-none');
 
                 $.get('@Url.Action("GetTemplateJson", "LabImageReporting")', {
                     testId: currentTestId,
                     labOrderId: labOrderId,
                     sampleCollectionId: currentSampleCollectionId,
-                    forceDefault: forceDefault
+                    forceDefault: forceDefault,
+                    templateName: templateName || ''
                 }).done(function (res) {
                     if (res.success) {
                         EmrWordEditor.setHtml(quill, EmrWordEditor.normalize(res.html || ''));
+                        fillTemplatePicker(res);
                         if (res.modality) {
                             $('#editorModalityBadge').text(res.modality).show();
                         } else {
@@ -833,6 +878,8 @@
                         }
                         currentPlaceholders = res.placeholders || {};
                         updateModalActionButtonsVisibility(res.statusId);
+                        // the picker follows the editor lock (approved report: no template change)
+                        $('#editorTemplateSelect').prop('disabled', $('#btnResetToDefaultTemplate').hasClass('d-none'));
                     } else {
                         toastr.error(res.message || 'Failed to load template.');
                         EmrWordEditor.setHtml(quill, '<p>Error loading template.</p>');
@@ -854,7 +901,7 @@
                     confirmButtonText: 'Yes, Reload Template'
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        loadTemplateForEditor(true);
+                        loadTemplateForEditor(true, $('#editorTemplateSelect').val() || '');
                     }
                 });
             });
@@ -886,7 +933,9 @@
                     labOrderId: labOrderId,
                     reportStatusId: statusId,
                     entries: entries,
-                    labSerialNo: serialBox ? serialBox.value.trim() : null
+                    labSerialNo: serialBox ? serialBox.value.trim() : null,
+                    // 2709: saved from the report editor - keep the template its content came from (picker shows it next time)
+                    imageTemplateName: $('#modalReportEditor').hasClass('show') ? currentTemplateName : null
                 };
 
                 const $btns = $('.btn-action-save, .btn-action-validate, .btn-action-approve, .btn-modal-submit, .btn-modal-validate, .btn-modal-approve');

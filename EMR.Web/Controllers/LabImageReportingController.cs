@@ -282,7 +282,7 @@ namespace EMR.Web.Controllers
 
         [HttpGet]
         [EMR.Web.Filters.LabReportingAccess]
-        public async Task<IActionResult> GetTemplateJson(int testId, int labOrderId, long sampleCollectionId, bool forceDefault = false)
+        public async Task<IActionResult> GetTemplateJson(int testId, int labOrderId, long sampleCollectionId, bool forceDefault = false, string? templateName = null)
         {
             if (testId <= 0 || labOrderId <= 0)
                 return Json(new { success = false, message = "Valid testId and labOrderId are required." });
@@ -294,9 +294,30 @@ namespace EMR.Web.Controllers
             var item = detail.Items?.FirstOrDefault(x => x.SamplecollectionID == sampleCollectionId)
                        ?? detail.Items?.FirstOrDefault(x => x.InvestigationID == testId);
 
+            // 2704: a test can have several named templates. Oldest first = the default (what reporting always used);
+            // the editor offers a picker only when there is more than one.
+            var templateGroups = (await templateApiClient.GetListAsync(testId: testId))
+                .Where(x => x.Test_ID == testId)
+                .GroupBy(x => (x.Template_Name ?? "Default").Trim(), StringComparer.OrdinalIgnoreCase)
+                .OrderBy(g => g.Min(x => x.Template_ID))
+                .Select(g => new { Name = g.Key, Active = g.Any(x => x.IsActive), Sections = g.ToList() })
+                .ToList();
+            var templates = templateGroups.Select(g => new { name = g.Name, active = g.Active }).ToList();
+
             // If already entered and not forcing default reset, return the saved HTML!
             if (!forceDefault && !string.IsNullOrWhiteSpace(item?.TemplateHtml))
             {
+                // 2709: the template this report was last saved from (picker shows it); never blocks opening the report
+                string? usedTemplate = null;
+                if (templates.Count > 1)
+                {
+                    try
+                    {
+                        var stored = await templateApiClient.GetImageReportTemplateUsedAsync(item.SamplecollectionID, item.InvestigationID);
+                        usedTemplate = templateGroups.FirstOrDefault(g => string.Equals(g.Name, stored?.Trim(), StringComparison.OrdinalIgnoreCase))?.Name;
+                    }
+                    catch (Exception) { /* not recorded / API unavailable: picker shows "Saved report" */ }
+                }
                 return Json(new
                 {
                     success = true,
@@ -307,12 +328,17 @@ namespace EMR.Web.Controllers
                     testCode = item.TestCode,
                     sampleCollectionId = item.SamplecollectionID,
                     statusId = item.ReportStatusId,
-                    statusName = item.ReportStatusName
+                    statusName = item.ReportStatusName,
+                    templates,
+                    templateName = usedTemplate
                 });
             }
 
             // Otherwise load template sections from LabDescriptiveTestTemplate
-            var sections = (await templateApiClient.GetByTestIdAsync(testId)).ToList();
+            var chosen = (string.IsNullOrWhiteSpace(templateName) ? null
+                             : templateGroups.FirstOrDefault(g => string.Equals(g.Name, templateName.Trim(), StringComparison.OrdinalIgnoreCase)))
+                         ?? templateGroups.FirstOrDefault();
+            var sections = chosen?.Sections ?? new List<LabDescriptiveTestTemplateModel>();
             var firstSection = sections.FirstOrDefault();
 
             var replacements = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -385,7 +411,9 @@ namespace EMR.Web.Controllers
                 statusName = item?.ReportStatusName ?? "Pending Entry",
                 modality = firstSection?.Modality,
                 bodyPart = firstSection?.Body_Part,
-                placeholders = replacements
+                placeholders = replacements,
+                templates,
+                templateName = chosen?.Name
             });
         }
 
@@ -455,6 +483,20 @@ namespace EMR.Web.Controllers
                 var result = await labReportingApiClient.SaveEntryAsync(request);
                 if (result)
                 {
+                    // 2709: keep the Descriptive Test Template the report was written from (picker shows it next time)
+                    if (!string.IsNullOrWhiteSpace(request.ImageTemplateName))
+                    {
+                        foreach (var e in request.Entries.Where(e => e.SamplecollectionID > 0 && e.InvestigationID > 0))
+                        {
+                            try
+                            {
+                                await templateApiClient.SetImageReportTemplateUsedAsync(request.LabOrderId, e.SamplecollectionID,
+                                    e.InvestigationID, request.ImageTemplateName.Trim(), User.GetUserId());
+                            }
+                            catch (Exception) { /* best effort: never fails the save */ }
+                        }
+                    }
+
                     // For approvals: record sign-off so printed signature follows this route.
                     if (request.ReportStatusId == 5)
                     {

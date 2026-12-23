@@ -131,6 +131,25 @@ public class LabDescriptiveTestTemplateController(ILabDescriptiveTestTemplateSer
         return Ok(ApiResponse<IEnumerable<LabDescriptiveTestTemplateListItem>>.Ok(data));
     }
 
+    // 2709: the template last used for a saved Lab Image report (Template picker on the entry page)
+    [HttpGet("image-report-used")]
+    [ProducesResponseType(typeof(ApiResponse<string>), 200)]
+    public async Task<IActionResult> GetImageReportTemplateUsed([FromQuery] long sampleCollectionId, [FromQuery] int testId)
+    {
+        var name = await service.GetImageReportTemplateUsedAsync(sampleCollectionId, testId);
+        return Ok(ApiResponse<string?>.Ok(name));
+    }
+
+    [HttpPut("image-report-used")]
+    [ProducesResponseType(typeof(ApiResponse<bool>), 200)]
+    public async Task<IActionResult> SetImageReportTemplateUsed([FromBody] LabImageReportTemplateUsedRequest req)
+    {
+        if (req == null || req.SampleCollectionId <= 0 || req.TestId <= 0)
+            return BadRequest(ApiResponse<object>.Fail("SampleCollectionId and TestId are required."));
+        await service.SetImageReportTemplateUsedAsync(req);
+        return Ok(ApiResponse<bool>.Ok(true));
+    }
+
     [HttpPut("batch")]
     [ProducesResponseType(typeof(ApiResponse<bool>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]

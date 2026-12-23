@@ -147,3 +147,13 @@ public class RadiologyTestItem
     public string Test_Code { get; set; } = string.Empty;
     public string Test_Name { get; set; } = string.Empty;
 }
+
+/// <summary>2709: the template last used for a saved Lab Image report (shown again in the editor's Template picker).</summary>
+public class LabImageReportTemplateUsedRequest
+{
+    public int LabOrderId { get; set; }
+    public long SampleCollectionId { get; set; }
+    public int TestId { get; set; }
+    public string? TemplateName { get; set; }
+    public int? UserId { get; set; }
+}

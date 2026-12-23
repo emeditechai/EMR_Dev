@@ -90,6 +90,20 @@ public class LabDescriptiveTestTemplateApiClient(IHttpClientFactory factory) : I
         return res?.Data ?? [];
     }
 
+    // 2709: the template last used for a saved Lab Image report
+    public async Task<string?> GetImageReportTemplateUsedAsync(long sampleCollectionId, int testId)
+    {
+        var res = await Client.GetFromJsonAsync<ApiResponse<string?>>($"api/lab-descriptive-test-templates/image-report-used?sampleCollectionId={sampleCollectionId}&testId={testId}");
+        return res?.Data;
+    }
+
+    public async Task SetImageReportTemplateUsedAsync(int labOrderId, long sampleCollectionId, int testId, string templateName, int? userId)
+    {
+        var res = await Client.PutAsJsonAsync("api/lab-descriptive-test-templates/image-report-used",
+            new { LabOrderId = labOrderId, SampleCollectionId = sampleCollectionId, TestId = testId, TemplateName = templateName, UserId = userId });
+        res.EnsureSuccessStatusCode();
+    }
+
     public async Task<bool> BatchUpdateAsync(LabDescriptiveTestTemplateBatchUpdateRequestModel req)
     {
         var res = await Client.PutAsJsonAsync("api/lab-descriptive-test-templates/batch", req);
