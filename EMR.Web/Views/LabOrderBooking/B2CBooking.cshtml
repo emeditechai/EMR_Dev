@@ -1879,7 +1879,7 @@
                     isB2C: true,   // department-wise discount is offered on B2C bills
                     // discount reason "Referred by doctor" only with a Referral Doctor (SQLScripts/2569)
                     referralDoctorId: $('#ddlReferralDoctor').val() || null,
-                    referralDoctorName: $('#ddlReferralDoctor').val() ? $('#ddlReferralDoctor option:selected').text().trim() : '',
+                    referralDoctorName: $('#ddlReferralDoctor').val() ? $('#ddlReferralDoctor option:selected').text().replace(/\s*·\s*Exec:.*$/, '').trim() : '',   // doctor only, without the executive (2706)
                     patientName: fullName,
                     patientCode: pCode,
                     patientPhone: phone,

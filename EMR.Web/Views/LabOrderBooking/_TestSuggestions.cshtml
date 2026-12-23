@@ -60,7 +60,7 @@
             // usually billed together
             var chips = (res.together || []).filter(function (s) { return !dismissed[s.key] && opt(s.key); }).map(function (s) {
                 var because = nameOf(s.becauseKey) || 'the selected test';
-                var doctorName = ($('#ddlReferralDoctor option:selected').text() || 'the referring doctor').replace(/\s*\(.*\)\s*$/, '');
+                var doctorName = ($('#ddlReferralDoctor option:selected').text() || 'the referring doctor').replace(/\s*·\s*Exec:.*$/, '').replace(/\s*\(.*\)\s*$/, '');
                 var why = s.basis === 'doctor'
                     ? doctorName + ' ordered it in ' + s.bills + ' of ' + s.of + ' bills'
                     : s.bills + ' of ' + s.of + ' bills with ' + because + (s.basis === 'gender' ? ' (' + ($('#ddlGender').val() || '').toLowerCase() + ' patients)' : '');

@@ -2058,11 +2058,13 @@ namespace EMR.Web.Controllers
                 model.CountryOptions = await Next();
                 model.PhlebotomistOptions = (await lists.ReadAsync<(string Text, string Value)>())
                     .Select(x => new SelectListItem { Value = x.Value, Text = x.Text }).ToList();
-                var referralDoctors = await lists.ReadAsync<(int DoctorId, string DoctorName, string? SpecialityName, string? DepartmentNames)>();
+                var referralDoctors = await lists.ReadAsync<(int DoctorId, string DoctorName, string? SpecialityName, string? DepartmentNames, string? MarketingExecutiveName)>();
                 model.ReferralDoctorOptions = referralDoctors
                     .Select(r => new SelectListItem(
-                        // B2C / B2B referral doctor: name with the doctor's primary speciality (Doctor Master)
-                        string.IsNullOrWhiteSpace(r.SpecialityName) ? r.DoctorName : $"{r.DoctorName} ({r.SpecialityName.Trim()})",
+                        // B2C / B2B referral doctor: name with the doctor's primary speciality, then the assigned
+                        // Marketing Executive (Doctor Master; SQLScripts/2706). Scripts that need the doctor alone cut at " · Exec:".
+                        (string.IsNullOrWhiteSpace(r.SpecialityName) ? r.DoctorName : $"{r.DoctorName} ({r.SpecialityName.Trim()})")
+                            + (string.IsNullOrWhiteSpace(r.MarketingExecutiveName) ? "" : $" · Exec: {r.MarketingExecutiveName.Trim()}"),
                         r.DoctorId.ToString()))
                     .ToList();
                 model.CommAgentOptions = (await lists.ReadAsync<(int FranchiseId, string FranchiseName)>())
