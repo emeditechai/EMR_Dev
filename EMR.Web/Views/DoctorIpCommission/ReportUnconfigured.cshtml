@@ -25,6 +25,8 @@
     const C_BILL = { label: 'Bill No', html: (r, h) => `<span class="font-monospace fs-9">${h.esc(r.BillNo || '-')}</span>`, text: r => r.BillNo || '' };
     const C_PATIENT = { label: 'Patient', html: (r, h) => h.esc(r.PatientName || '-'), text: r => r.PatientName || '' };
     const C_DOCTOR = { label: 'Doctor', html: (r, h) => `<span class="fw-semibold">${h.esc(r.DoctorName)}</span>`, text: r => r.DoctorName };
+    const C_FR = { label: 'Franchise', html: (r, h) => r.FranchiseName ? h.pill(h.esc(r.FranchiseName), 'bg-info-subtle text-info-emphasis border-info-subtle') : '-', text: r => r.FranchiseName || '' };
+    const G_FR = { key: 'byFranchise', label: 'Franchise on the bill', rowField: 'FranchiseLabel' };
     const C_TYPE = { label: 'Type', html: (r, h) => typePill(r.ItemType, h), text: r => r.ItemType };
     const C_ITEM = { label: 'Test / Profile / Package', html: (r, h) => h.esc(r.ItemLabel), text: r => r.ItemLabel };
     const C_BILLED = { label: 'Billed', cls: 'text-end amt', html: (r, h) => h.money(r.BilledAmount), text: r => r.BilledAmount, sum: 'BilledAmount' };
@@ -42,13 +44,13 @@
             { label: 'No active period', color: '#b45309', value: (s, h) => h.money(s.NoPeriodAmount), sub: () => 'inactive, or order outside the effective dates' },
             { label: 'Item not listed', color: '#7c3aed', value: (s, h) => h.money(s.NotListedAmount), sub: () => 'test / package missing in the Doctor IP' }
         ],
-        groups: [G_DOCTOR, { key: 'byReason', label: 'Reason', rowField: 'ReasonLabel' }, { key: 'byItem', label: 'Test / Profile / Package', rowField: 'ItemLabel' }, G_DATE],
+        groups: [G_DOCTOR, G_FR, { key: 'byReason', label: 'Reason', rowField: 'ReasonLabel' }, { key: 'byItem', label: 'Test / Profile / Package', rowField: 'ItemLabel' }, G_DATE],
         groupCols: [
             { field: 'BillCount', label: 'Bills', num: true }, { field: 'ItemCount', label: 'Items', num: true }, { field: 'BilledAmount', label: 'Billed', money: true }
         ],
         shareOf: 'BilledAmount',
         cols: [
-            C_DATE, C_BILL, C_PATIENT, C_DOCTOR, C_TYPE, C_ITEM, C_BILLED,
+            C_DATE, C_BILL, C_PATIENT, C_DOCTOR, C_FR, C_TYPE, C_ITEM, C_BILLED,
             { label: 'Reason', html: (r, h) => h.pill(h.esc(r.ReasonLabel), r.ReasonCode === 'NO_SETUP' ? 'bg-secondary-subtle text-secondary border-secondary-subtle' : r.ReasonCode === 'NO_PERIOD' ? 'bg-warning-subtle text-warning-emphasis border-warning-subtle' : 'bg-danger-subtle text-danger border-danger-subtle'), text: r => r.ReasonLabel }
         ]
     });

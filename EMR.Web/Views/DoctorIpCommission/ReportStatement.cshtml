@@ -25,6 +25,8 @@
     const C_BILL = { label: 'Bill No', html: (r, h) => `<span class="font-monospace fs-9">${h.esc(r.BillNo || '-')}</span>`, text: r => r.BillNo || '' };
     const C_PATIENT = { label: 'Patient', html: (r, h) => h.esc(r.PatientName || '-'), text: r => r.PatientName || '' };
     const C_DOCTOR = { label: 'Doctor', html: (r, h) => `<span class="fw-semibold">${h.esc(r.DoctorName)}</span>`, text: r => r.DoctorName };
+    const C_FR = { label: 'Franchise', html: (r, h) => r.FranchiseName ? h.pill(h.esc(r.FranchiseName), 'bg-info-subtle text-info-emphasis border-info-subtle') : '-', text: r => r.FranchiseName || '' };
+    const G_FR = { key: 'byFranchise', label: 'Franchise on the bill', rowField: 'FranchiseLabel' };
     const C_TYPE = { label: 'Type', html: (r, h) => typePill(r.ItemType, h), text: r => r.ItemType };
     const C_ITEM = { label: 'Test / Profile / Package', html: (r, h) => h.esc(r.ItemLabel), text: r => r.ItemLabel };
     const C_BILLED = { label: 'Billed', cls: 'text-end amt', html: (r, h) => h.money(r.BilledAmount), text: r => r.BilledAmount, sum: 'BilledAmount' };
@@ -49,9 +51,9 @@
             { field: 'EffectiveRate', label: 'Rate %', num: true, total: 'none', fmt: v => pct(v) }
         ],
         shareOf: 'CommissionAmount',
-        groups: [G_DOCTOR, G_MONTH, G_DATE, { key: 'byItemType', label: 'Type', rowField: 'ItemType' }, { key: 'byPaid', label: 'Commission paid', rowField: 'PaidLabel' }],
+        groups: [G_DOCTOR, G_FR, G_MONTH, G_DATE, { key: 'byItemType', label: 'Type', rowField: 'ItemType' }, { key: 'byPaid', label: 'Commission paid', rowField: 'PaidLabel' }],
         cols: [
-            C_DATE, C_BILL, C_PATIENT, C_DOCTOR, C_TYPE, C_ITEM, C_BILLED, C_RATE,
+            C_DATE, C_BILL, C_PATIENT, C_DOCTOR, C_FR, C_TYPE, C_ITEM, C_BILLED, C_RATE,
             { label: 'Commission', cls: 'text-end amt fw-bold', html: (r, h) => h.money(r.CommissionAmount), text: r => r.CommissionAmount, sum: 'CommissionAmount' },
             { label: 'Computed', cls: 'text-nowrap', html: (r, h) => `${h.fmtD(r.ComputedDate)}<div class="text-muted fs-9">Ref #${h.esc(r.RunNo)} &middot; ${h.esc(r.Source)}</div>`, text: (r, h) => h.fmtD(r.ComputedDate) + ' #' + r.RunNo + ' ' + r.Source },
             { label: 'Commission paid', html: (r, h) => r.PaidLabel === 'Paid'
