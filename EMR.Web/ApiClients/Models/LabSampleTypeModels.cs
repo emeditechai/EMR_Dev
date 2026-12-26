@@ -33,6 +33,8 @@ public class LabSampleTypeModel
     public string Sample_Name { get; set; } = string.Empty;
     public string Sample_Code { get; set; } = string.Empty;
     public string Container_Type { get; set; } = string.Empty;
+    public string? Tube_Additive { get; set; }
+    public string? Cap_Colour { get; set; }
     public decimal Volume_Value { get; set; }
     public int? Unit_ID { get; set; }
     public string Volume_Unit { get; set; } = string.Empty;
@@ -53,6 +55,8 @@ public class LabSampleTypeCreateRequestModel
 {
     public string Sample_Name { get; set; } = string.Empty;
     public ContainerTypeEnum Container_Type { get; set; }
+    public string? Tube_Additive { get; set; }
+    public string? Cap_Colour { get; set; }
     public decimal Volume_Value { get; set; }
     public int? Unit_ID { get; set; }
     public string? Volume_Unit { get; set; }
@@ -68,6 +72,8 @@ public class LabSampleTypeUpdateRequestModel
     public int Sample_Type_ID { get; set; }
     public string Sample_Name { get; set; } = string.Empty;
     public ContainerTypeEnum Container_Type { get; set; }
+    public string? Tube_Additive { get; set; }
+    public string? Cap_Colour { get; set; }
     public decimal Volume_Value { get; set; }
     public int? Unit_ID { get; set; }
     public string? Volume_Unit { get; set; }

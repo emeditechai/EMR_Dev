@@ -154,6 +154,10 @@ public class HospitalSettingsViewModel
     [Display(Name = "Phone Approval Required")]
     public bool PhoneApprovalRequired { get; set; } = true;
 
+    /// <summary>One setting for all branches of the company (SQLScripts/2710).</summary>
+    [Display(Name = "Allergy Rule Set Approval Required")]
+    public bool AllergyRuleApprovalRequired { get; set; } = true;
+
     [Display(Name = "Email Notification to Patient (LAB Reports)")]
     public bool LabReportEmailNotificationRequired { get; set; } = false;
 

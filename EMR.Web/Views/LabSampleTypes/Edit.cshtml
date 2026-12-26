@@ -72,6 +72,18 @@
                                 <span asp-validation-for="Container_Type" class="text-danger small"></span>
                             </div>
 
+                            <!-- Tube additive and cap colour (script 2710) -->
+                            <div class="col-md-6">
+                                <label asp-for="Tube_Additive" class="form-label fw-semibold"></label>
+                                <input asp-for="Tube_Additive" class="form-control" placeholder="e.g. Clot activator and separator gel" maxlength="100" />
+                                <span asp-validation-for="Tube_Additive" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Cap_Colour" class="form-label fw-semibold"></label>
+                                <input asp-for="Cap_Colour" class="form-control" placeholder="e.g. Yellow" maxlength="50" />
+                                <span asp-validation-for="Cap_Colour" class="text-danger small"></span>
+                            </div>
+
                             <!-- Volume Value & Unit Master Dropdown -->
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">

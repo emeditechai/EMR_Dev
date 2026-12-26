@@ -1,0 +1,194 @@
+@model EMR.Web.ApiClients.Models.LabAllergyRuleSetItem
+@using EMR.Web.Extensions
+@using EMR.Web.Models.ViewModels
+
+@{
+    ViewData["Title"] = "Allergy Rule Set Details";
+    // the person who prepared or submitted a version may not approve it (the procedure checks it too)
+    var userId = User.GetUserId();
+    var mine = Model.Approval_Required && (Model.Prepared_By == userId || Model.Submitted_By == userId);
+}
+
+<div class="container-fluid px-4 py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+                    <li class="breadcrumb-item text-muted">Lab Master</li>
+                    <li class="breadcrumb-item"><a asp-action="Index">Allergy Rule Set</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Details</li>
+                </ol>
+            </nav>
+            <h4 class="fw-bold mb-0 text-primary"><i class="bi bi-eye me-2"></i>Allergy Rule Set Details</h4>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            @if (Model.Version_Status == "Draft")
+            {
+                <a asp-permission="MASTER.LABALLERGYRULESETS:EDIT" asp-action="Edit" asp-encrypted-id="@Model.Rule_Set_ID" class="btn btn-outline-primary px-3"><i class="bi bi-pencil me-1"></i> Edit</a>
+                @if (Model.Approval_Required)
+                {
+                <form asp-permission="MASTER.LABALLERGYRULESETS:SUBMIT" asp-action="Submit" asp-encrypted-id="@Model.Rule_Set_ID" method="post">
+                    <button type="submit" class="btn btn-primary px-3"><i class="bi bi-send me-1"></i> Submit for Approval</button>
+                </form>
+                }
+            }
+            else if (Model.Version_Status == "Submitted")
+            {
+                @if (!mine)
+                {
+                <form asp-permission="MASTER.LABALLERGYRULESETS:APPROVE" asp-action="Approve" asp-encrypted-id="@Model.Rule_Set_ID" method="post">
+                    <button type="submit" class="btn btn-success px-3"><i class="bi bi-check-lg me-1"></i> Approve</button>
+                </form>
+                }
+                <button asp-permission="MASTER.LABALLERGYRULESETS:APPROVE" type="button" class="btn btn-outline-warning px-3" data-bs-toggle="modal" data-bs-target="#sendBack"><i class="bi bi-arrow-return-left me-1"></i> Send Back</button>
+            }
+            else
+            {
+                @if (!Model.Has_Open_Version)
+                {
+                <form asp-permission="MASTER.LABALLERGYRULESETS:EDIT" asp-action="NewVersion" asp-encrypted-id="@Model.Rule_Set_ID" method="post">
+                    <button type="submit" class="btn btn-primary px-3"><i class="bi bi-files me-1"></i> Make New Version</button>
+                </form>
+                }
+                @if (Model.Version_Status == "Approved")
+                {
+                <form asp-permission="MASTER.LABALLERGYRULESETS:APPROVE" asp-action="Retire" asp-encrypted-id="@Model.Rule_Set_ID" method="post">
+                    <button type="submit" class="btn btn-outline-danger px-3"><i class="bi bi-archive me-1"></i> Retire</button>
+                </form>
+                }
+            }
+            <a asp-action="Index" class="btn btn-outline-secondary px-3"><i class="bi bi-arrow-left me-1"></i> Back to List</a>
+        </div>
+    </div>
+    @if (Model.Version_Status == "Draft" && !string.IsNullOrWhiteSpace(Model.Review_Remarks))
+    {
+        <div class="alert alert-warning"><i class="bi bi-arrow-return-left me-2"></i><strong>Sent back:</strong> @Model.Review_Remarks</div>
+    }
+    @if (Model.Problem is not null)
+    {
+        <div class="alert alert-info"><i class="bi bi-info-circle me-2"></i><strong>@(Model.Approval_Required ? "Before it can be submitted:" : "Before it can be used:")</strong> @Model.Problem</div>
+    }
+    else if (Model.Version_Status == "Draft" && !Model.Approval_Required)
+    {
+        <div class="alert alert-info"><i class="bi bi-info-circle me-2"></i>Approval is not required. Open Edit and save to put this draft in force.</div>
+    }
+    @if (Model.Version_Status == "Submitted" && mine)
+    {
+        <div class="alert alert-info"><i class="bi bi-person-check me-2"></i>You prepared or submitted this version, so another person must approve it.</div>
+    }
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-primary text-white p-3 d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0 fw-semibold"><i class="bi bi-bar-chart-steps me-2"></i>@Model.Rule_Set_Name - version @Model.Version_No</h5>
+            <span class="badge @LabAllergyLists.StatusBadge(Model.Version_Status) fs-6 px-3 py-1">@Model.Version_Status</span>
+        </div>
+        <div class="card-body p-4">
+            <div class="row g-4">
+                        <div class="col-md-4">
+                            <div class="text-muted small fw-semibold text-uppercase mb-1">Antibody</div>
+                            <span class="fw-semibold text-dark">@Model.Antibody</span>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small fw-semibold text-uppercase mb-1">Technique</div>
+                            <span class="fw-semibold text-dark">@(Model.Technique ?? "—")</span>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small fw-semibold text-uppercase mb-1">Analyser</div>
+                            <span class="fw-semibold text-dark">@(Model.Analyser ?? "—")</span>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small fw-semibold text-uppercase mb-1">Kit</div>
+                            <span class="fw-semibold text-dark">@(Model.Kit_Name ?? "—")</span>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small fw-semibold text-uppercase mb-1">Kit Insert Version</div>
+                            <span class="fw-semibold text-dark">@(Model.Kit_Insert_Version ?? "—")</span>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small fw-semibold text-uppercase mb-1">Unit</div>
+                            <span class="fw-semibold text-dark">@(Model.Unit_Name ?? "—")</span>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small fw-semibold text-uppercase mb-1">Reportable Range</div>
+                            <span class="fw-semibold text-dark">@LabAllergyLists.Number(Model.Lowest_Reportable) - @LabAllergyLists.Number(Model.Highest_Reportable)</span>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small fw-semibold text-uppercase mb-1">Positive Cut-off</div>
+                            <span class="fw-semibold text-dark">@LabAllergyLists.Number(Model.Positive_Cutoff)</span>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small fw-semibold text-uppercase mb-1">Decimals / Class</div>
+                            <span class="fw-semibold text-dark">@Model.Decimals / @(Model.Print_Class ? "class is printed" : "class is not printed")</span>
+                        </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-bold">Class Bands</div>
+                <div class="card-body p-0">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light"><tr><th class="ps-4" style="width:100px">Class</th><th>Range @(Model.Unit_Name is null ? "" : $"({Model.Unit_Name})")</th><th>Label</th><th class="text-center">Positive</th></tr></thead>
+                        <tbody>
+                            @foreach (var b in Model.Bands)
+                            {
+                                <tr>
+                                    <td class="ps-4"><span class="badge border px-3 py-2" style="background:@b.Display_Colour;color:@LabAllergyLists.TextOn(b.Display_Colour)">@b.Class_Code</span></td>
+                                    <td>@LabAllergyLists.Range(b)</td>
+                                    <td>@(b.Label ?? "—")</td>
+                                    <td class="text-center">@(b.Is_Positive ? "Yes" : "No")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-bold">History</div>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item">Made @Model.CreatedDate.ToString("dd-MMM-yyyy HH:mm")@(Model.Prepared_By_Name is null ? "" : $", prepared by {Model.Prepared_By_Name}")</li>
+                    @if (Model.Submitted_Date is not null)
+                    {
+                        <li class="list-group-item">Submitted @Model.Submitted_Date.Value.ToString("dd-MMM-yyyy HH:mm") by @Model.Submitted_By_Name</li>
+                    }
+                    @if (Model.Approved_Date is not null)
+                    {
+                        <li class="list-group-item">@(Model.Submitted_Date is null ? "Put in force on saving, no approval required," : "Approved") @Model.Approved_Date.Value.ToString("dd-MMM-yyyy HH:mm") by @Model.Approved_By_Name</li>
+                    }
+                    @if (Model.Retired_Date is not null)
+                    {
+                        <li class="list-group-item">Retired @Model.Retired_Date.Value.ToString("dd-MMM-yyyy HH:mm") by @Model.Retired_By_Name</li>
+                    }
+                    <li class="list-group-item">Used by @Model.Panel_Count panel(s)</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Version_Status == "Submitted")
+    {
+        <div class="modal fade" id="sendBack" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form asp-permission="MASTER.LABALLERGYRULESETS:APPROVE" asp-action="SendBack" asp-encrypted-id="@Model.Rule_Set_ID" method="post" class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Send Back for Correction</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label for="remarks" class="form-label fw-semibold required-field">What needs to be corrected?</label>
+                        <textarea id="remarks" name="remarks" class="form-control" rows="3" maxlength="300" required></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-warning">Send Back</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+</div>

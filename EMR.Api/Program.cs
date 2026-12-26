@@ -133,6 +133,7 @@ builder.Services.AddScoped<ILabSampleRejectionService,      LabSampleRejectionSe
 builder.Services.AddScoped<ILabOrganismService, LabOrganismService>();
 builder.Services.AddScoped<ILabAntibioticService, LabAntibioticService>();
 builder.Services.AddScoped<ILabAntibioticPanelService, LabAntibioticPanelService>();
+builder.Services.AddScoped<ILabAllergyService, LabAllergyService>();
 builder.Services.AddScoped<ILabParameterOptionService, LabParameterOptionService>();
 builder.Services.AddScoped<ILabExpertRuleService, LabExpertRuleService>();
 builder.Services.AddScoped<ILabBreakpointService, LabBreakpointService>();

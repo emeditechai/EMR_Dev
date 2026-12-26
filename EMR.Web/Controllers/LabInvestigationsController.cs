@@ -511,7 +511,8 @@ public class LabInvestigationsController(
             new SelectListItem { Value = "Culture", Text = "Culture (Organism & Sensitivity)" },
             new SelectListItem { Value = "Descriptive", Text = "Descriptive" },
             new SelectListItem { Value = "Image", Text = "Image" },
-            new SelectListItem { Value = "Template", Text = "Template" }
+            new SelectListItem { Value = "Template", Text = "Template" },
+            new SelectListItem { Value = "Allergic", Text = "Allergic" }
         ];
     }
 

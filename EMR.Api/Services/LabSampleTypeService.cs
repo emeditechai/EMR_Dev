@@ -41,6 +41,8 @@ public class LabSampleTypeService(IDbConnectionFactory db) : ILabSampleTypeServi
         p.Add("@Display_Order", req.Display_Order);
         p.Add("@CompanyId", req.CompanyId);
         p.Add("@UserId", req.UserId);
+        p.Add("@Tube_Additive", req.Tube_Additive);
+        p.Add("@Cap_Colour", req.Cap_Colour);
         p.Add("@NewId", dbType: DbType.Int32, direction: ParameterDirection.Output);
 
         await con.ExecuteAsync("usp_Api_LabSampleTypeMaster_Create", p, commandType: CommandType.StoredProcedure);
@@ -64,7 +66,9 @@ public class LabSampleTypeService(IDbConnectionFactory db) : ILabSampleTypeServi
                 Rejection_Criteria = req.Rejection_Criteria,
                 Display_Order = req.Display_Order,
                 Status = req.Status,
-                UserId = req.UserId
+                UserId = req.UserId,
+                Tube_Additive = req.Tube_Additive ?? "",   // empty clears it (NULL would keep the old value)
+                Cap_Colour = req.Cap_Colour ?? ""
             },
             commandType: CommandType.StoredProcedure
         );

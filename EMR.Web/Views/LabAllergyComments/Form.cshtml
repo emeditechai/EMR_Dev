@@ -1,0 +1,88 @@
+@model EMR.Web.Models.ViewModels.LabAllergyCommentFormViewModel
+@using EMR.Web.Extensions
+@using EMR.Web.Models.ViewModels
+
+@{
+    var isNew = Model.Comment_ID == 0;
+    var verb = isNew ? "Create" : "Edit";
+    ViewData["Title"] = $"{verb} Allergy Comment";
+}
+
+<div class="container-fluid px-4 py-3">
+    <div class="mb-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li class="breadcrumb-item text-muted">Lab Master</li>
+                <li class="breadcrumb-item"><a asp-action="Index">Allergy Comments</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@verb</li>
+            </ol>
+        </nav>
+        <h4 class="fw-bold mb-0 text-primary"><i class="bi @(isNew ? "bi-plus-circle" : "bi-pencil") me-2"></i>@verb Allergy Comment</h4>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-primary text-white p-3">
+                    <h5 class="card-title mb-0 fw-semibold"><i class="bi bi-chat-left-text me-2"></i>Allergy Comment Details</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form action="@(isNew ? Url.Action("Create") : Url.ActionEncrypted("Edit", new { id = Model.Comment_ID }))" method="post" id="masterForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Comment_ID" />
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4" role="alert"></div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="Trigger_Code" class="form-label fw-semibold required-field"></label>
+                                <select asp-for="Trigger_Code" class="form-select">
+                                    <option value="">-- Select --</option>
+                                    @foreach (var o in LabAllergyLists.Triggers)
+                                    {
+                                        <option value="@o.Code">@o.Text</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="Trigger_Code" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-3">
+                                <label asp-for="Language_Name" class="form-label fw-semibold required-field"></label>
+                                <select asp-for="Language_Name" class="form-select">
+                                    @foreach (var o in LabAllergyLists.Languages)
+                                    {
+                                        <option value="@o">@o</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="Language_Name" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-3">
+                                <label asp-for="Print_Order" class="form-label fw-semibold required-field"></label>
+                                <input asp-for="Print_Order" class="form-control" type="number" min="1" />
+                                <span asp-validation-for="Print_Order" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-12">
+                                <label asp-for="Comment_Text" class="form-label fw-semibold required-field"></label>
+                                <textarea asp-for="Comment_Text" class="form-control" rows="4" maxlength="500"></textarea>
+                                <span asp-validation-for="Comment_Text" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-12">
+                                <div class="form-check form-switch">
+                                    <input asp-for="Is_Editable" class="form-check-input" type="checkbox" role="switch" />
+                                    <label asp-for="Is_Editable" class="form-check-label fw-semibold"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <hr class="my-4" />
+                        <div class="d-flex justify-content-end gap-2">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4"><i class="bi bi-x-lg me-1"></i> Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4 shadow-sm"><i class="bi bi-save me-1"></i> Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,137 @@
+@model EMR.Web.Models.ViewModels.LabAllergyPanelFormViewModel
+@using EMR.Web.Extensions
+@using EMR.Web.Models.ViewModels
+
+@{
+    var isNew = Model.Panel_ID == 0;
+    var verb = isNew ? "Create" : "Edit";
+    ViewData["Title"] = $"{verb} Allergy Panel";
+}
+@section HeadStyles {
+<link rel="stylesheet" href="~/lib/select2/dist/css/select2.min.css" />
+<link rel="stylesheet" href="~/lib/select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.min.css" />
+}
+
+<div class="container-fluid px-4 py-3">
+    <div class="mb-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li class="breadcrumb-item text-muted">Lab Master</li>
+                <li class="breadcrumb-item"><a asp-action="Index">Allergy Panel</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@verb</li>
+            </ol>
+        </nav>
+        <h4 class="fw-bold mb-0 text-primary"><i class="bi @(isNew ? "bi-plus-circle" : "bi-pencil") me-2"></i>@verb Allergy Panel</h4>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-primary text-white p-3">
+                    <h5 class="card-title mb-0 fw-semibold"><i class="bi bi-ui-checks-grid me-2"></i>Allergy Panel Details</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form action="@(isNew ? Url.Action("Create") : Url.ActionEncrypted("Edit", new { id = Model.Panel_ID }))" method="post" id="masterForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Panel_ID" />
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4" role="alert"></div>
+                        <div class="row g-3">
+                            <input type="hidden" asp-for="Panel_Code" />
+                            <input type="hidden" asp-for="Status" />
+                            <div class="col-md-12">
+                                <label asp-for="Panel_Name" class="form-label fw-semibold required-field"></label>
+                                <input asp-for="Panel_Name" class="form-control" placeholder="e.g. Specific IgE Panel - Inhalant" maxlength="150" />
+                                <span asp-validation-for="Panel_Name" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Test_ID" class="form-label fw-semibold required-field"></label>
+                                <select asp-for="Test_ID" class="form-select select2-single">
+                                    <option value=""></option>
+                                    @foreach (var o in Model.Lookups.Tests)
+                                    {
+                                        <option value="@o.Id" selected="@(o.Id == Model.Test_ID)">@o.Text</option>
+                                    }
+                                </select>
+                                <small class="text-muted">Only tests with the reporting type Allergic are listed. The price, sample and barcode come from the test.</small>
+                                <span asp-validation-for="Test_ID" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Rule_Set_Root_ID" class="form-label fw-semibold required-field"></label>
+                                <select asp-for="Rule_Set_Root_ID" class="form-select">
+                                    <option value="">-- Select --</option>
+                                    @foreach (var o in Model.Lookups.Rule_Sets)
+                                    {
+                                        <option value="@o.Id" data-antibody="@o.Antibody" selected="@(o.Id == Model.Rule_Set_Root_ID)">@o.Text</option>
+                                    }
+                                </select>
+                                <small class="text-muted">The approved version is used. The panel can be made active only when there is one.</small>
+                                <span asp-validation-for="Rule_Set_Root_ID" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Report_Layout" class="form-label fw-semibold required-field"></label>
+                                <select asp-for="Report_Layout" class="form-select">
+                                    <option value="Grouped">Allergens under their group headings</option>
+                                    <option value="Simple">One plain list</option>
+                                </select>
+                                <span asp-validation-for="Report_Layout" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Disclaimer" class="form-label fw-semibold"></label>
+                                <textarea asp-for="Disclaimer" class="form-control" rows="2" maxlength="500"></textarea>
+                                <small class="text-muted">Compulsory for an IgG4 panel.</small>
+                                <span asp-validation-for="Disclaimer" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-12">
+                                <label for="allergenPick" class="form-label fw-semibold">Allergens</label>
+                                <select id="allergenPick" class="form-select" data-placeholder="Search and add an allergen...">
+                                    <option value=""></option>
+                                    @foreach (var g in Model.Lookups.Allergens.GroupBy(a => a.Allergen_Group))
+                                    {
+                                        <optgroup label="@g.Key">
+                                            @foreach (var a in g)
+                                            {
+                                                <option value="@a.Id" data-antibody="@a.Antibody" data-group="@a.Allergen_Group">@a.Text</option>
+                                            }
+                                        </optgroup>
+                                    }
+                                </select>
+                                <table class="table table-sm table-bordered align-middle mt-3 mb-1" id="allergenTable">
+                                    <thead class="table-light"><tr><th style="width:60px">#</th><th>Allergen</th><th style="width:130px">Group</th><th style="width:130px" class="text-center">Order</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var a in Model.Chosen)
+                                        {
+                                            <tr data-id="@a.Id" data-antibody="@a.Antibody">
+                                                <td class="num text-muted"></td>
+                                                <td><input type="hidden" name="Allergen_IDs" value="@a.Id" />@a.Text</td>
+                                                <td>@a.Allergen_Group</td>
+                                                <td class="text-center text-nowrap">
+                                                    <button type="button" class="btn btn-sm btn-link p-0 me-2 up" title="Move up"><i class="bi bi-arrow-up"></i></button>
+                                                    <button type="button" class="btn btn-sm btn-link p-0 me-2 down" title="Move down"><i class="bi bi-arrow-down"></i></button>
+                                                    <button type="button" class="btn btn-sm btn-link text-danger p-0 del" title="Remove"><i class="bi bi-x-lg"></i></button>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                                <small class="text-muted"><span id="allergenCount">0</span> allergens. They print in this order.</small>
+                                <div id="antibodyWarn" class="small text-danger d-none">An allergen in the list is for another antibody than the rule set. Remove it before saving.</div>
+                            </div>
+                        </div>
+                        <hr class="my-4" />
+                        <div class="d-flex justify-content-end gap-2">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4"><i class="bi bi-x-lg me-1"></i> Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4 shadow-sm"><i class="bi bi-save me-1"></i> Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/lib/select2/dist/js/select2.min.js"></script>
+    <script src="~/js/views/LabAllergyPanels/Form.js" asp-append-version="true"></script>
+}

@@ -794,6 +794,21 @@ else
                 </div>
             </div>
 
+            @* SQLScripts/2710 *@
+            <div class="lab-section-title">Allergy Testing</div>
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="lab-param" style="--lp:#7c3aed;--lp-bg:#ede9fe;">
+                        <div class="lp-icon"><i class="bi bi-patch-check"></i></div>
+                        <div>
+                            <div class="lp-label">Allergy Rule Set Approval Required</div>
+                            <div class="lp-desc">Yes: a rule set must be submitted and approved by a second person before it is used. No: Save checks it and puts it in force at once. Applies to all branches.</div>
+                            <span class="lp-pill @(Model.AllergyRuleApprovalRequired ? "yes" : "no")"><i class="bi @(Model.AllergyRuleApprovalRequired ? "bi-check-circle-fill" : "bi-x-circle-fill")"></i>@(Model.AllergyRuleApprovalRequired ? "YES" : "NO")</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             @* SQLScripts/2678 *@
             <div class="lab-section-title">Doctor Master</div>
             <div class="row g-3 mb-4">

@@ -480,13 +480,15 @@ public class HospitalSettingsController(
                 EnableAbha = governmentIds.Abha,
                 EnableAyushmanBharat = governmentIds.AyushmanBharat,
                 BillChangeApprovalRequired = await BillChangeApprovalForCompanyAsync(),
-                PhoneApprovalRequired = await PhoneApprovalForCompanyAsync()
+                PhoneApprovalRequired = await PhoneApprovalForCompanyAsync(),
+                AllergyRuleApprovalRequired = await AllergyRuleApprovalForCompanyAsync()
             };
             return View(empty);
         }
 
         var model = MapToViewModel(settings, branch?.BranchName ?? string.Empty);
         model.PhoneApprovalRequired = await PhoneApprovalForCompanyAsync();
+        model.AllergyRuleApprovalRequired = await AllergyRuleApprovalForCompanyAsync();
         return View(model);
     }
 
@@ -560,12 +562,14 @@ public class HospitalSettingsController(
                 EnableAyushmanBharat = governmentIds.AyushmanBharat,
                 BillChangeApprovalRequired = await BillChangeApprovalForCompanyAsync(),
                 PhoneApprovalRequired = await PhoneApprovalForCompanyAsync(),
+                AllergyRuleApprovalRequired = await AllergyRuleApprovalForCompanyAsync(),
                 IsActive = true
             });
         }
 
         var editModel = MapToViewModel(settings, branch?.BranchName ?? string.Empty);
         editModel.PhoneApprovalRequired = await PhoneApprovalForCompanyAsync();
+        editModel.AllergyRuleApprovalRequired = await AllergyRuleApprovalForCompanyAsync();
         return View(editModel);
     }
 
@@ -612,6 +616,7 @@ public class HospitalSettingsController(
             await SaveGovernmentIdOptionsForCompanyAsync(model);
             await SaveBillChangeApprovalForCompanyAsync(model);
             await SavePhoneApprovalForCompanyAsync(model);
+            await SaveAllergyRuleApprovalForCompanyAsync(model);
             await auditLogService.LogAsync("Create", "HospitalSettings",
                 $"Hospital settings created for branch {branchId}", userId, branchId);
             TempData["Success"] = "Hospital settings saved successfully.";
@@ -817,6 +822,7 @@ public class HospitalSettingsController(
             await SaveGovernmentIdOptionsForCompanyAsync(model);
             await SaveBillChangeApprovalForCompanyAsync(model);
             await SavePhoneApprovalForCompanyAsync(model);
+            await SaveAllergyRuleApprovalForCompanyAsync(model);
             await auditLogService.LogAsync("Update", "HospitalSettings",
                 $"Hospital settings updated for branch {branchId}", userId, branchId);
             TempData["Success"] = "Hospital settings updated successfully.";
@@ -895,6 +901,22 @@ public class HospitalSettingsController(
             """, User.GetCompanyId(), model.PhoneApprovalRequired, User.GetUserId());
         await auditLogService.LogAsync("Update", "HospitalSettings",
             $"Phone approval for the phlebotomist app turned {(model.PhoneApprovalRequired ? "on" : "off")}", User.GetUserId(), User.GetCurrentBranchId());
+    }
+
+    // Allergy rule set approval is one setting for all branches of the company (SQLScripts/2710)
+    private Task<bool> AllergyRuleApprovalForCompanyAsync() =>
+        dbContext.Database.SqlQueryRaw<bool>("SELECT dbo.ufn_Lab_AllergyApprovalRequired({0}) AS Value", User.GetCompanyId()).SingleAsync();
+
+    private async Task SaveAllergyRuleApprovalForCompanyAsync(HospitalSettingsViewModel model)
+    {
+        var before = await AllergyRuleApprovalForCompanyAsync();
+        await dbContext.Database.ExecuteSqlRawAsync("""
+            UPDATE h SET AllergyRuleApprovalRequired = {1} FROM dbo.HospitalSettings h JOIN dbo.Branchmaster b ON b.BranchID = h.BranchID
+             WHERE b.CompanyId = {0} AND h.AllergyRuleApprovalRequired <> {1};
+            """, User.GetCompanyId(), model.AllergyRuleApprovalRequired);
+        if (before != model.AllergyRuleApprovalRequired)
+            await auditLogService.LogAsync("Update", "HospitalSettings",
+                $"Allergy rule set approval turned {(model.AllergyRuleApprovalRequired ? "on" : "off")}", User.GetUserId(), User.GetCurrentBranchId());
     }
 
     // ABHA / Ayushman Bharat are one setting for all branches of the company (SQLScripts/2355)

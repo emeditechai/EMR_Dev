@@ -1,0 +1,196 @@
+/* moved from Views/BillCancellation/Index.cshtml (inline <style>) - EMR.Web string-literal limit (CS8103) */
+    /* ── Layout ── */
+    .cr-layout { display: grid; grid-template-columns: 360px 1fr; gap: 0; min-height: calc(100vh - 260px); }
+    @media (max-width: 991px) { .cr-layout { grid-template-columns: 1fr; } }
+
+    /* ── Search ── */
+    .cr-search-input { border-radius: 0 8px 8px 0; }
+
+    /* ── Results Panel ── */
+    .cr-results-panel {
+        border: 1px solid #dee2e6;
+        border-radius: 12px;
+        background: #fff;
+        overflow-y: auto;
+        max-height: calc(100vh - 280px);
+        min-height: 400px;
+    }
+    .cr-results-header {
+        padding: 10px 14px;
+        border-bottom: 1px solid #e9ecef;
+        font-size: .75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        color: #6c757d;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #f8f9fa;
+        border-radius: 12px 12px 0 0;
+    }
+    .cr-result-card {
+        padding: 12px 14px;
+        border-bottom: 1px solid #f0f0f0;
+        cursor: pointer;
+        transition: background .12s;
+    }
+    .cr-result-card:hover { background: #f8f9fa; }
+    .cr-result-card.selected { background: #fff3cd; border-left: 3px solid #dc3545; }
+    .cr-result-bill { font-size: .85rem; font-weight: 700; color: #212529; }
+    .cr-result-patient { font-size: .8rem; color: #495057; margin-top: 2px; }
+    .cr-result-meta { display: flex; gap: 6px; align-items: center; margin-top: 5px; flex-wrap: wrap; }
+    .cr-result-amount { font-size: .82rem; font-weight: 700; color: #dc3545; }
+
+    /* ── Detail Pane ── */
+    .cr-detail-pane {
+        border: 1px solid #dee2e6;
+        border-radius: 12px;
+        background: #fff;
+        overflow-y: auto;
+        max-height: calc(100vh - 280px);
+        min-height: 400px;
+    }
+    .cr-detail-placeholder {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        min-height: 360px;
+        color: #adb5bd;
+        text-align: center;
+    }
+    .cr-detail-placeholder .icon { font-size: 56px; margin-bottom: 12px; opacity: .25; }
+
+    /* ── Bill Info Strip ── */
+    .cr-bill-info {
+        background: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+        padding: 12px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        border-radius: 12px 12px 0 0;
+    }
+    .cr-info-field label { font-size: .7rem; color: #6c757d; text-transform: uppercase; letter-spacing: .4px; display: block; margin: 0; }
+    .cr-info-field span  { font-size: .88rem; font-weight: 600; color: #212529; }
+    .cr-info-field span.text-danger  { color: #dc3545 !important; }
+    .cr-info-field span.text-success { color: #198754 !important; }
+    .cr-info-field span.text-warning { color: #856404 !important; }
+
+    /* ── Tab Navigation ── */
+    .cr-tabs {
+        display: flex;
+        border-bottom: 2px solid #dee2e6;
+        background: #fff;
+        padding: 0 16px;
+    }
+    .cr-tab {
+        padding: 10px 18px;
+        font-size: .82rem;
+        font-weight: 600;
+        color: #6c757d;
+        cursor: pointer;
+        border-bottom: 3px solid transparent;
+        margin-bottom: -2px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        transition: color .15s;
+    }
+    .cr-tab.active { color: #dc3545; border-color: #dc3545; }
+    .cr-tab:not(.active):hover { color: #343a40; }
+    .cr-tab-pane { display: none; padding: 20px 16px; }
+    .cr-tab-pane.active { display: block; }
+
+    /* ── Items Table ── */
+    .cr-items-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    .cr-items-table th {
+        font-size: .72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .4px;
+        color: #6c757d;
+        padding: 8px 10px;
+        border-bottom: 2px solid #dee2e6;
+        background: #f8f9fa;
+        text-align: left;
+        white-space: nowrap;
+    }
+    .cr-items-table td { padding: 10px; border-bottom: 1px solid #f2f2f2; vertical-align: middle; }
+    .cr-items-table tr:hover td { background: #fafafa; }
+    .cr-items-table tr.item-cancelled td { opacity: .5; }
+    .cr-items-table tr.item-cancelled .item-name { text-decoration: line-through; }
+    .item-check { width: 16px; height: 16px; accent-color: #dc3545; cursor: pointer; }
+    .item-name  { font-weight: 600; color: #212529; }
+    .cr-items-table tr.item-blocked td { background: #fafafa; }
+    .cr-items-table tr.item-blocked .item-name { color: #6c757d; }
+    .lab-state { font-size: .7rem; color: #6c757d; margin-top: 3px; line-height: 1.3; }
+    .lab-state .ls-block { color: #b91c1c; font-weight: 600; }
+    .lab-state .ls-warn  { color: #b45309; font-weight: 600; }
+    .lab-lock-hint { font-size: .68rem; color: #b91c1c; margin-top: 3px; line-height: 1.3; }
+    .item-sub   { font-size: .75rem; color: #6c757d; }
+    .item-amount { font-weight: 700; color: #212529; text-align: right; white-space: nowrap; }
+
+    /* ── Cancel Actions Box ── */
+    .cr-actions-box {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        padding: 16px;
+        margin-top: 16px;
+    }
+    .cr-total-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid #e9ecef;
+        font-size: .85rem;
+    }
+    .cr-total-row:last-child { border: none; }
+    .cr-total-label { color: #6c757d; }
+    .cr-total-value { font-weight: 700; color: #212529; }
+
+    /* ── History Timeline ── */
+    .cr-timeline { position: relative; padding-left: 24px; }
+    .cr-timeline::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; width: 2px; background: #dee2e6; }
+    .cr-timeline-item { position: relative; margin-bottom: 16px; }
+    .cr-timeline-dot { position: absolute; left: -20px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #dc3545; }
+    .cr-timeline-dot.refund { border-color: #198754; }
+    .cr-timeline-card { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 10px 14px; }
+    .cr-tl-title  { font-size: .85rem; font-weight: 700; color: #212529; }
+    .cr-tl-sub    { font-size: .75rem; color: #6c757d; margin-top: 2px; }
+    .cr-tl-amount { font-weight: 700; color: #dc3545; white-space: nowrap; }
+    .cr-tl-amount.refund { color: #198754; }
+
+    /* ── Spinner ── */
+    .cr-spinner { display: flex; align-items: center; justify-content: center; padding: 40px; color: #6c757d; gap: 10px; font-size: .85rem; }
+    .spinner-ring { width: 18px; height: 18px; border: 2px solid #dee2e6; border-top-color: #dc3545; border-radius: 50%; animation: spin .7s linear infinite; flex-shrink: 0; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Toast ── */
+    .cr-toast-wrap { position: fixed; top: 80px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+    .cr-toast {
+        background: #fff;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 10px 16px;
+        max-width: 360px;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        box-shadow: 0 4px 16px rgba(0,0,0,.12);
+        animation: slideIn .25s ease;
+        font-size: .85rem;
+    }
+    .cr-toast.success { border-color: #a3cfbb; background: #d1e7dd; }
+    .cr-toast.error   { border-color: #f1aeb5; background: #f8d7da; }
+    .cr-toast.success .cr-toast-icon { color: #198754; font-size: 1.1rem; }
+    .cr-toast.error   .cr-toast-icon { color: #842029; font-size: 1.1rem; }
+    .cr-toast-msg { color: #212529; line-height: 1.4; }
+    @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    .cr-empty-state { text-align: center; padding: 40px 20px; color: #adb5bd; }
+    .cr-empty-icon  { font-size: 40px; margin-bottom: 10px; opacity: .3; }

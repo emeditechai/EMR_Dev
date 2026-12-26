@@ -335,6 +335,7 @@ builder.Services.AddScoped<ILabSampleRejectionApiClient, LabSampleRejectionApiCl
 builder.Services.AddScoped<ILabOrganismApiClient, LabOrganismApiClient>();
 builder.Services.AddScoped<ILabAntibioticApiClient, LabAntibioticApiClient>();
 builder.Services.AddScoped<ILabAntibioticPanelApiClient, LabAntibioticPanelApiClient>();
+builder.Services.AddScoped<ILabAllergyApiClient, LabAllergyApiClient>();
 builder.Services.AddScoped<ILabParameterOptionApiClient, LabParameterOptionApiClient>();
 builder.Services.AddScoped<ILabExpertRuleApiClient, LabExpertRuleApiClient>();
 builder.Services.AddScoped<ILabBreakpointApiClient, LabBreakpointApiClient>();

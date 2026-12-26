@@ -33,6 +33,14 @@ public class LabSampleTypeFormViewModel
     [Display(Name = "Container Type")]
     public ApiClients.Models.ContainerTypeEnum Container_Type { get; set; } = ApiClients.Models.ContainerTypeEnum.RedTopVial;
 
+    [Display(Name = "Tube Additive")]
+    [StringLength(100, ErrorMessage = "Tube Additive cannot exceed 100 characters.")]
+    public string? Tube_Additive { get; set; }
+
+    [Display(Name = "Cap Colour")]
+    [StringLength(50, ErrorMessage = "Cap Colour cannot exceed 50 characters.")]
+    public string? Cap_Colour { get; set; }
+
     [Required(ErrorMessage = "Volume Value is required.")]
     [Range(0.01, 1000.0, ErrorMessage = "Volume value must be a positive numerical value.")]
     [Display(Name = "Volume Value")]

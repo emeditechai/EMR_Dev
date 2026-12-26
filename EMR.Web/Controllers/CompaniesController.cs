@@ -595,6 +595,10 @@ public class CompaniesController(
         ("ORGANISM",      "Organisms",                  "Microbiology", "bi-bug",                []),
         ("ANTIBIOTIC",    "Antibiotics",                "Microbiology", "bi-capsule",            []),
         ("PANEL",         "Antibiotic Panels",          "Microbiology", "bi-grid-3x3-gap",       ["ANTIBIOTIC", "SAMPLETYPE"]),
+        ("ALLERGEN",      "Allergens",                  "Allergy",      "bi-flower1",            []),
+        ("ALLERGYRULE",   "Allergy Rule Sets",          "Allergy",      "bi-bar-chart-steps",    []),
+        ("ALLERGYCOMMENT", "Allergy Comments",          "Allergy",      "bi-chat-left-text",     []),
+        ("ALLERGYPANEL",  "Allergy Panels",             "Allergy",      "bi-ui-checks-grid",     ["ALLERGEN", "ALLERGYRULE", "INVESTIGATION", "CATEGORY", "SUBCATEGORY", "SAMPLETYPE", "METHOD"]),
         // script 2336: outside LAB - a shift / SMTP setting goes to this company's Head Office; SMTP / Video come from the
         // source company's Head Office
         ("SHIFT",         "Shifts",                     "Operations",   "bi-clock-history",      []),

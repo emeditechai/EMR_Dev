@@ -1,0 +1,156 @@
+@model EMR.Web.Models.ViewModels.LabAllergyIndexViewModel<EMR.Web.ApiClients.Models.LabAllergenItem>
+@using EMR.Web.Models.ViewModels
+
+@{
+    ViewData["Title"] = "Allergen Master";
+}
+
+<div class="container-fluid px-4 py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+                    <li class="breadcrumb-item text-muted">Lab Master</li>
+                    <li class="breadcrumb-item active" aria-current="page">Allergen Master</li>
+                </ol>
+            </nav>
+            <h4 class="fw-bold mb-0 text-primary"><i class="bi bi-flower1 me-2"></i>Allergen Master</h4>
+        </div>
+        <div class="d-flex gap-2">
+            <form asp-permission="MASTER.LABALLERGENS:STARTERKIT" asp-action="LoadStarterKit" method="post">
+                <button type="submit" class="btn btn-outline-primary px-3" title="Adds common allergens, draft rule sets, standard comments and draft panels. What you already have is not changed."><i class="bi bi-box-arrow-in-down me-1"></i> Load Starter Kit</button>
+            </form>
+            <a asp-permission="MASTER.LABALLERGENS:ADD" asp-action="Create" class="btn btn-primary px-3 shadow-sm"><i class="bi bi-plus-lg me-1"></i> Add New Allergen</a>
+        </div>
+    </div>
+
+    @await Html.PartialAsync("_LabMasterDashboard", Model.Dashboard)
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-3">
+            <form method="get" asp-action="Index" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold text-muted">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">-- All --</option>
+                        <option value="true" selected="@(Model.Status == "true")">Active</option>
+                        <option value="false" selected="@(Model.Status == "false")">Inactive</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold text-muted">Allergen Group</label>
+                    <select name="filter" class="form-select">
+                        <option value="">-- All --</option>
+                        @foreach (var g in LabAllergyLists.Groups)
+                        {
+                            <option value="@g" selected="@(Model.Filter == g)">@g</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold text-muted">Search</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" name="search" class="form-control border-start-0" value="@Model.Search" placeholder="Code or name..." />
+                    </div>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-secondary w-100 fw-semibold"><i class="bi bi-funnel me-1"></i> Filter</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary" title="Reset Filters"><i class="bi bi-arrow-counterclockwise"></i></a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light border-bottom">
+                        <tr>
+                            <th class="ps-4" style="width: 60px;">#</th>
+                            <th>Code</th>
+                            <th>Common Name</th>
+                            <th>Scientific Name</th>
+                            <th>Local Name</th>
+                            <th>Group</th>
+                            <th>Antibody</th>
+                            <th class="text-center">Panels</th>
+                            <th class="text-center" style="width: 120px;">Status</th>
+                            <th class="text-end pe-4" style="width: 150px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Items.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="10" class="text-center py-5 text-muted"><i class="bi bi-inbox display-6 d-block mb-2 text-secondary"></i>No records found.</td>
+                            </tr>
+                        }
+                        @{ var n = 0; }
+                        @foreach (var item in Model.Items)
+                        {
+                            n++;
+                                <tr>
+                                    <td class="ps-4 fw-semibold text-muted">@n</td>
+                                    <td><span class="badge bg-light text-dark border font-monospace px-2 py-1">@item.Allergen_Code</span></td>
+                                    <td>
+                                        @if (item.Parent_Allergen_ID is null)
+                                        {
+                                            <span class="fw-semibold">@item.Allergen_Name</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="ps-3"><i class="bi bi-arrow-return-right text-muted me-1"></i>@item.Allergen_Name</span>
+                                            <div class="small text-muted ps-3">Component of @item.Parent_Name</div>
+                                        }
+                                    </td>
+                                    <td class="fst-italic">@(item.Scientific_Name ?? "—")</td>
+                                    <td>@(item.Local_Name ?? "—")</td>
+                                    <td>@item.Allergen_Group</td>
+                                    <td>@item.Antibody</td>
+                                    <td class="text-center">@item.Panel_Count</td>
+                                    <td class="text-center">
+                                        <form asp-permission="MASTER.LABALLERGENS:STATUS" asp-action="ToggleStatus" asp-encrypted-id="@item.Allergen_ID" method="post" class="d-inline">
+                                            <input type="hidden" name="status" value="@(!item.Status ? "true" : "false")" />
+                                            <button type="submit" class="btn btn-link p-0 text-decoration-none" title="Click to change the status">
+                                                <span class="badge @(item.Status ? "bg-success-subtle text-success border border-success-subtle" : "bg-danger-subtle text-danger border border-danger-subtle") px-3 py-1 rounded-pill">@(item.Status ? "Active" : "Inactive")</span>
+                                            </button>
+                                        </form>
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <div class="btn-group btn-group-sm shadow-sm" role="group">
+                                            <a asp-permission="MASTER.LABALLERGENS:EDIT" asp-action="Edit" asp-encrypted-id="@item.Allergen_ID" class="btn btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                                            <button asp-permission="MASTER.LABALLERGENS:DELETE" type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#del-@item.Allergen_ID" title="Delete"><i class="bi bi-trash"></i></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    @foreach (var item in Model.Items)
+    {
+        <div class="modal fade" id="del-@item.Allergen_ID" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill me-2"></i>Confirm Delete</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">Delete <strong>@item.Allergen_Code @item.Allergen_Name</strong>?</div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <form asp-permission="MASTER.LABALLERGENS:DELETE" asp-action="Delete" asp-encrypted-id="@item.Allergen_ID" method="post">
+                            <button type="submit" class="btn btn-danger">Delete</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

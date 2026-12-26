@@ -126,6 +126,10 @@
                                         <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2 py-1">
                                             <i class="bi bi-prescription2 me-1"></i>@item.Container_Type
                                         </span>
+                                        @if (!string.IsNullOrWhiteSpace(item.Tube_Additive) || !string.IsNullOrWhiteSpace(item.Cap_Colour))
+                                        {
+                                            <div class="small text-muted mt-1">@string.Join(" cap, ", new[] { item.Cap_Colour, item.Tube_Additive }.Where(x => !string.IsNullOrWhiteSpace(x)))</div>
+                                        }
                                     </td>
                                     <td>
                                         <span class="badge bg-light text-dark border font-monospace px-2 py-1">

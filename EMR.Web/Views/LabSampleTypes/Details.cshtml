@@ -73,6 +73,16 @@
                         </div>
 
                         <div class="col-md-6">
+                            <label class="text-muted small text-uppercase fw-semibold d-block mb-1">Tube Additive</label>
+                            <span class="fw-semibold text-dark">@(string.IsNullOrWhiteSpace(Model.Tube_Additive) ? "—" : Model.Tube_Additive)</span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="text-muted small text-uppercase fw-semibold d-block mb-1">Cap Colour</label>
+                            <span class="fw-semibold text-dark">@(string.IsNullOrWhiteSpace(Model.Cap_Colour) ? "—" : Model.Cap_Colour)</span>
+                        </div>
+
+                        <div class="col-md-6">
                             <label class="text-muted small text-uppercase fw-semibold d-block mb-1">Volume Required</label>
                             <span class="badge bg-light text-dark border font-monospace fs-6 px-3 py-2">
                                 @Model.Volume_Required

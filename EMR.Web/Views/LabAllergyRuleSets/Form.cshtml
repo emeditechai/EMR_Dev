@@ -1,0 +1,175 @@
+@model EMR.Web.Models.ViewModels.LabAllergyRuleSetFormViewModel
+@using EMR.Web.Extensions
+@using EMR.Web.Models.ViewModels
+
+@{
+    var isNew = Model.Rule_Set_ID == 0;
+    var verb = isNew ? "Create" : "Edit";
+    ViewData["Title"] = $"{verb} Allergy Rule Set";
+}
+@section HeadStyles {
+<link rel="stylesheet" href="~/lib/select2/dist/css/select2.min.css" />
+<link rel="stylesheet" href="~/lib/select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.min.css" />
+}
+
+<div class="container-fluid px-4 py-3">
+    <div class="mb-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li class="breadcrumb-item text-muted">Lab Master</li>
+                <li class="breadcrumb-item"><a asp-action="Index">Allergy Rule Set</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@verb</li>
+            </ol>
+        </nav>
+        <h4 class="fw-bold mb-0 text-primary"><i class="bi @(isNew ? "bi-plus-circle" : "bi-pencil") me-2"></i>@verb Allergy Rule Set</h4>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            @if (!string.IsNullOrWhiteSpace(Model.Review_Remarks))
+            {
+                <div class="alert alert-warning"><i class="bi bi-arrow-return-left me-2"></i><strong>Sent back:</strong> @Model.Review_Remarks</div>
+            }
+            @if (!Model.ApprovalRequired)
+            {
+                <div class="alert alert-info"><i class="bi bi-info-circle me-2"></i>Approval is not required (Hospital Settings &gt; LAB). When you save, the rule set is in force at once@(Model.Version_No > 1 ? " and replaces the version in use" : "").</div>
+            }
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-primary text-white p-3">
+                    <h5 class="card-title mb-0 fw-semibold"><i class="bi bi-bar-chart-steps me-2"></i>Allergy Rule Set Details</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form action="@(isNew ? Url.Action("Create") : Url.ActionEncrypted("Edit", new { id = Model.Rule_Set_ID }))" method="post" id="masterForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Rule_Set_ID" />
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4" role="alert"></div>
+                        <div class="row g-3">
+                            <div class="col-md-9">
+                                <label asp-for="Rule_Set_Name" class="form-label fw-semibold required-field"></label>
+                                <input asp-for="Rule_Set_Name" class="form-control" placeholder="e.g. Specific IgE - class 0 to 6" maxlength="150" />
+                                <span asp-validation-for="Rule_Set_Name" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-3">
+                                <label asp-for="Antibody" class="form-label fw-semibold required-field"></label>
+                                <select asp-for="Antibody" class="form-select">
+                                    @foreach (var o in LabAllergyLists.Antibodies)
+                                    {
+                                        <option value="@o">@o</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="Antibody" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Technique" class="form-label fw-semibold"></label>
+                                <input asp-for="Technique" class="form-control" placeholder="e.g. Fluorescence Enzyme Immunoassay (FEIA)" maxlength="100" />
+                                <span asp-validation-for="Technique" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Analyser" class="form-label fw-semibold"></label>
+                                <input asp-for="Analyser" class="form-control" maxlength="100" />
+                                <span asp-validation-for="Analyser" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-8">
+                                <label asp-for="Kit_Name" class="form-label fw-semibold"></label>
+                                <input asp-for="Kit_Name" class="form-control" maxlength="150" />
+                                <span asp-validation-for="Kit_Name" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Kit_Insert_Version" class="form-label fw-semibold"></label>
+                                <input asp-for="Kit_Insert_Version" class="form-control" maxlength="50" />
+                                <small class="text-muted">The limits below must match this insert.</small>
+                                <span asp-validation-for="Kit_Insert_Version" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Unit_ID" class="form-label fw-semibold"></label>
+                                <select asp-for="Unit_ID" class="form-select select2-single">
+                                    <option value="">-- Select --</option>
+                                    @foreach (var o in Model.UnitOptions)
+                                    {
+                                        <option value="@o.Value" selected="@(o.Value == Model.Unit_ID?.ToString())">@o.Text</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="Unit_ID" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Lowest_Reportable" class="form-label fw-semibold"></label>
+                                <input asp-for="Lowest_Reportable" class="form-control" type="number" step="0.001" min="0" />
+                                <span asp-validation-for="Lowest_Reportable" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Highest_Reportable" class="form-label fw-semibold"></label>
+                                <input asp-for="Highest_Reportable" class="form-control" type="number" step="0.001" min="0" />
+                                <span asp-validation-for="Highest_Reportable" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Positive_Cutoff" class="form-label fw-semibold"></label>
+                                <input asp-for="Positive_Cutoff" class="form-control" type="number" step="0.001" min="0" />
+                                <small class="text-muted">A result from this value is positive, whatever its class.</small>
+                                <span asp-validation-for="Positive_Cutoff" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Decimals" class="form-label fw-semibold"></label>
+                                <input asp-for="Decimals" class="form-control" type="number" min="0" max="3" />
+                                <span asp-validation-for="Decimals" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4 d-flex align-items-center">
+                                <div class="form-check form-switch mt-3">
+                                    <input asp-for="Print_Class" class="form-check-input" type="checkbox" role="switch" />
+                                    <label asp-for="Print_Class" class="form-check-label fw-semibold"></label>
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <div class="d-flex justify-content-between align-items-center mt-2 mb-2">
+                                    <h6 class="fw-bold mb-0">Class Bands</h6>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" id="addBand"><i class="bi bi-plus-lg me-1"></i>Add band</button>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered align-middle mb-1" id="bandTable">
+                                        <thead class="table-light"><tr><th style="width:90px">Class</th><th style="width:130px">From</th><th style="width:140px">To (below)</th><th>Label</th><th style="width:80px">Colour</th><th style="width:80px">Positive</th><th style="width:50px"></th></tr></thead>
+                                        <tbody>
+                                            @for (var i = 0; i < Model.Bands.Count; i++)
+                                            {
+                                                var b = Model.Bands[i];
+                                                <tr>
+                                                    <td><input data-f="Class_Code" name="Bands[@i].Class_Code" value="@b.Class_Code" class="form-control form-control-sm" maxlength="10" required aria-label="Class" /></td>
+                                                    <td><input data-f="Lower_Incl" name="Bands[@i].Lower_Incl" value="@LabAllergyLists.Number(b.Lower_Incl)" type="number" step="0.001" min="0" class="form-control form-control-sm" required aria-label="From" /></td>
+                                                    <td><input data-f="Upper_Excl" name="Bands[@i].Upper_Excl" value="@LabAllergyLists.Number(b.Upper_Excl)" type="number" step="0.001" min="0" class="form-control form-control-sm" placeholder="No limit" aria-label="To" /></td>
+                                                    <td><input data-f="Label" name="Bands[@i].Label" value="@b.Label" class="form-control form-control-sm" maxlength="100" aria-label="Label" /></td>
+                                                    <td><input data-f="Display_Colour" name="Bands[@i].Display_Colour" value="@(b.Display_Colour ?? "#FFFFFF")" type="color" class="form-control form-control-sm form-control-color" aria-label="Colour" /></td>
+                                                    <td class="text-center"><input data-f="Is_Positive" name="Bands[@i].Is_Positive" value="true" checked="@b.Is_Positive" type="checkbox" class="form-check-input" aria-label="Positive" /></td>
+                                                    <td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger p-0 del-band" title="Remove"><i class="bi bi-x-lg"></i></button></td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div id="bandCheck" class="small" aria-live="polite"></div>
+                                <small class="text-muted">The first band starts at 0. Each band starts where the one before it ends. Leave the last "To" blank.</small>
+                            </div>
+                        </div>
+                        <hr class="my-4" />
+                        <div class="d-flex justify-content-end gap-2">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4"><i class="bi bi-x-lg me-1"></i> Cancel</a>
+                            @if (Model.ApprovalRequired)
+                            {
+                                <button type="submit" class="btn btn-outline-primary px-4"><i class="bi bi-save me-1"></i> Save Draft</button>
+                                <button asp-permission="MASTER.LABALLERGYRULESETS:SUBMIT" type="submit" name="submit" value="true" class="btn btn-primary px-4 shadow-sm"><i class="bi bi-send me-1"></i> Save and Submit for Approval</button>
+                            }
+                            else
+                            {
+                                <button type="submit" class="btn btn-primary px-4 shadow-sm"><i class="bi bi-save me-1"></i> Save</button>
+                            }
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/lib/select2/dist/js/select2.min.js"></script>
+    <script src="~/js/views/LabAllergyRuleSets/Form.js" asp-append-version="true"></script>
+}
