@@ -121,10 +121,11 @@ public class IpdController(IIpdProcService ipd) : ControllerBase
         Sets(await ipd.SetsAsync("dbo.usp_Api_IpdAdmission_Get", new { c.CompanyId, AdmissionId = id }, 9)));
 
     /// <summary>The admission's journey as one workflow (SQLScripts/2644): every step with its state, what is missing,
-    /// the tab where it is done and the controls that allow it (the web adds CanAct from the user's permissions).</summary>
+    /// the tab where it is done and the controls that allow it (the web adds CanAct from the user's permissions);
+    /// SQLScripts/2711: with the login, a step only certain people can do names them (Actors) and says whether the login is one (ActorIsMe).</summary>
     [HttpGet("admissions/{id:int}/workflow")]
     public Task<IActionResult> Workflow(int id) => Run(async c =>
-        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdWorkflow_Get", new { c.CompanyId, c.BranchId, AdmissionId = id }, 1)));
+        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdWorkflow_Get", new { c.CompanyId, c.BranchId, AdmissionId = id, c.UserId }, 1)));
 
     [HttpPost("admissions")]
     public Task<IActionResult> Admit([FromBody] IpdAdmitRequest r) => Run(async c =>

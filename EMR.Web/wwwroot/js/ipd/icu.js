@@ -105,7 +105,7 @@
         const inf = D.infusions || [];
         h += `<div class="ipdx-card mb-3"><div class="px-3 pt-3"><h6 class="fw-bold mb-2"><i class="bi bi-droplet me-1 text-primary"></i>Infusions</h6></div><div class="table-responsive"><table class="table ipdx-table mb-0">
             <thead><tr><th>Drug / fluid</th><th>Concentration</th><th class="text-end">Rate ml/h</th><th>Dose</th><th>Started</th><th>Status</th><th></th></tr></thead><tbody>
-            ${inf.length ? inf.map(i => `<tr><td class="fw-semibold">${E(i.Drug)}</td><td>${E(i.Concentration || '')}</td><td class="text-end">${Number(i.RateMlHr)}</td><td>${E(i.Dose || '')}</td>
+            ${inf.length ? inf.map(i => `<tr${i.Status === 'RUNNING' ? ' data-flow-target="INFUSION"' : ''}><td class="fw-semibold">${E(i.Drug)}</td><td>${E(i.Concentration || '')}</td><td class="text-end">${Number(i.RateMlHr)}</td><td>${E(i.Dose || '')}</td>
                 <td>${Ipd.dt(i.StartAt)}</td><td>${i.Status === 'RUNNING' ? '<span class="badge text-bg-success">Running</span>' : `Stopped ${Ipd.dt(i.StopAt)}`}</td>
                 <td class="text-nowrap">${i.Status === 'RUNNING' && C.can.chart && C.open ? `<button type="button" class="btn btn-sm btn-outline-primary" data-inf="RATE:${i.InfusionId}">Rate</button> <button type="button" class="btn btn-sm btn-outline-secondary" data-inf="STOP:${i.InfusionId}">Stop</button>` : ''}
                 ${C.can.correct ? ` <button type="button" class="btn btn-sm btn-link text-danger" data-strike="INFUSION:${i.InfusionId}" title="Entered by mistake">×</button>` : ''}</td></tr>

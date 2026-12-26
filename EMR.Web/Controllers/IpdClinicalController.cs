@@ -221,6 +221,15 @@ public class IpdClinicalController(IpdApiClient api, IActionPermissionGuard perm
     [HttpPost, ValidateAntiForgeryToken] public Task<IActionResult> OrderDone([FromBody] OrderActionBody b) => OrderAction("ORDER_DONE", "DONE", b);
     [HttpPost, ValidateAntiForgeryToken] public Task<IActionResult> LinkIndent([FromBody] OrderActionBody b) => OrderAction("CLIN_ORDER", "INDENT", b, audit: false);
 
+    /// <summary>SQLScripts/2712: skip the countersign of one verbal / telephone order (orderId) or of every pending one of the
+    /// admission (admissionId), with a reason; IPD Patient > CLIN_COUNTERSIGN_SKIP.</summary>
+    public sealed class CountersignSkipBody { public int? AdmissionId { get; set; } public int? OrderId { get; set; } public string? Reason { get; set; } }
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> SkipCountersign([FromBody] CountersignSkipBody b) =>
+        Write("CLIN_COUNTERSIGN_SKIP", () => api.PostAsync("/orders/countersign-skip", new { b.AdmissionId, b.OrderId, b.Reason }), "IPD.OrderCountersignSkip",
+            $"{(b.OrderId is > 0 ? $"Order {b.OrderId}" : $"Admission {b.AdmissionId}: every pending verbal / telephone order")}: countersign skipped - {b.Reason}",
+            b.OrderId ?? b.AdmissionId ?? 0);
+
     [HttpPost, ValidateAntiForgeryToken]
     public Task<IActionResult> CrossConsult(int id, [FromBody] JsonElement b) =>
         Write("CLIN_CONSULT", () => api.PostAsync($"/admissions/{id}/cross-consults", b), "IPD.CrossConsult",

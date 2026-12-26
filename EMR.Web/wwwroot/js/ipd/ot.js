@@ -44,20 +44,51 @@
         const list = D.bookings || [];
         if (!list.length) { $('otList').innerHTML = '<div class="ipd-soon"><div class="fs-3 mb-2"><i class="bi bi-heart-pulse"></i></div><div class="fw-semibold">No OT booked for this patient.</div></div>'; return; }
         $('otList').innerHTML = list.map(card).join('');
+        // a narrow screen: the stepper row scrolls to the pending step
+        $('otList').querySelectorAll('.ot-wiz-track').forEach(t => { const c = t.querySelector('[aria-current]'); if (c && t.scrollWidth > t.clientWidth) t.scrollLeft = c.offsetLeft - (t.clientWidth - c.offsetWidth) / 2; });
     }
 
-    function steps(b) {
-        const done = new Set(of(D.checklists, b.OtBookingId).map(c => c.Phase));
-        const note = of(D.notes, b.OtBookingId)[0], an = of(D.anaesthesia, b.OtBookingId)[0];
-        const s = [
-            ['Consent', b.HasSurgicalConsent && (!b.AnaesthetistId || b.HasAnaesConsent)],
-            ['Pre-op', done.has('PREOP')], ['In OT', !!b.InOtAt], ['Sign In', done.has('SIGNIN')], ['Time Out', done.has('TIMEOUT')],
-            ['Sign Out', done.has('SIGNOUT')], ['Note signed', note && note.Status === 'SIGNED'],
-            ...(b.AnaesthesiaTypeId ? [['Anaesthesia signed', an && an.SignedAt]] : []),
-            ['Completed', b.Status === 'COMPLETED'], ['Charges', b.ChargesPosted]
+    // stepper of a booking: every step in the order of the procedures, done ones green, the first pending one highlighted, and
+    // a "Next step" bar saying what to do with a button that opens the same dialog as the card's action button (when allowed)
+    function wizard(b, done, note, an, open) {
+        const st = b.Status, anaes = !!b.AnaesthesiaTypeId, live = open && st !== 'COMPLETED', id = b.OtBookingId;
+        const at = (...ks) => ks.filter(k => b[k]).map(k => TIMES.find(t => t[0] === k)[1] + ' ' + Ipd.dt(b[k])).join(' · ');
+        const steps = [
+            { label: 'Consent', ok: b.HasSurgicalConsent && (!b.AnaesthetistId || b.HasAnaesConsent),
+              todo: !b.HasSurgicalConsent ? 'Record the surgical consent for this booking.' : 'Record the anaesthesia consent (an anaesthetist is on this booking).',
+              act: live && C.can.consent && 'consent', btn: 'Record consent' },
+            { label: 'Pre-op checklist', ok: done.has('PREOP'), todo: 'Complete the pre-op checklist.', act: live && C.can.checklist && 'check:PREOP', btn: PH.PREOP },
+            { label: 'In OT', ok: !!b.InOtAt, tip: at('InOtAt'), todo: 'Enter the time the patient entered the OT and save.', act: live && C.can.progress && 'times', btn: 'Patient in OT' },
+            { label: 'WHO Sign In', ok: done.has('SIGNIN'), todo: 'Complete the WHO Sign In (before anaesthesia starts).', act: live && C.can.checklist && 'check:SIGNIN', btn: PH.SIGNIN },
+            ...(anaes ? [{ label: 'Anaesthesia start', ok: !!b.AnaesStartAt, tip: at('AnaesStartAt'), todo: 'Enter the anaesthesia start time in OT times.', act: live && C.can.progress && 'times', btn: 'OT times' }] : []),
+            { label: 'WHO Time Out', ok: done.has('TIMEOUT'), todo: 'Complete the WHO Time Out (before the incision).', act: live && C.can.checklist && 'check:TIMEOUT', btn: PH.TIMEOUT },
+            { label: 'Incision & closure', ok: !!b.IncisionAt && !!b.ClosureAt && (!anaes || !!b.AnaesEndAt), tip: at('IncisionAt', 'ClosureAt', 'AnaesEndAt'),
+              todo: `Enter the incision and closure${anaes ? ' and the anaesthesia end' : ''} times in OT times.`, act: live && C.can.progress && 'times', btn: 'OT times' },
+            { label: 'WHO Sign Out', ok: done.has('SIGNOUT'), todo: 'Complete the WHO Sign Out (before the patient leaves the OT).', act: live && C.can.checklist && 'check:SIGNOUT', btn: PH.SIGNOUT },
+            { label: 'Out of OT', ok: !!b.OutOtAt, tip: at('OutOtAt', 'RecoveryOutAt'), todo: 'Enter the time the patient left the OT in OT times.', act: live && C.can.progress && 'times', btn: 'OT times' },
+            { label: 'Surgery note signed', ok: !!note && note.Status === 'SIGNED', todo: note ? 'The surgeon signs the surgery note (a draft is saved).' : 'Write the surgery note; the surgeon signs it.',
+              act: open && st !== 'SCHEDULED' && (C.can.note || C.can.sign) && 'note', btn: 'Surgery note' },
+            ...(anaes ? [{ label: 'Anaesthesia record signed', ok: !!an && !!an.SignedAt, todo: 'The anaesthetist fills in and signs the anaesthesia record.', act: open && C.can.anaesthesia && 'anaes', btn: 'Anaesthesia record' }] : []),
+            { label: 'Surgery completed', ok: st === 'COMPLETED', todo: 'Complete the surgery (needs every time above and the signed surgery note).',
+              act: live && st === 'IN_OT' && C.can.progress && done.has('SIGNOUT') && b.OutOtAt && 'complete', btn: 'Complete surgery' },
+            { label: 'OT charges', ok: !!b.ChargesPosted, todo: 'Post the OT charges to the bill.', act: open && st === 'COMPLETED' && !b.ChargesPosted && C.can.charge && 'charges', btn: 'Post OT charges' }
         ];
-        let next = b.Status !== 'CANCELLED';
-        return s.map(([t, ok]) => { const cls = ok ? 'done' : (next ? (next = false, 'next') : ''); return `<span class="ot-step ${cls}"><i class="bi ${ok ? 'bi-check-circle-fill' : 'bi-circle'}"></i>${t}</span>`; }).join('');
+        const cur = steps.findIndex(x => !x.ok), n = steps.length, okCount = steps.filter(x => x.ok).length;
+        const track = steps.map((x, i) => {
+            const cls = x.ok ? 'done' : i === cur ? 'current' : '';
+            const title = E(x.ok ? `${x.label}: done${x.tip ? ' · ' + x.tip : ''}` : x.todo);
+            const mark = x.ok ? '<i class="bi bi-check-lg"></i>' : i + 1;
+            const dot = i === cur && x.act ? `<button type="button" class="dot" data-act="${x.act}" data-id="${id}" aria-label="${E(x.btn)}">${mark}</button>` : `<span class="dot">${mark}</span>`;
+            return `<li class="ot-wiz-step ${cls}" title="${title}"${i === cur ? ' aria-current="step"' : ''}>${dot}<span class="lbl">${E(x.label)}</span></li>`;
+        }).join('');
+        const s = steps[cur];
+        const next = cur < 0
+            ? `<div class="ot-wiz-next alldone"><i class="bi bi-check-circle-fill text-success"></i><span><b>All ${n} steps are done.</b></span></div>`
+            : `<div class="ot-wiz-next"><span class="num">Step ${cur + 1} of ${n}</span><span><b>${E(s.label)}:</b> ${E(s.todo)}</span>
+                 <span class="ms-auto small text-muted">${okCount} of ${n} done</span>
+                 ${s.act ? `<button type="button" class="btn btn-sm btn-primary" data-act="${s.act}" data-id="${id}">${E(s.btn)}<i class="bi bi-arrow-right ms-1"></i></button>`
+                         : `<span class="small text-muted"><i class="bi bi-person-lock me-1"></i>For a user with the right to do this step</span>`}</div>`;
+        return `<div class="ot-wiz"><ol class="ot-wiz-track">${track}</ol>${next}</div>`;
     }
 
     function card(b) {
@@ -89,7 +120,7 @@
                  ${b.IsUnplannedReturn ? `<span class="ot-st IN_OT" title="${E(b.ReturnReason)}">unplanned return</span>` : ''}</h6>
               <div class="meta">${E(b.BookingNo)} · ${E(b.OtName)} · ${Ipd.dt(b.ScheduledStart)} – ${new Date(b.ScheduledEnd).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</div></div>
             <div class="text-end small">${b.ChargedNet ? `Charged <b>${Ipd.money(b.ChargedNet)}</b>` : ''}${st === 'CANCELLED' ? `<div class="text-danger">Cancelled: ${E(b.CancelReason)}</div>` : ''}</div></div>
-          ${st !== 'CANCELLED' ? `<div class="ot-steps">${steps(b)}</div>` : ''}
+          ${st !== 'CANCELLED' ? wizard(b, done, note, an, open) : ''}
           <div class="ot-body"><div class="ot-grid">
               <div><div class="k">Surgeon</div>${E(b.SurgeonName)}</div><div><div class="k">Assistant</div>${E(b.AssistantName || '—')}</div>
               <div><div class="k">Anaesthetist</div>${E(b.AnaesthetistName || '—')}</div><div><div class="k">Anaesthesia</div>${E(b.AnaesthesiaType || '—')}</div>
@@ -187,30 +218,74 @@
     }
 
     // OT times (and complete)
+    // Each time is open only once its checklist is done (the same gates as usp_Api_IpdOt_SaveTimes): a field not open yet is locked,
+    // with the step that opens it under it, and a line at the top says what to do now. Errors are marked on the field, not in a popup.
+    const GATE = { InOtAt: 'PREOP', AnaesStartAt: 'SIGNIN', IncisionAt: 'TIMEOUT', ClosureAt: 'TIMEOUT', AnaesEndAt: 'TIMEOUT', OutOtAt: 'SIGNOUT', RecoveryOutAt: 'SIGNOUT' };
+    const OPENS = { PREOP: 'In OT', SIGNIN: 'Anaesthesia start', TIMEOUT: 'Incision, Closure and Anaesthesia end', SIGNOUT: 'Out of OT and Out of recovery' };
+    function timesGuide(b, done) {
+        const next = PHASES.find(p => !done.has(p));
+        const cardBtn = p => `the <b>${PH[p]}</b> button on the OT card`;
+        if (!next) return 'Every checklist is done: all times can be entered. Times must follow each other.';
+        if (next === 'PREOP') return `Complete ${cardBtn('PREOP')} first (it needs the surgical consent). That opens <b>In OT</b>.`;
+        if (next === 'SIGNIN' && !b.InOtAt) return `<b>Now:</b> enter <b>In OT</b> and save. <b>Then:</b> complete ${cardBtn('SIGNIN')} to open <b>Anaesthesia start</b>.`;
+        return `<b>Next:</b> save the times entered so far, then complete ${cardBtn(next)} to open <b>${OPENS[next]}</b>.`;
+    }
+    // the field a server message is about (null: none in particular)
+    function timeFieldOf(msg) {
+        const m = String(msg || '');
+        const order = /^(.+?) cannot be before /.exec(m);
+        if (order) { const t = TIMES.find(([, label]) => label.toLowerCase() === order[1].trim().toLowerCase()); if (t) return t[0]; }
+        const rules = [[/pre-op checklist|entered the OT first/i, 'InOtAt'], [/Sign In|anaesthesia start and end/i, 'AnaesStartAt'],
+                       [/Time Out|incision and closure/i, 'IncisionAt'], [/Sign Out|left the OT/i, 'OutOtAt']];
+        const r = rules.find(([re]) => re.test(m));
+        return r ? r[1] : null;
+    }
     function times(b, complete) {
         const now = Ipd.local(new Date());
+        const done = new Set(of(D.checklists, b.OtBookingId).map(c => c.Phase));
+        // open: its own checklist and every earlier one done (a time already recorded stays open for correction)
+        const isOpen = k => !!b[k] || PHASES.slice(0, PHASES.indexOf(GATE[k]) + 1).every(p => done.has(p));
         const first = TIMES.findIndex(([k]) => !b[k]);
+        const fieldHtml = ([k, t]) => {
+            const ok = isOpen(k), dis = ok ? '' : 'disabled';
+            return `<div class="col-md-6"><label class="form-label small fw-semibold" for="tm_${k}">${t}${ok ? '' : ' <i class="bi bi-lock-fill text-muted" aria-hidden="true"></i>'}</label>
+                <div class="input-group input-group-sm"><input type="datetime-local" class="form-control" id="tm_${k}" value="${b[k] ? Ipd.local(b[k]) : ''}" ${dis} />
+                <button type="button" class="btn btn-outline-secondary" data-now="${k}" ${dis}>Now</button><button type="button" class="btn btn-outline-secondary" data-clear="${k}" title="Clear" ${dis}>×</button></div>
+                ${ok ? '' : `<div class="form-text small"><i class="bi bi-info-circle me-1"></i>Opens after the ${PH[GATE[k]]}.</div>`}</div>`;
+        };
         modal('otTimesModal', `<i class="bi bi-clock-history me-1 text-danger"></i>${complete ? 'Complete surgery' : 'OT times'} · ${E(b.BookingNo)}`,
-            `<div class="small text-muted mb-2">Times must follow each other. Each needs its checklist: in OT after the pre-op checklist, anaesthesia after Sign In, incision after Time Out, out of OT after Sign Out.</div>
-             <div class="row g-2">${TIMES.map(([k, t], i) => `<div class="col-md-6"><label class="form-label small fw-semibold" for="tm_${k}">${t}</label>
-                <div class="input-group input-group-sm"><input type="datetime-local" class="form-control" id="tm_${k}" value="${b[k] ? Ipd.local(b[k]) : ''}" />
-                <button type="button" class="btn btn-outline-secondary" data-now="${k}">Now</button><button type="button" class="btn btn-outline-secondary" data-clear="${k}" title="Clear">×</button></div></div>`).join('')}</div>
+            `<div class="alert alert-info py-2 px-3 small mb-3"><i class="bi bi-signpost-2 me-1"></i>${timesGuide(b, done)}</div>
+             <div class="row g-2">${TIMES.map(fieldHtml).join('')}</div>
              ${complete ? '<div class="alert alert-info small mt-3 mb-0">Completing needs the incision, closure and out-of-OT times, the anaesthesia times (when anaesthesia was given) and the signed surgery note. After that, OT charges can be posted.</div>' : ''}`,
             `<button type="button" class="btn btn-${complete ? 'success' : 'danger'}" id="tmSave"><i class="bi bi-check2 me-1"></i>${complete ? 'Complete surgery' : 'Save times'}</button>`);
-        if (!complete && first >= 0 && !b[TIMES[first][0]]) $('tm_' + TIMES[first][0]).value = now;
+        if (!complete && first >= 0 && isOpen(TIMES[first][0])) $('tm_' + TIMES[first][0]).value = now;
+        if (!TIMES.some(([k]) => isOpen(k))) $('tmSave').disabled = true;
         document.getElementById('otTimesModal').onclick = e => {
             const n = e.target.closest('[data-now]'), c = e.target.closest('[data-clear]');
-            if (n) $('tm_' + n.dataset.now).value = Ipd.local(new Date());
-            if (c) $('tm_' + c.dataset.clear).value = '';
+            if (n) { const el = $('tm_' + n.dataset.now); el.value = Ipd.local(new Date()); el.dispatchEvent(new Event('change')); }
+            if (c) { const el = $('tm_' + c.dataset.clear); el.value = ''; el.dispatchEvent(new Event('change')); }
         };
         $('tmSave').onclick = async ev => {
+            // the order on the form first (the procedure checks it again)
+            const val = k => v('tm_' + k), filled = TIMES.filter(([k]) => val(k));
+            const bad = [];
+            filled.forEach(([k, t], i) => {
+                const earlier = filled.slice(0, i).find(([pk]) => val(pk) > val(k));
+                if (earlier) bad.push({ el: $('tm_' + k), label: t, msg: `${t} cannot be before ${earlier[1]}.` });
+                else if (new Date(val(k)) > new Date(Date.now() + 5 * 60000)) bad.push({ el: $('tm_' + k), label: t, msg: 'A time cannot be in the future.' });
+            });
+            if (!val('InOtAt') && filled.length) bad.unshift({ el: $('tm_InOtAt'), label: 'In OT', msg: 'Enter the time the patient entered the OT first.' });
+            if (bad.length) { Ipd.form.show($('otTimesModal'), bad, bad.length > 1 ? `Correct the ${bad.length} highlighted times` : null); return; }
             const body = { complete };
-            TIMES.forEach(([k]) => { body[k.charAt(0).toLowerCase() + k.slice(1)] = v('tm_' + k) || null; });
+            TIMES.forEach(([k]) => { body[k.charAt(0).toLowerCase() + k.slice(1)] = val(k) || null; });
             ev.target.disabled = true;
             const r = await Ipd.post(base + 'SaveTimes?bookingId=' + b.OtBookingId, body);
             ev.target.disabled = false;
-            if (!r.success) return Ipd.error(r.error);
-            hide('otTimesModal'); Ipd.toast(complete ? 'Surgery completed' : 'OT times saved'); load();
+            if (!r.success) { const k = timeFieldOf(r.error); return Ipd.error(r.error, k ? $('tm_' + k) : null); }
+            hide('otTimesModal');
+            const left = PHASES.find(p => !done.has(p));
+            Ipd.toast(complete ? 'Surgery completed' : (left && left !== 'PREOP' ? `OT times saved. Next: ${PH[left]}` : 'OT times saved'));
+            load();
         };
     }
 

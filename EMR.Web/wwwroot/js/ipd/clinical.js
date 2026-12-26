@@ -21,6 +21,7 @@
     const onBehalf = () => !isDoctor() && !!C.can.assessOnBehalf;
     const canWrite = () => !!st().ClinicalOpen && C.open;
 
+    document.addEventListener('ipd:countersign-skipped', () => { if (D) load(); });   // a skip from the workflow bar (2712)
     async function load() {
         try { D = await Ipd.get(`${base}Data?id=${C.id}`); render(); }
         catch (e) { $('clinBody').innerHTML = `<div class="alert alert-danger m-0">${E(e.message)}</div>`; }
@@ -31,7 +32,7 @@
         const s = st(), docA = (D.assessments || []).find(a => a.Kind === 'DOCTOR' && a.Status !== 'SUPERSEDED');
         const signed = docA && docA.Status === 'SIGNED';
         const due = new Date(s.DoctorAssessDueAt) < new Date();
-        const pend = (D.orders || []).filter(o => o.Source !== 'DIRECT' && !o.CountersignedAt && o.Status !== 'CANCELLED');
+        const pend = (D.orders || []).filter(o => o.Source !== 'DIRECT' && !o.CountersignedAt && !o.CountersignSkippedAt && o.Status !== 'CANCELLED');
         const over = pend.filter(o => o.CountersignOverdue);
         const waiting = (D.consults || []).filter(c => c.Status === 'REQUESTED');
         return `<div class="clin-strip">
@@ -78,14 +79,20 @@
             const active = o.Status === 'ACTIVE', verbal = o.Source !== 'DIRECT';
             const acts = [];
             if (verbal && !o.CountersignedAt && o.Status !== 'CANCELLED' && C.can.countersign && my && my === o.DoctorId) acts.push(`<button type="button" class="btn btn-sm btn-success" data-act="Countersign" data-id="${o.OrderId}">Countersign</button>`);
+            // 2712: skip the countersign with a reason (the doctor can still countersign later)
+            if (verbal && !o.CountersignedAt && !o.CountersignSkippedAt && o.Status !== 'CANCELLED' && C.can.countersignSkip && st().ClinicalOpen) acts.push(`<button type="button" class="btn btn-sm btn-outline-secondary" data-skipcs="${o.OrderId}" title="Skip the countersign with a reason"><i class="bi bi-skip-forward me-1"></i>Skip countersign</button>`);
             if (active && o.OrderType === 'MED' && o.ItemId && !o.IndentId && C.can.indent && C.can.order && st().BillOpen) acts.push(`<button type="button" class="btn btn-sm btn-outline-primary" data-indent="${o.OrderId}">To pharmacy</button>`);
             if (active && o.OrderType === 'MED' && o.VerifyStatus !== 'VERIFIED' && C.can.verify) acts.push(`<button type="button" class="btn btn-sm btn-outline-success" data-verify="${o.OrderId}" title="Pharmacist verification">Verify</button>`);
             if (active && C.can.order && canWrite()) acts.push(`<button type="button" class="btn btn-sm btn-outline-secondary" data-act="StopOrder" data-id="${o.OrderId}">Stop</button>`,
                 `<button type="button" class="btn btn-sm btn-link text-danger p-0 ms-1" data-act="CancelOrder" data-id="${o.OrderId}" title="Cancel an order entered in error">Cancel</button>`);
-            h += `<tr class="${active ? '' : 'text-muted'}"><td><span class="clin-type t-${o.OrderType}">${TYPE[o.OrderType]}</span>${o.Priority !== 'ROUTINE' ? ` <span class="badge ${o.Priority === 'STAT' ? 'text-bg-danger' : 'text-bg-warning'}">${o.Priority}</span>` : ''}<div>${orderText(o)}</div></td>
+            // a pending step of the workflow guide (Go lands here): a doctor's own orders to countersign, else every pending one
+            const csPending = verbal && !o.CountersignedAt && !o.CountersignSkippedAt && o.Status !== 'CANCELLED' && (!my || my === o.DoctorId);
+            const csSkipped = verbal && !o.CountersignedAt && !!o.CountersignSkippedAt;
+            h += `<tr class="${active ? '' : 'text-muted'}"${csPending ? ' data-flow-target="COUNTERSIGN"' : ''}><td><span class="clin-type t-${o.OrderType}">${TYPE[o.OrderType]}</span>${o.Priority !== 'ROUTINE' ? ` <span class="badge ${o.Priority === 'STAT' ? 'text-bg-danger' : 'text-bg-warning'}">${o.Priority}</span>` : ''}<div>${orderText(o)}</div></td>
                 <td class="small">${E(o.DoctorName)}${o.OrderType === 'MED' && active ? (o.VerifyStatus === 'VERIFIED' ? '<div class="text-success"><i class="bi bi-patch-check me-1"></i>pharmacist verified</div>' : o.VerifyStatus === 'QUERY' ? `<div class="text-danger"><i class="bi bi-question-circle me-1"></i>pharmacist query: ${E(o.VerifyNote || '')}</div>` : '<div class="text-warning-emphasis">not yet verified by the pharmacist</div>') : ''}${o.AllergyOverride ? `<div class="text-danger">allergy overridden: ${E(o.AllergyOverride)}</div>` : ''}${o.InteractionOverride ? `<div class="text-danger">interaction / duplicate overridden: ${E(o.InteractionOverride)}</div>` : ''}</td>
                 <td class="small text-nowrap">${Ipd.dt(o.OrderedAt)}<div class="text-muted">${E(o.OrderedByName)}</div>
-                    ${verbal ? `<span class="badge ${o.CountersignedAt ? 'text-bg-success' : o.CountersignOverdue ? 'text-bg-danger' : 'text-bg-warning'}">${o.Source.toLowerCase()}${o.CountersignedAt ? ' · countersigned' : o.CountersignOverdue ? ' · countersign overdue' : ' · ' + U.dueText(o.CountersignDueAt).replace('due in', 'countersign in')}</span>` : ''}</td>
+                    ${verbal ? `<span class="badge ${o.CountersignedAt ? 'text-bg-success' : csSkipped ? 'text-bg-secondary' : o.CountersignOverdue ? 'text-bg-danger' : 'text-bg-warning'}">${o.Source.toLowerCase()}${o.CountersignedAt ? ' · countersigned' : csSkipped ? ' · countersign skipped' : o.CountersignOverdue ? ' · countersign overdue' : ' · ' + U.dueText(o.CountersignDueAt).replace('due in', 'countersign in')}</span>` : ''}
+                    ${csSkipped ? `<div class="small text-muted mt-1">skipped by ${E(o.CountersignSkippedByName)} · ${Ipd.dt(o.CountersignSkippedAt)}<br>${E(o.CountersignSkipReason)}</div>` : ''}</td>
                 <td class="small">${{ ACTIVE: '<span class="badge text-bg-primary">active</span>', COMPLETED: '<span class="badge text-bg-success">completed</span>', STOPPED: '<span class="badge text-bg-secondary">stopped</span>', CANCELLED: '<span class="badge text-bg-light border">cancelled</span>' }[o.Status]}
                     ${o.AckAt ? `<div class="text-muted">seen by ${E(o.AckByName)}</div>` : active ? '<div class="text-warning-emphasis">not yet seen by nurse</div>' : ''}${o.StopReason ? `<div class="text-muted">${E(o.StopReason)}</div>` : ''}</td>
                 <td class="text-end text-nowrap">${acts.join(' ')}</td></tr>`;
@@ -235,7 +242,7 @@
         if (!ns.length) { $('clinPane').innerHTML = h + '<div class="ipd-soon py-4"><div class="small">No notes yet.</div></div>'; return; }
         ns.forEach(n => {
             const struck = n.Status === 'STRUCK', draft = n.Status === 'DRAFT';
-            h += `<div class="ipdx-card clin-note ${struck ? 'struck' : ''} mb-2"><div class="d-flex justify-content-between flex-wrap gap-2">
+            h += `<div class="ipdx-card clin-note ${struck ? 'struck' : ''} mb-2"${draft ? ' data-flow-target="DRAFT_NOTES"' : ''}><div class="d-flex justify-content-between flex-wrap gap-2">
                 <div><span class="clin-type t-${n.NoteType}">${NOTE[n.NoteType]}</span> <b>${E(n.DoctorName)}</b> <span class="small text-muted">${Ipd.dt(n.NoteAt)}</span>
                     ${draft ? '<span class="badge text-bg-warning ms-1">draft</span>' : struck ? `<span class="badge text-bg-secondary ms-1" title="${E(n.StruckReason)}">struck out</span>` : '<span class="badge text-bg-success ms-1">signed</span>'}
                     ${n.ChargeId ? `<span class="badge text-bg-light border ms-1"><i class="bi bi-receipt me-1"></i>visit ${Ipd.money(n.ChargeAmount)}</span>` : n.ChargeNote && n.Status === 'SIGNED' ? `<span class="small text-muted ms-1">${E(n.ChargeNote)}</span>` : ''}</div>
@@ -288,7 +295,7 @@
                 ${cur.SignedOnBehalf ? `<div class="small text-warning-emphasis"><i class="bi bi-person-badge me-1"></i>Signed on behalf by ${E(cur.SignedByName)}: ${E(cur.OnBehalfReason)}</div>` : ''}</div>
                 ${w && (isDoctor() || onBehalf()) ? '<button type="button" class="btn btn-sm btn-outline-primary" id="aAmend"><i class="bi bi-pencil me-1"></i>Amend</button>' : ''}</div>
                 <dl class="row small mb-0">${AF.filter(f => data[f[0]]).map(f => `<dt class="col-md-3">${f[1]}</dt><dd class="col-md-9" style="white-space:pre-wrap">${E(data[f[0]])}</dd>`).join('')}</dl></div>`;
-        } else h += assessForm(data, w, cur);
+        } else h += `<div data-flow-target="DOC_ASSESS">${assessForm(data, w, cur)}</div>`;
         const old = all.filter(a => a.Status === 'SUPERSEDED');
         if (old.length) h += `<details class="small"><summary class="text-muted">Earlier versions (${old.length})</summary>${old.map(a => `<div class="mt-1">Version ${a.Version} · ${E(a.DoctorName)} · signed ${Ipd.dt(a.SignedAt)}</div>`).join('')}</details>`;
         $('clinPane').innerHTML = h;
@@ -347,6 +354,12 @@
         if (t.dataset.pane) { pane = t.dataset.pane; render(); return; }
         if (t.dataset.new) { newOrder(t.dataset.new); return; }
         if (t.dataset.goTab) { document.querySelector(`[data-bs-target="#tab-${t.dataset.goTab}"]`)?.click(); return; }
+        if (t.dataset.skipcs) {
+            const reason = await Ipd.reason('Skip the countersign of this order?', 'Reason (recorded with your name and the time; the doctor can still countersign later)');
+            if (!reason) return;
+            if (await U.save(`${base}SkipCountersign`, { orderId: Number(t.dataset.skipcs), reason }, 'Countersign skipped')) load();
+            return;
+        }
         if (t.dataset.act) {
             const id = Number(t.dataset.id), a = t.dataset.act;
             let reason = null;

@@ -509,7 +509,7 @@ public class IpdAdmissionController(
             foreach (var c in new[] { "EDIT", "CHANGE_TARIFF", "ADVANCE", "REFUND", "CONSENT", "DOCUMENT", "DOCUMENT_DELETE", "CANCEL", "TRANSFER", "CHARGE", "CHARGE_CANCEL", "RATE_EDIT", "DISCOUNT", "PACKAGE", "FINAL_BILL", "BILL_BACKDATE", "BILL_CANCEL", "LAB_ORDER", "LAB_CANCEL", "LAB_COLLECT", "LAB_REPORT", "PH_ISSUE", "PH_RETURN", "PH_INDENT", "PH_RECEIVE",
                                        "OT_BOOK", "OT_CHECKLIST", "OT_PROGRESS", "OT_ANAESTHESIA", "OT_NOTE", "OT_NOTE_SIGN", "OT_IMPLANT", "OT_CHARGE", "ICU_CHART", "ICU_CORRECT", "PREAUTH",
                                        "DISCHARGE_ADVISE", "CLEAR_PHARMACY", "CLEAR_LAB", "CLEAR_NURSING", "CLEAR_TPA", "DISCHARGE_SUMMARY", "DISCHARGE_SUMMARY_SIGN", "DISCHARGE_SUMMARY_ONBEHALF", "DISCHARGE_LAMA", "DEATH_RECORD", "GATEPASS", "GATEPASS_CREDIT", "FOLLOWUP",
-                                       "CLIN_ASSESS", "CLIN_ASSESS_ONBEHALF", "CLIN_NOTE", "CLIN_ORDER", "CLIN_COUNTERSIGN", "CLIN_CONSULT", "CLIN_CORRECT", "NURS_ASSESS", "NURS_CHART", "NURS_MAR", "NURS_HANDOVER", "NURS_INCIDENT", "ORDER_DONE",
+                                       "CLIN_ASSESS", "CLIN_ASSESS_ONBEHALF", "CLIN_NOTE", "CLIN_ORDER", "CLIN_COUNTERSIGN", "CLIN_COUNTERSIGN_SKIP", "CLIN_CONSULT", "CLIN_CORRECT", "NURS_ASSESS", "NURS_CHART", "NURS_MAR", "NURS_HANDOVER", "NURS_INCIDENT", "ORDER_DONE",
                                        "DISCOUNT_HIGH", "INTERIM_BILL", "BILL_ADJUST", "BILL_ADJUST_CANCEL", "GATEPASS_STALE_BILL", "DISCHARGE_REOPEN", "ALLERGY", "CODE_STATUS", "ISOLATION",
                                        "ORDER_VERIFY", "ESCALATE", "ESCALATION_ACK", "MED_RECON", "TRANSFUSION", "RESTRAINT", "NEWBORN", "VISIT_CARD" })   // LAB_COLLECT, LAB_REPORT: IPD LAB orders (SQLScripts/2637)   // VISIT_CARD: visiting cards (SQLScripts/2630)   // flow-gap fixes (SQLScripts/2576)   // Clinical / Nursing tabs (SQLScripts/2565)   // Discharge tab (SQLScripts/2558)   // PREAUTH: Insurance / TPA tab (SQLScripts/2542)
                 ViewData["Can" + c] = await permissionGuard.AllowsAsync(HttpContext, PatientPage, c);
@@ -530,7 +530,9 @@ public class IpdAdmissionController(
 
     /// <summary>The admission's journey as one workflow (SQLScripts/2644) for the bar on the patient page and the "Go" in
     /// validation messages. CanAct: the user holds one of the step's controls ("PAGE:CONTROL" = another page), so a "Go" is
-    /// offered only to someone allowed to do the step; the step itself is checked again where it is done.</summary>
+    /// offered only to someone allowed to do the step; the step itself is checked again where it is done.
+    /// SQLScripts/2711: a step only certain people can do (the countersign: the doctors of the orders) is not offered to a login
+    /// that is not one of them (ActorIsMe = 0); Actors names them for the "Waiting for" line.</summary>
     [HttpGet]
     public Task<IActionResult> Workflow(int id) => ApiJson(async () =>
     {
@@ -554,7 +556,10 @@ public class IpdAdmissionController(
             steps.Add(new
             {
                 seq = r.I("Seq"), stage = r.S("Stage"), key = r.S("StepKey"), title = r.S("Title"), state = r.S("State"), detail = r.S("Detail"),
-                doneAt = r.D("DoneAt"), amount = r.Prop("Amount") is null ? (decimal?)null : r.M("Amount"), tab = r.S("Tab"), canAct = await CanAny(r.S("Controls"))
+                doneAt = r.D("DoneAt"), amount = r.Prop("Amount") is null ? (decimal?)null : r.M("Amount"), tab = r.S("Tab"),
+                canAct = (r.Prop("ActorIsMe") is null || r.B("ActorIsMe")) && await CanAny(r.S("Controls")),
+                actors = r.Prop("Actors") is null ? null : r.S("Actors"),
+                canSkip = r.Prop("SkipControl") is not null && await CanAny(r.S("SkipControl"))   // SQLScripts/2712: the countersign can be skipped with a reason
             });
         return new { steps, bedBoard = Url.Action("Index", "IpdBeds") };
     });

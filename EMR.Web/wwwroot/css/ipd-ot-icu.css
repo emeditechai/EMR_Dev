@@ -8,10 +8,29 @@
 .ot-st { font-size: .68rem; font-weight: 700; padding: .2rem .55rem; border-radius: 999px; text-transform: uppercase; letter-spacing: .04em; }
 .ot-st.SCHEDULED { background: #dbeafe; color: #1d4ed8; } .ot-st.IN_OT { background: #fee2e2; color: #b91c1c; }
 .ot-st.COMPLETED { background: #dcfce7; color: #15803d; } .ot-st.CANCELLED { background: #f1f5f9; color: #64748b; }
-.ot-steps { display: flex; gap: 6px; padding: 10px 16px; flex-wrap: wrap; border-bottom: 1px solid #f1f5f9; }
-.ot-step { font-size: .74rem; border: 1px solid #e2e8f0; border-radius: 999px; padding: .22rem .65rem; color: #64748b; background: #fff; display: inline-flex; align-items: center; gap: 4px; }
-.ot-step.done { border-color: #86efac; background: #f0fdf4; color: #15803d; }
-.ot-step.next { border-color: #fca5a5; background: #fef2f2; color: #b91c1c; font-weight: 600; }
+/* stepper of a booking (ot.js wizard): done green, the pending step blue, a "Next step" bar under it */
+.ot-wiz { padding: 12px 16px 10px; border-bottom: 1px solid #f1f5f9; }
+.ot-wiz-track { list-style: none; margin: 0; padding: 2px 0 4px; display: flex; overflow-x: auto; scrollbar-width: thin; position: relative; }
+.ot-wiz-step { flex: 1 0 76px; position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; cursor: default; }
+.ot-wiz-step::before { content: ""; position: absolute; top: 13px; left: calc(-50% + 16px); right: calc(50% + 16px); height: 2px; background: #e2e8f0; }
+.ot-wiz-step:first-child::before { display: none; }
+.ot-wiz-step.done::before { background: #22c55e; }
+.ot-wiz-step.current::before { background: linear-gradient(90deg, #22c55e, #2563eb); }
+.ot-wiz-step .dot { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; border: 2px solid #cbd5e1; background: #fff; color: #64748b; font-size: .74rem; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; position: relative; z-index: 1; padding: 0; line-height: 1; }
+.ot-wiz-step.done .dot { background: #22c55e; border-color: #22c55e; color: #fff; }
+.ot-wiz-step.current .dot { background: #2563eb; border-color: #2563eb; color: #fff; box-shadow: 0 0 0 4px rgba(37, 99, 235, .18); animation: otWizPulse 1.8s ease-in-out infinite; }
+.ot-wiz-step button.dot { cursor: pointer; }
+.ot-wiz-step button.dot:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+.ot-wiz-step .lbl { font-size: .7rem; line-height: 1.2; color: #94a3b8; max-width: 96px; }
+.ot-wiz-step.done .lbl { color: #15803d; }
+.ot-wiz-step.current .lbl { color: #1d4ed8; font-weight: 700; }
+@keyframes otWizPulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(37, 99, 235, .18); } 50% { box-shadow: 0 0 0 7px rgba(37, 99, 235, .08); } }
+@media (prefers-reduced-motion: reduce) { .ot-wiz-step.current .dot { animation: none; } }
+.ot-wiz-next { margin-top: 10px; display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 8px 12px; font-size: .84rem; color: #1e293b; }
+.ot-wiz-next.alldone { background: #f0fdf4; border-color: #bbf7d0; }
+.ot-wiz-next .num { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #1d4ed8; background: #dbeafe; border-radius: 999px; padding: .18rem .6rem; white-space: nowrap; }
+@media (max-width: 576px) { .ot-wiz-next .ms-auto { margin-left: 0 !important; } .ot-wiz-next .btn { width: 100%; } }
 .ot-body { padding: 12px 16px; }
 .ot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 18px; font-size: .84rem; }
 .ot-grid .k { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: #94a3b8; font-weight: 700; }

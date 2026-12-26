@@ -13,6 +13,7 @@ public record IpdOrderRequest(string OrderType, string? Priority, int? DoctorId,
     string? Route, string? FrequencyCode, DateTime? StartAt, int? DurationDays, string? ServiceKind, int? RefId, decimal? Qty, string? DietType, string? Details,
     string? AllergyOverride = null, string? InteractionOverride = null, bool FromVisitRx = false);
 public record IpdOrderActionRequest(string Action, string? Reason, DateTime? At, int? IndentId);
+public record IpdCountersignSkipRequest(int? AdmissionId, int? OrderId, string? Reason);   // SQLScripts/2712
 public record IpdCrossConsultRequest(int? ConsultId, int? ToDoctorId, string? Urgency, string? Reason, bool Cancel, string? CancelReason);
 public record IpdMarRequest(DateTime? DueAt, string Outcome, DateTime? GivenAt, string? DoseGiven, string? Site, string? Reason, string? WitnessName, string? ScanValue = null);
 public record IpdVitalRequest(DateTime? ObservedAt, short? Rr, decimal? SpO2, bool? OnOxygen, string? O2Device, decimal? O2FlowLpm, short? Sbp, short? Dbp,
@@ -97,6 +98,12 @@ public class IpdClinicalController(IIpdProcService ipd) : ControllerBase
     [HttpPost("orders/{orderId:int}/action")]
     public Task<IActionResult> OrderAction(int orderId, [FromBody] IpdOrderActionRequest r) => Run(async c =>
         Row(await ipd.RowAsync("dbo.usp_Api_IpdOrder_Action", new { c.CompanyId, c.BranchId, c.UserId, OrderId = orderId, r.Action, r.Reason, r.At, r.IndentId })));
+
+    /// <summary>Skips the countersign of one verbal / telephone order (OrderId) or of every pending one of the admission (AdmissionId),
+    /// with a reason (SQLScripts/2712).</summary>
+    [HttpPost("orders/countersign-skip")]
+    public Task<IActionResult> CountersignSkip([FromBody] IpdCountersignSkipRequest r) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdOrder_CountersignSkip", new { c.CompanyId, c.BranchId, c.UserId, r.AdmissionId, r.OrderId, r.Reason })));
 
     [HttpPost("admissions/{id:int}/cross-consults")]
     public Task<IActionResult> CrossConsult(int id, [FromBody] IpdCrossConsultRequest r) => Run(async c =>

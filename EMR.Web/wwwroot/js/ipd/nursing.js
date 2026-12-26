@@ -73,7 +73,7 @@
                 return `<button type="button" class="clin-dose ${cls}" data-dose="${o.OrderId}|${d.DueAt || ''}|${d.MarId || ''}" title="${E(tip)}">${tm}${d.MarId ? ' <i class="bi ' + (d.Outcome === 'GIVEN' ? 'bi-check2' : 'bi-x') + '"></i>' : ''}</button>`;
             }).join('');
             h += `<tr class="${o.Status === 'ACTIVE' ? '' : 'text-muted'}"><td><b>${E(o.DrugName)}</b> ${E(o.Dose)} · ${E(o.Route)}${o.IsHighAlert ? ' <span class="badge text-bg-danger">high alert</span>' : ''}
-                <div class="small text-muted">${E(o.FrequencyName)} · ${E(o.DoctorName)}${o.Source !== 'DIRECT' ? ` · <span class="${o.CountersignedAt ? '' : 'text-warning-emphasis'}">${o.Source.toLowerCase()}${o.CountersignedAt ? '' : ', not countersigned'}</span>` : ''}${o.Status !== 'ACTIVE' ? ' · ' + o.Status.toLowerCase() + (o.StopReason ? ': ' + E(o.StopReason) : '') : ''}${o.Instructions ? '<br>' + E(o.Instructions) : ''}</div></td>
+                <div class="small text-muted">${E(o.FrequencyName)} · ${E(o.DoctorName)}${o.Source !== 'DIRECT' ? ` · <span class="${o.CountersignedAt || o.CountersignSkippedAt ? '' : 'text-warning-emphasis'}">${o.Source.toLowerCase()}${o.CountersignedAt ? '' : o.CountersignSkippedAt ? ', countersign skipped' : ', not countersigned'}</span>` : ''}${o.Status !== 'ACTIVE' ? ' · ' + o.Status.toLowerCase() + (o.StopReason ? ': ' + E(o.StopReason) : '') : ''}${o.Instructions ? '<br>' + E(o.Instructions) : ''}</div></td>
                 <td>${chips}${prn && o.Status === 'ACTIVE' && C.can.mar && canWrite() ? `<button type="button" class="btn btn-sm btn-outline-primary ms-1" data-sos="${o.OrderId}">Give SOS dose</button>` : ''}${!chips && !prn ? '<span class="small text-muted">no dose on this day</span>' : ''}</td></tr>`;
         });
         $('nurPane').innerHTML = h + '</tbody></table></div></div>';
@@ -196,7 +196,7 @@
             let h = '';
             if (signed) h += `<div class="ipdx-card mb-3"><div class="d-flex justify-content-between mb-2"><div><span class="badge text-bg-success">signed</span> <span class="small text-muted">${Ipd.dt(a.SignedAt)} by ${E(a.SignedByName)} · version ${a.Version}</span></div>
                 ${w ? '<button type="button" class="btn btn-sm btn-outline-primary" id="naAmend">Amend</button>' : ''}</div><dl class="row small mb-0">${NF.filter(f => data[f[0]]).map(f => `<dt class="col-md-3">${f[1]}</dt><dd class="col-md-9">${E(data[f[0]])}</dd>`).join('')}</dl></div>`;
-            else h += nurForm(data, w, a);
+            else h += `<div data-flow-target="NURS_ASSESS">${nurForm(data, w, a)}</div>`;
             $('nurPane').innerHTML = `<h6 class="fw-bold">Nursing initial assessment</h6>` + h + carePlan();
             if (signed) $('naAmend')?.addEventListener('click', () => { const box = document.createElement('div'); box.innerHTML = nurForm(data, true, null, true); $('nurPane').querySelector('.ipdx-card').replaceWith(box); });
         }).catch(e => { $('nurPane').innerHTML = `<div class="alert alert-danger">${E(e.message)}</div>`; });
