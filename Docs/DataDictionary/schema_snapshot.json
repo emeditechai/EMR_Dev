@@ -18968,6 +18968,19 @@
    "type": "bit"
   },
   {
+   "col": "AllergyRuleApprovalRequired",
+   "def": "((1))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 221,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
    "col": "IdentificationTypeId",
    "def": null,
    "descr": null,
@@ -36815,6 +36828,32 @@
    "scale": 0,
    "tbl": "LabSampleTypeMaster",
    "type": "bit"
+  },
+  {
+   "col": "Tube_Additive",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 200,
+   "nullable": true,
+   "ord": 20,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabSampleTypeMaster",
+   "type": "nvarchar"
+  },
+  {
+   "col": "Cap_Colour",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": 100,
+   "nullable": true,
+   "ord": 21,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabSampleTypeMaster",
+   "type": "nvarchar"
   },
   {
    "col": "Category_ID",
@@ -63806,7 +63845,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-23T18:04:30",
+ "extracted_on": "2026-12-26T20:12:09",
  "fk": [
   {
    "col": "LedgerId",
@@ -63926,6 +63965,48 @@
    "rcol": "EntryId",
    "rtbl": "AiAssistEntry",
    "tbl": "AiAssistPhrase"
+  },
+  {
+   "col": "Parent_Allergen_ID",
+   "fk": "FK_AllergyAllergen_Parent",
+   "rcol": "Allergen_ID",
+   "rtbl": "AllergyAllergen",
+   "tbl": "AllergyAllergen"
+  },
+  {
+   "col": "Rule_Set_ID",
+   "fk": "FK_AllergyBand_RuleSet",
+   "rcol": "Rule_Set_ID",
+   "rtbl": "AllergyConfigVersion",
+   "tbl": "AllergyBand"
+  },
+  {
+   "col": "Root_ID",
+   "fk": "FK_AllergyConfigVersion_Root",
+   "rcol": "Rule_Set_ID",
+   "rtbl": "AllergyConfigVersion",
+   "tbl": "AllergyConfigVersion"
+  },
+  {
+   "col": "Rule_Set_Root_ID",
+   "fk": "FK_AllergyPanel_RuleSet",
+   "rcol": "Rule_Set_ID",
+   "rtbl": "AllergyConfigVersion",
+   "tbl": "AllergyPanel"
+  },
+  {
+   "col": "Allergen_ID",
+   "fk": "FK_AllergyPanelItem_Allergen",
+   "rcol": "Allergen_ID",
+   "rtbl": "AllergyAllergen",
+   "tbl": "AllergyPanelItem"
+  },
+  {
+   "col": "Panel_ID",
+   "fk": "FK_AllergyPanelItem_Panel",
+   "rcol": "Panel_ID",
+   "rtbl": "AllergyPanel",
+   "tbl": "AllergyPanelItem"
   },
   {
    "col": "AnaesthesiaTypeId",
@@ -68338,6 +68419,41 @@
    "tbl": "AiAssistPhrase"
   },
   {
+   "col": "Allergen_ID",
+   "k": 1,
+   "tbl": "AllergyAllergen"
+  },
+  {
+   "col": "Band_ID",
+   "k": 1,
+   "tbl": "AllergyBand"
+  },
+  {
+   "col": "Comment_ID",
+   "k": 1,
+   "tbl": "AllergyComment"
+  },
+  {
+   "col": "Rule_Set_ID",
+   "k": 1,
+   "tbl": "AllergyConfigVersion"
+  },
+  {
+   "col": "Panel_ID",
+   "k": 1,
+   "tbl": "AllergyPanel"
+  },
+  {
+   "col": "Panel_ID",
+   "k": 1,
+   "tbl": "AllergyPanelItem"
+  },
+  {
+   "col": "Allergen_ID",
+   "k": 2,
+   "tbl": "AllergyPanelItem"
+  },
+  {
    "col": "AnaesthesiaRateId",
    "k": 1,
    "tbl": "AnaesthesiaRateMaster"
@@ -71327,6 +71443,12 @@
   "AiAssistEntry",
   "AiAssistLog",
   "AiAssistPhrase",
+  "AllergyAllergen",
+  "AllergyBand",
+  "AllergyComment",
+  "AllergyConfigVersion",
+  "AllergyPanel",
+  "AllergyPanelItem",
   "AnaesthesiaRateMaster",
   "AnaesthesiaTypeMaster",
   "ApiRefreshToken",
@@ -72068,6 +72190,26 @@
    "cols": "EntryId, PhraseText",
    "idx": "UX_AiAssistPhrase_Text",
    "tbl": "AiAssistPhrase"
+  },
+  {
+   "cols": "CompanyId, Allergen_Code",
+   "idx": "UX_AllergyAllergen_Code",
+   "tbl": "AllergyAllergen"
+  },
+  {
+   "cols": "Rule_Set_ID, Lower_Incl",
+   "idx": "UX_AllergyBand_Lower",
+   "tbl": "AllergyBand"
+  },
+  {
+   "cols": "Root_ID",
+   "idx": "UX_AllergyConfigVersion_Approved",
+   "tbl": "AllergyConfigVersion"
+  },
+  {
+   "cols": "CompanyId, Test_ID",
+   "idx": "UX_AllergyPanel_ActiveTest",
+   "tbl": "AllergyPanel"
   },
   {
    "cols": "BranchId, TypeCode",
