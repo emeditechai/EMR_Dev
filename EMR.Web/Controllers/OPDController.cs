@@ -2895,6 +2895,17 @@ public partial class OPDController(
         }
         catch (HttpRequestException) { }
 
+        // Doctor Master > Doctor Signature above the doctor's name, embedded so the WhatsApp / e-mail PDF carries it too
+        try
+        {
+            ViewBag.DoctorSignature = await DoctorSignatureStore.DataUrlAsync(HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>(),
+                await HttpContext.RequestServices.GetRequiredService<DoctorSignatureApiClient>().GetAsync(doctorId));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "[RX-PRINT] Doctor {DoctorId}: signature not loaded", doctorId);
+        }
+
         return View("PrintPrescription", vm);
     }
 

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using EMR.Api.Models;
 using EMR.Api.Services;
+using EMR.Shared.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EMR.Api.Controllers;
@@ -8,7 +9,7 @@ namespace EMR.Api.Controllers;
 public record DoctorSignatureSetRequest(string? SignaturePath);
 
 /// <summary>
-/// Doctor Master - the doctor's signature image name (SQLScripts/2559), used on the IPD discharge prints. The file itself is kept
+/// Doctor Master - the doctor's signature image name (SQLScripts/2559), used on the IPD discharge prints and the OPD prescription. The file itself is kept
 /// by EMR.Web (App_Data/doctor-signatures); this stores / reads its name. Separate from the pathologist signature of User Master.
 /// </summary>
 [ApiController]
@@ -23,8 +24,14 @@ public class DoctorSignatureController(IIpdProcService db) : ControllerBase
         return (companyId, userId);
     }
 
+    /// <summary>Read-only, so EMR.Web's own service token may call it too: the OPD prescription PDF sent by WhatsApp / e-mail
+    /// is rendered without a signed-in user.</summary>
+    private (int CompanyId, int UserId)? Reader() => Caller()
+        ?? (User.FindFirstValue(TokenUse.ClaimType) == TokenUse.Service
+            ? (int.TryParse(User.FindFirstValue("CompanyId"), out var c) && c > 0 ? c : 1, 0) : null);
+
     [HttpGet("{doctorId:int}")]
-    public async Task<IActionResult> Get(int doctorId) => Caller() is { } c
+    public async Task<IActionResult> Get(int doctorId) => Reader() is { } c
         ? Ok(ApiResponse<IDictionary<string, object?>?>.Ok(await db.RowAsync("dbo.usp_Api_Doctor_SignatureGet", new { c.CompanyId, DoctorId = doctorId })))
         : BadRequest(ApiResponse.Fail("A signed-in user is required."));
 

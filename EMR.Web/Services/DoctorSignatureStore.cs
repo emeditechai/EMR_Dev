@@ -2,7 +2,7 @@ namespace EMR.Web.Services;
 
 /// <summary>
 /// Doctor Master signature images (SQLScripts/2559): kept in App_Data/doctor-signatures, never web-served directly (read through
-/// Doctors/Signature and IpdDischarge/DoctorSignature). Separate from the pathologist signatures of User Master (App_Data/signatures).
+/// Doctors/Signature and IpdDischarge/DoctorSignature; embedded as a data URL on the OPD prescription). Separate from the pathologist signatures of User Master (App_Data/signatures).
 /// </summary>
 public static class DoctorSignatureStore
 {
@@ -43,6 +43,14 @@ public static class DoctorSignatureStore
     {
         if (string.IsNullOrWhiteSpace(storedName)) return;
         try { var f = FullPath(env, storedName); if (File.Exists(f)) File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    /// <summary>The image as a data: URL (for prints that must carry it without a sign-in, e.g. the OPD prescription PDF),
+    /// or null when there is none.</summary>
+    public static async Task<string?> DataUrlAsync(IWebHostEnvironment env, string? storedName)
+    {
+        if (Find(env, storedName) is not { } f) return null;
+        return $"data:{f.ContentType};base64,{Convert.ToBase64String(await File.ReadAllBytesAsync(f.Path))}";
     }
 
     /// <summary>The image as a file result, or null when there is none.</summary>

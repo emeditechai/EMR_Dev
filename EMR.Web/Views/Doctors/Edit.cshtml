@@ -340,7 +340,7 @@
 <div class="dashboard-panel doctor-form-panel mt-4 mb-4" id="docSigPanel" data-upload="@Url.Action("UploadSignature", "Doctors")" data-remove="@Url.Action("RemoveSignature", "Doctors")" data-id="@Model.DoctorId">
     @Html.AntiForgeryToken()
     <h5 class="fw-bold mb-1 text-primary"><i class="bi bi-pen me-2"></i>Doctor Signature</h5>
-    <p class="text-muted small mb-3">Printed on the IPD discharge summary, death summary and MCCD when this doctor signs. PNG or JPG, up to 2 MB; a white or transparent background prints best. Saved at once, apart from the Update button.</p>
+    <p class="text-muted small mb-3">Printed on the OPD prescription, and on the IPD discharge summary, death summary and MCCD when this doctor signs. PNG or JPG, up to 2 MB; a white or transparent background prints best. Saved at once, apart from the Update button.</p>
     <div class="d-flex align-items-center gap-3 flex-wrap">
         <div class="border rounded-3 d-flex align-items-center justify-content-center bg-white" style="width:240px;height:90px;">
             <img id="docSigImg" alt="Signature" style="max-width:230px;max-height:80px;display:none;" src="@Url.ActionEncrypted("Signature", "Doctors", new { id = Model.DoctorId, v = DateTime.UtcNow.Ticks })" />

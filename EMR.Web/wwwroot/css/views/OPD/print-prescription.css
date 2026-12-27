@@ -69,6 +69,7 @@ body { font-family: 'Roboto', Arial, Helvetica, sans-serif; font-size: 12px; lin
 .rxp-follow span { display: block; font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: #6b7280; }
 .rxp-follow strong { font-size: 13px; }
 .rxp-sign { min-width: 55mm; }
+.rxp-sign-img { display: block; max-height: 16mm; max-width: 50mm; margin: 0 auto 1mm; object-fit: contain; }
 .rxp-sign-line { border-top: .8px solid #6b7280; margin-bottom: 1.2mm; }
 .rxp-sign-name { font-weight: 700; text-transform: uppercase; }
 .rxp-sign-sub { font-size: 10.5px; color: #374151; }

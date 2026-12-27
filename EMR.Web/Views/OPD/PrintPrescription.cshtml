@@ -217,6 +217,7 @@
             <strong>@(sc?.FollowUpDate is { } fu ? fu.ToString("dd-MMM-yyyy, dddd") : "____________________")</strong>
         </div>
         <div class="rxp-sign">
+            @if (ViewBag.DoctorSignature is string signature) { <img class="rxp-sign-img" src="@signature" alt="" /> }
             <div class="rxp-sign-line"></div>
             <div class="rxp-sign-name">@doctorName</div>
             @if (!string.IsNullOrWhiteSpace(pad?.Qualification)) { <div class="rxp-sign-sub">@pad!.Qualification</div> }
