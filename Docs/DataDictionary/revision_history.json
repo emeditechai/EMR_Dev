@@ -764,5 +764,17 @@
   ],
   "date": "26 Dec 2026",
   "version": "1.70"
+ },
+ {
+  "by": "abhikporel",
+  "changes": [
+   "New table DoctorAiSuggestionAction (13 columns, module not yet grouped)",
+   "New table DoctorAiSuggestionLog (15 columns, module not yet grouped)",
+   "EmrTemplateFields: new column(s) VoiceEnabled, AiRole",
+   "HospitalSettings: new column(s) EnableDoctorAiAssistant",
+   "New foreign key DoctorAiSuggestionAction.LogId -> DoctorAiSuggestionLog.LogId"
+  ],
+  "date": "27 Dec 2026",
+  "version": "1.71"
  }
 ]
