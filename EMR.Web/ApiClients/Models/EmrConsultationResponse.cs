@@ -44,6 +44,10 @@ public class EmrFieldInfo
     public bool IsRequired { get; set; }
     public List<string> Options { get; set; } = new();
     public string OptionsString { get; set; } = string.Empty; // Raw value for media types (base64, Quill JSON, etc.)
+    /// <summary>The doctor may dictate into this field (SQLScripts/2713).</summary>
+    public bool VoiceEnabled { get; set; }
+    /// <summary>Doctor AI assistant role (SQLScripts/2713): the template's choice, or worked out from name and type.</summary>
+    public string AiRole { get; set; } = "NONE";
 }
 
 public class EmrSavedConsultationInfo

@@ -257,6 +257,9 @@ public class HospitalSettings
     public bool EnableAiBillingFeatures { get; set; } = false;
     /// <summary>The AI Help Assistant (Ask AI on the Home dashboard and in the Help Center) for this branch (SQLScripts/2302).</summary>
     public bool EnableAskAiFeatures { get; set; } = false;
+    /// <summary>The Doctor AI assistant in the OPD consultation popup for this branch (SQLScripts/2714, DOCTOR_AI_VOICE_PLAN.md).
+    /// Voice dictation does not depend on it (per template field).</summary>
+    public bool EnableDoctorAiAssistant { get; set; } = false;
     /// <summary>When true a B2C Lab bill gets its Token No even while a payment is still due (default: only when fully paid).</summary>
     public bool TokenGenerateOnDuePayment { get; set; } = false;
     /// <summary>SQLScripts/2382: Yes (default) = bill changes from the phlebotomist app wait on LAB > Bill Change Approval; No = test changes apply at once, discounts still wait. One setting for all branches of the company.</summary>

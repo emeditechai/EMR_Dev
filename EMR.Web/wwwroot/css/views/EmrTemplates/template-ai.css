@@ -1,0 +1,48 @@
+/* EMR Templates: per field Voice + AI role controls (js/emr-template-ai.js, SQLScripts/2713) */
+.eta-legend { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin: -.35rem 0 .85rem; font-size: .78rem; color: #64748b; }
+.eta-legend i { margin-right: .3rem; }
+.eta-legend .bi-mic-fill { color: #2563eb; }
+.eta-legend .bi-stars { color: #9333ea; }
+.eta-legend b { color: #334155; font-weight: 600; margin-right: .25rem; }
+
+.eta-tools { display: inline-flex; align-items: center; gap: .4rem; margin-right: .75rem; flex-wrap: nowrap; }
+.eta-col { display: flex; align-items: center; }
+.eta-col .eta-tools { margin-right: 0; }
+/* a field row with the controls: one line - the label and options columns give up the room, Required stays its own size */
+@media (min-width: 768px) {
+    .field-row.eta-row { flex-wrap: nowrap; }
+    .field-row.eta-row > .col-md-4 { flex: 0 1 320px; width: auto; min-width: 120px; }
+    .field-row.eta-row > .col-md-3 { flex: 0 1 260px; width: auto; min-width: 0; }
+    .field-row.eta-row > .col-md-3.eta-spare { flex: 0 0 0; padding: 0; overflow: hidden; }
+    .field-row.eta-row > .eta-col { margin-left: auto; }
+    .field-row.eta-row > .eta-col + .ms-auto { flex: 0 0 auto; width: auto; margin-left: .25rem !important; }
+}
+.eta-voice { display: inline-flex; align-items: center; gap: .3rem; height: 26px; padding: 0 .65rem; border-radius: 999px;
+             border: 1px solid #cbd5e1; background: #fff; color: #475569; font-size: .76rem; font-weight: 600; line-height: 1;
+             transition: background .15s, color .15s, border-color .15s, box-shadow .15s; white-space: nowrap; }
+.eta-voice:hover { border-color: #2563eb; color: #2563eb; }
+.eta-voice:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(37, 99, 235, .25); }
+.eta-voice[aria-pressed="true"] { background: #2563eb; border-color: #2563eb; color: #fff; box-shadow: 0 2px 6px rgba(37, 99, 235, .3); }
+.eta-voice[aria-pressed="true"]:hover { background: #1d4ed8; color: #fff; }
+
+.eta-role { position: relative; display: inline-flex; align-items: center; height: 26px; margin: 0; border-radius: 999px;
+            border: 1px solid #e2e8f0; background: #faf5ff; color: #6b21a8; cursor: pointer; }
+.eta-role > i { position: absolute; left: .55rem; font-size: .75rem; pointer-events: none; color: #9333ea; }
+.eta-role-select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; height: 100%; cursor: pointer;
+                   padding: 0 1.5rem 0 1.55rem; font-size: .76rem; font-weight: 600; color: inherit; max-width: 170px;
+                   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%236b21a8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+                   background-repeat: no-repeat; background-position: right .55rem center; background-size: 10px; }
+.eta-role-select:focus { outline: none; }
+.eta-role:focus-within { box-shadow: 0 0 0 3px rgba(147, 51, 234, .2); border-color: #c084fc; }
+.eta-role:not(.set) { background: #f8fafc; color: #64748b; }
+.eta-role:not(.set) .eta-role-select { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e"); }
+
+.eta-voice-all { display: inline-flex; align-items: center; gap: .3rem; height: 26px; padding: 0 .6rem; margin-right: .35rem; border-radius: 999px;
+                 border: 1px dashed #93c5fd; background: #eff6ff; color: #1d4ed8; font-size: .74rem; font-weight: 600; white-space: nowrap; }
+.eta-voice-all:hover { background: #dbeafe; }
+.eta-voice-all.on { border-style: solid; border-color: #2563eb; background: #2563eb; color: #fff; }
+
+@media (max-width: 767.98px) {
+    .eta-tools { margin: .35rem 0 0; flex-wrap: wrap; }
+    .eta-voice-all span { display: none; }
+}

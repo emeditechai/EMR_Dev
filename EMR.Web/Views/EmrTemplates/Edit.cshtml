@@ -12,6 +12,7 @@
     <link href="~/lib/quill/quill.snow.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/views/EmrTemplates/Edit.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/views/EmrTemplates/TemplateInfo.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/views/EmrTemplates/template-ai.css" asp-append-version="true" />
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -580,4 +581,7 @@
     @if (createMode) { <script src="~/js/emr-template-copyfrom.js" asp-append-version="true"></script> }
     <script src="~/lib/quill/quill.min.js"></script>
     <script src="~/js/emr-templates-edit.js" asp-append-version="true"></script>
+    @* per field Voice + AI role (SQLScripts/2713): the saved values of the rows above, in page order *@
+    <script>window.EmrTemplateAi = { init: @Json.Serialize(Model.Sections.Select(s => s.Fields.Select(f => new { v = f.VoiceEnabled, r = f.AiRole }))) };</script>
+    <script src="~/js/emr-template-ai.js" asp-append-version="true"></script>
 }

@@ -9,6 +9,9 @@
     string? newName = TempData["NewPatientName"] as string;
     bool isBooking = TempData["IsBooking"] as bool? ?? false;
     bool fromRoster = !isEdit && Model.ConsultingDoctorId.HasValue && Model.ScheduleId.HasValue && Model.AppointmentTime.HasValue;
+    // the roster the slot was booked from (OPDController.RosterReturn): Doctor Roster or My Roster, opened on the booked date
+    string? rosterUrl = fromRoster ? ViewBag.RosterReturnUrl as string : null;
+    string rosterLabel = ViewBag.RosterReturnLabel as string ?? "Doctor Roster";
 }
 
 
@@ -499,8 +502,14 @@
             {
                 <div class="roster-frozen-bar">
                     <i class="bi bi-lock-fill"></i>
-                    Appointment details pre-filled from Doctor Roster — Doctor, Date &amp; Slot are locked.
-                    <a href="@Url.Action("PatientRegistration", "OPD")" class="ms-auto text-muted text-decoration-none small fw-normal">
+                    Appointment details pre-filled from @rosterLabel — Doctor, Date &amp; Slot are locked.
+                    @if (rosterUrl != null)
+                    {
+                        <a href="@rosterUrl" class="ms-auto text-muted text-decoration-none small fw-normal" title="Back to the @rosterLabel without booking">
+                            <i class="bi bi-calendar-week me-1"></i>Back to @rosterLabel
+                        </a>
+                    }
+                    <a href="@Url.Action("PatientRegistration", "OPD")" class="@(rosterUrl != null ? "ms-3" : "ms-auto") text-muted text-decoration-none small fw-normal">
                         <i class="bi bi-x-circle me-1"></i>Clear &amp; start fresh
                     </a>
                 </div>
@@ -747,6 +756,13 @@
                         <i class="bi bi-person-plus-fill me-1"></i>Register Another
                     </button>
                 </div>
+                @* booked from a roster: straight back to it, on the booked date, to book the next slot *@
+                @if (rosterUrl != null)
+                {
+                    <a href="@rosterUrl" class="btn btn-outline-primary btn-sm mt-2 px-3" id="btnBackToRoster" title="Back to the @rosterLabel on the booked date">
+                        <i class="bi bi-calendar-week me-1"></i>Back to @rosterLabel
+                    </a>
+                }
             </div>
         </div>
     </div>

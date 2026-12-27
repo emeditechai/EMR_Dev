@@ -8,6 +8,7 @@
         
         // Global variables for queue and tabs
         let allQueuePatients = [];
+        let queueLinks = {};   // opdServiceId -> { print, certificate, vitalsHistory, recordVital }: encrypted page links from the server
         let activeQueueTab = 'active'; // 'active' or 'completed'
         
         // Use a Set to track which patients have been called in this session
@@ -164,6 +165,7 @@
                     document.getElementById('statCompleted').innerText = result.totalCompleted;
                     
                     allQueuePatients = result.data || [];
+                    queueLinks = result.links || {};
                     renderQueueTable();
 
                     // Auto-select patient from URL if present
@@ -350,16 +352,17 @@
                     `;
                 }
 
-                if (item.isEmrDone) {
+                const links = queueLinks[item.opdServiceId] || {};
+                if (item.isEmrDone && links.print) {
                     actionButtons += `
-                        <button class="dd-act-btn dd-act-print" title="Print prescription" aria-label="Print prescription" onclick="window.open('/OPD/PrintPrescription?opdServiceId=${item.opdServiceId}&doctorId=${doctorId}', '_blank')">
+                        <button class="dd-act-btn dd-act-print" title="Print prescription" aria-label="Print prescription" data-url="${links.print}" onclick="window.open(this.dataset.url, '_blank')">
                             <i class="bi bi-printer"></i>
                         </button>
                     `;
                 }
                 // OPD > Certificates (SQLScripts/2341): certificate from this visit (hidden without the DRAFT control)
                 actionButtons += `
-                    <button data-permission="OPD.CERTIFICATES:DRAFT" class="dd-act-btn dd-act-print" title="Issue certificate" aria-label="Issue certificate" onclick="window.open('/Certificates/Create?opdServiceId=${item.opdServiceId}', '_blank')">
+                    <button data-permission="OPD.CERTIFICATES:DRAFT" class="dd-act-btn dd-act-print" title="Issue certificate" aria-label="Issue certificate" data-url="${links.certificate || ''}" onclick="this.dataset.url && window.open(this.dataset.url, '_blank')">
                         <i class="bi bi-patch-check"></i>
                     </button>
                 `;
@@ -529,10 +532,10 @@
                     </div>
 
                     <div class="d-flex gap-2 justify-content-between border-top pt-2.5 mb-2.5">
-                        <a href="/Vitals/History?patientId=${patientId}" target="_blank" class="btn btn-sm btn-outline-info flex-fill fw-semibold py-1" style="font-size: 0.76rem;">
+                        <a href="${queueLinks[opdServiceId]?.vitalsHistory || '#'}" target="_blank" class="btn btn-sm btn-outline-info flex-fill fw-semibold py-1" style="font-size: 0.76rem;">
                             <i class="bi bi-clock-history me-1"></i> History
                         </a>
-                        <a data-permission="OPD.DOCTORDASHBOARD:RECORD_VITALS" href="/Vitals/RecordVital?patientId=${patientId}&opdServiceId=${opdServiceId}&returnUrl=%2FOPD%2FDoctorDashboard%3FpatientId%3D${patientId}" class="btn btn-sm btn-outline-primary flex-fill fw-semibold py-1" style="font-size: 0.76rem;">
+                        <a data-permission="OPD.DOCTORDASHBOARD:RECORD_VITALS" href="${queueLinks[opdServiceId]?.recordVital || '#'}" class="btn btn-sm btn-outline-primary flex-fill fw-semibold py-1" style="font-size: 0.76rem;">
                             <i class="bi bi-plus-circle me-1"></i> Add Vitals
                         </a>
                     </div>
@@ -1545,6 +1548,8 @@
                 // Show modal
                 const myModal = new bootstrap.Modal(document.getElementById('emrConsultationModal'));
                 myModal.show();
+                // voice dictation + Doctor AI assistant (doctor-ai.js; silent when switched off or not set up)
+                try { window.DoctorAi?.attach(data); } catch (e) { console.warn('Doctor AI:', e); }
 
             } catch (err) {
                 console.error("EMR load failed:", err);
@@ -1693,6 +1698,56 @@
         }
 
         // AutoSuggest dynamic engine inside Dashboard EMR modal
+        // One Investigation / Medication item into a list field: a medicine row (dose / frequency / procedure) or a test badge.
+        // Used by the search box and by the Doctor AI assistant (preset: { dose, freq, proc } it fills in).
+        function emrAddListItem(fieldComponent, isMed, item, preset) {
+            const container = fieldComponent.find('.selected-items-container');
+            if (container.find(`[data-item-id="${item.id}"]`).length) return false;
+            const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            if (isMed) {
+                const dosePlaceholder = (item.strength || '') + (item.unit ? ' ' + item.unit : '');
+                const freqOpts = fieldComponent.data('freq-opts') || ['Daily', 'Weekly', 'Monthly', 'Yearly', 'Alternate Day'];
+                const procOpts = fieldComponent.data('proc-opts') || ['Before Food', 'After Food', 'After Breakfast', 'Before Breakfast', 'After Lunch', 'After Dinner', 'Before Dinner'];
+                const fq = freqOpts.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+                const pr = procOpts.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+                const row = $(`
+                    <div class="selected-item-tag d-flex align-items-center gap-2 flex-wrap p-1 bg-white border rounded" data-item-id="${esc(item.id)}" data-item-text="${esc(item.text)}">
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                            <i class="bi bi-capsule me-1"></i>${esc(item.text)}
+                        </span>
+                        <input type="text" class="form-control form-control-sm item-dose-input" placeholder="${dosePlaceholder ? 'Dose (e.g. ' + esc(dosePlaceholder.trim()) + ')' : 'Dose'}" style="max-width:100px;" />
+                        <select class="form-select form-select-sm item-freq-select" style="max-width:130px;">
+                            <option value="">-- Frequency --</option>
+                            ${fq}
+                        </select>
+                        <select class="form-select form-select-sm item-proc-select" style="max-width:155px;">
+                            <option value="">-- Procedure --</option>
+                            ${pr}
+                        </select>
+                        <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-auto item-remove-btn" style="line-height:1;"><i class="bi bi-x-circle-fill"></i></button>
+                    </div>
+                `);
+                if (preset) {
+                    if (preset.dose) row.find('.item-dose-input').val(preset.dose);
+                    if (preset.freq) row.find('.item-freq-select').val(preset.freq);
+                    if (preset.proc) row.find('.item-proc-select').val(preset.proc);
+                }
+                row.find('.item-remove-btn').on('click', function () { row.remove(); });
+                container.append(row);
+                return row;
+            }
+            const tag = $(`
+                <span class="badge bg-light text-dark border me-1 mb-1 d-inline-flex align-items-center gap-1 selected-item-tag" data-item-id="${esc(item.id)}" data-item-text="${esc(item.text)}">
+                    ${esc(item.text)}
+                    <button type="button" class="btn-close btn-close-dark" style="font-size:0.5rem;"></button>
+                </span>
+            `);
+            tag.find('.btn-close').on('click', function () { tag.remove(); });
+            container.append(tag);
+            return tag;
+        }
+        window.EmrConsult = Object.assign(window.EmrConsult || {}, { addListItem: emrAddListItem });
+
         function setupAutoSuggest(fieldComponent, fieldType) {
             const endpoint = fieldType === 'Investigation' ? '/EmrInvestigations/Search' : '/EmrMedications/Search';
             const suggestBox = fieldComponent.find('.autosuggest-input');
@@ -1725,48 +1780,7 @@
                         </button>`);
 
                         li.on('click', function () {
-                            // For Medication: add dose/freq row; for Investigation: add badge
-                            if (isMed) {
-                                if (container.find(`[data-item-id="${item.id}"]`).length === 0) {
-                                    const dosePlaceholder = (item.strength || '') + (item.unit ? ' ' + item.unit : '');
-                                    
-                                    const freqOpts = fieldComponent.data('freq-opts') || ['Daily', 'Weekly', 'Monthly', 'Yearly', 'Alternate Day'];
-                                    const procOpts = fieldComponent.data('proc-opts') || ['Before Food', 'After Food', 'After Breakfast', 'Before Breakfast', 'After Lunch', 'After Dinner', 'Before Dinner'];
-                                    const fq = freqOpts.map(o => `<option value="${o}">${o}</option>`).join('');
-                                    const pr = procOpts.map(o => `<option value="${o}">${o}</option>`).join('');
-
-                                    const row = $(`
-                                        <div class="selected-item-tag d-flex align-items-center gap-2 flex-wrap p-1 bg-white border rounded" data-item-id="${item.id}" data-item-text="${item.text}">
-                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                                                <i class="bi bi-capsule me-1"></i>${item.text}
-                                            </span>
-                                            <input type="text" class="form-control form-control-sm item-dose-input" placeholder="${dosePlaceholder ? 'Dose (e.g. ' + dosePlaceholder.trim() + ')' : 'Dose'}" style="max-width:100px;" />
-                                            <select class="form-select form-select-sm item-freq-select" style="max-width:130px;">
-                                                <option value="">-- Frequency --</option>
-                                                ${fq}
-                                            </select>
-                                            <select class="form-select form-select-sm item-proc-select" style="max-width:155px;">
-                                                <option value="">-- Procedure --</option>
-                                                ${pr}
-                                            </select>
-                                            <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-auto item-remove-btn" style="line-height:1;"><i class="bi bi-x-circle-fill"></i></button>
-                                        </div>
-                                    `);
-                                    row.find('.item-remove-btn').on('click', function () { row.remove(); });
-                                    container.append(row);
-                                }
-                            } else {
-                                if (container.find(`[data-item-id="${item.id}"]`).length === 0) {
-                                    const tag = $(`
-                                        <span class="badge bg-light text-dark border me-1 mb-1 d-inline-flex align-items-center gap-1 selected-item-tag" data-item-id="${item.id}" data-item-text="${item.text}">
-                                            ${item.text}
-                                            <button type="button" class="btn-close btn-close-dark" style="font-size:0.5rem;"></button>
-                                        </span>
-                                    `);
-                                    tag.find('.btn-close').on('click', function () { tag.remove(); });
-                                    container.append(tag);
-                                }
-                            }
+                            emrAddListItem(fieldComponent, isMed, item);
                             suggestBox.val('');
                             dropdown.hide();
                         });
@@ -1785,11 +1799,8 @@
             });
         }
 
-        async function saveEMRRecord() {
-            const opdServiceId = $('#emrOPDServiceId').val();
-            if (!opdServiceId) return;
-
-            // Collect dynamic EMR fields value
+        // The consultation popup's values, field id -> value (EmrDataJson): what Save stores and Print prints
+        function collectEmrData() {
             const emrData = {};
             
             // Loop through dynamic field inputs
@@ -1827,6 +1838,13 @@
                 });
                 emrData[id] = selected.join(',');
             });
+            return emrData;
+        }
+
+        async function saveEMRRecord() {
+            const opdServiceId = $('#emrOPDServiceId').val();
+            if (!opdServiceId) return;
+            const emrData = collectEmrData();
 
             const req = {
                 OPDServiceId: parseInt(opdServiceId),
@@ -1957,17 +1975,6 @@
             const days = Math.round((d - t) / 86400000);
             $h.html(days > 0 ? `<i class="bi bi-calendar-event me-1"></i>In ${days} day${days === 1 ? '' : 's'} &middot; ${d.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}` : '');
         }
-        function emrReferPrintText() {
-            const did = parseInt($('#emrReferDoctor').val()) || 0;
-            if (!did) return '';
-            const doc = $('#emrReferDoctor option:selected').text().replace(' (secondary speciality)', '');
-            const sp = $('#emrReferSpeciality option:selected').text();
-            return `${doc} &mdash; ${sp}`;
-        }
-        function emrFollowUpPrintText() {
-            const v = $('#emrFollowUpDate').val();
-            return v ? new Date(v + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
-        }
         $(document).on('change', '#emrReferSpeciality', function () { emrReferDoctors(null); });
         $(document).on('change input', '#emrFollowUpDate', emrFollowUpHint);
         $(document).on('click', '#btnClearFollowUp', () => { $('#emrFollowUpDate').val(''); emrFollowUpHint(); });
@@ -1976,395 +1983,39 @@
             $('#emrFollowUpDate').val(isoDate(d)); emrFollowUpHint();
         });
 
+        // Print: the values on screen (saved or not) on the prescription page of the server - the branch's Dr. Prescription
+        // print template (Utility > Print Templates), the same page as the queue's Print - in a new tab
         function printEMRRecord() {
-            const name = $('#emrPatientName').val();
-            const patientCode = $('#emrPatientCode').val();
-            const opdBillNo = $('#emrOPDBillNo').val();
-            const gender = $('#emrGender').val();
-            const age = $('#emrAge').val();
-            const mobileNumber = $('#emrMobileNumber').val();
-            const visitDate = $('#emrVisitDate').val() || new Date().toLocaleDateString();
-            const visitType = $('#emrVisitType option:selected').text();
-            const consultationType = $('#emrConsultationType option:selected').text();
-            const referText = emrReferPrintText();
-            const followUpText = emrFollowUpPrintText();
-
-            const doctorSelect = document.getElementById('ddlDoctorDashboard');
-            const doctorName = doctorSelect?.selectedOptions[0]?.text?.split(' (')[0] || 'Consulting Doctor';
-
-            // Gather all sections and field values
-            let dynamicHtml = '';
-            $('#emrDynamicFieldsCanvas .card').each(function() {
-                const secName = $(this).find('.card-header').text().trim();
-                let fieldItems = '';
-                
-                $(this).find('.emr-field-input').each(function() {
-                    const fieldName = $(this).closest('div').find('label').text().replace('*', '').trim();
-                    let val = '';
-                    
-                    if ($(this).attr('type') === 'checkbox') {
-                        val = $(this).is(':checked') ? 'Active' : 'Inactive';
-                    } else {
-                        val = $(this).val() || '';
-                    }
-                    
-                    if (val && val !== 'N/A' && val !== 'None') {
-                        fieldItems += `
-                            <div class="field-item">
-                                <span class="field-lbl">${fieldName}:</span>
-                                <span class="field-val">${val}</span>
-                            </div>
-                        `;
-                    }
-                });
-
-                $(this).find('.field-row').each(function() {
-                    const fieldType = $(this).attr('data-field-type');
-                    const fieldName = $(this).closest('div').find('label').text().replace('*', '').trim();
-
-                    if (fieldType === 'Medication') {
-                        // Build a table of medications with Dose and Frequency
-                        const medRows = [];
-                        $(this).find('.selected-item-tag').each(function() {
-                            const medName = $(this).attr('data-item-text') || '';
-                            const dose = $(this).find('.item-dose-input').val().trim();
-                            const freq = $(this).find('.item-freq-select').val().trim();
-                            const proc = $(this).find('.item-proc-select').val().trim();
-                            if (medName) {
-                                medRows.push({ name: medName, dose: dose, freq: freq, proc: proc });
-                            }
-                        });
-                        if (medRows.length > 0) {
-                            let tableHtml = `
-                                <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;">
-                                    <thead>
-                                        <tr style="background:#f0f0f0;">
-                                            <th style="border:1px solid #ddd;padding:5px 8px;text-align:left;">#</th>
-                                            <th style="border:1px solid #ddd;padding:5px 8px;text-align:left;">Medicine</th>
-                                            <th style="border:1px solid #ddd;padding:5px 8px;text-align:left;">Dose</th>
-                                            <th style="border:1px solid #ddd;padding:5px 8px;text-align:left;">Frequency</th>
-                                            <th style="border:1px solid #ddd;padding:5px 8px;text-align:left;">Procedure</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>`;
-                            medRows.forEach((m, idx) => {
-                                tableHtml += `<tr>
-                                    <td style="border:1px solid #ddd;padding:5px 8px;">${idx + 1}</td>
-                                    <td style="border:1px solid #ddd;padding:5px 8px;font-weight:500;">${m.name}</td>
-                                    <td style="border:1px solid #ddd;padding:5px 8px;">${m.dose || '—'}</td>
-                                    <td style="border:1px solid #ddd;padding:5px 8px;">${m.freq || '—'}</td>
-                                    <td style="border:1px solid #ddd;padding:5px 8px;">${m.proc || '—'}</td>
-                                </tr>`;
-                            });
-                            tableHtml += `</tbody></table>`;
-                            fieldItems += `
-                                <div class="field-item" style="flex-direction:column;align-items:flex-start;">
-                                    <span class="field-lbl">${fieldName}:</span>
-                                    ${tableHtml}
-                                </div>
-                            `;
-                        }
-                    } else {
-                        // Investigation or other list types — flat comma list
-                        const selectedTags = [];
-                        $(this).find('.selected-item-tag').each(function() {
-                            selectedTags.push($(this).attr('data-item-text'));
-                        });
-                        const val = selectedTags.length > 0 ? selectedTags.join(', ') : '';
-                        if (val && val !== 'N/A' && val !== 'None') {
-                            fieldItems += `
-                                <div class="field-item">
-                                    <span class="field-lbl">${fieldName}:</span>
-                                    <span class="field-val">${val}</span>
-                                </div>
-                            `;
-                        }
-                    }
-                });
-
-                if (fieldItems) {
-                    dynamicHtml += `
-                        <div class="clinical-section">
-                            <div class="section-title">${secName}</div>
-                            <div class="section-content">
-                                ${fieldItems}
-                            </div>
-                        </div>
-                    `;
-                }
+            const opdServiceId = $('#emrOPDServiceId').val();
+            if (!opdServiceId) return;
+            const referDoctorId = parseInt($('#emrReferDoctor').val()) || 0;
+            const fields = {
+                opdServiceId,
+                doctorId: $('#emrDoctorId').val() || '',
+                emrDataJson: JSON.stringify(collectEmrData()),
+                referToSpecialityId: referDoctorId ? ($('#emrReferSpeciality').val() || '') : '',
+                referToSpecialityName: referDoctorId ? $('#emrReferSpeciality option:selected').text().trim() : '',
+                referToDoctorId: referDoctorId || '',
+                referToDoctorName: referDoctorId ? $('#emrReferDoctor option:selected').text().replace(' (secondary speciality)', '').trim() : '',
+                followUpDate: $('#emrFollowUpDate').val() || '',
+                __RequestVerificationToken: document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+            };
+            const form = document.createElement('form');
+            form.method = 'post';
+            form.action = '/OPD/PrintPrescriptionDraft';
+            form.target = '_blank';
+            form.style.display = 'none';
+            Object.entries(fields).forEach(([name, value]) => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = name;
+                input.value = value;
+                form.appendChild(input);
             });
-
-            // Gather vitals values
-            const bp = $('#vitalBP').text() || '--/--';
-            const pulse = $('#vitalPulse').text() || '--';
-            const temp = $('#vitalTemp').text() || '--';
-            const spo2 = $('#vitalSpO2').text() || '--';
-            const weight = $('#vitalWeight').text() || '--';
-            const glucose = $('#vitalGlucose').text() || '--';
-
-            const printWindow = window.open('', '_blank', 'width=900,height=1000');
-            const dateStr = new Date().toLocaleString();
-
-            const htmlContent = `
-                <!DOCTYPE html>
-                <` + `html>
-                <` + `head>
-                    <title>Prescription - ${name}</title>
-                    <style>
-                        @import url('/css/fonts.css');
-                        @page { size: A4; margin: 15mm; }
-                        body {
-                            font-family: 'Roboto', sans-serif;
-                            color: #111;
-                            margin: 0;
-                            padding: 0;
-                            line-height: 1.4;
-                            background: white;
-                            font-size: 13px;
-                        }
-                        .header {
-                            display: flex;
-                            justify-content: space-between;
-                            align-items: flex-end;
-                            border-bottom: 3px solid #0d6efd;
-                            padding-bottom: 15px;
-                            margin-bottom: 15px;
-                        }
-                        .clinic-info h1 {
-                            font-size: 26px;
-                            font-weight: 700;
-                            color: #0d6efd;
-                            margin: 0 0 5px 0;
-                            text-transform: uppercase;
-                            letter-spacing: 1px;
-                        }
-                        .clinic-info p {
-                            margin: 0;
-                            color: #555;
-                            font-size: 12px;
-                        }
-                        .doc-info {
-                            text-align: right;
-                        }
-                        .doc-info h2 {
-                            font-size: 20px;
-                            font-weight: 700;
-                            color: #212529;
-                            margin: 0 0 4px 0;
-                        }
-                        .doc-info p {
-                            margin: 0;
-                            color: #555;
-                            font-size: 12px;
-                        }
-                        .patient-bar {
-                            display: grid;
-                            grid-template-columns: repeat(4, 1fr);
-                            gap: 10px;
-                            background: #f8f9fa;
-                            border: 1px solid #dee2e6;
-                            padding: 12px 15px;
-                            border-radius: 6px;
-                            margin-bottom: 25px;
-                            font-size: 13px;
-                        }
-                        .p-item span {
-                            display: block;
-                            font-size: 11px;
-                            text-transform: uppercase;
-                            color: #6c757d;
-                            font-weight: 700;
-                            margin-bottom: 2px;
-                        }
-                        .p-item strong {
-                            color: #212529;
-                            font-size: 14px;
-                        }
-                        .main-layout {
-                            display: flex;
-                            gap: 25px;
-                            align-items: flex-start;
-                        }
-                        .left-col {
-                            width: 32%;
-                            border-right: 1px dashed #dee2e6;
-                            padding-right: 25px;
-                        }
-                        .right-col {
-                            width: 68%;
-                        }
-                        .rx-symbol {
-                            font-size: 48px;
-                            font-family: serif;
-                            font-weight: bold;
-                            color: #212529;
-                            line-height: 1;
-                            margin-bottom: 20px;
-                        }
-                        .vitals-box {
-                            background: #fff;
-                            border: 1px solid #e9ecef;
-                            border-radius: 6px;
-                            padding: 12px;
-                            margin-bottom: 20px;
-                        }
-                        .vitals-box h3 {
-                            font-size: 14px;
-                            margin: 0 0 10px 0;
-                            text-transform: uppercase;
-                            color: #495057;
-                            border-bottom: 1px solid #e9ecef;
-                            padding-bottom: 5px;
-                        }
-                        .v-item {
-                            display: flex;
-                            justify-content: space-between;
-                            margin-bottom: 6px;
-                            font-size: 13px;
-                        }
-                        .v-item span {
-                            color: #6c757d;
-                        }
-                        .v-item strong {
-                            color: #212529;
-                        }
-                        .clinical-section {
-                            margin-bottom: 25px;
-                            page-break-inside: avoid;
-                        }
-                        .section-title {
-                            font-size: 14px;
-                            font-weight: 700;
-                            text-transform: uppercase;
-                            color: #0d6efd;
-                            margin-bottom: 10px;
-                            border-bottom: 1px solid #e9ecef;
-                            padding-bottom: 4px;
-                        }
-                        .section-content {
-                            display: grid;
-                            grid-template-columns: 1fr;
-                            gap: 10px;
-                        }
-                        .field-item {
-                            margin-bottom: 2px;
-                        }
-                        .field-lbl {
-                            font-weight: 500;
-                            color: #495057;
-                            display: inline-block;
-                            min-width: 130px;
-                        }
-                        .field-val {
-                            color: #212529;
-                        }
-                        .footer {
-                            margin-top: 50px;
-                            display: flex;
-                            justify-content: space-between;
-                            align-items: flex-end;
-                            page-break-inside: avoid;
-                        }
-                        .signature {
-                            text-align: center;
-                            width: 200px;
-                            border-top: 1px solid #212529;
-                            padding-top: 8px;
-                            font-weight: 700;
-                            margin-top: 60px;
-                        }
-                        .disclaimer {
-                            text-align: center;
-                            font-size: 10px;
-                            color: #adb5bd;
-                            border-top: 1px solid #dee2e6;
-                            margin-top: 40px;
-                            padding-top: 10px;
-                        }
-                        @media print {
-                            .main-layout { display: flex; }
-                        }
-                    </style>
-                <` + `/head>
-                <` + `body>
-                    
-                    <!-- Header -->
-                    <div class="header">
-                        <div class="clinic-info">
-                            <h1>eClinicPlus+</h1>
-                            <p>Premium Healthcare Services<br/>123 Health Avenue, Medical District<br/>Contact: +91-9876543210 | info@eclinicplus.com</p>
-                        </div>
-                        <div class="doc-info">
-                            <h2>${doctorName}</h2>
-                            <p>Consulting Specialist</p>
-                            <p>Reg No: MED-7890123</p>
-                        </div>
-                    </div>
-
-                    <!-- Patient Info Bar -->
-                    <div class="patient-bar">
-                        <div class="p-item"><span>Patient Name</span><strong>${name}</strong></div>
-                        <div class="p-item"><span>Age / Gender</span><strong>${age} / ${gender}</strong></div>
-                        <div class="p-item"><span>Date</span><strong>${visitDate}</strong></div>
-                        <div class="p-item"><span>OPD Bill No</span><strong>${opdBillNo}</strong></div>
-                        
-                        <div class="p-item"><span>Patient ID</span><strong>${patientCode}</strong></div>
-                        <div class="p-item"><span>Contact</span><strong>${mobileNumber}</strong></div>
-                        <div class="p-item"><span>Visit Type</span><strong>${visitType}</strong></div>
-                        <div class="p-item"><span>Consult Type</span><strong>${consultationType}</strong></div>
-                    </div>
-                    ${referText ? `<div style="margin:-6px 0 18px;padding:10px 14px;border:1px solid #c7d2fe;border-left:4px solid #4f46e5;border-radius:6px;background:#eef2ff;font-size:13px;">
-                        <span style="font-size:11px;text-transform:uppercase;color:#4338ca;font-weight:700;">Referred to</span><br/><strong>${referText}</strong></div>` : ''}
-
-                    <!-- Main Body Layout -->
-                    <div class="main-layout">
-                        <!-- Left Column (Vitals & Short notes) -->
-                        <div class="left-col">
-                            <div class="vitals-box">
-                                <h3>Patient Vitals</h3>
-                                <div class="v-item"><span>BP</span><strong>${bp}</strong></div>
-                                <div class="v-item"><span>Pulse</span><strong>${pulse} bpm</strong></div>
-                                <div class="v-item"><span>Temp</span><strong>${temp} °F</strong></div>
-                                <div class="v-item"><span>SpO2</span><strong>${spo2}%</strong></div>
-                                <div class="v-item"><span>Weight</span><strong>${weight} kg</strong></div>
-                                <div class="v-item"><span>Sugar(RBS)</span><strong>${glucose}</strong></div>
-                            </div>
-                        </div>
-
-                        <!-- Right Column (Rx & Main Details) -->
-                        <div class="right-col">
-                            <div class="rx-symbol">℞</div>
-                            ${dynamicHtml}
-                        </div>
-                    </div>
-
-                    <!-- Footer -->
-                    <div class="footer">
-                        <div>
-                            <strong>Follow-up Date:</strong> ${followUpText || '_______________________'}<br/><br/>
-                        </div>
-                        <div class="signature">
-                            ${doctorName}<br/>
-                            <span style="font-size:11px; font-weight:normal; color:#6c757d;">Authorized Signature</span>
-                        </div>
-                    </div>
-                    
-                    <div class="disclaimer">
-                        This is a computer-generated prescription. Not valid for medico-legal purposes. Please bring this prescription on your next visit.
-                    </div>
-                    
-                    <` + `script>
-                        window.onload = function() {
-                            setTimeout(function() { window.print(); }, 500);
-                        };
-                    <` + `/script>
-                <` + `/body>
-                <` + `/html>
-            `;
-            printWindow.document.write(htmlContent);
-            printWindow.document.close();
+            document.body.appendChild(form);
+            form.submit();
+            form.remove();
         }
-
         // Initialize lists on DOM content loaded
         document.addEventListener('DOMContentLoaded', () => {
             // Manually initialize bootstrap-select to prevent auto-init duplication issues

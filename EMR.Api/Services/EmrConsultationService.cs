@@ -61,7 +61,7 @@ public class EmrConsultationService(IDbConnectionFactory db) : IEmrConsultationS
         if (sectionIds.Any())
         {
             allFields = (await con.QueryAsync<dynamic>(@"
-                SELECT FieldId, FieldName, FieldType, IsRequired, OptionsJson, SectionId
+                SELECT FieldId, FieldName, FieldType, IsRequired, OptionsJson, SectionId, VoiceEnabled, AiRole
                 FROM EmrTemplateFields
                 WHERE SectionId IN @sectionIds AND IsActive = 1
                 ORDER BY DisplayOrder", 
@@ -85,7 +85,9 @@ public class EmrConsultationService(IDbConnectionFactory db) : IEmrConsultationS
                     FieldType = f.FieldType,
                     IsRequired = f.IsRequired,
                     Options = options,
-                    OptionsString = (string?)f.OptionsJson ?? string.Empty
+                    OptionsString = (string?)f.OptionsJson ?? string.Empty,
+                    VoiceEnabled = (bool)f.VoiceEnabled,
+                    AiRole = EmrAiRoles.Resolve((string?)f.AiRole, (string)f.FieldName, (string)f.FieldType, sec.SectionName)
                 };
             }).ToList();
             sec.Fields = secFields;

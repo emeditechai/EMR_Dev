@@ -44,7 +44,7 @@
                             data-url="@Url.Action("Doctors", "EmrTemplates")" data-template-id="@Model.TemplateId">
                         @foreach (var d in Model.DoctorOptions)
                         {
-                            <option value="@d.DoctorId" selected="@(Model.SelectedDoctorIds.Contains(d.DoctorId))" data-spec="@d.SpecialityName" data-other="@d.OtherTemplate">@d.Name</option>
+                            <option value="@d.DoctorId" selected="@(Model.SelectedDoctorIds?.Contains(d.DoctorId) == true)" data-spec="@d.SpecialityName" data-other="@d.OtherTemplate">@d.Name</option>
                         }
                     </select>
                     <span asp-validation-for="SelectedDoctorIds" class="text-danger small"></span>

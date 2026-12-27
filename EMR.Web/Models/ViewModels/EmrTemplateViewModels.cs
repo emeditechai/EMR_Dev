@@ -33,8 +33,10 @@ public class EmrTemplateViewModel
     [Display(Name = "Mapped Specialities")]
     public List<int> SelectedSpecialityIds { get; set; } = [];
 
-    /// <summary>Optional (SQLScripts/2483): doctors of the chosen specialities who get this template; none = the default of the specialities.</summary>
-    public List<int> SelectedDoctorIds { get; set; } = [];
+    /// <summary>Optional (SQLScripts/2483): doctors of the chosen specialities who get this template; none = the default of the specialities.
+    /// Nullable on purpose: a non-nullable property gets an implicit [Required] from MVC, and the form then refused to save
+    /// without doctors ("The SelectedDoctorIds field is required.").</summary>
+    public List<int>? SelectedDoctorIds { get; set; } = [];
 
     public List<EmrSectionViewModel> Sections { get; set; } = [];
 
@@ -72,6 +74,13 @@ public class EmrFieldViewModel
 
     public bool IsRequired { get; set; }
     public int DisplayOrder { get; set; }
+
+    /// <summary>Voice dictation allowed in this field (SQLScripts/2713).</summary>
+    public bool VoiceEnabled { get; set; }
+
+    /// <summary>Doctor AI assistant role (SQLScripts/2713): COMPLAINT, HISTORY, EXAM, DIAGNOSIS, INVESTIGATION, MEDICATION,
+    /// ADVICE, NONE; empty = Auto.</summary>
+    public string? AiRole { get; set; }
 }
 
 /// <summary>A doctor offered on the EMR template form (SQLScripts/2483).</summary>

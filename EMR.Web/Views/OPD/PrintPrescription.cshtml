@@ -1,295 +1,112 @@
 @model EMR.Web.Models.PrintPrescriptionViewModel
-@using System.Text.Json
+@using EMR.Common
+@using EMR.Web.Services
 @{
     Layout = null;
+    // The doctor's prescription from the EMR consultation (Doctor Dashboard: queue Print, and the consultation popup's
+    // Print for the values on screen). Utility > Print Templates > Dr. Prescription is the standard: its header, Patient
+    // Information section and footer, as the designer shows them, with the PRESCRIPTION title between the patient details
+    // and the prescription. A branch without one: the header of its Bill template, else the Hospital Settings letterhead.
+    // Pre-printed letterhead (Hospital Settings): blank space instead of the header.
     var b = Model.Booking;
     var d = Model.Doctor;
     var v = Model.Vitals;
-    // Dr. Prescription print template (Utility > Print Templates): header, Patient Information section, footer
+    var sc = Model.EmrData?.SavedConsultation;
     var pad = ViewBag.Pad as EMR.Web.ApiClients.Models.PrescriptionPadInfo;
-    var rxLayout = ViewData["PrintTemplateIsRx"] is true ? ViewData["PrintTemplate"] as EMR.Common.PrintLayout : null;
-    var rxValues = ViewData["PrintValues"] as Dictionary<string, string?>;
-    var rxLogo = ViewData["PrintLogoUrl"] as string;
-    var rxShow = ViewBag.ShowHeaderFooter as bool? ?? true;
+    var settings = ViewBag.Settings as EMR.Web.Models.Entities.HospitalSettings;
+    var tpl = ViewData["PrintTemplate"] as PrintLayout;
+    var isRx = tpl is not null && ViewData["PrintTemplateIsRx"] is true;
+    var values = ViewData["PrintValues"] as Dictionary<string, string?>;
+    var logo = ViewData["PrintLogoUrl"] as string;
+    var show = ViewBag.ShowHeaderFooter as bool? ?? true;
+    var framed = tpl is not null && show;   // the template's page frame: Space above measured from the paper's top edge
 
-    // We'll parse the saved EmrDataJson so we can lookup values by FieldId
-    Dictionary<int, string> fieldValues = new Dictionary<int, string>();
-    if (Model.EmrData?.SavedConsultation != null && !string.IsNullOrEmpty(Model.EmrData.SavedConsultation.EmrDataJson))
-    {
-        try 
-        {
-            var jsonDoc = JsonDocument.Parse(Model.EmrData.SavedConsultation.EmrDataJson);
-            var root = jsonDoc.RootElement;
-            foreach(var prop in root.EnumerateObject())
-            {
-                if(int.TryParse(prop.Name, out int fieldId))
-                {
-                    fieldValues[fieldId] = prop.Value.GetString() ?? "N/A";
-                }
-            }
-        } 
-        catch { }
-    }
-
-    // Convert Quill delta JSON to safe HTML for print
-    string QuillDeltaToHtml(string quillJson)
-    {
-        try
-        {
-            var qdoc = JsonDocument.Parse(quillJson);
-            if (!qdoc.RootElement.TryGetProperty("ops", out var opsEl))
-                return System.Net.WebUtility.HtmlEncode(quillJson);
-
-            var sb = new System.Text.StringBuilder();
-            foreach (var op in opsEl.EnumerateArray())
-            {
-                if (!op.TryGetProperty("insert", out var ins) || ins.ValueKind != JsonValueKind.String)
-                    continue;
-
-                var text = ins.GetString() ?? "";
-                var segments = text.Split('\n');
-                for (int si = 0; si < segments.Length; si++)
-                {
-                    var chunk = System.Net.WebUtility.HtmlEncode(segments[si]);
-                    if (op.TryGetProperty("attributes", out var at))
-                    {
-                        if (at.TryGetProperty("bold",      out var bv) && bv.ValueKind == JsonValueKind.True) chunk = $"<strong>{chunk}</strong>";
-                        if (at.TryGetProperty("italic",    out var iv) && iv.ValueKind == JsonValueKind.True) chunk = $"<em>{chunk}</em>";
-                        if (at.TryGetProperty("underline", out var uv) && uv.ValueKind == JsonValueKind.True) chunk = $"<u>{chunk}</u>";
-                        if (at.TryGetProperty("color", out var cv) && cv.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(cv.GetString()))
-                            chunk = $"<span style=\"color:{System.Net.WebUtility.HtmlEncode(cv.GetString()!)}\">{chunk}</span>";
-                    }
-                    sb.Append(chunk);
-                    if (si < segments.Length - 1) sb.Append("<br/>");
-                }
-            }
-            var html = sb.ToString();
-            // Trim trailing <br/> added for Quill's terminating newline
-            return html.EndsWith("<br/>") ? html[..^5] : html;
-        }
-        catch { return System.Net.WebUtility.HtmlEncode(quillJson); }
-    }
+    var sections = PrescriptionPrintBody.Build(Model.EmrData?.Template, sc?.EmrDataJson);
+    var doctorName = pad?.DoctorName ?? d.FullName;
+    var regNo = pad is null ? d.MedicalLicenseNo
+        : string.Join(" ", new[] { pad.RegistrationNo, pad.RegistrationCouncil }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    var hospName = settings?.HospitalName ?? ViewBag.BranchName as string ?? "";
+    var phones = string.Join(" / ", new[] { settings?.ContactNumber1, settings?.ContactNumber2 }.Where(p => !string.IsNullOrWhiteSpace(p)));
+    var age = pad?.AgeText ?? (string.IsNullOrEmpty(b.FormattedAge) ? (b.Age != null ? b.Age + " Y" : null) : b.FormattedAge);
+    var visitDate = pad is null ? b.VisitDate.ToString("dd-MMM-yyyy")
+        : pad.VisitDate.ToString("dd-MMM-yyyy") + (pad.AppointmentTime.HasValue ? " " + DateTime.Today.Add(pad.AppointmentTime.Value).ToString("hh:mm tt") : "");
+    string N(decimal? x) => x?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    var vitals = new List<(string Label, string Value)>();
+    if (v?.BPSystolic is > 0 && v.BPDiastolic is > 0) vitals.Add(("BP", $"{v.BPSystolic}/{v.BPDiastolic} mmHg"));
+    if (v?.PulseRate is > 0) vitals.Add(("Pulse", $"{v.PulseRate} bpm"));
+    if (v?.Temperature is > 0) vitals.Add(("Temp", $"{N(v.Temperature)} °F"));
+    if (v?.SpO2 is > 0) vitals.Add(("SpO₂", $"{N(v.SpO2)} %"));
+    if (v?.RespiratoryRate is > 0) vitals.Add(("Resp. rate", $"{v.RespiratoryRate} /min"));
+    if (v?.Weight is > 0) vitals.Add(("Weight", $"{N(v.Weight)} kg"));
+    if (v?.Height is > 0) vitals.Add(("Height", $"{N(v.Height)} cm"));
+    if (v?.BloodGlucose is > 0) vitals.Add((string.IsNullOrWhiteSpace(v.GlucoseType) ? "Sugar" : $"Sugar ({v.GlucoseType})", $"{N(v.BloodGlucose)} mg/dL"));
+    var headless = Context.Request.Headers.UserAgent.ToString().Contains("HeadlessChrome");
 }
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8" />
-    <title>Prescription - @b.PatientName</title>
-    <style>
-        @@import url('/css/fonts.css');
-        @@page { size: A4; margin: 15mm; }
-        body {
-            font-family: 'Roboto', sans-serif;
-            color: #111;
-            margin: 0;
-            padding: 0;
-            line-height: 1.4;
-            background: white;
-            font-size: 13px;
-        }
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            border-bottom: 3px solid #0d6efd;
-            padding-bottom: 15px;
-            margin-bottom: 15px;
-        }
-        .clinic-info h1 {
-            font-size: 26px;
-            font-weight: 700;
-            color: #0d6efd;
-            margin: 0 0 5px 0;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-        .clinic-info p {
-            margin: 0;
-            color: #555;
-            font-size: 12px;
-        }
-        .doc-info {
-            text-align: right;
-        }
-        .doc-info h2 {
-            font-size: 20px;
-            font-weight: 700;
-            color: #212529;
-            margin: 0 0 4px 0;
-        }
-        .doc-info p {
-            margin: 0;
-            color: #555;
-            font-size: 12px;
-        }
-        .patient-bar {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-            background: #f8f9fa;
-            border: 1px solid #dee2e6;
-            padding: 12px 15px;
-            border-radius: 6px;
-            margin-bottom: 25px;
-            font-size: 13px;
-        }
-        .p-item span {
-            display: block;
-            font-size: 11px;
-            text-transform: uppercase;
-            color: #6c757d;
-            font-weight: 700;
-            margin-bottom: 2px;
-        }
-        .p-item strong {
-            color: #212529;
-            font-size: 14px;
-        }
-        .main-layout {
-            display: flex;
-            gap: 25px;
-            align-items: flex-start;
-        }
-        .left-col {
-            width: 32%;
-            border-right: 1px dashed #dee2e6;
-            padding-right: 25px;
-        }
-        .right-col {
-            width: 68%;
-        }
-        .rx-symbol {
-            font-size: 48px;
-            font-family: serif;
-            font-weight: bold;
-            color: #212529;
-            line-height: 1;
-            margin-bottom: 20px;
-        }
-        .vitals-box {
-            background: #fff;
-            border: 1px solid #e9ecef;
-            border-radius: 6px;
-            padding: 12px;
-            margin-bottom: 20px;
-        }
-        .vitals-box h3 {
-            font-size: 14px;
-            margin: 0 0 10px 0;
-            text-transform: uppercase;
-            color: #495057;
-            border-bottom: 1px solid #e9ecef;
-            padding-bottom: 5px;
-        }
-        .v-item {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 6px;
-            font-size: 13px;
-        }
-        .v-item span {
-            color: #6c757d;
-        }
-        .v-item strong {
-            color: #212529;
-        }
-        .clinical-section {
-            margin-bottom: 25px;
-            page-break-inside: avoid;
-        }
-        .section-title {
-            font-size: 14px;
-            font-weight: 700;
-            text-transform: uppercase;
-            color: #0d6efd;
-            margin-bottom: 10px;
-            border-bottom: 1px solid #e9ecef;
-            padding-bottom: 4px;
-        }
-        .section-content {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 10px;
-        }
-        .field-item {
-            margin-bottom: 2px;
-        }
-        .field-lbl {
-            font-weight: 500;
-            color: #495057;
-            display: block;
-            margin-bottom: 2px;
-        }
-        .field-val {
-            color: #212529;
-            white-space: pre-wrap;
-        }
-        .footer {
-            margin-top: 50px;
-            padding-top: 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            gap: 20px;
-        }
-        .follow-up span, .refer-box span { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #6c757d; }
-        .follow-up strong { font-size: 14px; color: #212529; }
-        .refer-box { margin: 0 0 18px; padding: 10px 14px; border: 1px solid #c7d2fe; border-left: 4px solid #4f46e5;
-                     border-radius: 6px; background: #eef2ff; font-size: 13px; }
-        .refer-box span { color: #4338ca; }
-        .signature-line {
-            display: inline-block;
-            width: 200px;
-            border-top: 1px solid #111;
-            text-align: center;
-            padding-top: 5px;
-            font-weight: 700;
-        }
-        @@media print {
-            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prescription — @b.PatientName — @b.OPDBillNo</title>
+    <link rel="stylesheet" href="~/css/fonts.css" />
     <link rel="stylesheet" href="~/css/views/OPD/prescription-pinfo.css" asp-append-version="true" />
-    <style>.rx-tpl-wrap .rx-info { margin-bottom: 4mm; }</style>
-    @if (rxLayout is not null && pad is not null && rxShow)
+    <link rel="stylesheet" href="~/css/views/OPD/print-prescription.css" asp-append-version="true" />
+    @if (framed)
     {
-        @* the template header's Space above is measured from the paper's top edge (as on the bills and the pad) *@
-        <style>@@page { size: A4; margin: 0 15mm 15mm 15mm; } @@page :first { margin-top: 0; }</style>
-    }
-</head>
-@* no auto print when headless Chrome renders the bill to PDF for WhatsApp / e-mail: Chrome 158+ writes no PDF when the page opens its print dialog *@
-<body onload="@(Context.Request.Headers.UserAgent.ToString().Contains("HeadlessChrome") ? null : "window.print()")">
-    @if (rxLayout is not null && pad is not null)
-    {
-        @if (rxShow)
-        {
-            <partial name="_PrintBand" model="new EMR.Common.PrintBandView { Band = rxLayout.Header, Values = rxValues!, LogoUrl = rxLogo }" />
-        }
-        else
-        {
-            <div style="height: 30mm;"></div>
-        }
+        @* as the bills: the first page has no top margin (the header's Space above is the gap), a next page starts 8 mm down *@
+        <style>@@page { size: A4 portrait; margin: 8mm 0; } @@page :first { margin-top: 0; }</style>
     }
     else
     {
-    <div class="header">
-        <div class="clinic-info">
-            <h1>@Model.HospitalName</h1>
-            <p>@Model.HospitalAddress</p>
-            <p>Contact: @Model.HospitalContact</p>
+        <style>@@page { size: A4 portrait; margin: 12mm 0; }</style>
+    }
+</head>
+@* no auto print when headless Chrome renders the PDF for WhatsApp / e-mail: Chrome writes no PDF when the page opens its print dialog *@
+<body class="@(framed ? "rxp-framed" : "rxp-plain")" onload="@(headless ? null : "window.print()")">
+
+<div class="rxp-actions">
+    <button type="button" class="rxp-btn rxp-btn-print" onclick="window.print()">🖨 Print</button>
+    <button type="button" class="rxp-btn" onclick="window.close()">✕ Close</button>
+</div>
+
+<div class="rxp-sheet">
+
+    @* ── header ── *@
+    @if (!show)
+    {
+        <div class="rxp-letterhead-space"></div>
+    }
+    else if (tpl is not null)
+    {
+        <partial name="_PrintBand" model="new PrintBandView { Band = tpl.Header, Values = values!, LogoUrl = logo }" />
+    }
+    else
+    {
+        <div class="rxp-head">
+            <div class="rxp-hosp">
+                @if (!string.IsNullOrWhiteSpace(settings?.LogoPath))
+                {
+                    <img src="@settings!.LogoPath" class="rxp-logo" alt="" />
+                }
+                <div>
+                    <div class="rxp-hosp-name">@hospName</div>
+                    @if (!string.IsNullOrWhiteSpace(settings?.Address)) { <div>@settings!.Address</div> }
+                    @if (phones.Length > 0) { <div>Ph: @phones</div> }
+                </div>
+            </div>
+            <div class="rxp-doc">
+                <div class="rxp-doc-name">@doctorName</div>
+                @if (!string.IsNullOrWhiteSpace(pad?.Qualification)) { <div>@pad!.Qualification</div> }
+                @if (!string.IsNullOrWhiteSpace(d.PrimarySpecialityName)) { <div>@d.PrimarySpecialityName</div> }
+                @if (!string.IsNullOrWhiteSpace(regNo)) { <div>Reg. No. @regNo</div> }
+            </div>
         </div>
-        <div class="doc-info">
-            <h2>Dr. @d.FullName</h2>
-            <p>Speciality: @d.PrimarySpecialityName</p>
-            <p>Reg No: @(string.IsNullOrEmpty(d.MedicalLicenseNo) ? "N/A" : d.MedicalLicenseNo)</p>
-        </div>
-    </div>
     }
 
-    @if (rxLayout?.PatientInfo is { Doc: "RX" } rxInfo && pad is not null)
+    @* ── patient information: the template's section, as the designer draws it ── *@
+    @if (isRx && pad is not null)
     {
-        var visitDate = pad.VisitDate.ToString("dd-MMM-yyyy") + (pad.AppointmentTime.HasValue ? " " + DateTime.Today.Add(pad.AppointmentTime.Value).ToString("hh:mm tt") : "");
-        var regNo = string.Join(" ", new[] { pad.RegistrationNo, pad.RegistrationCouncil }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        var info = tpl!.PatientInfo is { Doc: "RX" } own ? own : PrintPatientInfo.Default("RX");
         var vals = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
             ["rxRegId"] = pad.PatientCode, ["rxVisitId"] = pad.OPDBillNo, ["rxVisitDate"] = visitDate,
@@ -297,141 +114,124 @@
             ["rxToken"] = pad.TokenNo, ["rxPhone"] = pad.PhoneNumber, ["rxConsultant"] = pad.DoctorName,
             ["rxConsultantNo"] = regNo, ["rxDepartment"] = pad.Department, ["rxBarcode"] = pad.OPDBillNo, ["rxBillNo"] = pad.OPDBillNo
         };
-        <div class="rx-tpl-wrap"><div class="rx-info rx-info-designed">
-            <partial name="_PrintPatientInfo" model="new EMR.Common.PrintPatientInfoView { Info = rxInfo, Values = vals, AutoPairs = 3 }" />
-        </div></div>
+        <div class="rx-info rx-info-designed">
+            <partial name="_PrintPatientInfo" model="new PrintPatientInfoView { Info = info, Values = vals, AutoPairs = 3 }" />
+        </div>
     }
     else
     {
-
-    <div class="patient-bar">
-        <div class="p-item">
-            <span>Patient Name</span>
-            <strong>@b.PatientName</strong>
-        </div>
-        <div class="p-item">
-            <span>Age / Sex</span>
-            <strong>@(string.IsNullOrEmpty(b.FormattedAge) ? (b.Age != null ? b.Age.ToString() + " Yrs" : "--") : b.FormattedAge) / @(b.Gender ?? "--")</strong>
-        </div>
-        <div class="p-item">
-            <span>Patient ID (UHID)</span>
-            <strong>@b.PatientCode</strong>
-        </div>
-        <div class="p-item">
-            <span>Token / Bill No</span>
-            <strong>@(string.IsNullOrEmpty(b.TokenNo) ? b.OPDBillNo : b.TokenNo)</strong>
-        </div>
-        <div class="p-item">
-            <span>Date of Visit</span>
-            <strong>@b.VisitDate.ToString("dd MMM yyyy")</strong>
-        </div>
-        <div class="p-item">
-            <span>Mobile</span>
-            <strong>@(b.PhoneNumber ?? "--")</strong>
-        </div>
-        <div class="p-item">
-            <span>Weight</span>
-            <strong>@(v?.Weight.HasValue == true ? v.Weight.Value.ToString("0.##") + " kg" : "--")</strong>
-        </div>
-        <div class="p-item">
-            <span>Consulting Type</span>
-            <strong>@b.Status</strong>
-        </div>
-    </div>
+        <table class="rxp-pinfo">
+            <tr>
+                <td class="lbl">Patient Name</td><td><strong>@b.PatientName</strong></td>
+                <td class="lbl">Age / Sex</td><td>@(age ?? "--") / @(b.Gender ?? "--")</td>
+                <td class="lbl">Visit Date</td><td>@visitDate</td>
+            </tr>
+            <tr>
+                <td class="lbl">Patient ID</td><td>@b.PatientCode</td>
+                <td class="lbl">Visit ID</td><td>@b.OPDBillNo</td>
+                <td class="lbl">Token No.</td><td>@(b.TokenNo ?? "--")</td>
+            </tr>
+            <tr>
+                <td class="lbl">Consultant</td><td>@doctorName</td>
+                <td class="lbl">Department</td><td>@(pad?.Department ?? d.PrimarySpecialityName)</td>
+                <td class="lbl">Phone No.</td><td>@(b.PhoneNumber ?? "--")</td>
+            </tr>
+        </table>
     }
 
-    @{ var sc = Model.EmrData?.SavedConsultation; }
+    <div class="rxp-title"><span>PRESCRIPTION</span></div>
+
     @if (sc?.ReferToDoctorId is > 0 && !string.IsNullOrWhiteSpace(sc.ReferToDoctorName))
     {
         @* Refer To Doctor (SQLScripts/2229) *@
-        <div class="refer-box">
+        <div class="rxp-refer">
             <span>Referred to</span>
-            <strong>@sc.ReferToDoctorName</strong>@if (!string.IsNullOrWhiteSpace(sc.ReferToSpecialityName)) {<text> &mdash; @sc.ReferToSpecialityName</text>}
+            <strong>@sc.ReferToDoctorName</strong>@if (!string.IsNullOrWhiteSpace(sc.ReferToSpecialityName)) {<text> — @sc.ReferToSpecialityName</text>}
         </div>
     }
 
-    <div class="main-layout">
-        <div class="left-col">
-            <div class="vitals-box">
-                <h3>Vitals</h3>
-                <div class="v-item"><span>BP (mmHg)</span><strong>@(v?.BPSystolic ?? 0)/@(v?.BPDiastolic ?? 0)</strong></div>
-                <div class="v-item"><span>Pulse (bpm)</span><strong>@(v?.PulseRate ?? 0)</strong></div>
-                <div class="v-item"><span>Temp (°F)</span><strong>@(v?.Temperature ?? 0)</strong></div>
-                <div class="v-item"><span>SpO2 (%)</span><strong>@(v?.SpO2 ?? 0)</strong></div>
-            </div>
-        </div>
-
-        <div class="right-col">
-            <div class="rx-symbol">Rx</div>
-            
-            @if(Model.EmrData?.Template?.Sections != null)
+    @* ── the prescription: vitals on the left, the consultation on the right ── *@
+    <div class="rxp-body">
+        <div class="rxp-side">
+            <div class="rxp-side-h">Vitals</div>
+            @if (vitals.Count == 0)
             {
-                foreach(var sec in Model.EmrData.Template.Sections)
-                {
-                    var validFields = new List<string>();
-                    foreach(var f in sec.Fields)
+                <div class="rxp-muted">Not recorded</div>
+            }
+            @foreach (var (label, value) in vitals)
+            {
+                <div class="rxp-vital"><span>@label</span><strong>@value</strong></div>
+            }
+        </div>
+        <div class="rxp-main">
+            <div class="rxp-symbol" aria-hidden="true">℞</div>
+            @if (sections.Count == 0)
+            {
+                <div class="rxp-muted">Nothing written in this consultation yet.</div>
+            }
+            @foreach (var sec in sections)
+            {
+                <div class="rxp-section">
+                    <div class="rxp-section-h">@sec.Name</div>
+                    @foreach (var f in sec.Fields)
                     {
-                        var val = fieldValues.ContainsKey(f.FieldId) ? fieldValues[f.FieldId] : "";
-                        if (string.IsNullOrWhiteSpace(val) || val == "N/A" || val == "None") continue;
-
-                        string fieldHtml;
-                        if ((f.FieldType == "Paint" || f.FieldType == "ImageUpload") && val.StartsWith("data:image"))
-                        {
-                            // Render canvas/image as an <img> tag
-                            fieldHtml = $"<div class=\"field-item\"><span class=\"field-lbl\">{f.FieldName}:</span><div style=\"margin-top:5px;\"><img src=\"{val}\" style=\"max-width:100%;max-height:280px;border:1px solid #dee2e6;border-radius:4px;display:block;\" /></div></div>";
-                        }
-                        else if (f.FieldType == "RichText" && val.StartsWith("{"))
-                        {
-                            // Convert Quill delta JSON to formatted HTML
-                            var rtHtml = QuillDeltaToHtml(val);
-                            if (string.IsNullOrWhiteSpace(rtHtml)) continue;
-                            fieldHtml = $"<div class=\"field-item\"><span class=\"field-lbl\">{f.FieldName}:</span><div class=\"field-val\" style=\"line-height:1.6;margin-top:2px;\">{rtHtml}</div></div>";
-                        }
-                        else if (f.FieldType == "FileUpload")
-                        {
-                            // Display file names as a readable list
-                            var files = val.Split(',').Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim());
-                            fieldHtml = $"<div class=\"field-item\"><span class=\"field-lbl\">{f.FieldName}:</span><span class=\"field-val\">{string.Join(", ", files)}</span></div>";
-                        }
-                        else if (f.FieldType is "Paint" or "ImageUpload" or "RichText")
-                        {
-                            // Media field with no renderable content — skip
-                            continue;
-                        }
-                        else
-                        {
-                            fieldHtml = $"<div class=\"field-item\"><span class=\"field-lbl\">{f.FieldName}:</span><span class=\"field-val\">{val}</span></div>";
-                        }
-                        validFields.Add(fieldHtml);
-                    }
-
-                    if (validFields.Count > 0)
-                    {
-                        <div class="clinical-section">
-                            <div class="section-title">@sec.SectionName</div>
-                            <div class="section-content">
-                                @Html.Raw(string.Join("", validFields))
-                            </div>
+                        <div class="rxp-field">
+                            <div class="rxp-lbl">@f.Label</div>
+                            @switch (f.Kind)
+                            {
+                                case "meds":
+                                    <table class="rxp-meds">
+                                        <thead><tr><th>#</th><th>Medicine</th><th>Dose</th><th>Frequency</th><th>Timing</th></tr></thead>
+                                        <tbody>
+                                            @for (var i = 0; i < f.Meds.Count; i++)
+                                            {
+                                                var m = f.Meds[i];
+                                                <tr><td>@(i + 1)</td><td class="rxp-med-name">@m.Name</td><td>@m.Dose</td><td>@m.Frequency</td><td>@m.Timing</td></tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                    break;
+                                case "list":
+                                    <ul class="rxp-list">@foreach (var item in f.Items) { <li>@item</li> }</ul>
+                                    break;
+                                case "image":
+                                    <img class="rxp-img" src="@f.ImageSrc" alt="@f.Label" />
+                                    break;
+                                case "html":
+                                    <div class="rxp-val">@Html.Raw(f.Html)</div>
+                                    break;
+                                default:
+                                    <div class="rxp-val rxp-pre">@f.Text</div>
+                                    break;
+                            }
                         </div>
                     }
-                }
+                </div>
             }
         </div>
     </div>
 
-    <div class="footer">
-        <div class="follow-up">
-            <span>Follow-up Date</span>
-            <strong>@(sc?.FollowUpDate is { } fu ? fu.ToString("dd MMM yyyy, dddd") : "____________________")</strong>
+    <div class="rxp-close">
+        <div class="rxp-follow">
+            <span>Follow-up</span>
+            <strong>@(sc?.FollowUpDate is { } fu ? fu.ToString("dd-MMM-yyyy, dddd") : "____________________")</strong>
         </div>
-        <div class="signature-line">
-            Signature<br/>
-            Dr. @d.FullName
+        <div class="rxp-sign">
+            <div class="rxp-sign-line"></div>
+            <div class="rxp-sign-name">@doctorName</div>
+            @if (!string.IsNullOrWhiteSpace(pad?.Qualification)) { <div class="rxp-sign-sub">@pad!.Qualification</div> }
+            @if (!string.IsNullOrWhiteSpace(regNo)) { <div class="rxp-sign-sub">Reg. No. @regNo</div> }
         </div>
     </div>
-    @if (rxLayout is not null && pad is not null && rxShow)
+
+    @* ── the template's footer, at the foot of the (last) page ── *@
+    @if (show && isRx)
     {
-        <partial name="_PrintBand" model="new EMR.Common.PrintBandView { Band = rxLayout.Footer, IsFooter = true, Values = rxValues!, LogoUrl = rxLogo }" />
+        <div class="rxp-tfoot">
+            <partial name="_PrintBand" model="new PrintBandView { Band = tpl!.Footer, IsFooter = true, Values = values!, LogoUrl = logo }" />
+        </div>
     }
+</div>
+
 </body>
 </html>

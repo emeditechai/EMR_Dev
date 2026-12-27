@@ -22,6 +22,13 @@ public class EmrTemplateField
 
     public bool IsRequired { get; set; } = false;
     public int DisplayOrder { get; set; } = 0;
+
+    /// <summary>The doctor may dictate into this field in the EMR consultation (SQLScripts/2713, local Whisper).</summary>
+    public bool VoiceEnabled { get; set; }
+
+    /// <summary>What the field holds for the Doctor AI assistant (SQLScripts/2713); null = Auto from name and type.</summary>
+    [MaxLength(20)]
+    public string? AiRole { get; set; }
     public bool IsActive { get; set; } = true;
 
     public int? CreatedBy { get; set; }

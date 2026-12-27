@@ -40,7 +40,8 @@ builder.Services.AddScoped<ILabFtpService, LabFtpService>();
 builder.Services.AddScoped<IAppApkService, AppApkService>();
 builder.Services.AddScoped<IAuditNotificationService, AuditNotificationService>();   // Settings > Audit Notification Setup (SQLScripts/2397)   // Hospital Settings > App (APK) upload (SQLScripts/2393)
 builder.Services.AddScoped<IDoctorRosterNotificationService, DoctorRosterNotificationService>();   // OPD Doctor Roster Notification (SQLScripts/2528)
-builder.Services.AddScoped<IOpdManualRxNotificationService, OpdManualRxNotificationService>();   // Send OPD Manual Prescription (SQLScripts/2606)
+builder.Services.AddScoped<IOpdManualRxNotificationService, OpdManualRxNotificationService>();
+builder.Services.AddSingleton<IOpdPrescriptionNotifier, OpdPrescriptionNotifier>();   // the EMR prescription to the patient on Complete (e-mail + WhatsApp)   // Send OPD Manual Prescription (SQLScripts/2606)
 builder.Services.AddScoped<IDueAlertNotificationService, DueAlertNotificationService>();          // Due Alert - OPD / LAB B2C dues (SQLScripts/2531)
 builder.Services.AddHostedService<NotificationScheduleWorker>();                                      // Notification Setup: every daily alert at its send time, all areas (SQLScripts/2531)
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
@@ -277,8 +278,22 @@ builder.Services.AddHttpClient("EmrApi", client =>
     ServerCertificateCustomValidationCallback =
         HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
 });
+// voice + Doctor AI: the same EMR.Api, with room for a slow server (a Hindi phrase is speech + translation on the CPU)
+builder.Services.AddHttpClient("EmrApiAi", client =>
+{
+    var baseUrl = builder.Configuration["ApiSettings:BaseUrl"] ?? "https://localhost:5125";
+    client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+    client.DefaultRequestHeaders.Add("Accept", "application/json");
+    client.Timeout = TimeSpan.FromMinutes(3);
+})
+.AddHttpMessageHandler<EMR.Web.ApiClients.EmrApiTokenHandler>()
+.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+});
 builder.Services.AddScoped<IDoctorApiClient,            DoctorApiClient>();
 builder.Services.AddScoped<IEmrConsultationApiClient,   EmrConsultationApiClient>();
+builder.Services.AddScoped<IDoctorAiApiClient,          DoctorAiApiClient>();         // voice + Doctor AI (DOCTOR_AI_VOICE_PLAN.md)
 builder.Services.AddScoped<IPatientApiClient,           PatientApiClient>();
 builder.Services.AddScoped<IServiceBookingApiClient,    ServiceBookingApiClient>();
 builder.Services.AddScoped<IPaymentSummaryApiClient,    PaymentSummaryApiClient>();

@@ -26,6 +26,9 @@
 .home-blob.b2 { width: 180px; height: 180px; left: 38%; bottom: -110px; background: radial-gradient(circle, rgba(251,191,36,.45), rgba(251,191,36,0) 70%); }
 .home-blob.b3 { width: 140px; height: 140px; left: -50px; top: -60px; background: radial-gradient(circle, rgba(56,189,248,.45), rgba(56,189,248,0) 70%); }
 .home-hero-main, .home-hero-tools { position: relative; z-index: 1; }
+/* the greeting takes the free width and its chips wrap inside it, so more chips (weather, a celebration) never push
+   Ask eMedi / Go to below the greeting; on a narrow screen the two still stack */
+.home-hero-main { flex: 1 1 480px; min-width: 0; }
 .home-hero-kicker { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: rgba(255,255,255,.8); }
 .home-hero-kicker .bi { color: #fde68a; }
 .home-hero h1 { font-size: 1.85rem; font-weight: 800; margin: .2rem 0 .15rem; text-wrap: balance; letter-spacing: -.01em; }

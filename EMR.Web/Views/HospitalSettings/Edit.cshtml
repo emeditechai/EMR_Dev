@@ -1,11 +1,13 @@
 @inject EMR.Web.ApiClients.IIpdMasterApiClient IpdMasterApi
 @model EMR.Web.Models.ViewModels.HospitalSettingsViewModel
+@inject EMR.Web.Services.IAdministratorCheck AiAdminCheck
 @{
     ViewData["Title"] = "Edit Hospital Settings";
 }
 
 @section HeadStyles {
 <link rel="stylesheet" href="~/css/views/HospitalSettings/Edit.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/views/HospitalSettings/ai-models.css" asp-append-version="true" />
 }
 
 <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
@@ -446,7 +448,7 @@
                         <div class="lp-icon"><i class="bi bi-envelope-fill"></i></div>
                         <div class="lp-body">
                             <div class="lp-label">Email Notification Required</div>
-                            <div class="lp-desc">Send emails for bills and prescriptions.</div>
+                            <div class="lp-desc">Send emails for bills and prescriptions; on Complete the prescription also goes by WhatsApp.</div>
                             <div class="form-check form-switch lp-switch ps-0">
                                 <input class="form-check-input" type="checkbox" role="switch" asp-for="EmailNotificationRequired">
                                 <label class="form-check-label" asp-for="EmailNotificationRequired">Send emails for Bills &amp; Prescriptions</label>
@@ -612,6 +614,37 @@
                     <div class="small mt-1 text-muted" id="abdmStatus"></div>
                 </div>
             </div>
+
+            <div class="lab-section-title">AI Assist</div>
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="lab-param" style="--lp:#5b4bdb;--lp-bg:#eeebff;">
+                        <div class="lp-icon"><i class="bi bi-stars"></i></div>
+                        <div class="lp-body">
+                            <div class="lp-label">Enable Doctor AI Assistant</div>
+                            <div class="lp-desc">Yes: in the EMR consultation popup, red flags, the doctor's usual tests and medicines, and AI suggestions
+                                (diagnoses, tests, medicines) - suggestions only, one click to add. Runs on this server. Voice dictation is set per field in EMR Templates.</div>
+                            <div class="form-check form-switch lp-switch ps-0">
+                                <input class="form-check-input" type="checkbox" role="switch" asp-for="EnableDoctorAiAssistant">
+                                <label class="form-check-label" asp-for="EnableDoctorAiAssistant">Enable Doctor AI Assistant</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @if (await AiAdminCheck.IsSuperAdminOrAdministratorAsync(Context))
+            {
+                <div class="lab-param mb-4 ai-models-box" style="--lp:#5b4bdb;--lp-bg:#eeebff;" id="aiModelsBox"
+                     data-status-url="@Url.Action("Status", "AiModels")" data-download-url="@Url.Action("Download", "AiModels")"
+                     data-activate-url="@Url.Action("Activate", "AiModels")" data-test-url="@Url.Action("Test", "AiModels")">
+                    <div class="lp-icon"><i class="bi bi-hdd-network"></i></div>
+                    <div class="lp-body w-100">
+                        <div class="lp-label">AI models on this server</div>
+                        <div class="lp-desc">One shared folder for every EMR instance on this server. Administrators only. Applies to all branches.</div>
+                        <div class="ai-models-body"><div class="text-muted small py-2"><span class="spinner-border spinner-border-sm me-2"></span>Checking the server…</div></div>
+                    </div>
+                </div>
+            }
 
             <div class="lab-section-title">Planned parameters</div>
             <div class="lab-soon-row">
@@ -2017,6 +2050,7 @@
 @section Scripts {
 <script src="~/js/views/HospitalSettings/Edit-2.js" asp-append-version="true"></script>
 <script src="~/js/views/HospitalSettings/abdm-settings.js" asp-append-version="true"></script>
+<script src="~/js/views/HospitalSettings/ai-models.js" asp-append-version="true"></script>
 <script src="~/js/views/HospitalSettings/nabl-logos.js" asp-append-version="true"></script>
 <script>
 (function () {

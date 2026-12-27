@@ -1,0 +1,91 @@
+/* The doctor's prescription from the EMR consultation (Views/OPD/PrintPrescription). Utility > Print Templates >
+   Dr. Prescription gives the header, Patient Information section and footer (_PrintBand / _PrintPatientInfo); this file
+   is the page and the prescription between them. "rxp-framed": printed with a template - A4 with no side margins and
+   10 mm sides here, so the header and footer are 190 mm wide as in the designer; the first page has no top margin (the
+   header's Space above is the gap, @page in the view). "rxp-plain": the Hospital Settings letterhead. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: 'Roboto', Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.4; color: #111; background: #fff; }
+
+/* the sheet: at least one page high, so the template footer sits at the foot of the page */
+.rxp-sheet { display: flex; flex-direction: column; background: #fff; }
+.rxp-framed .rxp-sheet { padding: 0 10mm; min-height: 286mm; }
+.rxp-plain .rxp-sheet { padding: 0 12mm; min-height: 270mm; }
+
+/* letterhead (no template) */
+.rxp-letterhead-space { height: 30mm; flex: 0 0 auto; }
+.rxp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; border-bottom: 2px solid #111;
+            padding-bottom: 2.5mm; margin-bottom: 2mm; }
+.rxp-hosp { display: flex; align-items: center; gap: 3mm; font-size: 11px; color: #374151; }
+.rxp-logo { max-height: 16mm; max-width: 30mm; object-fit: contain; }
+.rxp-hosp-name { font-size: 17px; font-weight: 700; color: #111; text-transform: uppercase; letter-spacing: .02em; }
+.rxp-doc { text-align: right; font-size: 11px; color: #374151; }
+.rxp-doc-name { font-size: 14px; font-weight: 700; color: #111; }
+
+/* patient details (no Dr. Prescription template): the bills' grid */
+.rxp-pinfo { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 2mm; }
+.rxp-pinfo td { border: 1px solid #111; padding: 2px 5px; font-size: 10.5px; vertical-align: top; }
+.rxp-pinfo td.lbl { font-weight: 700; width: 12%; }
+
+/* the title, as the designer draws it under the Patient Information section */
+.rxp-title { display: flex; justify-content: center; font: bold 11px Arial, Helvetica, sans-serif; letter-spacing: .04em;
+             border-top: 1.5px solid #111; border-bottom: 1.5px solid #111; padding: 2px 0; margin: 1mm 0 3mm; }
+
+.rxp-refer { margin: 0 0 3mm; padding: 2mm 3mm; border: 1px solid #c7d2fe; border-left: 3px solid #4f46e5; border-radius: 4px;
+             background: #eef2ff; font-size: 12px; }
+.rxp-refer span { display: block; font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: #4338ca; }
+
+/* the prescription */
+.rxp-body { display: flex; gap: 5mm; align-items: flex-start; flex: 0 0 auto; }
+.rxp-side { width: 25%; flex: 0 0 25%; border: 1px solid #d1d5db; border-radius: 4px; padding: 2.5mm 3mm; }
+.rxp-side-h { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: #374151; border-bottom: 1px solid #e5e7eb;
+              padding-bottom: 1mm; margin-bottom: 1.5mm; }
+.rxp-vital { display: flex; justify-content: space-between; gap: 2mm; margin-bottom: 1.2mm; font-size: 11.5px; }
+.rxp-vital span { color: #4b5563; }
+.rxp-main { flex: 1 1 auto; min-width: 0; }
+.rxp-symbol { font: bold 30px/1 Georgia, 'Times New Roman', serif; margin-bottom: 2.5mm; }
+.rxp-muted { color: #6b7280; font-style: italic; }
+/* a long prescription breaks between fields: a heading stays with its first field, a field (and a medicine row) whole */
+.rxp-section { margin-bottom: 3.5mm; }
+.rxp-section-h { font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: #1d4ed8; border-bottom: 1px solid #e5e7eb;
+                 padding-bottom: .8mm; margin-bottom: 1.5mm; break-after: avoid; page-break-after: avoid; }
+.rxp-field { margin-bottom: 1.8mm; break-inside: avoid; page-break-inside: avoid; }
+.rxp-lbl { font-weight: 600; color: #374151; break-after: avoid; page-break-after: avoid; }
+.rxp-val { color: #111; }
+.rxp-pre { white-space: pre-wrap; }
+.rxp-list { margin: .5mm 0 0; padding-left: 5mm; }
+.rxp-img { display: block; max-width: 100%; max-height: 75mm; border: 1px solid #e5e7eb; border-radius: 3px; margin-top: 1mm; }
+.rxp-meds { width: 100%; border-collapse: collapse; margin-top: 1mm; font-size: 11.5px; }
+.rxp-meds th, .rxp-meds td { border: 1px solid #d1d5db; padding: 1.2mm 2mm; text-align: left; vertical-align: top; }
+.rxp-meds th { background: #f3f4f6; font-weight: 700; }
+.rxp-meds tr { break-inside: avoid; page-break-inside: avoid; }
+.rxp-field:has(.rxp-meds) { break-inside: auto; page-break-inside: auto; }   /* a long medicine list may run on */
+.rxp-meds thead { display: table-header-group; }
+.rxp-meds td:first-child { width: 7mm; }
+.rxp-med-name { font-weight: 600; }
+
+/* follow-up and the doctor's signature */
+.rxp-close { display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm; margin-top: 10mm; break-inside: avoid; page-break-inside: avoid; }
+.rxp-follow span { display: block; font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: #6b7280; }
+.rxp-follow strong { font-size: 13px; }
+.rxp-sign { min-width: 55mm; }
+.rxp-sign-line { border-top: .8px solid #6b7280; margin-bottom: 1.2mm; }
+.rxp-sign-name { font-weight: 700; text-transform: uppercase; }
+.rxp-sign-sub { font-size: 10.5px; color: #374151; }
+
+/* the template footer at the foot of the (last) page */
+.rxp-tfoot { margin-top: auto; padding-top: 3mm; flex: 0 0 auto; }
+
+/* on screen: the A4 sheet, with Print / Close (the print dialog opens by itself) */
+.rxp-actions { position: fixed; top: 10px; right: 14px; display: flex; gap: 8px; z-index: 5; }
+.rxp-btn { border: 1px solid #cbd5e1; background: #fff; color: #111; border-radius: 6px; padding: 6px 12px; font: 600 13px Arial, sans-serif; cursor: pointer; }
+.rxp-btn-print { background: #2563eb; border-color: #2563eb; color: #fff; }
+@media screen {
+    body { background: #e5e7eb; }
+    .rxp-sheet { width: 210mm; min-height: 297mm !important; margin: 12px auto; box-shadow: 0 2px 12px rgba(0, 0, 0, .15); }
+    .rxp-plain .rxp-sheet { padding-top: 12mm; }
+}
+@media print {
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .rxp-actions { display: none; }
+}

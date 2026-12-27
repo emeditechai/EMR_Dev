@@ -127,6 +127,15 @@ builder.Services.AddScoped<IQcStockProcService,        QcStockProcService>();   
 builder.Services.AddSingleton<EMR.Api.Services.BillReader.BillTextSource>();   // pharmacy "Read bill": PdfPig / Tesseract (SQLScripts/2367)
 builder.Services.AddScoped<EMR.Api.Services.BillReader.IBillReaderService, EMR.Api.Services.BillReader.BillReaderService>();
 builder.Services.AddScoped<IAnalyzerService,           AnalyzerService>();
+// Voice dictation + Doctor AI assistant through the server's one AI server (EMR.AiServer, MCP: Whisper + GGUF model),
+// models from the server's common folder (DOCTOR_AI_VOICE_PLAN.md, SQLScripts/2713-2714)
+builder.Services.AddHttpClient("AiModels");
+builder.Services.AddSingleton<EMR.Api.Services.DoctorAi.AiModelStore>();
+builder.Services.AddHttpClient("AiServer", c => c.Timeout = Timeout.InfiniteTimeSpan);   // each call sets its own time limit
+builder.Services.AddSingleton<EMR.Api.Services.DoctorAi.AiServerClient>();
+builder.Services.AddSingleton<EMR.Api.Services.DoctorAi.DictationService>();   // hi / bn: speech text + language model to English
+builder.Services.AddSingleton<EMR.Api.Services.DoctorAi.DoctorAiJobs>();       // suggestions as jobs the popup checks on
+builder.Services.AddScoped<EMR.Api.Services.DoctorAi.IDoctorAiService, EMR.Api.Services.DoctorAi.DoctorAiService>();
 builder.Services.AddScoped<ILabInvestigationService,        LabInvestigationService>();
 builder.Services.AddScoped<ILabInvestigationProfileService, LabInvestigationProfileService>();
 builder.Services.AddScoped<ILabSampleRejectionService,      LabSampleRejectionService>();

@@ -272,7 +272,7 @@ else
                         <div class="lp-icon"><i class="bi bi-envelope-fill"></i></div>
                         <div>
                             <div class="lp-label">Email Notification Required</div>
-                            <div class="lp-desc">Send emails for bills and prescriptions.</div>
+                            <div class="lp-desc">Send emails for bills and prescriptions; on Complete the prescription also goes by WhatsApp.</div>
                             <span class="lp-pill @(Model.EmailNotificationRequired ? "yes" : "no")"><i class="bi @(Model.EmailNotificationRequired ? "bi-check-circle-fill" : "bi-x-circle-fill")"></i>@(Model.EmailNotificationRequired ? "YES" : "NO")</span>
                         </div>
                     </div>
@@ -393,6 +393,19 @@ else
                 </div>
             </div>
 
+            <div class="lab-section-title">AI Assist</div>
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="lab-param" style="--lp:#5b4bdb;--lp-bg:#eeebff;">
+                        <div class="lp-icon"><i class="bi bi-stars"></i></div>
+                        <div>
+                            <div class="lp-label">Enable Doctor AI Assistant</div>
+                            <div class="lp-desc">Yes: red flags, the doctor's usual and AI suggestions in the EMR consultation popup (suggestions only). No: not shown.</div>
+                            <span class="lp-pill @(Model.EnableDoctorAiAssistant ? "yes" : "no")"><i class="bi @(Model.EnableDoctorAiAssistant ? "bi-check-circle-fill" : "bi-x-circle-fill")"></i>@(Model.EnableDoctorAiAssistant ? "YES" : "NO")</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div class="lab-section-title">Planned parameters</div>
             <div class="lab-soon-row">
                 @foreach (var soon in new[] { "Token Prefix", "Auto Token Reset", "Default Consulting Fee", "Allow Walk-In", "Max Patients / Day", "Print Bill on Save", "GST on Services" })

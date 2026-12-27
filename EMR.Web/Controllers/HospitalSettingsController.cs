@@ -660,6 +660,7 @@ public class HospitalSettingsController(
             existing.EnableAiBillingFeatures = model.EnableAiBillingFeatures;
             EMR.Web.Services.AiBillingFeatures.Invalidate(HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>(), existing.BranchId);
             existing.EnableAskAiFeatures = model.EnableAskAiFeatures;
+            existing.EnableDoctorAiAssistant = model.EnableDoctorAiAssistant;
             EMR.Web.Services.AskAiFeatures.Invalidate(HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>(), existing.BranchId);
             existing.TokenGenerateOnDuePayment = model.TokenGenerateOnDuePayment;
             existing.LabReportEmailNotificationRequired = model.LabReportEmailNotificationRequired;
@@ -975,6 +976,7 @@ public class HospitalSettingsController(
             B2BBarcodeSeparateSequence = s.B2BBarcodeSeparateSequence,
             EnableAiBillingFeatures = s.EnableAiBillingFeatures,
             EnableAskAiFeatures = s.EnableAskAiFeatures,
+            EnableDoctorAiAssistant = s.EnableDoctorAiAssistant,
             TokenGenerateOnDuePayment = s.TokenGenerateOnDuePayment,
             LabReportEmailNotificationRequired = s.LabReportEmailNotificationRequired,
             PathologistApprovalRequired = s.PathologistApprovalRequired,
@@ -1143,6 +1145,7 @@ public class HospitalSettingsController(
             B2BBarcodeSeparateSequence = m.B2BBarcodeSeparateSequence,
             EnableAiBillingFeatures = m.EnableAiBillingFeatures,
             EnableAskAiFeatures = m.EnableAskAiFeatures,
+            EnableDoctorAiAssistant = m.EnableDoctorAiAssistant,
             TokenGenerateOnDuePayment = m.TokenGenerateOnDuePayment,
             LabReportEmailNotificationRequired = m.LabReportEmailNotificationRequired,
             PathologistApprovalRequired = m.PathologistApprovalRequired,

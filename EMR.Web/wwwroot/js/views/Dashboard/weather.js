@@ -6,7 +6,8 @@
    open (paused while the tab is hidden); "prefers reduced motion" or the chip's switch turns it off.
    Special days (New Year, Christmas, Independence / Republic Day, Doctors' Day, May Day, Diwali, Holi, Eid ...) show a greeting chip and
    play their own animation in place of the weather one: a full burst on the first Home visit of the day, then a light
-   version that stays out of the way. India's national days only show when the company currency is INR. */
+   version that stays out of the way. They start 7 days early with a countdown chip (after Christmas: New Year).
+   India's national days only show when the company currency is INR. */
 (function () {
     'use strict';
     var chip = document.getElementById('homeWeather');
@@ -116,29 +117,35 @@
     });
 
     // ── special days ─────────────────────────────────────────────────────────────────────────────────────────
-    // md = month-day; india: true = only for an INR company, false = only for others, absent = everyone
+    // Every celebration also shows in the LEAD days before it: the chip counts down ("New Year 2027 · in 5 days") and the
+    // celebration's own animation plays in place of the weather one. The day itself always wins over a countdown; between
+    // countdowns the nearest day wins (so after Christmas the New Year fireworks take over).
+    // md = month-day; india: true = only for an INR company, false = only for others, absent = everyone;
+    // soon = the name in the countdown; lead: 0 = no countdown of its own (the eve days are part of the next day)
+    var LEAD = 7;
     var OCCASIONS = [
-        { md: '01-01', key: 'newyear', text: 'Happy New Year {Y}', icon: 'bi-stars', scene: 'fireworks', css: 'fireworks', title: 'Wishing you a healthy and happy new year' },
-        { md: '12-31', key: 'nye', text: "New Year's Eve", icon: 'bi-stars', scene: 'fireworks', css: 'fireworks', title: 'Last day of the year - thank you for your work this year' },
-        { md: '01-26', key: 'republic', text: 'Happy Republic Day', icon: 'bi-flag-fill', scene: 'tricolour', css: 'tricolour', india: true, title: 'Happy Republic Day' },
-        { md: '08-15', key: 'independence', text: 'Happy Independence Day', icon: 'bi-flag-fill', scene: 'tricolour', css: 'tricolour', india: true, title: 'Happy Independence Day' },
-        { md: '10-02', key: 'gandhi', text: 'Gandhi Jayanti', icon: 'bi-flower1', scene: 'marigold', css: 'tricolour', india: true, title: 'Remembering Mahatma Gandhi' },
-        { md: '03-08', key: 'women', text: "Happy Women's Day", icon: 'bi-flower1', scene: 'petals', css: 'petals', title: "International Women's Day" },
-        { md: '04-07', key: 'health', text: 'World Health Day', icon: 'bi-heart-pulse-fill', scene: 'care', css: 'care', title: 'World Health Day' },
-        { md: '05-01', key: 'mayday', text: 'Happy May Day', icon: 'bi-tools', scene: 'confetti', css: 'confetti', title: "International Workers' Day - thank you to every member of the team" },
-        { md: '05-12', key: 'nurses', text: 'Happy Nurses Day', icon: 'bi-heart-fill', scene: 'hearts', css: 'hearts', title: 'International Nurses Day - thank you for your care' },
-        { md: '07-01', key: 'doctors', text: "Happy Doctors' Day", icon: 'bi-heart-pulse-fill', scene: 'care', css: 'care', india: true, title: "National Doctors' Day - thank you for caring" },
-        { md: '03-30', key: 'doctors', text: "Happy Doctors' Day", icon: 'bi-heart-pulse-fill', scene: 'care', css: 'care', india: false, title: "Doctors' Day - thank you for caring" },
-        { md: '12-24', key: 'xmaseve', text: 'Merry Christmas', icon: 'bi-tree-fill', scene: 'christmas', css: 'christmas', title: 'Christmas Eve' },
-        { md: '12-25', key: 'christmas', text: 'Merry Christmas', icon: 'bi-tree-fill', scene: 'christmas', css: 'christmas', title: 'Merry Christmas and season\'s greetings' }
+        { md: '01-01', key: 'newyear', text: 'Happy New Year {Y}', soon: 'New Year {Y}', icon: 'bi-stars', scene: 'fireworks', css: 'fireworks', title: 'Wishing you a healthy and happy new year' },
+        { md: '12-31', key: 'nye', text: "New Year's Eve", lead: 0, icon: 'bi-stars', scene: 'fireworks', css: 'fireworks', title: 'Last day of the year - thank you for your work this year' },
+        { md: '01-26', key: 'republic', text: 'Happy Republic Day', soon: 'Republic Day', icon: 'bi-flag-fill', scene: 'tricolour', css: 'tricolour', india: true, title: 'Happy Republic Day' },
+        { md: '08-15', key: 'independence', text: 'Happy Independence Day', soon: 'Independence Day', icon: 'bi-flag-fill', scene: 'tricolour', css: 'tricolour', india: true, title: 'Happy Independence Day' },
+        { md: '10-02', key: 'gandhi', text: 'Gandhi Jayanti', soon: 'Gandhi Jayanti', icon: 'bi-flower1', scene: 'marigold', css: 'tricolour', india: true, title: 'Remembering Mahatma Gandhi' },
+        { md: '03-08', key: 'women', text: "Happy Women's Day", soon: "Women's Day", icon: 'bi-flower1', scene: 'petals', css: 'petals', title: "International Women's Day" },
+        { md: '04-07', key: 'health', text: 'World Health Day', soon: 'World Health Day', icon: 'bi-heart-pulse-fill', scene: 'care', css: 'care', title: 'World Health Day' },
+        { md: '05-01', key: 'mayday', text: 'Happy May Day', soon: 'May Day', icon: 'bi-tools', scene: 'confetti', css: 'confetti', title: "International Workers' Day - thank you to every member of the team" },
+        { md: '05-12', key: 'nurses', text: 'Happy Nurses Day', soon: 'Nurses Day', icon: 'bi-heart-fill', scene: 'hearts', css: 'hearts', title: 'International Nurses Day - thank you for your care' },
+        { md: '07-01', key: 'doctors', text: "Happy Doctors' Day", soon: "Doctors' Day", icon: 'bi-heart-pulse-fill', scene: 'care', css: 'care', india: true, title: "National Doctors' Day - thank you for caring" },
+        { md: '03-30', key: 'doctors', text: "Happy Doctors' Day", soon: "Doctors' Day", icon: 'bi-heart-pulse-fill', scene: 'care', css: 'care', india: false, title: "Doctors' Day - thank you for caring" },
+        { md: '12-24', key: 'xmaseve', text: 'Merry Christmas', lead: 0, icon: 'bi-tree-fill', scene: 'christmas', css: 'christmas', title: 'Christmas Eve' },
+        { md: '12-25', key: 'christmas', text: 'Merry Christmas', soon: 'Christmas', icon: 'bi-tree-fill', scene: 'christmas', css: 'christmas', title: 'Merry Christmas and season\'s greetings' }
     ];
     // festivals that move every year, worked out in the browser (no service): Eid from the Islamic calendar the browser
-    // knows, Diwali / Holi from the new / full moon. Each shows for a few days around the day, so a day off does not matter.
+    // knows, Diwali / Holi from the new / full moon. The greeting shows for a few days around the day (from / to), so a
+    // day off does not matter; the countdown runs before that.
     var MOVING = [
-        { key: 'diwali', text: 'Happy Diwali', icon: 'bi-brightness-high-fill', scene: 'diwali', css: 'diwali', india: true, from: -1, to: 1, title: 'Wishing you a bright and happy Diwali' },
-        { key: 'holi', text: 'Happy Holi', icon: 'bi-palette-fill', scene: 'holi', css: 'holi', india: true, from: -1, to: 1, title: 'Wishing you a colourful Holi' },
-        { key: 'eidfitr', text: 'Eid Mubarak', icon: 'bi-moon-stars-fill', scene: 'eid', css: 'eid', from: 0, to: 2, title: 'Eid al-Fitr Mubarak' },
-        { key: 'eidadha', text: 'Eid Mubarak', icon: 'bi-moon-stars-fill', scene: 'eid', css: 'eid', from: 0, to: 2, title: 'Eid al-Adha Mubarak' }
+        { key: 'diwali', text: 'Happy Diwali', soon: 'Diwali', icon: 'bi-brightness-high-fill', scene: 'diwali', css: 'diwali', india: true, from: -1, to: 1, title: 'Wishing you a bright and happy Diwali' },
+        { key: 'holi', text: 'Happy Holi', soon: 'Holi', icon: 'bi-palette-fill', scene: 'holi', css: 'holi', india: true, from: -1, to: 1, title: 'Wishing you a colourful Holi' },
+        { key: 'eidfitr', text: 'Eid Mubarak', soon: 'Eid al-Fitr', icon: 'bi-moon-stars-fill', scene: 'eid', css: 'eid', from: 0, to: 2, title: 'Eid al-Fitr Mubarak' },
+        { key: 'eidadha', text: 'Eid Mubarak', soon: 'Eid al-Adha', icon: 'bi-moon-stars-fill', scene: 'eid', css: 'eid', from: 0, to: 2, title: 'Eid al-Adha Mubarak' }
     ];
     function moonAt(k, full) {   // new (full: full) moon number k after Jan 2000, as India time (read with getUTC*)
         var r = Math.PI / 180, M = (2.5534 + 29.10535670 * k) * r, Mp = (201.5643 + 385.81693528 * k) * r, F = (160.7108 + 390.67050284 * k) * r;
@@ -169,26 +176,43 @@
         }
         return null;
     }
-    function findOccasion() {
-        var d = new Date(), md = ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    // the celebration to show today: one that is on today, else the nearest one coming within its lead days.
+    // Returns a copy of the occasion with days (0 = on today, else days to go), year (of its day) and day (UTC midnight).
+    function findOccasion(at) {
+        var d = at || new Date(), y = d.getFullYear(), now = Date.UTC(y, d.getMonth(), d.getDate()), DAY = 864e5;
         var cur = window.emrCurrency && window.emrCurrency.code, india = (cur || 'INR') === 'INR';
-        var i, o;
+        var best = null, i, o, yy;
+        function consider(o, day) {   // day: the celebration's date as UTC midnight
+            if (day == null) return;
+            var diff = Math.round((day - now) / DAY);            // days to go; 0 or less while it is on
+            var on = diff <= (o.from ? -o.from : 0) && diff >= -(o.to || 0);
+            var lead = o.lead == null ? LEAD : o.lead;
+            if (!on && (diff < 0 || diff > lead)) return;
+            var rank = on ? -1 : diff;                           // on today first, then the nearest; ties keep list order
+            if (!best || rank < best.rank) best = { o: o, rank: rank, days: on ? 0 : diff, day: day };
+        }
         for (i = 0; i < OCCASIONS.length; i++) {
             o = OCCASIONS[i];
-            if (o.md === md && (o.india == null || o.india === india)) return o;
+            if (o.india != null && o.india !== india) continue;
+            var m = +o.md.slice(0, 2) - 1, dd = +o.md.slice(3);
+            for (yy = y; yy <= y + 1; yy++) consider(o, Date.UTC(yy, m, dd));   // next year's day for the countdown in late December
         }
-        var now = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+        // moving days: this year's, next year's near the year end, last year's in the first days of January
+        var years = [y];
+        if (d.getMonth() === 11) years.push(y + 1);
+        if (d.getMonth() === 0 && d.getDate() <= 3) years.push(y - 1);
         for (i = 0; i < MOVING.length; i++) {
             o = MOVING[i];
             if (o.india != null && o.india !== india) continue;
-            try {
-                var f = movingDay(o.key, d.getFullYear());
-                if (f != null && now >= f + o.from * 864e5 && now <= f + o.to * 864e5) return o;
-            } catch (e) { }
+            for (var j = 0; j < years.length; j++) { try { consider(o, movingDay(o.key, years[j])); } catch (e) { } }
         }
-        return null;
+        if (!best) return null;
+        var r = {}, k;
+        for (k in best.o) if (Object.prototype.hasOwnProperty.call(best.o, k)) r[k] = best.o[k];
+        r.days = best.days; r.day = best.day; r.year = new Date(best.day).getUTCFullYear();
+        return r;
     }
-    // the full burst once a day per occasion; later Home visits that day get the light version
+    // the full burst once a day per occasion (countdown days too); later Home visits that day get the light version
     function firstToday(o) {
         var tag = today() + ':' + o.key;
         try { if (localStorage.getItem(SEEN) === tag) return false; localStorage.setItem(SEEN, tag); } catch (e) { }
@@ -197,12 +221,20 @@
     var occasion = ocChip ? findOccasion() : null;   // known now, so the weather chip does not start its own animation
     function showOccasion() {   // called at the end, once the animation below is set up
         if (!occasion) return;
+        var o = occasion, Y = o.year;
         ocChip.hidden = false;
-        ocChip.className = 'home-chip ghost home-occasion oc-' + occasion.css;
-        ocChip.innerHTML = '<i class="bi ' + occasion.icon + ' oc-icon"></i><span>' + occasion.text.replace('{Y}', new Date().getFullYear()) + '</span>';
-        ocChip.title = occasion.title + '. Click to play the celebration again.';
-        ocChip.addEventListener('click', function () { play(occasion.scene, true, true); });
-        if (!effectsOff()) play(occasion.scene, false, firstToday(occasion));
+        ocChip.className = 'home-chip ghost home-occasion oc-' + o.css + (o.days ? ' oc-countdown' : '');
+        if (o.days) {
+            var name = (o.soon || o.text).replace('{Y}', Y), when = o.days === 1 ? 'tomorrow' : 'in ' + o.days + ' days';
+            var date = new Date(o.day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+            ocChip.innerHTML = '<i class="bi ' + o.icon + ' oc-icon"></i><span>' + name + '</span><span class="oc-soon">' + when + '</span>';
+            ocChip.title = name + ' is ' + (o.days === 1 ? 'tomorrow' : o.days + ' days away') + ' (' + date + '). Click to play the celebration again.';
+        } else {
+            ocChip.innerHTML = '<i class="bi ' + o.icon + ' oc-icon"></i><span>' + o.text.replace('{Y}', Y) + '</span>';
+            ocChip.title = o.title + '. Click to play the celebration again.';
+        }
+        ocChip.addEventListener('click', function () { play(o.scene, true, true); });
+        if (!effectsOff()) play(o.scene, false, firstToday(o));
     }
     chip.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('wx-switch')) { e.preventDefault(); e.target.click(); } });
 

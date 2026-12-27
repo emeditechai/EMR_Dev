@@ -35,6 +35,9 @@
 .home-occasion.oc-eid { border-color: rgba(252,211,77,.65); background: linear-gradient(90deg, rgba(6,95,70,.45), rgba(16,185,129,.3)); }
 .home-occasion.oc-eid .oc-icon { color: #fcd34d; }
 @keyframes oc-pop { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.18) rotate(-8deg); } }
+/* the days before a celebration: "New Year 2027 · in 5 days" */
+.home-occasion .oc-soon { font-weight: 600; font-size: .74rem; padding: .05rem .5rem; border-radius: 999px; background: rgba(255,255,255,.22);
+                          border: 1px solid rgba(255,255,255,.3); white-space: nowrap; }
 
 /* the animation layer: over the page, never in the way of a click */
 .wx-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1025; }

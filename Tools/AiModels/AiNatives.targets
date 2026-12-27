@@ -1,0 +1,28 @@
+<Project>
+  <!-- Native AI libraries (llama.cpp through LLamaSharp, whisper.cpp through Whisper.net), imported by EMR.AiServer
+       (the AI server; EMR.Api has no native AI). DOCTOR_AI_VOICE_PLAN.md.
+
+       1. Publish portable (dotnet publish EMR.AiServer -c Release -p:UseAppHost=false): only the Windows x64
+          libraries are published - the IIS server is Windows Server x64 - instead of every platform (saves ~80 MB).
+          Not -r win-x64: a RID publish flattens LLamaSharp's runtimes/win-x64/native/{avx,avx2,avx512,noavx} folders
+          into one and fails (NETSDK1152). -p:EmrAiAllPlatforms=true keeps every platform.
+       2. Build on a Mac: the macOS libraries reference each other as libX.1.dylib but the packages ship libX.dylib;
+          add the .1 names so a developer can run the AI locally. Windows needs nothing (DLLs carry no version). -->
+
+  <Target Name="EmrAiTrimNativesForPublish" AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="('$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == 'win-x64') and '$(EmrAiAllPlatforms)' != 'true'">
+    <ItemGroup>
+      <_EmrAiForeignNative Include="@(ResolvedFileToPublish)"
+          Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(ResolvedFileToPublish.RelativePath)', '(?i)^runtimes[\\/](?!win-x64[\\/]|noavx[\\/]win-x64[\\/]).*(llama|ggml|whisper|mtmd)[^\\/]*$'))" />
+      <ResolvedFileToPublish Remove="@(_EmrAiForeignNative)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="EmrAiMacNativeAliases" AfterTargets="Build" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <ItemGroup>
+      <_EmrAiDylib Include="$(OutDir)runtimes/osx-*/native/libllama.dylib;$(OutDir)runtimes/osx-*/native/libggml*.dylib;$(OutDir)runtimes/osx-*/native/libmtmd.dylib;$(OutDir)runtimes/macos-*/libwhisper.dylib;$(OutDir)runtimes/macos-*/libggml*.dylib;$(OutDir)runtimes/noavx/macos-*/libwhisper.dylib;$(OutDir)runtimes/noavx/macos-*/libggml*.dylib"
+                   Exclude="$(OutDir)runtimes/**/*.1.dylib" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_EmrAiDylib)" DestinationFiles="@(_EmrAiDylib->'%(RootDir)%(Directory)%(Filename).1%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

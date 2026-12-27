@@ -144,6 +144,9 @@ public class HospitalSettingsViewModel
     [Display(Name = "Enable Ask AI Features")]
     public bool EnableAskAiFeatures { get; set; } = false;
 
+    [Display(Name = "Enable Doctor AI Assistant")]
+    public bool EnableDoctorAiAssistant { get; set; } = false;
+
     [Display(Name = "Token No Generate in Due Payment")]
     public bool TokenGenerateOnDuePayment { get; set; } = false;
 

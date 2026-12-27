@@ -1,0 +1,285 @@
+/* Voice dictation + Doctor AI assistant in the EMR consultation popup (doctor-ai.js, DOCTOR_AI_VOICE_PLAN.md) */
+#emrConsultationModal {
+    --dai-accent: #5b4bdb;
+    --dai-accent-soft: #eeebff;
+    --dai-accent-ink: #3b2fa8;
+    --dai-rec: #e5383b;
+    --dai-rec-soft: #fdecec;
+    --dai-line: #e6e8ef;
+    --dai-muted: #6b7280;
+    --dai-panel-w: 380px;
+}
+
+/* ── voice: the mic in the field's label ─────────────────────────────────────────────────────────────────── */
+#emrConsultationModal .dai-label {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+#emrConsultationModal .dai-mic {
+    margin-left: auto;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid var(--dai-line);
+    background: #fff;
+    color: var(--dai-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .8rem;
+    line-height: 1;
+    transition: background-color .15s, color .15s, border-color .15s, box-shadow .15s;
+    flex: 0 0 auto;
+}
+#emrConsultationModal .dai-mic:hover { background: var(--dai-accent-soft); border-color: #cfc8ff; }
+#emrConsultationModal .dai-mic:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(91, 75, 219, .25); }
+#emrConsultationModal .dai-mic.is-recording {
+    background: var(--dai-rec);
+    border-color: var(--dai-rec);
+    color: #fff;
+    animation: dai-pulse 1.4s ease-out infinite;
+}
+@keyframes dai-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(229, 56, 59, .45); }
+    70% { box-shadow: 0 0 0 9px rgba(229, 56, 59, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(229, 56, 59, 0); }
+}
+
+/* the one-line status under the field */
+#emrConsultationModal .dai-voice-status {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: .35rem;
+    padding: .3rem .55rem;
+    border-radius: 8px;
+    background: var(--dai-rec-soft);
+    border: 1px solid #f6c9ca;
+    font-size: .75rem;
+    color: #7a1d1f;
+}
+#emrConsultationModal .dai-voice-status .dai-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--dai-rec);
+    animation: dai-blink 1s steps(2, start) infinite;
+}
+#emrConsultationModal .dai-voice-status:not(.is-live) .dai-dot { animation: none; background: #c9a0a1; }
+@keyframes dai-blink { to { visibility: hidden; } }
+#emrConsultationModal .dai-voice-status .dai-state { font-weight: 600; }
+#emrConsultationModal .dai-voice-status .dai-level { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+#emrConsultationModal .dai-voice-status .dai-level i { width: 3px; background: #f0b3b4; border-radius: 1px; transition: background-color .08s; }
+#emrConsultationModal .dai-voice-status .dai-level i:nth-child(1) { height: 4px; }
+#emrConsultationModal .dai-voice-status .dai-level i:nth-child(2) { height: 6px; }
+#emrConsultationModal .dai-voice-status .dai-level i:nth-child(3) { height: 8px; }
+#emrConsultationModal .dai-voice-status .dai-level i:nth-child(4) { height: 10px; }
+#emrConsultationModal .dai-voice-status .dai-level i:nth-child(5) { height: 12px; }
+#emrConsultationModal .dai-voice-status .dai-level i.on { background: var(--dai-rec); }
+#emrConsultationModal .dai-voice-status .dai-time { font-variant-numeric: tabular-nums; color: #9a4a4c; }
+#emrConsultationModal .dai-voice-status .dai-lang,
+#emrConsultationModal .dai-voice-status .dai-stop {
+    border: 1px solid #f0b3b4;
+    background: #fff;
+    color: #7a1d1f;
+    border-radius: 999px;
+    padding: .05rem .55rem;
+    font-size: .72rem;
+    line-height: 1.5;
+}
+#emrConsultationModal .dai-voice-status .dai-lang:hover,
+#emrConsultationModal .dai-voice-status .dai-stop:hover { background: #fff5f5; }
+#emrConsultationModal .dai-voice-status .dai-stop { margin-left: auto; }
+#emrConsultationModal .dai-voice-status .dai-msg { color: #6b2a2c; font-style: italic; }
+#emrConsultationModal .dai-voice-status.is-writing .dai-msg::before {
+    content: ""; display: inline-block; width: 10px; height: 10px; margin-right: .3rem; vertical-align: -1px;
+    border: 2px solid #e8a5a6; border-top-color: var(--dai-rec); border-radius: 50%; animation: dai-spin .7s linear infinite;
+}
+@keyframes dai-spin { to { transform: rotate(360deg); } }
+#emrConsultationModal .dai-voice-status.is-error {
+    background: #fff8eb; border-color: #f3d9a4; color: #7a4b00; gap: .4rem;
+}
+#emrConsultationModal .dai-voice-status.is-error button {
+    margin-left: auto; border: 0; background: transparent; color: inherit; font-size: 1rem; line-height: 1; padding: 0 .2rem;
+}
+
+/* text just written by voice: a brief glow */
+#emrConsultationModal .dai-just-written { box-shadow: 0 0 0 3px rgba(91, 75, 219, .18); transition: box-shadow .3s; }
+
+/* Hindi / Bengali: what was heard, to check the English */
+#emrConsultationModal .dai-heard {
+    display: flex; align-items: baseline; gap: .4rem; margin-top: .3rem; padding: .2rem .5rem;
+    font-size: .74rem; color: var(--dai-muted); background: #f7f7fb; border-radius: 6px; border: 1px dashed var(--dai-line);
+}
+#emrConsultationModal .dai-heard .dai-heard-lang { font-weight: 600; color: var(--dai-accent-ink); white-space: nowrap; }
+#emrConsultationModal .dai-heard .dai-heard-text { flex: 1; }
+#emrConsultationModal .dai-heard button { border: 0; background: transparent; color: var(--dai-muted); font-size: .95rem; line-height: 1; padding: 0 .15rem; }
+
+/* ── red flags: one line under the vitals ────────────────────────────────────────────────────────────────── */
+#emrConsultationModal .dai-flags {
+    margin: -.4rem 0 .9rem;
+    padding: .45rem .75rem;
+    border-radius: 10px;
+    background: #fff1f1;
+    border: 1px solid #f8caca;
+    color: #9b1c1f;
+    font-size: .8rem;
+    font-weight: 500;
+}
+#emrConsultationModal .dai-flags i { margin-right: .35rem; }
+
+/* ── the header pill ─────────────────────────────────────────────────────────────────────────────────────── */
+#emrConsultationModal .dai-pill {
+    margin-left: auto;
+    margin-right: .75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .3rem .8rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .45);
+    background: rgba(255, 255, 255, .14);
+    color: #fff;
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .2px;
+    transition: background-color .15s;
+}
+#emrConsultationModal .dai-pill:hover,
+#emrConsultationModal .dai-pill.is-open { background: rgba(255, 255, 255, .26); }
+#emrConsultationModal .dai-pill .dai-pill-count {
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--dai-rec); color: #fff;
+    font-size: .68rem; display: inline-flex; align-items: center; justify-content: center;
+}
+
+/* ── the panel ───────────────────────────────────────────────────────────────────────────────────────────── */
+#emrConsultationModal .modal-dialog.dai-wide { max-width: min(1560px, 96vw); }
+@media (min-width: 1200px) {
+    #emrConsultationModal .modal-body.dai-body-shift { margin-right: var(--dai-panel-w); }
+}
+#emrConsultationModal .dai-panel {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--dai-panel-w);
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #fbfbfe;
+    border-left: 1px solid var(--dai-line);
+    z-index: 5;
+    box-shadow: -8px 0 24px rgba(17, 24, 39, .06);
+}
+#emrConsultationModal .dai-panel[hidden] { display: none; }
+#emrConsultationModal .dai-panel-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem;
+    padding: .85rem 1rem .7rem; border-bottom: 1px solid var(--dai-line); font-weight: 700; color: var(--dai-accent-ink);
+}
+#emrConsultationModal .dai-panel-head .dai-sub { font-weight: 400; font-size: .74rem; color: var(--dai-muted); margin-top: .1rem; }
+#emrConsultationModal .dai-close { border: 0; background: transparent; color: var(--dai-muted); padding: .1rem .25rem; border-radius: 6px; }
+#emrConsultationModal .dai-close:hover { background: #eef0f6; }
+#emrConsultationModal .dai-panel-body { flex: 1; overflow-y: auto; padding: .75rem 1rem 1rem; }
+#emrConsultationModal .dai-panel-foot {
+    padding: .5rem 1rem; border-top: 1px solid var(--dai-line); font-size: .7rem; color: var(--dai-muted); background: #fff;
+}
+
+#emrConsultationModal .dai-sec { margin-bottom: 1.1rem; }
+#emrConsultationModal .dai-sec h6 {
+    font-size: .72rem; text-transform: uppercase; letter-spacing: .6px; color: #4b5563; font-weight: 700; margin-bottom: .5rem;
+}
+#emrConsultationModal .dai-sec h6 i { color: var(--dai-accent); margin-right: .3rem; }
+#emrConsultationModal .dai-sec h6 small { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--dai-muted); margin-left: .25rem; }
+#emrConsultationModal .dai-sec-flags h6, #emrConsultationModal .dai-sec-flags h6 i { color: #b42318; }
+#emrConsultationModal .dai-flag-list { list-style: none; padding: 0; margin: 0; }
+#emrConsultationModal .dai-flag-list li {
+    padding: .4rem .6rem; margin-bottom: .3rem; border-radius: 8px; background: #fff1f1; border: 1px solid #f8caca;
+    color: #9b1c1f; font-size: .78rem;
+}
+#emrConsultationModal .dai-empty { font-size: .78rem; color: var(--dai-muted); padding: .2rem 0; }
+
+#emrConsultationModal .dai-group { margin-bottom: .7rem; }
+#emrConsultationModal .dai-group-title { font-size: .72rem; font-weight: 600; color: var(--dai-muted); margin-bottom: .3rem; }
+#emrConsultationModal .dai-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+#emrConsultationModal .dai-chip {
+    display: inline-flex; align-items: center; gap: .3rem; max-width: 100%;
+    padding: .25rem .55rem; border-radius: 999px; border: 1px solid #d9d4ff; background: #fff;
+    color: var(--dai-accent-ink); font-size: .75rem; transition: background-color .12s, border-color .12s;
+}
+#emrConsultationModal .dai-chip:hover:not(:disabled) { background: var(--dai-accent-soft); border-color: #bdb3ff; }
+#emrConsultationModal .dai-chip:disabled { opacity: .5; cursor: default; }
+#emrConsultationModal .dai-chip.is-added { background: #ecfdf3; border-color: #a6e9c3; color: #067647; opacity: 1; }
+#emrConsultationModal .dai-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#emrConsultationModal .dai-chip em { font-style: normal; color: var(--dai-muted); font-size: .7rem; white-space: nowrap; }
+#emrConsultationModal .dai-chip b {
+    font-size: .64rem; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--dai-accent-soft);
+    color: var(--dai-accent-ink); display: inline-flex; align-items: center; justify-content: center;
+}
+
+#emrConsultationModal .dai-suggest {
+    width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+    padding: .55rem .8rem; border-radius: 10px; border: 0; color: #fff; font-weight: 600; font-size: .85rem;
+    background: linear-gradient(135deg, #5b4bdb, #7c4ddb); box-shadow: 0 4px 12px rgba(91, 75, 219, .25);
+    transition: transform .1s, box-shadow .15s, opacity .15s;
+}
+#emrConsultationModal .dai-suggest:hover:not(:disabled) { box-shadow: 0 6px 16px rgba(91, 75, 219, .32); }
+#emrConsultationModal .dai-suggest:active:not(:disabled) { transform: translateY(1px); }
+#emrConsultationModal .dai-suggest:disabled { opacity: .6; cursor: default; }
+#emrConsultationModal .dai-suggest.is-busy i { animation: dai-spin 1.2s linear infinite; }
+#emrConsultationModal .dai-hint { font-size: .74rem; color: var(--dai-muted); margin: .45rem 0 .6rem; }
+#emrConsultationModal .dai-hint.is-warn { color: #9a6700; }
+
+#emrConsultationModal .dai-skeleton i {
+    display: block; height: 54px; margin-bottom: .45rem; border-radius: 10px;
+    background: linear-gradient(90deg, #eef0f6 25%, #f7f8fb 37%, #eef0f6 63%); background-size: 400% 100%;
+    animation: dai-shimmer 1.3s ease infinite;
+}
+@keyframes dai-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+
+#emrConsultationModal .dai-cautions {
+    padding: .5rem .65rem; margin-bottom: .7rem; border-radius: 10px; background: #fffaeb; border: 1px solid #fedf89;
+    color: #7a4b00; font-size: .76rem;
+}
+#emrConsultationModal .dai-cautions div + div { margin-top: .25rem; }
+#emrConsultationModal .dai-card {
+    display: flex; gap: .5rem; padding: .55rem .65rem; margin-bottom: .4rem; border-radius: 10px;
+    background: #fff; border: 1px solid var(--dai-line); transition: opacity .2s, transform .2s;
+}
+#emrConsultationModal .dai-card.is-dismissed { opacity: 0; transform: translateX(12px); }
+#emrConsultationModal .dai-card.is-clash { border-color: #f8caca; background: #fffafa; }
+#emrConsultationModal .dai-card.is-unmatched { background: #fafafa; }
+#emrConsultationModal .dai-card.is-unmatched .dai-card-title { color: #6b7280; }
+#emrConsultationModal .dai-card-main { flex: 1; min-width: 0; }
+#emrConsultationModal .dai-card-title { font-weight: 600; font-size: .82rem; color: #111827; }
+#emrConsultationModal .dai-card-as,
+#emrConsultationModal .dai-card-note { font-size: .7rem; color: var(--dai-muted); }
+#emrConsultationModal .dai-card-meta { font-size: .74rem; color: var(--dai-accent-ink); margin-top: .1rem; }
+#emrConsultationModal .dai-card-reason { font-size: .74rem; color: #4b5563; margin-top: .15rem; }
+#emrConsultationModal .dai-card-clash { font-size: .72rem; color: #b42318; margin-top: .2rem; font-weight: 600; }
+#emrConsultationModal .dai-lik {
+    font-size: .62rem; text-transform: uppercase; letter-spacing: .4px; padding: .05rem .35rem; border-radius: 4px;
+    vertical-align: 1px; margin-left: .2rem; font-weight: 700;
+}
+#emrConsultationModal .dai-lik-high { background: #ecfdf3; color: #067647; }
+#emrConsultationModal .dai-lik-medium { background: #fffaeb; color: #93370d; }
+#emrConsultationModal .dai-lik-low { background: #f2f4f7; color: #475467; }
+#emrConsultationModal .dai-card-actions { display: flex; flex-direction: column; align-items: flex-end; gap: .25rem; }
+#emrConsultationModal .dai-add {
+    border: 1px solid #cfc8ff; background: var(--dai-accent-soft); color: var(--dai-accent-ink); border-radius: 8px;
+    font-size: .72rem; font-weight: 600; padding: .2rem .55rem; white-space: nowrap;
+}
+#emrConsultationModal .dai-add:hover:not(:disabled) { background: #e2ddff; }
+#emrConsultationModal .dai-add:disabled { opacity: .45; cursor: default; }
+#emrConsultationModal .dai-add.is-added { opacity: 1; background: #ecfdf3; border-color: #a6e9c3; color: #067647; }
+#emrConsultationModal .dai-dismiss { border: 0; background: transparent; color: #9ca3af; padding: 0 .2rem; font-size: 1rem; line-height: 1; }
+#emrConsultationModal .dai-dismiss:hover { color: #4b5563; }
+#emrConsultationModal .dai-disclaimer { font-size: .68rem; color: var(--dai-muted); margin-top: .5rem; text-align: center; }
+
+@media (max-width: 575.98px) {
+    #emrConsultationModal .dai-pill span { display: none; }
+    #emrConsultationModal .dai-voice-status .dai-stop { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #emrConsultationModal .dai-mic.is-recording,
+    #emrConsultationModal .dai-voice-status .dai-dot,
+    #emrConsultationModal .dai-skeleton i { animation: none; }
+}

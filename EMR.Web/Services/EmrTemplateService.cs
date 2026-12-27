@@ -115,7 +115,9 @@ public class EmrTemplateService(ApplicationDbContext db, IHttpContextAccessor ht
                     FieldType = f.FieldType,
                     OptionsString = optionsString,
                     IsRequired = f.IsRequired,
-                    DisplayOrder = f.DisplayOrder
+                    DisplayOrder = f.DisplayOrder,
+                    VoiceEnabled = f.VoiceEnabled,
+                    AiRole = f.AiRole
                 };
             }).ToList();
 
@@ -193,42 +195,9 @@ public class EmrTemplateService(ApplicationDbContext db, IHttpContextAccessor ht
                 int fieldOrder = 1;
                 foreach (var fieldVm in secVm.Fields)
                 {
-                    string? optionsJson = null;
-                    if (!string.IsNullOrWhiteSpace(fieldVm.OptionsString))
-                    {
-                        if (fieldVm.FieldType is "Select" or "MultiSelect")
-                        {
-                            // Serialize comma-separated options as a JSON string array
-                            var list = fieldVm.OptionsString
-                                .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                                .Select(x => x.Trim())
-                                .ToList();
-                            optionsJson = JsonSerializer.Serialize(list);
-                        }
-                        else
-                        {
-                            // Store raw for all other types:
-                            // Investigation/Medication → "id|name,id|name"
-                            // ImageUpload / Paint      → base64 data URL
-                            // FileUpload               → comma-separated file names
-                            // RichText                 → Quill delta JSON
-                            optionsJson = fieldVm.OptionsString;
-                        }
-                    }
-
-                    db.EmrTemplateFields.Add(new EmrTemplateField
-                    {
-                        CompanyId = Co,
-                        SectionId = section.SectionId,
-                        FieldName = fieldVm.FieldName.Trim(),
-                        FieldType = fieldVm.FieldType,
-                        OptionsJson = optionsJson,
-                        IsRequired = fieldVm.IsRequired,
-                        DisplayOrder = fieldOrder++,
-                        IsActive = true,
-                        CreatedBy = userId,
-                        CreatedDate = DateTime.Now
-                    });
+                    var field = new EmrTemplateField { CompanyId = Co, CreatedBy = userId, CreatedDate = DateTime.Now };
+                    ApplyField(field, fieldVm, section.SectionId, fieldOrder++);
+                    db.EmrTemplateFields.Add(field);
                 }
             }
 
@@ -280,65 +249,46 @@ public class EmrTemplateService(ApplicationDbContext db, IHttpContextAccessor ht
             db.EmrTemplateDoctorMaps.RemoveRange(await db.EmrTemplateDoctorMaps.Where(x => x.TemplateId == template.TemplateId).ToListAsync());
             SaveDoctorMaps(template.TemplateId, model, userId);
 
-            // Remove all old sections (cascade deletes old fields in DB constraint)
-            var oldSections = await db.EmrTemplateSections
-                .Where(x => x.TemplateId == template.TemplateId)
-                .ToListAsync();
-            db.EmrTemplateSections.RemoveRange(oldSections);
-            await db.SaveChangesAsync();
+            // Sections and fields keep their ids (SQLScripts/2713): saved consultations store their values by field id
+            // (EmrDataJson), and the pharmacy / patient portal prescriptions read them by id. Changed rows are updated,
+            // new rows added, rows no longer on the form switched off (never deleted).
+            var oldSections = await db.EmrTemplateSections.Where(x => x.TemplateId == template.TemplateId).ToListAsync();
+            var oldSectionIds = oldSections.Select(x => x.SectionId).ToList();
+            var oldFields = await db.EmrTemplateFields.Where(x => oldSectionIds.Contains(x.SectionId)).ToListAsync();
+            var keptSections = new HashSet<int>();
+            var keptFields = new HashSet<int>();
 
-            // Re-insert new sections & fields
             int secOrder = 1;
             foreach (var secVm in model.Sections)
             {
-                var section = new EmrTemplateSection
+                var section = secVm.SectionId > 0 ? oldSections.FirstOrDefault(x => x.SectionId == secVm.SectionId) : null;
+                if (section is null || !keptSections.Add(section.SectionId))
                 {
-                    CompanyId = Co,
-                    TemplateId = template.TemplateId,
-                    SectionName = secVm.SectionName.Trim(),
-                    DisplayOrder = secOrder++,
-                    IsActive = true,
-                    CreatedBy = userId,
-                    CreatedDate = DateTime.Now
-                };
-                db.EmrTemplateSections.Add(section);
-                await db.SaveChangesAsync();
+                    section = new EmrTemplateSection { CompanyId = Co, TemplateId = template.TemplateId, CreatedBy = userId, CreatedDate = DateTime.Now };
+                    db.EmrTemplateSections.Add(section);
+                }
+                section.SectionName = secVm.SectionName.Trim();
+                section.DisplayOrder = secOrder++;
+                section.IsActive = true;
+                await db.SaveChangesAsync();   // a new section gets its SectionId
+                keptSections.Add(section.SectionId);
 
                 int fieldOrder = 1;
                 foreach (var fieldVm in secVm.Fields)
                 {
-                    string? optionsJson = null;
-                    if (!string.IsNullOrWhiteSpace(fieldVm.OptionsString))
+                    // a field of this template keeps its id, also when it was moved to another section
+                    var field = fieldVm.FieldId > 0 ? oldFields.FirstOrDefault(x => x.FieldId == fieldVm.FieldId) : null;
+                    if (field is null || !keptFields.Add(field.FieldId))
                     {
-                        if (fieldVm.FieldType is "Select" or "MultiSelect")
-                        {
-                            var list = fieldVm.OptionsString
-                                .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                                .Select(x => x.Trim())
-                                .ToList();
-                            optionsJson = JsonSerializer.Serialize(list);
-                        }
-                        else
-                        {
-                            optionsJson = fieldVm.OptionsString;
-                        }
+                        field = new EmrTemplateField { CompanyId = Co, CreatedBy = userId, CreatedDate = DateTime.Now };
+                        db.EmrTemplateFields.Add(field);
                     }
-
-                    db.EmrTemplateFields.Add(new EmrTemplateField
-                    {
-                        CompanyId = Co,
-                        SectionId = section.SectionId,
-                        FieldName = fieldVm.FieldName.Trim(),
-                        FieldType = fieldVm.FieldType,
-                        OptionsJson = optionsJson,
-                        IsRequired = fieldVm.IsRequired,
-                        DisplayOrder = fieldOrder++,
-                        IsActive = true,
-                        CreatedBy = userId,
-                        CreatedDate = DateTime.Now
-                    });
+                    ApplyField(field, fieldVm, section.SectionId, fieldOrder++);
                 }
             }
+
+            foreach (var gone in oldFields.Where(x => !keptFields.Contains(x.FieldId))) gone.IsActive = false;
+            foreach (var gone in oldSections.Where(x => !keptSections.Contains(x.SectionId))) gone.IsActive = false;
 
             await db.SaveChangesAsync();
             await EnsureUniqueAsync();   // final check inside the transaction (two users saving at once)
@@ -350,6 +300,37 @@ public class EmrTemplateService(ApplicationDbContext db, IHttpContextAccessor ht
             await tx.RollbackAsync();
             throw;
         }
+    }
+
+    /// <summary>Doctor AI assistant roles a field may have (SQLScripts/2713); anything else is stored as Auto (null).</summary>
+    private static readonly HashSet<string> AiRoles = ["COMPLAINT", "HISTORY", "EXAM", "DIAGNOSIS", "INVESTIGATION", "MEDICATION", "ADVICE", "NONE"];
+
+    /// <summary>Field types the doctor can dictate into (SQLScripts/2713).</summary>
+    private static readonly HashSet<string> VoiceTypes = ["Text", "TextArea", "RichText"];
+
+    /// <summary>The form's values onto a field row (new or kept).</summary>
+    private static void ApplyField(EmrTemplateField field, EmrFieldViewModel vm, int sectionId, int order)
+    {
+        field.SectionId = sectionId;
+        field.FieldName = vm.FieldName.Trim();
+        field.FieldType = vm.FieldType;
+        field.OptionsJson = OptionsJsonOf(vm);
+        field.IsRequired = vm.IsRequired;
+        field.DisplayOrder = order;
+        field.IsActive = true;
+        field.VoiceEnabled = vm.VoiceEnabled && VoiceTypes.Contains(vm.FieldType);
+        var role = vm.AiRole?.Trim().ToUpperInvariant();
+        field.AiRole = role != null && AiRoles.Contains(role) ? role : null;
+    }
+
+    /// <summary>Select / MultiSelect: the comma-separated choices as a JSON array. Other types are stored raw:
+    /// Investigation / Medication "id|name,id|name", ImageUpload / Paint a base64 data URL, FileUpload the file names,
+    /// RichText the Quill delta JSON.</summary>
+    private static string? OptionsJsonOf(EmrFieldViewModel vm)
+    {
+        if (string.IsNullOrWhiteSpace(vm.OptionsString)) return null;
+        if (vm.FieldType is not ("Select" or "MultiSelect")) return vm.OptionsString;
+        return JsonSerializer.Serialize(vm.OptionsString.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToList());
     }
 
     public async Task<bool> ToggleActiveAsync(int id)

@@ -1,0 +1,26 @@
+/* Hospital Settings > OPD > AI models on this server (ai-models.js) */
+.ai-models-box .ai-models-body { margin-top: .5rem; }
+.ai-models-box .aim-summary { display: grid; gap: .3rem; font-size: .8rem; padding: .6rem .75rem; border-radius: 10px; background: #fafaff; border: 1px solid #e6e8ef; margin-bottom: .75rem; }
+.ai-models-box .aim-k { display: inline-block; min-width: 110px; color: #6b7280; font-weight: 600; }
+.ai-models-box code { font-size: .78rem; color: #3b2fa8; background: #eeebff; padding: .05rem .35rem; border-radius: 4px; }
+.ai-models-box .aim-check { display: inline-flex; align-items: center; gap: .25rem; margin-left: .5rem; font-weight: 600; font-size: .76rem; }
+.ai-models-box .aim-check.ok { color: #067647; }
+.ai-models-box .aim-check.bad { color: #b42318; }
+.ai-models-box .aim-problem { color: #93370d; background: #fffaeb; border: 1px solid #fedf89; border-radius: 8px; padding: .35rem .6rem; font-size: .78rem; }
+.ai-models-box .aim-slow { color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: .35rem .6rem; font-size: .78rem; }
+.ai-models-box .aim-group { margin-bottom: .75rem; }
+.ai-models-box .aim-group-title { font-size: .78rem; font-weight: 700; color: #3b2fa8; margin-bottom: .35rem; }
+.ai-models-box .aim-group-title small { font-weight: 400; color: #6b7280; margin-left: .3rem; }
+.ai-models-box .aim-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem .65rem; border: 1px solid #e6e8ef; border-radius: 10px; margin-bottom: .35rem; background: #fff; }
+.ai-models-box .aim-row.is-active { border-color: #bdb3ff; background: #f8f7ff; }
+.ai-models-box .aim-name { font-weight: 600; font-size: .84rem; }
+.ai-models-box .aim-note { font-weight: 400; font-size: .74rem; color: #6b7280; }
+.ai-models-box .aim-err { font-weight: 400; font-size: .74rem; color: #b42318; }
+.ai-models-box .aim-tag { font-size: .62rem; text-transform: uppercase; letter-spacing: .4px; background: #ecfdf3; color: #067647; padding: .05rem .35rem; border-radius: 4px; margin-left: .3rem; vertical-align: 1px; }
+.ai-models-box .aim-state { display: flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.ai-models-box .aim-badge.active { color: #3b2fa8; font-weight: 600; font-size: .78rem; }
+.ai-models-box .aim-progress { width: 120px; height: 6px; border-radius: 999px; background: #eef0f6; overflow: hidden; }
+.ai-models-box .aim-progress i { display: block; height: 100%; background: linear-gradient(90deg, #5b4bdb, #7c4ddb); transition: width .5s; }
+.ai-models-box .aim-pct { font-size: .74rem; color: #6b7280; font-variant-numeric: tabular-nums; }
+.ai-models-box .aim-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; font-size: .78rem; }
+.ai-models-box .aim-help { flex-basis: 100%; color: #6b7280; font-size: .74rem; }

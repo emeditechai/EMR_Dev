@@ -16,7 +16,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EMR.Web.Controllers;
 
 [Authorize]
-public class OPDController(
+public partial class OPDController(
     IPatientService patientService,
     IPatientApiClient patientApiClient,
     IServiceBookingApiClient serviceBookingApiClient,
@@ -47,6 +47,7 @@ public class OPDController(
     IPatientPortalLoginService portalLoginService,
     IBillingSubmissionApiClient billingSubmissionApiClient,
     IpdApiClient ipdApiClient,
+    IDoctorAiApiClient doctorAiApi,          // voice dictation + Doctor AI assistant (OPDController.DoctorAi.cs)
     ILogger<OPDController> logger) : Controller
 {
     // ─── OPD Dashboard ──────────────────────────────────────────────────────────
@@ -186,11 +187,28 @@ public class OPDController(
             return Json(new { isSuccess = false, message = "Failed to load queue from API." });
         }
 
-        return Json(new { 
-            isSuccess = true, 
+        // the pages a queue row opens, as encrypted links (a script cannot encrypt): Print prescription (finished
+        // consultations), Issue certificate, the patient's vitals history and Add Vitals (back to this patient here)
+        var links = result.Data.DistinctBy(r => r.OPDServiceId).ToDictionary(
+            r => r.OPDServiceId.ToString(),
+            r => new
+            {
+                print = r.IsEmrDone ? Url.ActionEncrypted(nameof(PrintPrescription), "OPD", new { opdServiceId = r.OPDServiceId, doctorId }) : null,
+                certificate = Url.ActionEncrypted("Create", "Certificates", new { opdServiceId = r.OPDServiceId }),
+                vitalsHistory = Url.ActionEncrypted("History", "Vitals", new { patientId = r.PatientId }),
+                recordVital = Url.ActionEncrypted("RecordVital", "Vitals", new
+                {
+                    patientId = r.PatientId,
+                    returnUrl = Url.ActionEncrypted(nameof(DoctorDashboard), "OPD", new { patientId = r.PatientId })
+                })
+            });
+
+        return Json(new {
+            isSuccess = true,
             data = result.Data,
             totalWaiting = result.TotalWaiting,
-            totalCompleted = result.TotalCompleted
+            totalCompleted = result.TotalCompleted,
+            links
         });
     }
 
@@ -304,7 +322,8 @@ public class OPDController(
     // ─── Patient Registration (GET) ───────────────────────────────────────────
 
     [HttpGet]
-    public async Task<IActionResult> PatientRegistration(int? id, int? doctorId = null, string? date = null, int? scheduleId = null, string? time = null)
+    public async Task<IActionResult> PatientRegistration(int? id, int? doctorId = null, string? date = null, int? scheduleId = null, string? time = null,
+                                                         string? from = null)
     {
         // Booking a slot from the Doctor Roster is its own action there (Settings > Security: Doctor Roster > Book slot).
         if (scheduleId.HasValue && !string.IsNullOrWhiteSpace(time)
@@ -312,12 +331,17 @@ public class OPDController(
             return this.RedirectToActionEncrypted("AccessDenied", "Account",
                 new { returnUrl = Request.Path + Request.QueryString, page = "OPD.DOCTORROSTER", control = "BOOK_SLOT" });
 
+        // the roster this slot was booked from (Doctor Roster / My Roster): the page and its success window link back to it
+        var roster = id.HasValue ? null : RosterReturn(from, scheduleId, date);
+
         // A slot of a suspended doctor (Doctor Master > Is Suspended, SQLScripts/2484) is not opened: back to the roster with the reason
         if (!id.HasValue && await DoctorSuspendedAsync(doctorId, null) is { } suspended)
         {
             TempData["Error"] = suspended;
-            return scheduleId.HasValue ? RedirectToAction("Index", "DoctorRoster") : RedirectToAction(nameof(PatientRegistration));
+            return roster is { } back ? Redirect(back.Url) : RedirectToAction(nameof(PatientRegistration));
         }
+        ViewBag.RosterReturnUrl = roster?.Url;
+        ViewBag.RosterReturnLabel = roster?.Label;
 
         // Editing an existing patient's details is Patient Master's own action (Settings > Security: Patient Master > Edit patient, script 2208).
         if (id.HasValue && !await permissionGuard.AllowsAsync(HttpContext, "MASTER.OPD", "EDIT"))
@@ -1355,134 +1379,9 @@ public class OPDController(
 
         if (success && req.Status.Equals("Completed", StringComparison.OrdinalIgnoreCase))
         {
-            // Send Prescription Email
-            var scopeFactory = HttpContext.RequestServices.GetRequiredService<IServiceScopeFactory>();
-            var reqId = req.Id;
-            var branchIdVal = User.GetCurrentBranchId() ?? 1;
-            var hostUrl = $"{Request.Scheme}://{Request.Host}";
-
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    using var scope = scopeFactory.CreateScope();
-                    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-
-                    // Check if email notification is enabled for this branch
-                    var settings = await db.HospitalSettings.AsNoTracking().FirstOrDefaultAsync(h => h.BranchId == branchIdVal);
-                    if (settings != null && !settings.EmailNotificationRequired)
-                    {
-                        Console.WriteLine($"[DEBUG-PRESCRIPTION-EMAIL] Email notifications disabled for Branch {branchIdVal}, skipping.");
-                        return;
-                    }
-
-                    var emailSvc = scope.ServiceProvider.GetRequiredService<IEmailService>();
-                    var bookingApi = scope.ServiceProvider.GetRequiredService<IServiceBookingApiClient>();
-
-                    var bookingDetail = await bookingApi.GetByIdAsync(reqId);
-                    if (bookingDetail != null)
-                    {
-                        var branchId = branchIdVal;
-
-                        var template = await db.EmailTemplates
-                            .FirstOrDefaultAsync(t => t.BranchId == branchId && t.TemplateName == "Prescription Delivery" && t.IsActive);
-
-                        var doctorId = await db.Database.GetDbConnection().QueryFirstOrDefaultAsync<int?>(
-                            "SELECT ConsultingDoctorId FROM PatientOPDService WHERE OPDServiceId = @Id", new { Id = req.Id });
-
-                        // Try to get patient email
-                        var patientId = await db.Database.GetDbConnection().QueryFirstOrDefaultAsync<int>(
-                            "SELECT PatientId FROM PatientOPDService WHERE OPDServiceId = @Id", new { Id = req.Id });
-                        var patient = await db.Database.GetDbConnection().QueryFirstOrDefaultAsync<dynamic>(
-                            "SELECT EmailId, FirstName, LastName, PatientCode FROM PatientMaster WHERE PatientId = @Id", new { Id = patientId });
-
-                        if (template != null && patient != null && !string.IsNullOrWhiteSpace(patient.EmailId))
-                        {
-                            var doctor = doctorId.HasValue ? await db.Database.GetDbConnection().QueryFirstOrDefaultAsync<string>(
-                                "SELECT FullName FROM DoctorMaster WHERE DoctorId = @DocId", new { DocId = doctorId.Value }) : null;
-                            var hospital = await db.HospitalSettings.FirstOrDefaultAsync(h => h.BranchId == branchId);
-                            var hospitalName = hospital?.HospitalName ?? "Our Hospital";
-
-                            // the same fields in the subject and the body (Utility > Email Templates lets either use them)
-                            string FillPrescription(string text) => text
-                                .Replace("{{PatientName}}", $"{patient.FirstName} {patient.LastName}")
-                                .Replace("{{DoctorName}}", doctor ?? "")
-                                .Replace("{{TokenNo}}", (string)(bookingDetail.TokenNo ?? "N/A"))
-                                .Replace("{{VisitDate}}", (string)bookingDetail.VisitDate.ToString("dd-MMM-yyyy"))
-                                .Replace("{{HospitalName}}", hospitalName);
-                            var subject = FillPrescription(template.Subject);
-                            var htmlBody = FillPrescription(template.HtmlBody);
-
-                            List<System.Net.Mail.Attachment> attachments = new();
-                            string? tempPdfPath = null;
-
-                            try
-                            {
-                                var docIdVal = doctorId ?? 0;
-                                var secret = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"prescription-{reqId}-{docIdVal}-emr"));
-                                var prescriptionUrl = $"{hostUrl}/OPD/PrintPrescriptionAnonymous?opdServiceId={reqId}&doctorId={docIdVal}&secret={Uri.EscapeDataString(secret)}";
-                                
-                                var safePatientCode = (string)(patient.PatientCode ?? reqId.ToString());
-                                tempPdfPath = Path.Combine(Path.GetTempPath(), $"Prescription_{safePatientCode}.pdf");
-
-                                Console.WriteLine($"[DEBUG-PRESCRIPTION-EMAIL] Generating PDF. URL: {prescriptionUrl}, Output: {tempPdfPath}");
-
-                                var chromeArgs = $"--headless --disable-gpu --ignore-certificate-errors --print-to-pdf=\"{tempPdfPath}\" \"{prescriptionUrl}\"";
-                                var processInfo = new System.Diagnostics.ProcessStartInfo("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", chromeArgs)
-                                {
-                                    CreateNoWindow = true,
-                                    UseShellExecute = false
-                                };
-                                using var process = System.Diagnostics.Process.Start(processInfo);
-                                if (process != null)
-                                {
-                                    await process.WaitForExitAsync();
-                                }
-
-                                if (System.IO.File.Exists(tempPdfPath))
-                                {
-                                    var attachment = new System.Net.Mail.Attachment(tempPdfPath, "application/pdf");
-                                    attachments.Add(attachment);
-                                    Console.WriteLine($"[DEBUG-PRESCRIPTION-EMAIL] PDF generated and attached successfully: {tempPdfPath}");
-                                }
-                                else
-                                {
-                                    Console.WriteLine($"[DEBUG-PRESCRIPTION-EMAIL] PDF generation failed, file does not exist: {tempPdfPath}");
-                                }
-                            }
-                            catch (Exception pdfEx)
-                            {
-                                Console.WriteLine($"[DEBUG-PRESCRIPTION-EMAIL] Error generating PDF prescription: {pdfEx}");
-                            }
-
-                            await emailSvc.SendEmailAsync(branchId, (string)patient.EmailId, subject, htmlBody, attachments.Any() ? attachments : null);
-                            Console.WriteLine($"[DEBUG-PRESCRIPTION-EMAIL] Prescription email sent to {patient.EmailId} successfully.");
-
-                            // Cleanup
-                            if (!string.IsNullOrEmpty(tempPdfPath) && System.IO.File.Exists(tempPdfPath))
-                            {
-                                try
-                                {
-                                    foreach (var att in attachments)
-                                    {
-                                        att.Dispose();
-                                    }
-                                    System.IO.File.Delete(tempPdfPath);
-                                    Console.WriteLine($"[DEBUG-PRESCRIPTION-EMAIL] Temporary PDF deleted: {tempPdfPath}");
-                                }
-                                catch (Exception deleteEx)
-                                {
-                                    Console.WriteLine($"[DEBUG-PRESCRIPTION-EMAIL] Failed to delete temporary PDF file: {deleteEx}");
-                                }
-                            }
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error sending prescription email: {ex.Message}");
-                }
-            });
+            // the prescription to the patient by e-mail and WhatsApp (Hospital Settings: Email Notification Required),
+            // in the background - the PDF is the print page itself, with the branch's Dr. Prescription template
+            HttpContext.RequestServices.GetRequiredService<IOpdPrescriptionNotifier>().Queue(req.Id, $"{Request.Scheme}://{Request.Host}");
         }
 
         return Json(new { isSuccess = success, message = success ? "Success" : "Failed to update." });
@@ -2172,8 +2071,9 @@ public class OPDController(
         }
     }
 
+    /// <summary>Slots of a doctor on a day. from = "roster": the Doctor Roster asks, and each slot carries its booking link.</summary>
     [HttpGet]
-    public async Task<IActionResult> GetAvailableSlots(int doctorId, string date)
+    public async Task<IActionResult> GetAvailableSlots(int doctorId, string date, string? from = null)
     {
         if (doctorId <= 0 || !DateTime.TryParse(date, out var dt))
             return Json(new { hasException = false, slots = Array.Empty<object>() });
@@ -2182,7 +2082,7 @@ public class OPDController(
         try
         {
             var result = await scheduleApiClient.GetAvailableSlotsAsync(doctorId, branchId, dt);
-            return Json(result);
+            return from == RosterFrom.Roster ? RosterSlotsJson(result, doctorId, dt, RosterFrom.Roster) : Json(result);
         }
         catch (Exception ex)
         {
@@ -2295,7 +2195,7 @@ public class OPDController(
         var branchId = User.GetCurrentBranchId() ?? 0;
         try
         {
-            return Json(await scheduleApiClient.GetAvailableSlotsAsync(own.DoctorId, branchId, dt));
+            return RosterSlotsJson(await scheduleApiClient.GetAvailableSlotsAsync(own.DoctorId, branchId, dt), own.DoctorId, dt, RosterFrom.MyRoster);
         }
         catch (Exception ex)
         {
@@ -2306,6 +2206,45 @@ public class OPDController(
     /// <summary>The doctor My Roster shows: the login's own doctor; none for administrators (they use the full roster).</summary>
     private async Task<OwnDoctorRow?> MyRosterDoctorAsync() =>
         await administratorCheck.IsSuperAdminOrAdministratorAsync(HttpContext) ? null : await OwnDoctorAsync();
+
+    // ─── Booking a slot from a roster, and the way back ──────────────────────
+    // The roster page cannot encrypt, so each slot gets its finished booking link here (encrypted ?q=, with "from" =
+    // the roster it was opened from). Patient Registration then offers "Back to Doctor Roster / My Roster" on that date.
+
+    /// <summary>The roster pages that open Patient Registration with a slot.</summary>
+    public static class RosterFrom
+    {
+        public const string Roster = "roster";       // DoctorRoster/Index
+        public const string MyRoster = "myroster";   // OPD/MyRoster (the signed-in doctor's own roster)
+    }
+
+    /// <summary>The slots, each with bookUrl = Patient Registration for that slot (same JSON names as the plain result).</summary>
+    private IActionResult RosterSlotsJson(EMR.Web.ApiClients.Models.AvailableSlotsResult? result, int doctorId, DateTime day, string from)
+    {
+        if (result is null) return Json(result);
+        var date = day.ToString("yyyy-MM-dd");
+        return Json(new
+        {
+            result.Date, result.DoctorId, result.DoctorName, result.HasException, result.ExceptionReason,
+            slots = result.Slots.Select(s => new
+            {
+                s.ScheduleId, s.SlotTime, s.BookedCount, s.MaxPerSlot, s.IsAvailable, s.IsPast,
+                bookUrl = Url.ActionEncrypted(nameof(PatientRegistration), "OPD",
+                    new { doctorId, date, scheduleId = s.ScheduleId, time = s.SlotTime, from })
+            })
+        });
+    }
+
+    /// <summary>The roster a slot booking came from, opened on the booked date; null when it did not come from a roster.
+    /// A slot link without "from" (an old bookmark) is taken as the Doctor Roster.</summary>
+    private (string Url, string Label)? RosterReturn(string? from, int? scheduleId, string? date)
+    {
+        if (!scheduleId.HasValue && string.IsNullOrEmpty(from)) return null;
+        var day = DateTime.TryParse(date, out var d) ? d.ToString("yyyy-MM-dd") : null;
+        return from == RosterFrom.MyRoster
+            ? (Url.ActionEncrypted("MyRoster", "OPD", new { date = day }), "My Roster")
+            : (Url.ActionEncrypted("Index", "DoctorRoster", new { date = day }), "Doctor Roster");
+    }
 
     // ─── Print Bill (via EMR.Api) ─────────────────────────────────────────────
 
@@ -2870,6 +2809,11 @@ public class OPDController(
         });
     }
 
+    /// <summary>
+    /// The doctor's prescription of a saved EMR consultation (Doctor Dashboard queue: Print). Utility > Print Templates >
+    /// Dr. Prescription is the standard: its header, Patient Information section and footer (the same as the prescription
+    /// pad and the designer), the consultation in between.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> PrintPrescription(int opdServiceId, int doctorId)
     {
@@ -2877,20 +2821,63 @@ public class OPDController(
             return Forbid();
         if (!await administratorCheck.IsSuperAdminOrAdministratorAsync(HttpContext))
             doctorId = (await OwnDoctorAsync())!.DoctorId;
+        return await PrescriptionPrintAsync(opdServiceId, doctorId, User.GetCurrentBranchId(), null);
+    }
+
+    /// <summary>
+    /// The consultation popup's Print (Doctor Dashboard): the values on screen - not saved yet - printed with the same
+    /// page and print template as the saved prescription.
+    /// </summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> PrintPrescriptionDraft([FromForm] EMR.Web.Models.PrescriptionDraftForm form)
+    {
+        if (form.OpdServiceId <= 0 || !await MayWorkOnBookingAsync(form.OpdServiceId))
+            return Forbid();
+        var doctorId = form.DoctorId;
+        if (!await administratorCheck.IsSuperAdminOrAdministratorAsync(HttpContext))
+            doctorId = (await OwnDoctorAsync())!.DoctorId;
+        var draft = new EMR.Web.ApiClients.Models.EmrSavedConsultationInfo
+        {
+            EmrDataJson = form.EmrDataJson ?? "{}",
+            ReferToSpecialityId = form.ReferToSpecialityId,
+            ReferToSpecialityName = form.ReferToSpecialityName,
+            ReferToDoctorId = form.ReferToDoctorId,
+            ReferToDoctorName = form.ReferToDoctorName,
+            FollowUpDate = form.FollowUpDate
+        };
+        return await PrescriptionPrintAsync(form.OpdServiceId, doctorId, User.GetCurrentBranchId(), draft);
+    }
+
+    /// <summary>The prescription link sent by WhatsApp / e-mail and opened from the patient portal (no login).</summary>
+    [HttpGet, AllowAnonymous]
+    public async Task<IActionResult> PrintPrescriptionAnonymous(int opdServiceId, int doctorId, string secret)
+    {
+        var expectedSecret = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"prescription-{opdServiceId}-{doctorId}-emr"));
+        if (secret != expectedSecret)
+        {
+            return Unauthorized("Invalid secret token.");
+        }
+        return await PrescriptionPrintAsync(opdServiceId, doctorId, null, null);
+    }
+
+    /// <summary>
+    /// The prescription page (Views/OPD/PrintPrescription): the visit, the doctor, the latest vitals, the EMR template with
+    /// the saved consultation - or the popup's values (draft) - and the branch's Dr. Prescription print template.
+    /// </summary>
+    private async Task<IActionResult> PrescriptionPrintAsync(int opdServiceId, int doctorId, int? branchId, EMR.Web.ApiClients.Models.EmrSavedConsultationInfo? draft)
+    {
         var booking = await serviceBookingApiClient.GetByIdAsync(opdServiceId);
         if (booking == null) return NotFound("Booking not found");
 
         var doctor = await doctorApiClient.GetByIdAsync(doctorId);
         if (doctor == null) return NotFound("Doctor not found");
 
-        // Use Dapper to get PatientId from ServiceBooking header isn't straightforward because PatientId isn't in ServiceBookingDetail but PatientCode is.
-        // Wait, ServiceBookingDetail doesn't have PatientId directly?
-        // Let me query PatientId from db.
         var patientId = await db.CreateConnection().ExecuteScalarAsync<int>(
             "SELECT PatientId FROM PatientOPDService WHERE OPDServiceId = @OPDServiceId", new { OPDServiceId = opdServiceId });
 
         var vitals = await vitalApiClient.GetLatestAsync(patientId);
         var emrData = await emrConsultationApiClient.GetConsultationDataAsync(opdServiceId, doctorId);
+        if (draft is not null && emrData is not null) emrData.SavedConsultation = draft;
 
         var vm = new EMR.Web.Models.PrintPrescriptionViewModel
         {
@@ -2900,45 +2887,13 @@ public class OPDController(
             EmrData = emrData
         };
         // Utility > Print Templates > Dr. Prescription: the same header, Patient Information section and footer as the
-        // prescription pad (OPD/PrintPrescriptionPad); without a template the print stays as before
+        // prescription pad (OPD/PrintPrescriptionPad); Hospital Settings for the letterhead without one
         try
         {
             ViewBag.Pad = await PrescriptionPadPrint.PrepareAsync(this, serviceBookingApiClient, dbContext,
-                HttpContext.RequestServices.GetRequiredService<IPrintTemplateRuntime>(), opdServiceId, User.GetCurrentBranchId(), null);
+                HttpContext.RequestServices.GetRequiredService<IPrintTemplateRuntime>(), opdServiceId, branchId, null);
         }
         catch (HttpRequestException) { }
-
-        return View(vm);
-    }
-
-    [HttpGet, AllowAnonymous]
-    public async Task<IActionResult> PrintPrescriptionAnonymous(int opdServiceId, int doctorId, string secret)
-    {
-        var expectedSecret = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"prescription-{opdServiceId}-{doctorId}-emr"));
-        if (secret != expectedSecret)
-        {
-            return Unauthorized("Invalid secret token.");
-        }
-
-        var booking = await serviceBookingApiClient.GetByIdAsync(opdServiceId);
-        if (booking == null) return NotFound("Booking not found");
-
-        var doctor = await doctorApiClient.GetByIdAsync(doctorId);
-        if (doctor == null) return NotFound("Doctor not found");
-
-        var patientId = await db.CreateConnection().ExecuteScalarAsync<int>(
-            "SELECT PatientId FROM PatientOPDService WHERE OPDServiceId = @OPDServiceId", new { OPDServiceId = opdServiceId });
-
-        var vitals = await vitalApiClient.GetLatestAsync(patientId);
-        var emrData = await emrConsultationApiClient.GetConsultationDataAsync(opdServiceId, doctorId);
-
-        var vm = new EMR.Web.Models.PrintPrescriptionViewModel
-        {
-            Booking = booking,
-            Doctor = doctor,
-            Vitals = vitals,
-            EmrData = emrData
-        };
 
         return View("PrintPrescription", vm);
     }

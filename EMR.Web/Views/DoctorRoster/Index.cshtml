@@ -208,7 +208,6 @@
             counts:    '@Url.Action("MyRosterBookingCounts", "OPD")',
             bookings:  '@Url.Action("MyRosterDateBookings", "OPD")',
             slots:     '@Url.Action("MyRosterSlots", "OPD")',
-            register:  '@Url.Action("PatientRegistration", "OPD")',
             suspension: '@Url.Action("SuspensionStatus", "Doctors")',
             configure: '@Url.Action("Index", "Doctors")'
         } : {
@@ -216,7 +215,6 @@
             counts:    '@Url.Action("GetBookingCounts", "DoctorRoster")',
             bookings:  '@Url.Action("GetDateBookings", "DoctorRoster")',
             slots:     '@Url.Action("GetAvailableSlots", "OPD")',
-            register:  '@Url.Action("PatientRegistration", "OPD")',
             suspension: '@Url.Action("SuspensionStatus", "Doctors")',
             configure: '@Url.Action("Index", "Doctors")'
         };
@@ -257,6 +255,11 @@
         const mondayOf = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
         const longDate = s => parseDate(s).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
         const todayStr = () => fmtDate(new Date());
+        // the day to open on: today, or the booked date when coming back from Patient Registration ("Back to roster")
+        const START_DAY = (() => {
+            const q = (window.emrQuery || new URLSearchParams(location.search)).get('date');
+            return q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? parseDate(q) : new Date();
+        })();
         function readStore(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } }
         function writeStore(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { } }
         function readRaw(key) { try { return localStorage.getItem(key); } catch { return null; } }
@@ -412,7 +415,7 @@
         }
 
         // ── Roster view: doctors × days of one week ───────────────────────
-        let anchor = mondayOf(new Date());
+        let anchor = mondayOf(START_DAY);
         const rgScroll = document.getElementById('rgScroll');
 
         async function renderRoster() {
@@ -503,6 +506,7 @@
         const range = timeRange();
         const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
             initialView: calViews.includes(savedCalView) ? savedCalView : (isPhone ? 'listWeek' : 'timeGridWeek'),
+            initialDate: START_DAY,
             headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,listWeek' },
             buttonText: { today: 'Today', month: 'Month', week: 'Week', list: 'List' },
             themeSystem: 'bootstrap5',
@@ -791,7 +795,8 @@
         async function loadSlots(s) {
             $('#slotsLoading').removeClass('d-none');
             try {
-                const result = await (await fetch(`${URLS.slots}?doctorId=${s.doctorId}&date=${s.date}`)).json();
+                // from=roster: each slot comes with its booking link (encrypted ?q=; My Roster's slots always have it)
+                const result = await (await fetch(`${URLS.slots}?doctorId=${s.doctorId}&date=${s.date}&from=roster`)).json();
                 $('#slotsLoading').addClass('d-none');
                 if (result.hasException) {
                     $('#slotsExceptionMsg').text(result.exceptionReason || 'Doctor is unavailable on this date.');
@@ -810,11 +815,10 @@
                     const isFull = !slot.isAvailable;
                     const pct = Math.round((slot.bookedCount / slot.maxPerSlot) * 100);
                     const barColor = isFull ? '#f5576c' : pct > 50 ? '#f59e0b' : '#11998e';
-                    const bookUrl = `${URLS.register}?doctorId=${s.doctorId}&date=${s.date}&scheduleId=${slot.scheduleId}&time=${slot.slotTime}`;
                     col.innerHTML = `
                         <button type="button" data-permission="OPD.DOCTORROSTER:BOOK_SLOT" data-permission-mode="disable"
                             class="btn w-100 slot-btn p-3 text-start h-100 d-flex flex-column justify-content-center shadow-sm border ${isFull ? '' : 'slot-available'} ${isPast ? 'slot-past' : ''}"
-                            ${isFull ? `disabled title="${isPast ? 'This time has passed - book a current or later slot' : 'This slot is full'}"` : `onclick="rosterBookSlot('${bookUrl}', ${s.doctorId}, this)"`}>
+                            ${isFull ? `disabled title="${isPast ? 'This time has passed - book a current or later slot' : 'This slot is full'}"` : `data-url="${esc(slot.bookUrl)}" onclick="rosterBookSlot(this.dataset.url, ${s.doctorId}, this)"`}>
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="fw-bold fs-6 ${isFull ? 'text-muted' : ''}" style="${isFull ? '' : 'color:#667eea'}">
                                     <i class="bi bi-clock me-1 small"></i>${slot.slotTime}
