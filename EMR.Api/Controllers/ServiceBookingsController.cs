@@ -64,15 +64,18 @@ public class ServiceBookingsController(IServiceBookingService svc) : ControllerB
         return Ok(ApiResponse<bool>.Ok(true, "Status updated successfully."));
     }
 
-    // GET /api/servicebookings/doctor-queue?branchId=1&doctorId=2&date=2026-03-04
+    // GET /api/servicebookings/doctor-queue?branchId=1&doctorId=2&date=2026-03-04[&toDate=2026-03-10]
+    // toDate (SQLScripts/2715): the queue from date to toDate (Doctor Dashboard From / To filter)
     [HttpGet("doctor-queue")]
     public async Task<IActionResult> GetDoctorQueue(
         [FromQuery] int branchId,
         [FromQuery] int? doctorId = null,
-        [FromQuery] string? date = null)
+        [FromQuery] string? date = null,
+        [FromQuery] string? toDate = null)
     {
         DateTime? parsedDate = DateTime.TryParse(date, out var d) ? d : null;
-        var result = await svc.GetDoctorDashboardQueueAsync(branchId, doctorId, parsedDate);
+        DateTime? parsedTo = parsedDate.HasValue && DateTime.TryParse(toDate, out var t) && t.Date >= parsedDate.Value.Date ? t : null;
+        var result = await svc.GetDoctorDashboardQueueAsync(branchId, doctorId, parsedDate, parsedTo);
         return Ok(ApiResponse<DoctorDashboardQueueResult>.Ok(result));
     }
 }

@@ -161,8 +161,11 @@ public partial class OPDController(
         return View();
     }
 
+    /// <summary>Doctor Dashboard From / To filter: the most days one queue request may cover.</summary>
+    private const int MaxQueueRangeDays = 31;
+
     [HttpGet]
-    public async Task<IActionResult> GetDoctorConsultingQueue(int doctorId)
+    public async Task<IActionResult> GetDoctorConsultingQueue(int doctorId, DateOnly? fromDate, DateOnly? toDate)
     {
         var branchId = User.GetCurrentBranchId();
         if (branchId == null)
@@ -179,8 +182,15 @@ public partial class OPDController(
             doctorId = own.DoctorId;
         }
 
+        // From / To visit date: today by default, or earlier days to look back at completed EMRs. Never a future day;
+        // a From after To is swapped; at most MaxQueueRangeDays days at a time (the list is not paged).
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var result = await serviceBookingApiClient.GetDoctorQueueAsync(branchId.Value, doctorId > 0 ? doctorId : null, today);
+        var to = toDate is { } t && t < today ? t : today;
+        var from = fromDate is { } f && f < today ? f : to;
+        if (from > to) (from, to) = (to, from);
+        if (to.DayNumber - from.DayNumber + 1 > MaxQueueRangeDays)
+            return Json(new { isSuccess = false, field = "from", message = $"Choose up to {MaxQueueRangeDays} days at a time." });
+        var result = await serviceBookingApiClient.GetDoctorQueueAsync(branchId.Value, doctorId > 0 ? doctorId : null, from, to);
 
         if (result == null)
         {
@@ -205,6 +215,8 @@ public partial class OPDController(
 
         return Json(new {
             isSuccess = true,
+            fromDate = from.ToString("yyyy-MM-dd"),
+            toDate = to.ToString("yyyy-MM-dd"),
             data = result.Data,
             totalWaiting = result.TotalWaiting,
             totalCompleted = result.TotalCompleted,

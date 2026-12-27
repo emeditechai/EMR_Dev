@@ -12,6 +12,7 @@
         .Split(' ', StringSplitOptions.RemoveEmptyEntries);
     var heroInitials = string.Concat(heroWords.Take(2).Select(w => char.ToUpperInvariant(w[0])));
     if (heroInitials.Length == 0) heroInitials = "DR";
+    var queueToday = DateTime.Today.ToString("yyyy-MM-dd");   // the From / To visit-date filter: today by default, no future day
 }
 
 <!-- Bootstrap Select CSS -->
@@ -90,7 +91,7 @@
         <div class="dd-kpi dd-kpi-indigo">
             <div class="dd-kpi-icon"><i class="bi bi-people-fill"></i></div>
             <div class="dd-kpi-body">
-                <span class="dd-kpi-label">Waiting in queue</span>
+                <span class="dd-kpi-label" id="lblStatWaiting">Waiting in queue</span>
                 <span class="dd-kpi-value" id="statWaiting">0</span>
                 <span class="dd-kpi-note"><span id="statSkipped">0</span> skipped</span>
             </div>
@@ -98,16 +99,16 @@
         <div class="dd-kpi dd-kpi-green">
             <div class="dd-kpi-icon"><i class="bi bi-check2-circle"></i></div>
             <div class="dd-kpi-body">
-                <span class="dd-kpi-label">Completed today</span>
+                <span class="dd-kpi-label" id="lblStatCompleted">Completed today</span>
                 <span class="dd-kpi-value" id="statCompleted">0</span>
                 <div class="dd-progress" title="Share of today's patients seen"><span id="statProgressBar" style="width:0%"></span></div>
-                <span class="dd-kpi-note"><span id="statProgressPct">0%</span> of today's patients</span>
+                <span class="dd-kpi-note"><span id="statProgressPct">0%</span> <span id="lblStatProgress">of today's patients</span></span>
             </div>
         </div>
         <div class="dd-kpi dd-kpi-sky">
             <div class="dd-kpi-icon"><i class="bi bi-calendar2-check-fill"></i></div>
             <div class="dd-kpi-body">
-                <span class="dd-kpi-label">Today's patients</span>
+                <span class="dd-kpi-label" id="lblStatTotal">Today's patients</span>
                 <span class="dd-kpi-value" id="statTotal">0</span>
                 <span class="dd-kpi-note"><i class="bi bi-person-walking"></i> <span id="statWalkIn">0</span> walk-in · <i class="bi bi-camera-video"></i> <span id="statVideo">0</span> video</span>
             </div>
@@ -133,8 +134,14 @@
                         <i class="bi bi-list-ol"></i>
                         <div>
                             <h2>Patient queue</h2>
-                            <span>Today's consultations in token order</span>
+                            <span id="lblQueueSub">Today's consultations in token order</span>
                         </div>
+                    </div>
+                    <div class="dd-range" id="ddQueueRange" title="Visit dates: today, or earlier days to review completed EMRs">
+                        <label class="dd-range-f"><span>From</span><input type="date" id="ddQueueFrom" class="form-control form-control-sm" value="@queueToday" max="@queueToday" data-today="@queueToday" onchange="onQueueRangeChanged()" aria-label="From visit date"></label>
+                        <label class="dd-range-f dd-range-to"><span>To</span><input type="date" id="ddQueueTo" class="form-control form-control-sm" value="@queueToday" max="@queueToday" data-today="@queueToday" onchange="onQueueRangeChanged()" aria-label="To visit date"></label>
+                        <button type="button" class="dd-date-today d-none" id="ddQueueToday" onclick="resetQueueDate()">Today</button>
+                        <div class="dd-range-err d-none" id="ddQueueRangeErr" role="alert"></div>
                     </div>
                     <div class="d-flex align-items-center flex-wrap gap-2">
                         <div class="segmented-tabs" id="queueTabs">

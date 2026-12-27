@@ -11,5 +11,6 @@ public interface IServiceBookingService
     Task<ServiceBookingDetail?> GetByIdAsync(int opdServiceId);
     Task<PrescriptionPadInfo?> GetPrescriptionPadAsync(int opdServiceId, int? branchId);
     Task<bool> UpdateStatusAsync(int opdServiceId, string status, int userId);
-    Task<DoctorDashboardQueueResult> GetDoctorDashboardQueueAsync(int branchId, int? doctorId, DateTime? date);
+    /// <summary>The doctor's queue for one visit date, or From (date) - To (toDate) with toDate (SQLScripts/2715).</summary>
+    Task<DoctorDashboardQueueResult> GetDoctorDashboardQueueAsync(int branchId, int? doctorId, DateTime? date, DateTime? toDate = null);
 }

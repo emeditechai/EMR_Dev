@@ -80,7 +80,7 @@ public class ServiceBookingService(IDbConnectionFactory db) : IServiceBookingSer
     }
 
     // ─── Doctor Dashboard Queue ───────────────────────────────────────────────
-    public async Task<DoctorDashboardQueueResult> GetDoctorDashboardQueueAsync(int branchId, int? doctorId, DateTime? date)
+    public async Task<DoctorDashboardQueueResult> GetDoctorDashboardQueueAsync(int branchId, int? doctorId, DateTime? date, DateTime? toDate = null)
     {
         using var con = db.CreateConnection();
 
@@ -91,6 +91,7 @@ public class ServiceBookingService(IDbConnectionFactory db) : IServiceBookingSer
                 BranchId = branchId,
                 DoctorId = doctorId,
                 QueueDate = date.HasValue ? (DateTime?)date.Value.Date : null,
+                ToDate = toDate.HasValue ? (DateTime?)toDate.Value.Date : null,   // SQLScripts/2715: From - To range
                 CompanyId = (int?)null // Or however company ID is supposed to be passed if added
             },
             commandType: System.Data.CommandType.StoredProcedure);

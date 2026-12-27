@@ -363,6 +363,24 @@
                                      background: var(--accent-primary-light) !important; color: var(--accent-primary) !important; border: 1px solid var(--border-color) !important; box-shadow: none !important; }
         .dd-hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
         .dd-doctor-pick { width: 250px; }
+        /* From / To visit dates beside "Patient queue": today by default; tinted for earlier days */
+        .dd-range { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-right: auto; }
+        .dd-range-f { position: relative; margin: 0; }
+        .dd-range-f > span { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); pointer-events: none;
+                             font-size: .62rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+        .dd-range-f input { width: 156px; height: 34px; padding: 0 8px 0 44px; border-radius: 10px; font-size: .78rem; font-weight: 600;
+                            background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); }
+        .dd-range-to input { width: 142px; padding-left: 30px; }
+        #config-page-container .dd-range.is-past .dd-range-f input { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
+        #config-page-container .dd-range .dd-range-f input.is-invalid { border-color: #dc3545; background: #fff5f5; color: #b02a37; box-shadow: 0 0 0 2px rgba(220, 53, 69, .15);
+                                                 padding-right: 8px; background-image: none; }   /* not Bootstrap's icon padding */
+        .dd-range-err { flex-basis: 100%; font-size: .72rem; font-weight: 600; color: #dc3545; }
+        .dd-date-today { height: 34px; padding: 0 12px; border-radius: 10px; font-size: .78rem; font-weight: 700;
+                         background: var(--accent-primary-light); color: var(--accent-primary); border: 1px solid rgba(99, 102, 241, .25); }
+        .dd-date-today:hover { background: var(--accent-primary); color: #fff; }
+        body.dark-mode .dd-range-f input { color-scheme: dark; }
+        body.dark-mode #config-page-container .dd-range.is-past .dd-range-f input { background: rgba(245, 158, 11, .12); color: #fcd34d; }
+        body.dark-mode #config-page-container .dd-range .dd-range-f input.is-invalid { background: rgba(220, 53, 69, .15); color: #f8a5ad; }
         .dd-btn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 10px;
                   font-size: .82rem; font-weight: 600; text-decoration: none; border: 1px solid transparent; transition: all .15s ease; white-space: nowrap; }
         .dd-btn-soft { background: var(--accent-primary-light); color: var(--accent-primary); border-color: rgba(99, 102, 241, .25); }
@@ -497,5 +515,6 @@
             .dd-kpis { grid-template-columns: 1fr; }
             .dd-hero { padding: 12px; } .dd-title { font-size: 1.12rem; white-space: normal; }
             .dd-doctor-pick, .dd-search { width: 100%; } .dd-hero-actions { width: 100%; }
+            .dd-range { width: 100%; } .dd-range-f { flex: 1; } .dd-range-f input { width: 100%; }
         }
     

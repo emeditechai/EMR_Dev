@@ -52,12 +52,13 @@ public class ServiceBookingApiClient(IHttpClientFactory factory) : IServiceBooki
         return result?.Data ?? false;
     }
 
-    public async Task<DoctorDashboardQueueResult?> GetDoctorQueueAsync(int branchId, int? doctorId, DateOnly? date)
+    public async Task<DoctorDashboardQueueResult?> GetDoctorQueueAsync(int branchId, int? doctorId, DateOnly? date, DateOnly? toDate = null)
     {
         var qs = HttpUtility.ParseQueryString(string.Empty);
         qs["branchId"] = branchId.ToString();
         if (doctorId.HasValue && doctorId.Value > 0) qs["doctorId"] = doctorId.Value.ToString();
         if (date.HasValue) qs["date"] = date.Value.ToString("yyyy-MM-dd");
+        if (date.HasValue && toDate.HasValue && toDate.Value > date.Value) qs["toDate"] = toDate.Value.ToString("yyyy-MM-dd");
 
         var url = "api/servicebookings/doctor-queue?" + qs;
         var response = await _http.GetFromJsonAsync<ApiResponse<DoctorDashboardQueueResult>>(url);

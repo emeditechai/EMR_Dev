@@ -10,6 +10,8 @@
         let allQueuePatients = [];
         let queueLinks = {};   // opdServiceId -> { print, certificate, vitalsHistory, recordVital }: encrypted page links from the server
         let activeQueueTab = 'active'; // 'active' or 'completed'
+        let activeQueueDate = null;    // the From|To range the open patient was picked from
+        let queueFetchSeq = 0;         // only the latest queue request paints (quick date / doctor changes)
         
         // Use a Set to track which patients have been called in this session
         const calledPatientsSet = new Set();
@@ -148,6 +150,74 @@
             renderQueueTable();
         }
 
+        // ── From / To visit dates beside "Patient queue": today by default; earlier days list their consultations, to
+        //    review old EMRs. No future day, From not after To, at most 31 days (the server checks the same). ──
+        const QUEUE_MAX_DAYS = 31;
+        const qFrom = () => document.getElementById('ddQueueFrom');
+        const qTo = () => document.getElementById('ddQueueTo');
+        function queueToday() { return qTo()?.dataset.today || ''; }
+        function queueRange() { return { from: qFrom()?.value || queueToday(), to: qTo()?.value || queueToday() }; }
+        function queueRangeKey() { const r = queueRange(); return r.from + '|' + r.to; }
+        function isQueueToday() { const r = queueRange(); return r.from === queueToday() && r.to === queueToday(); }
+        function queueDayText(iso, withYear) {
+            return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB',
+                withYear ? { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' } : { day: '2-digit', month: 'short' });
+        }
+        function setQueueTab(tabName) {
+            activeQueueTab = tabName;
+            document.getElementById('tabActive')?.classList.toggle('active', tabName === 'active');
+            document.getElementById('tabCompleted')?.classList.toggle('active', tabName !== 'active');
+        }
+        // the field marked red with the reason under it (inline, no popup); null clears
+        function markQueueRange(input, message) {
+            [qFrom(), qTo()].forEach(el => el?.classList.remove('is-invalid'));
+            const err = document.getElementById('ddQueueRangeErr');
+            if (!input) { err.classList.add('d-none'); err.innerText = ''; return; }
+            input.classList.add('is-invalid');
+            err.innerText = message;
+            err.classList.remove('d-none');
+            input.focus();
+        }
+        function queueRangeError() {
+            const r = queueRange();
+            if (r.from > r.to) return { input: qTo(), message: 'The To date must be on or after the From date.' };
+            const days = Math.round((new Date(r.to) - new Date(r.from)) / 86400000) + 1;
+            if (days > QUEUE_MAX_DAYS) return { input: qFrom(), message: `Choose up to ${QUEUE_MAX_DAYS} days at a time.` };
+            return null;
+        }
+        function paintQueueDate() {
+            const r = queueRange(), today = isQueueToday(), oneDay = r.from === r.to;
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+            set('lblStatWaiting', today ? 'Waiting in queue' : 'Not completed');
+            set('lblStatCompleted', today ? 'Completed today' : 'Completed');
+            set('lblStatProgress', today ? "of today's patients" : oneDay ? "of the day's patients" : 'of the period\'s patients');
+            set('lblStatTotal', today ? "Today's patients" : 'Patients');
+            set('lblQueueSub', today ? "Today's consultations in token order"
+                : oneDay ? `Consultations on ${queueDayText(r.from, true)} in token order`
+                : `Consultations ${queueDayText(r.from)} – ${queueDayText(r.to, true).replace(/^\w+, /, '')}, latest day first`);
+            document.getElementById('ddQueueToday')?.classList.toggle('d-none', today);
+            document.getElementById('ddQueueRange')?.classList.toggle('is-past', !today);
+        }
+        function onQueueRangeChanged() {
+            const t = queueToday();
+            [qFrom(), qTo()].forEach(el => { if (!el.value || el.value > t) el.value = t; });   // cleared, or a future day: today
+            const bad = queueRangeError();
+            if (bad) { markQueueRange(bad.input, bad.message); return; }
+            markQueueRange(null);
+            paintQueueDate();
+            setQueueTab(isQueueToday() ? 'active' : 'completed');                              // earlier days: completed EMRs first
+            allQueuePatients = [];
+            queueLinks = {};
+            document.querySelector('#queueTable tbody').innerHTML =
+                '<tr><td colspan="5" class="text-center py-4 text-muted"><i class="spinner-border text-primary spinner-border-sm me-2"></i> Loading queue...</td></tr>';
+            fetchQueue();
+        }
+        function resetQueueDate() {
+            qFrom().value = queueToday();
+            qTo().value = queueToday();
+            onQueueRangeChanged();
+        }
+
         async function fetchQueue() {
             const select = document.getElementById('ddlDoctorDashboard');
             if (!select || !select.value) {
@@ -155,11 +225,15 @@
                 return;
             }
 
+            if (queueRangeError()) return;   // the From / To fields show what to fix
             const doctorId = select.value;
+            const seq = ++queueFetchSeq;
             try {
-                const res = await fetch(`/OPD/GetDoctorConsultingQueue?doctorId=${doctorId}`);
+                const r = queueRange();
+                const res = await fetch(`/OPD/GetDoctorConsultingQueue?doctorId=${encodeURIComponent(doctorId)}&fromDate=${encodeURIComponent(r.from)}&toDate=${encodeURIComponent(r.to)}`);
                 const result = await res.json();
-                
+                if (seq !== queueFetchSeq) return;   // a newer request (another date or doctor) is on its way
+
                 if (result.isSuccess) {
                     document.getElementById('statWaiting').innerText = result.totalWaiting;
                     document.getElementById('statCompleted').innerText = result.totalCompleted;
@@ -168,10 +242,10 @@
                     queueLinks = result.links || {};
                     renderQueueTable();
 
-                    // Auto-select patient from URL if present
+                    // Auto-select patient from URL if present (today's queue)
                     const urlParams = (window.emrQuery || new URLSearchParams(location.search));
                     const autoPatientId = urlParams.get('patientId');
-                    if (autoPatientId && !window._autoSelected) {
+                    if (autoPatientId && !window._autoSelected && isQueueToday()) {
                         window._autoSelected = true;
                         const patient = allQueuePatients.find(p => p.patientId == autoPatientId);
                         if (patient) {
@@ -182,9 +256,13 @@
                     }
                 } else {
                     console.error("Error loading queue details.");
+                    if (result.field === 'from') { markQueueRange(qFrom(), result.message); return; }
+                    renderEmptyQueue(result.message || "The queue could not be loaded. Please refresh.");
                 }
             } catch (err) {
+                if (seq !== queueFetchSeq) return;
                 console.error("Connection failed:", err);
+                renderEmptyQueue("The queue could not be loaded (server not reachable). Please refresh.");
             }
         }
 
@@ -248,11 +326,14 @@
             tbody.innerHTML = '';
             
             if (filteredList.length === 0) {
-                renderEmptyQueue(activeQueueTab === 'active' 
-                    ? "No pending patients in consulting queue for this doctor today."
-                    : "No completed consultations today yet.");
-                
-                if (activeOPDServiceId) {
+                const today = isQueueToday();
+                const when = queueRange().from === queueRange().to ? 'on this day' : 'in these dates';
+                renderEmptyQueue(activeQueueTab === 'active'
+                    ? (today ? "No pending patients in consulting queue for this doctor today." : `No unfinished consultations for this doctor ${when}.`)
+                    : (today ? "No completed consultations today yet." : `No completed consultations for this doctor ${when}.`));
+
+                // an EMR opened from other dates stays open while the doctor looks through dates
+                if (activeOPDServiceId && activeQueueDate === queueRangeKey()) {
                     const exists = list.some(x => x.opdServiceId === activeOPDServiceId);
                     if (!exists) {
                         clearActivePatient();
@@ -294,6 +375,11 @@
                 } else if (item.visitDate) {
                     visitTime = new Date(item.visitDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 }
+                // a From - To range of several days: the visit date in front (a time of 00:00 means none was kept)
+                if (queueRange().from !== queueRange().to && item.visitDate) {
+                    const day = queueDayText(String(item.visitDate).slice(0, 10));
+                    visitTime = visitTime === '--:--' || /^00:00/.test(visitTime) || /^12:00 AM/i.test(visitTime) ? day : `${day} · ${visitTime}`;
+                }
                     
                 const pyStatus = (item.paymentStatus || 'U').toUpperCase();
                 const hasDue = pyStatus === 'U' || pyStatus === 'R';
@@ -333,7 +419,9 @@
                         </button>
                     `;
                 } else {
-                    const skipButton = item.status === 'Skipped' ? '' : `
+                    // a visit of an earlier day: no calling the token to the display and no skipping, only the EMR and Complete
+                    const pastDay = String(item.visitDate || '').slice(0, 10) !== queueToday();
+                    const skipButton = item.status === 'Skipped' || pastDay ? '' : `
                         <button data-permission="OPD.DOCTORDASHBOARD:TOKEN_STATUS" class="dd-act-btn dd-act-skip" title="Skip / pass patient" aria-label="Skip patient" onclick="skipConsulting(${item.opdServiceId})">
                             <i class="bi bi-skip-forward"></i>
                         </button>
@@ -342,9 +430,9 @@
                         <button class="dd-act-main" onclick="startConsulting(${item.opdServiceId}, ${item.patientId}, '${item.patientName}', '${item.patientCode}', '${item.gender}', ${item.age}, '${item.tokenNo || ''}', ${hasDue})">
                             <i class="bi bi-journal-medical"></i> Start EMR
                         </button>
-                        <button class="dd-act-btn dd-act-call" title="Call patient" aria-label="Call patient" onclick="callPatient(${item.opdServiceId}, '${item.patientName}', '${item.tokenNo}')">
+                        ${pastDay ? '' : `<button class="dd-act-btn dd-act-call" title="Call patient" aria-label="Call patient" onclick="callPatient(${item.opdServiceId}, '${item.patientName}', '${item.tokenNo}')">
                             <i class="bi bi-megaphone"></i>
-                        </button>
+                        </button>`}
                         ${skipButton}
                         <button data-permission="OPD.DOCTORDASHBOARD:TOKEN_STATUS" class="dd-act-btn dd-act-done" title="Mark consultation completed" aria-label="Mark completed" onclick="completeConsulting(${item.opdServiceId}, '${item.patientName}', ${item.isEmrDone})">
                             <i class="bi bi-check-lg"></i>
@@ -422,6 +510,7 @@
 
             activePatientId = patientId;
             activeOPDServiceId = opdServiceId;
+            activeQueueDate = queueRangeKey();
 
             // Find current status from global array
             const patientObj = allQueuePatients.find(x => x.opdServiceId === opdServiceId);
@@ -2023,6 +2112,7 @@
                 $('.selectpicker-custom').selectpicker();
             }
             paintGreeting();
+            paintQueueDate();
             fetchQueue();
             updateRoomBadge();
             toggleAutoRefresh();
