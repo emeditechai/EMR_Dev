@@ -44,6 +44,23 @@ public static class QueryStringEncryptionExtensions
         return $"{path}{(path.Contains('?') ? '&' : '?')}q={service.EncryptParameters(values)}{fragment}";
     }
 
+    /// <summary>An app link built elsewhere with a plain query ("/IpdAdmission/Patient?id=9&amp;tab=billing", e.g. in an
+    /// EMR.Api answer) as /IpdAdmission/Patient?q=token. Links without a query, already encrypted (?q=) or not starting
+    /// with "/" are returned as they are.</summary>
+    public static string? EncryptLink(this HttpContext ctx, string? link)
+    {
+        if (string.IsNullOrEmpty(link) || !link.StartsWith('/') || link.StartsWith("//")) return link;
+        var hash = link.IndexOf('#');
+        var fragment = hash >= 0 ? link[hash..] : string.Empty;
+        var body = hash >= 0 ? link[..hash] : link;
+        var mark = body.IndexOf('?');
+        if (mark < 0) return link;
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(body[mark..]);
+        if (query.Count == 0 || query.ContainsKey("q")) return link;
+        var values = query.ToDictionary(kv => kv.Key, kv => (object?)kv.Value.ToString(), StringComparer.OrdinalIgnoreCase);
+        return AppendEncrypted(body[..mark], Service(ctx), values) + fragment;
+    }
+
     /// <summary>Url.Action with the route values encrypted into ?q=.</summary>
     public static string ActionEncrypted(this IUrlHelper url, string? action, object? routeValues) =>
         url.ActionEncrypted(action, null, routeValues);

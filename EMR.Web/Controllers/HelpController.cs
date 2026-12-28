@@ -97,10 +97,24 @@ public class HelpController(IHelpApiClient api, EMR.Web.Services.IAskAiFeatures 
             return Json(new { found = false, text = "Ask eMedi is switched off for this branch (Hospital Settings > LAB > Enable Ask AI Features)." });
         if (string.IsNullOrWhiteSpace(question)) return Json(new { found = false, text = "Type a question." });
         var (branchId, scopes) = await DataScopeAsync();
-        return Json(await api.AskAsync(new HelpAskRequest
+        var answer = await api.AskAsync(new HelpAskRequest
         {
             CompanyId = CompanyId, UserId = User.GetUserId(), Question = question.Trim(), PageCode = pageCode, BranchId = branchId, DataScopes = scopes
-        }));
+        });
+        EncryptLinks(answer);
+        return Json(answer);
+    }
+
+    /// <summary>The answer's links (EMR.Api builds them with plain queries: /IpdAdmission/Patient?id=9&amp;tab=billing) as
+    /// encrypted ?q= links (CLAUDE.md); help.js opens them as they are.</summary>
+    private void EncryptLinks(HelpAnswer? a)
+    {
+        if (a is null) return;
+        a.OpenUrl = HttpContext.EncryptLink(a.OpenUrl);
+        foreach (var l in a.Pages.Concat(a.Related)) l.Url = HttpContext.EncryptLink(l.Url);
+        if (a.Data is null) return;
+        foreach (var r in a.Data.Rows) r.Url = HttpContext.EncryptLink(r.Url);
+        foreach (var x in a.Data.Actions) x.Url = HttpContext.EncryptLink(x.Url) ?? x.Url;
     }
 
     [HttpPost]

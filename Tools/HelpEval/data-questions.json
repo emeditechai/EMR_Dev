@@ -45,5 +45,14 @@
   { "q": "how to add a medicine", "kind": "HELP" },
   { "q": "how to configure payment modes", "kind": "HELP" },
   { "q": "where is bed board", "kind": "HELP" },
-  { "q": "can i edit a B2C Bill?", "kind": "HELP" }
+  { "q": "can i edit a B2C Bill?", "kind": "HELP" },
+  { "q": "IP/HO/2627/000017", "kind": "ADMISSION" },
+  { "q": "ip/ho/2627/000017 status", "kind": "ADMISSION" },
+  { "q": "IP / HO / 2627 / 000017", "kind": "ADMISSION" },
+  { "q": "IPB/HO/2627/000007", "kind": "ADMISSION" },
+  { "q": "show IND/HO/2627/000010", "kind": "ADMISSION" },
+  { "q": "IPR/HO/2627/000002 refund", "kind": "ADMISSION" },
+  { "q": "GP/HO/000001", "kind": "ADMISSION" },
+  { "q": "OPD/HO2627000143", "kind": "BILL" },
+  { "q": "PHO2627000103", "kind": "PATIENT" }
 ]

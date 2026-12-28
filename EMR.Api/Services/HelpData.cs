@@ -117,6 +117,10 @@ public static partial class HelpData
         // naming a screen ("... lab reporting entry page") is asking to open it
         var open = OpenVerbRegex().IsMatch(text) || target != TargetBill || Regex.IsMatch(text, @"\b(page|screen)\b");
 
+        // an IPD number (IP/HO/2627/000017, or an IPD bill / indent / issue / receipt / claim / gate pass number): the
+        // admission it belongs to (HelpDataAdmission, SQLScripts/2718); not an IPD number -> tried as a bill
+        if (IpdDocNo(raw) is { } ipd)
+            return new(Admission, 1, ipd, "IPD", from, to, label, open);
         // a Patient ID first (PHO2627000035 also looks like a bill number without its prefix; no patient -> tried as a bill)
         if (!raw.Contains('/') && PatientCodeRegex().Match(raw) is { Success: true } pc)
             return new(Patient, 1, pc.Value.ToUpperInvariant(), modules, from, to, label, open);
@@ -398,6 +402,20 @@ public static partial class HelpData
 
         switch (q.Kind)
         {
+            case Admission:
+            {
+                var hasIpd = scopes.Contains(ScopeIpd, StringComparer.OrdinalIgnoreCase);
+                if (hasIpd && await AdmissionAsync(db, r, q.Value!, DateTime.Now) is { } adm) return adm;
+                // the same pattern may be a LAB / OPD bill number
+                var bills = AllowedModules("LAB,OPD", scopes);
+                if (bills.Length > 0 && (await db.QueryAsync<BillRow>("dbo.usp_HelpData_BillLookup", new { p.CompanyId, p.BranchId, Text = q.Value, Modules = bills }, commandType: sp)).Any())
+                    goto case Bill;
+                if (!hasIpd) return Denied("IPD admissions");
+                return new HelpAnswer { Found = true, Kind = "DATA", Code = "DATA:ADMISSION", Title = "IPD number not found",
+                    Text = $"No admission, IPD bill, indent, issue, receipt, claim or gate pass \"{q.Value}\" was found{(r.BranchId is null ? "" : " in this branch")}. " +
+                           "Check the number, or search the patient in IPD > Admission List.",
+                    Data = new HelpDataView { Actions = [new() { Title = "Admission List", Url = "/IpdAdmission/Index", Icon = "bi-list-ul", Primary = true }] } };
+            }
             case Bill:
             {
                 var mods = AllowedModules("LAB,OPD", scopes);
