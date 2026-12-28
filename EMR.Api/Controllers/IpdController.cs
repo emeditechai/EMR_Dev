@@ -30,6 +30,7 @@ public record IpdPhIndentRequest(string Lines, int? StoreId, int? DoctorId, stri
 public record IpdPhIndentCancelRequest(int IndentId, int? LineId, string? Reason);
 public record IpdPhReceiveRequest(string Lines);
 public record IpdPhIndentProcessRequest(string? Issue, string? NotIssue, int? StoreId, string? Remarks);
+public record IpdPhSubstituteRequest(int? SubItemId, string? Reason, string? Remarks);   // SubItemId null: back to the medicine asked (2716)
 public record IpdPhTakeBackRequest(string? Remarks);
 public record IpdAdviceRequest(int OpdServiceId, string? Reason, string? Diagnosis, string? DiagnosisCode, string? Urgency, DateTime? ExpectedAt, int? DepartmentId, string? Remarks);
 public record IpdPackageRequest(int? PackageId, string? Reason);
@@ -507,6 +508,20 @@ public class IpdController(IIpdProcService ipd) : ControllerBase
     [HttpPost("ph-indents/{indentId:int}/process")]
     public Task<IActionResult> PhIndentProcess(int indentId, [FromBody] IpdPhIndentProcessRequest r) => Run(async c =>
         Row(await ipd.RowAsync("dbo.usp_Api_IpdPhIndent_Process", new { c.CompanyId, c.BranchId, c.UserId, IndentId = indentId, r.Issue, r.NotIssue, r.StoreId, r.Remarks })));
+
+    // ── the pharmacy changes an indent line's medicine to another one in stock, same generic first (SQLScripts/2716) ──
+    [HttpGet("ph-indent-lines/{lineId:int}/substitutes")]
+    public Task<IActionResult> PhIndentSubOptions(int lineId, [FromQuery] string? q) => Run(async c =>
+        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdPhIndent_SubOptions", new { c.CompanyId, c.BranchId, LineId = lineId, Search = q }, 2)));
+
+    [HttpPost("ph-indent-lines/{lineId:int}/substitute")]
+    public Task<IActionResult> PhIndentSubstitute(int lineId, [FromBody] IpdPhSubstituteRequest r) => Run(async c =>
+        Row(await ipd.RowAsync("dbo.usp_Api_IpdPhIndent_Substitute", new { c.CompanyId, c.BranchId, c.UserId, LineId = lineId, r.SubItemId, r.Reason, r.Remarks })));
+
+    /// <summary>The ward alert made when a substitute was issued (none: AlertId null) and who gets it in the bell.</summary>
+    [HttpGet("ph-issues/{issueId:int}/subst-alert")]
+    public Task<IActionResult> PhSubstAlert(int issueId) => Run(async c =>
+        Sets(await ipd.SetsAsync("dbo.usp_Api_IpdPhIndent_SubstAlert", new { c.CompanyId, c.BranchId, IssueId = issueId }, 3)));
 
     [HttpPost("ph-issue-lines/{lineId:int}/take-back")]
     public Task<IActionResult> PhTakeBack(int lineId, [FromBody] IpdPhTakeBackRequest r) => Run(async c =>

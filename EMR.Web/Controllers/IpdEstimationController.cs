@@ -71,6 +71,12 @@ public class IpdEstimationController(
         ApiJson(async () => await api.GetAsync($"/estimate/{id}/lines" + IpdApiClient.Q(("head", head), ("status", status), ("fromDate", fromDate),
             ("toDate", toDate), ("search", search))));
 
+    // the page opens a print with the "estimate till" date chosen there: it first asks for the encrypted address (SQLScripts/2717;
+    // CLAUDE.md: no plain query string in a page URL)
+    [HttpGet]
+    public IActionResult PrintLink(int id, string? format, DateTime? projectTo) =>
+        Json(new { success = true, data = new { url = Url.ActionEncrypted(nameof(Print), new { id, format, projectTo = projectTo?.ToString("yyyy-MM-ddTHH:mm") }) } });
+
     /// <summary>Prints: summary | head (detailed by head) | date (detailed by date) | projection (till discharge) | deposit (request letter).</summary>
     [HttpGet]
     public async Task<IActionResult> Print(int id, string? format, DateTime? projectTo)

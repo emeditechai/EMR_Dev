@@ -139,7 +139,8 @@
             tb.innerHTML = rows.length ? rows.map(r => `<tr>
                 <td><div class="fw-semibold font-monospace small">${E(r.IssueNo)}</div><div class="small text-muted">${Ipd.dt(r.IssueAt)}</div></td>
                 <td><div class="fw-semibold">${E(r.ItemName)}${r.ScheduleCode ? ` <span class="badge text-bg-light border">Sch ${E(r.ScheduleCode)}</span>` : ''}</div>
-                    <div class="small text-muted">Batch ${E(r.BatchNo)} · exp ${Ipd.date(r.ExpiryDate)} · ${E(r.StoreName || '')}${r.DoctorName ? ' · Dr ' + E(r.DoctorName) : ''}</div></td>
+                    <div class="small text-muted">Batch ${E(r.BatchNo)} · exp ${Ipd.date(r.ExpiryDate)} · ${E(r.StoreName || '')}${r.DoctorName ? ' · Dr ' + E(r.DoctorName) : ''}</div>
+                    ${r.SubstituteFor ? `<div class="ind-sub"><i class="bi bi-arrow-left-right me-1"></i>Changed by the pharmacy: given in place of <b>${E(r.SubstituteFor)}</b>. Check it before giving.</div>` : ''}</td>
                 <td class="text-end">${Number(r.Qty)}</td><td class="text-end">${Number(r.ReturnedQty) ? Number(r.ReturnedQty) : '—'}</td>
                 <td class="text-end">${Ipd.num(r.UnitPrice)}</td><td class="text-end fw-semibold">${Ipd.num(r.KeptAmount)}</td>
                 <td class="small">${E(r.IssuedBy || '')}${r.IndentNo ? `<div class="text-muted font-monospace">${E(r.IndentNo)}</div>` : ''}</td>
@@ -194,7 +195,7 @@
             let d; try { d = await Ipd.get(P.base + 'PhIssues?id=' + P.id + '&head=PHARMACY'); } catch (x) { return Ipd.error(x.message); }
             const pend = (d.issues || []).filter(r => r.CanReceive && r.ReceiveStatus === 'PENDING');
             if (!pend.length) return;
-            if (!await Ipd.confirm('Receive all pending items?', pend.map(r => E(r.ItemName) + ' × ' + Number(r.KeptQty)).join('<br>'), 'Receive')) return;
+            if (!await Ipd.confirm('Receive all pending items?', pend.map(r => E(r.ItemName) + ' × ' + Number(r.KeptQty) + (r.SubstituteFor ? ` <span class="ipd-pill warn">for ${E(r.SubstituteFor)}</span>` : '')).join('<br>'), 'Receive')) return;
             return receive(pend.map(r => ({ lineId: r.LineId, received: true })));
         }
         const ri = e.target.closest('.p-reind-issue');

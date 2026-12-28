@@ -36,8 +36,9 @@
         if (p.Overdue) add('bad', 'bi-capsule-pill', `${p.Overdue} dose${p.Overdue > 1 ? 's' : ''} overdue`);
         if (p.DueNext) add('warn', 'bi-alarm', `${p.DueNext} dose${p.DueNext > 1 ? 's' : ''} due in 2 h`);
         if (vitalsLate(p)) add(redNews(p) ? 'bad' : 'warn', 'bi-heart-pulse', 'vitals ' + U.dueText(p.VitalsDueAt));
-        const pa = openRx(p);
+        const pa = openRx(p).filter(a => a.row.Kind !== 'PH_SUBST'), ps = openRx(p).filter(a => a.row.Kind === 'PH_SUBST');
         if (pa.length) add(`ns-blink ${pa.some(a => a.row.Severity === 'WARNING') ? 'bad' : 'warn'}`, 'bi-prescription2', `${pa.length} doctor's prescription${pa.length > 1 ? 's' : ''} to see`);
+        if (ps.length) add('ns-blink bad', 'bi-arrow-left-right', `medicine changed by pharmacy${ps.length > 1 ? ' (' + ps.length + ')' : ''}`);
         if (p.NewOrders) add('info', 'bi-clipboard-plus', `${p.NewOrders} new order${p.NewOrders > 1 ? 's' : ''}`);
         if (p.CountersignOverdue) add('bad', 'bi-pen', `${p.CountersignOverdue} countersign overdue`);
         else if (p.ToCountersign) add('violet', 'bi-pen', `${p.ToCountersign} to countersign`);
@@ -65,7 +66,7 @@
         { key: 'vitals', label: 'Vitals due', icon: 'bi-heart-pulse-fill', tone: 'amber', test: vitalsLate },
         { key: 'doses', label: 'Doses overdue · due 2 h', icon: 'bi-capsule-pill', tone: 'rose', test: p => p.Overdue || p.DueNext,
           value: ps => `${sumOf(ps, 'Overdue')}<small> · ${sumOf(ps, 'DueNext')}</small>` },
-        { key: 'rx', label: "Doctors' prescriptions", icon: 'bi-prescription2', tone: 'blue', test: p => openRx(p).length,
+        { key: 'rx', label: "Prescriptions · medicine changes", icon: 'bi-prescription2', tone: 'blue', test: p => openRx(p).length,
           value: () => alerts.filter(a => !a.row.AckAt).length },
         { key: 'orders', label: 'New orders · countersign', icon: 'bi-clipboard-plus', tone: 'violet', test: p => p.NewOrders || p.ToCountersign,
           value: ps => `${sumOf(ps, 'NewOrders')}<small> · ${sumOf(ps, 'ToCountersign')}</small>` },
@@ -216,14 +217,14 @@
                     <span class="nst-esc-st">${r.Status === 'OPEN' ? `<i class="bi bi-hourglass-split"></i>waiting ${E(r.MinutesToAck)} min` : '<i class="bi bi-check2-circle"></i>acknowledged: ' + E(r.Response || '')}</span></div>`).join('')}</section>`;
         } catch { box.innerHTML = ''; }
     }
-    // ward alerts: doctors' prescriptions from visits (open first, urgent first; today's seen ones below)
+    // ward alerts: doctors' prescriptions from visits, medicines changed by the pharmacy (2716; open first, urgent first; today's seen ones below)
     async function loadAlerts() {
         const box = $('nsAlerts'); if (!box) return;
         const sid = $('nsStation').value;
         try { alerts = await Ipd.get(`${C.base}StationAlerts${sid ? '?stationId=' + sid : ''}`) || []; } catch { alerts = []; }
         const open = alerts.filter(a => !a.row.AckAt), seen = alerts.filter(a => a.row.AckAt);
         box.innerHTML = !alerts.length ? '' : `<div class="ns-alerts nst-panel">
-            <div class="d-flex justify-content-between align-items-center mb-1"><div class="fw-bold d-flex align-items-center gap-2"><span class="nst-panel-ico blue"><i class="bi bi-prescription2"></i></span>Doctors' prescriptions
+            <div class="d-flex justify-content-between align-items-center mb-1"><div class="fw-bold d-flex align-items-center gap-2"><span class="nst-panel-ico blue"><i class="bi bi-prescription2"></i></span>${alerts.some(a => a.row.Kind === 'PH_SUBST') ? (alerts.some(a => a.row.Kind !== 'PH_SUBST') ? "Doctors' prescriptions · medicine changes" : 'Medicines changed by the pharmacy') : "Doctors' prescriptions"}
                 ${open.length ? `<span class="badge text-bg-danger ms-1 ns-blink-badge">${open.length} to see</span>` : '<span class="badge text-bg-success ms-1">all seen</span>'}</div>
                 ${seen.length ? `<button type="button" class="btn btn-sm btn-link p-0" id="nsSeenToggle">${seen.length} seen today</button>` : ''}</div>
             ${open.map(a => alertRow(a, true)).join('')}
@@ -232,13 +233,15 @@
         if (D) render();
     }
     function alertRow({ row: r, open: url }, isOpen) {
+        const sub = r.Kind === 'PH_SUBST';   // 2716: no View popup; the patient's Medicines tab has the issued items
         return `<div class="ns-alert ${isOpen ? (r.Severity === 'WARNING' ? 'urgent ns-blink' : 'open ns-blink') : 'seen'}">
             <div class="flex-grow-1"><div><b>${E(r.BedNumber || '')}</b> · ${C.canPatient ? `<a href="${E(url)}" class="fw-semibold">${E(r.PatientName)}</a>` : E(r.PatientName)}
-                <span class="small text-muted">· ${E(r.WardName || '')} · ${U.ago(r.CreatedAt)} · ${E(r.CreatedByName || '')}</span>${r.Severity === 'WARNING' ? ' <span class="badge text-bg-danger">urgent</span>' : ''}</div>
+                <span class="small text-muted">· ${E(r.WardName || '')} · ${U.ago(r.CreatedAt)} · ${E(r.CreatedByName || '')}</span>${sub ? ' <span class="badge text-bg-warning"><i class="bi bi-arrow-left-right me-1"></i>medicine changed by pharmacy</span>' : r.Severity === 'WARNING' ? ' <span class="badge text-bg-danger">urgent</span>' : ''}</div>
                 <div class="small">${E(r.Message)}</div>
                 ${isOpen ? '' : `<div class="small text-muted">seen by ${E(r.AckByName || '')} · ${U.ago(r.AckAt)}</div>`}</div>
             <div class="d-flex gap-1 flex-shrink-0">
-                <button type="button" class="btn btn-sm btn-outline-primary ns-view" data-id="${r.AlertId}" title="View the prescription"><i class="bi bi-eye me-1"></i>View</button>
+                ${sub ? (C.canPatient ? `<a class="btn btn-sm btn-outline-primary" href="${E(url)}" title="Open the patient's Medicines tab"><i class="bi bi-capsule me-1"></i>Medicines</a>` : '')
+                      : `<button type="button" class="btn btn-sm btn-outline-primary ns-view" data-id="${r.AlertId}" title="View the prescription"><i class="bi bi-eye me-1"></i>View</button>`}
                 ${isOpen ? `<button type="button" class="btn btn-sm btn-success ns-ack" data-id="${r.AlertId}"><i class="bi bi-check2 me-1"></i>Seen</button>` : ''}</div></div>`;
     }
     async function ack(id, b) {

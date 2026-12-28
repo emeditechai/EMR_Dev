@@ -8,7 +8,30 @@
     string Payer(string p) => p switch { "CASH" => "Cash / Self", "CORPORATE" => "Corporate", "INSURANCE" => "Insurance / TPA", "SCHEME" => "Government scheme", _ => p };
     var asOf = h.D("AsOf") ?? DateTime.Now;
     var heads = Model.Rows.Where(r => r.I("Lines") > 0).ToList();
+    // detailed prints (head / date): one serial number across the bill; latest charge first; "*" = accrued, not yet posted
+    var admDay = h.D("AdmissionAt")?.Date;
+    var sn = 0;
+    string Amt(decimal v) => v != 0 ? EmrCurrency.Number(v) : "";
+    IEnumerable<IGrouping<(int Sort, string Name), System.Text.Json.JsonElement>> ByHead(IEnumerable<System.Text.Json.JsonElement> ls) =>
+        ls.GroupBy(l => (Sort: l.I("HeadSort"), Name: l.S("HeadName"))).OrderBy(g => g.Key.Sort).ThenBy(g => g.Key.Name);
+    IEnumerable<System.Text.Json.JsonElement> Latest(IEnumerable<System.Text.Json.JsonElement> ls) =>
+        ls.OrderByDescending(l => l.D("ChargeAt") ?? DateTime.MinValue).ThenBy(l => l.I("Sort")).ThenBy(l => l.S("ItemName"));
+    void Line(System.Text.Json.JsonElement l, bool byDate)
+    {
+        sn++;
+        var at = l.D("ChargeAt");
+        var when = byDate ? (l.S("Status") != "ACCRUED" && at is { } a && a.TimeOfDay > TimeSpan.Zero ? a.ToString("hh:mm tt") : "") : at?.ToString("dd-MMM-yy") ?? "";
+        <tr><td class="c">@sn</td><td class="nw">@when</td>
+            <td>@l.S("ItemName")@(l.S("Status") == "ACCRUED" ? " *" : "")@if (l.S("ItemCode") is { Length: > 0 } code) { <span class="est-code">@code</span> }</td>
+            <td>@(byDate ? System.Text.RegularExpressions.Regex.Replace(l.S("Detail"), @"^Day \d+ · ", "") : l.S("Detail")) @l.S("DoctorName")</td><td class="r">@l.M("Qty").ToString("0.##")</td><td class="r">@EmrCurrency.Number(l.M("Rate"))</td>
+            <td class="r">@Amt(l.M("Discount"))</td><td class="r">@Amt(l.M("GstAmount"))</td><td class="r">@EmrCurrency.Number(l.M("Net"))</td></tr>
+    }
+    void HeadRow(string name, int count, decimal net)
+    {
+        <tr class="est-head"><td colspan="8">@name <span class="est-n">· @count item@(count == 1 ? "" : "s")</span></td><td class="r">@EmrCurrency.Number(net)</td></tr>
+    }
 }
+@section Styles { <link rel="stylesheet" href="~/css/ipd-estimate-print.css" asp-append-version="true" /> }
 <table class="info">
     <tr><td class="k">Patient</td><td class="b">@h.S("PatientName")</td><td class="k">UHID / IP No.</td><td class="mono">@h.S("PatientCode") / @h.S("IpNo")</td><td class="k">Age / Sex</td><td>@h.S("AgeText") / @h.S("Gender")</td></tr>
     <tr><td class="k">Admitted</td><td>@h.Dt("AdmissionAt")</td><td class="k">Ward / bed</td><td>@h.S("WardName") / @h.S("BedNumber") (@h.S("BedCategoryName"))</td><td class="k">Mobile</td><td>@h.S("PhoneNumber")</td></tr>
@@ -31,27 +54,44 @@
 else
 {
     <div class="sec-h">Summary</div>
-    <table class="grid"><thead><tr><th>Head</th><th class="r">Gross</th><th class="r">Discount</th><th class="r">GST</th><th class="r">Net</th></tr></thead><tbody>
-    @foreach (var r in heads) { <tr><td>@r.S("HeadName")</td><td class="r">@EmrCurrency.Number(r.M("Gross"))</td><td class="r">@EmrCurrency.Number(r.M("Discount"))</td><td class="r">@EmrCurrency.Number(r.M("Gst"))</td><td class="r b">@EmrCurrency.Number(r.M("Net"))</td></tr> }
-    @if (heads.Count == 0) { <tr><td colspan="5">No charges yet.</td></tr> }
+    <table class="grid est-sum"><thead><tr><th class="c">#</th><th>Head</th><th class="r">Gross</th><th class="r">Discount</th><th class="r">GST</th><th class="r">Net</th></tr></thead><tbody>
+    @foreach (var (r, i) in heads.Select((r, i) => (r, i + 1))) { <tr><td class="c">@i</td><td>@r.S("HeadName")</td><td class="r">@EmrCurrency.Number(r.M("Gross"))</td><td class="r">@EmrCurrency.Number(r.M("Discount"))</td><td class="r">@EmrCurrency.Number(r.M("Gst"))</td><td class="r b">@EmrCurrency.Number(r.M("Net"))</td></tr> }
+    @if (heads.Count == 0) { <tr><td colspan="6">No charges yet.</td></tr> }
+    else { <tr class="est-total"><td colspan="2">Total</td><td class="r">@EmrCurrency.Number(heads.Sum(r => r.M("Gross")))</td><td class="r">@EmrCurrency.Number(heads.Sum(r => r.M("Discount")))</td><td class="r">@EmrCurrency.Number(heads.Sum(r => r.M("Gst")))</td><td class="r">@EmrCurrency.Number(heads.Sum(r => r.M("Net")))</td></tr> }
     </tbody></table>
 
     if (Model.Format is "head" or "date")
     {
+        // date-wise: days latest first, each day head-wise with subtotals; head-wise: heads in bill order, charges latest first
         var byDate = Model.Format == "date";
-        var groups = Model.Rows2.GroupBy(l => byDate ? (l.D("ChargeAt")?.ToString("dd-MMM-yyyy") ?? "") : l.S("HeadName"))
-                                .OrderBy(g => byDate ? (g.First().D("ChargeAt") ?? DateTime.MinValue).Ticks : g.First().I("HeadSort"));
-        <div class="sec-h">Details @(byDate ? "by date" : "by head")</div>
-        <table class="grid"><thead><tr><th>Date</th><th>Item</th><th>Details</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">GST</th><th class="r">Amount</th></tr></thead><tbody>
-        @foreach (var g in groups)
+        var lines = Model.Rows2;
+        <div class="sec-h">Details @(byDate ? "by date (latest first)" : "by head")</div>
+        <table class="grid est-lines"><thead><tr><th class="c">#</th><th class="nw">@(byDate ? "Time" : "Date")</th><th>Particulars</th><th>Details / ref.</th><th class="r">Qty</th><th class="r">Rate</th>
+            <th class="r">Disc.</th><th class="r">GST</th><th class="r">Amount</th></tr></thead><tbody>
+        @if (byDate)
         {
-            <tr><td colspan="6" class="b" style="background:#f9fafb">@g.Key</td><td class="r b" style="background:#f9fafb">@EmrCurrency.Number(g.Sum(x => x.M("Net")))</td></tr>
-            foreach (var l in g)
+            foreach (var day in lines.GroupBy(l => l.D("ChargeAt")?.Date ?? DateTime.MinValue).OrderByDescending(g => g.Key))
             {
-                <tr><td>@l.Dt("ChargeAt", "dd-MMM-yy")</td><td>@l.S("ItemName")@(l.S("Status") == "ACCRUED" ? " *" : "")</td><td>@l.S("Detail") @l.S("DoctorName")</td><td class="r">@l.M("Qty").ToString("0.##")</td>
-                    <td class="r">@EmrCurrency.Number(l.M("Rate"))</td><td class="r">@(l.M("GstAmount") > 0 ? l.M("GstAmount").ToString("N2") : "")</td><td class="r">@EmrCurrency.Number(l.M("Net"))</td></tr>
+                var dayNo = admDay is { } ad && day.Key != DateTime.MinValue ? (day.Key - ad).Days + 1 : 0;
+                <tr class="est-day"><td colspan="8">@(day.Key == DateTime.MinValue ? "Undated" : day.Key.ToString("dd-MMM-yyyy, dddd"))@(dayNo > 0 ? $" · Day {dayNo} of stay" : "")<span class="est-lbl">Day total</span></td>
+                    <td class="r">@EmrCurrency.Number(day.Sum(x => x.M("Net")))</td></tr>
+                foreach (var hg in ByHead(day))
+                {
+                    HeadRow(hg.Key.Name, hg.Count(), hg.Sum(x => x.M("Net")));
+                    foreach (var l in Latest(hg)) { Line(l, true); }
+                }
             }
         }
+        else
+        {
+            foreach (var hg in ByHead(lines))
+            {
+                HeadRow(hg.Key.Name, hg.Count(), hg.Sum(x => x.M("Net")));
+                foreach (var l in Latest(hg)) { Line(l, false); }
+            }
+        }
+        @if (lines.Count == 0) { <tr><td colspan="9">No charges yet.</td></tr> }
+        else { <tr class="est-total"><td colspan="8">Total of the charges above (@lines.Count item@(lines.Count == 1 ? "" : "s"))</td><td class="r">@EmrCurrency.Number(lines.Sum(x => x.M("Net")))</td></tr> }
         </tbody></table>
         <div class="note">* accrued: worked out up to the time of this estimate, not yet posted.</div>
     }
@@ -70,6 +110,7 @@ else
             <tr><td class="k">Balance at discharge</td><td class="r">@(t.Prop("ProjectedBalance") is null ? "—" : t.M("ProjectedBalance").Rs())</td></tr>
         }
     </table>
+    <div class="est-words"><b>Bill if discharged now, in words:</b> @EmrCurrency.InWords(t.M("BillNow"))</div>
     <div class="note"><b>PROVISIONAL ESTIMATE – NOT A FINAL BILL.</b> Charges are worked out as of the time above; the final bill may vary with the treatment, stay and investigations.
         @if (Model.Format == "projection") { <span>The estimate till discharge counts the bed and nursing charges at today's rate up to the expected discharge.</span> }</div>
     <div class="sign"><div>Patient / attendant</div><div>Billing department</div></div>

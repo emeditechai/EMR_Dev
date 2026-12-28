@@ -6,8 +6,14 @@ const expected = C.expected;
 if (expected) projectTo.value = Ipd.local(expected);
 let lines = [];
 const tile = (l, v, s, c) => `<div class="col-6 col-lg-3"><div class="ipd-tile ${c}"><div class="lbl">${l}</div><div class="val">${v}</div><div class="sub">${s || ''}</div></div></div>`;
-document.querySelectorAll('#printMenu [data-format]').forEach(a => a.addEventListener('click', () => {
-    a.href = base + 'Print/' + id + '?format=' + a.dataset.format + (projectTo.value ? '&projectTo=' + encodeURIComponent(projectTo.value) : '');
+// prints open with an encrypted address from the server (2717): the tab opens at once (no pop-up block), then goes to it
+document.querySelectorAll('#printMenu [data-format]').forEach(a => a.addEventListener('click', async e => {
+    e.preventDefault();
+    const w = window.open('', '_blank');
+    try {
+        const d = await Ipd.get(base + 'PrintLink?id=' + id + '&format=' + a.dataset.format + (projectTo.value ? '&projectTo=' + encodeURIComponent(projectTo.value) : ''));
+        if (w) w.location.href = d.url; else location.href = d.url;
+    } catch (x) { if (w) w.close(); Ipd.error(x.message); }
 }));
 async function loadLive() {
     try {

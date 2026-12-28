@@ -96,7 +96,8 @@ public class IpdClinicalController(IpdApiClient api, IActionPermissionGuard perm
         var rows = await api.GetAsync("/nursing-station/alerts" + IpdApiClient.Q(("stationId", stationId)));
         return rows.ValueKind != JsonValueKind.Array ? Array.Empty<object>() : rows.EnumerateArray().Select(r => (object)new
         {
-            row = r, open = Url.ActionEncrypted("Patient", "IpdAdmission", new { id = r.I("AdmissionId"), tab = "clinical" })
+            // 2716: a medicine changed by the pharmacy opens the Medicines tab (issued items: receive / not received)
+            row = r, open = Url.ActionEncrypted("Patient", "IpdAdmission", new { id = r.I("AdmissionId"), tab = r.S("Kind") == "PH_SUBST" ? "indent" : "clinical" })
         }).ToList();
     });
 

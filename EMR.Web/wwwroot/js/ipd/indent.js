@@ -134,7 +134,10 @@
                     <div class="small text-muted">${E(r.StoreName || '')}${r.DoctorName ? ' · Dr ' + E(r.DoctorName) : ''}</div>${r.IndentRemarks ? `<div class="small">${E(r.IndentRemarks)}</div>` : ''}
                     ${canCancelAll ? `<button type="button" class="btn btn-link btn-sm text-danger p-0 i-cancel" data-indent="${r.IndentId}" data-no="${E(r.IndentNo)}">Cancel open lines</button>` : ''}` : ''}</td>
                 <td><div class="fw-semibold">${E(r.ItemName)}${r.ScheduleCode ? ` <span class="badge text-bg-light border">Sch ${E(r.ScheduleCode)}</span>` : ''}</div>
-                    <div class="small text-muted">${r.Remarks ? E(r.Remarks) : ''}${r.ReIndentOfNo ? (r.Remarks ? ' · ' : '') + 're-indent of ' + E(r.ReIndentOfNo) : ''}</div>${why ? `<div class="small text-danger">${why}</div>` : ''}</td>
+                    <div class="small text-muted">${r.Remarks ? E(r.Remarks) : ''}${r.ReIndentOfNo ? (r.Remarks ? ' · ' : '') + 're-indent of ' + E(r.ReIndentOfNo) : ''}</div>
+                    ${r.SubItemName ? `<div class="ind-sub"><i class="bi bi-arrow-left-right me-1"></i>Pharmacy changed it to <b>${E(r.SubItemName)}</b>
+                        <div class="small text-muted">${E(r.SubReasonText || '')}${r.SubRemarks ? ': ' + E(r.SubRemarks) : ''}${r.SubBy ? ' · ' + E(r.SubBy) : ''} ${Ipd.dt(r.SubAt)}</div></div>` : ''}
+                    ${why ? `<div class="small text-danger">${why}</div>` : ''}</td>
                 <td class="text-end">${askedText(r)}</td>
                 <td class="text-end">${Number(r.IssuedQty) ? `${q3(r.IssuedQty)} <span class="small text-muted">${E(r.SaleUom || '')}</span>` : '—'}${Number(r.NotIssuedQty) ? `<div class="small text-danger">not ${q3(r.NotIssuedQty)}</div>` : ''}</td>
                 <td>${statusPill(r.Status)}</td>

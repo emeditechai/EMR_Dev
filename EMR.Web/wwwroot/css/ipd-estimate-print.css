@@ -1,0 +1,19 @@
+/* IPD > Current Billing Estimation prints (IpdEstimation/Print): summary total, detailed by date (days latest first, head-wise
+   inside each day) and by head. Kept out of the view so it is not compiled into EMR.Web.dll. */
+.est-sum th.c, .est-sum td.c, .est-lines th.c, .est-lines td.c { width: 24px; text-align: center; }
+.est-lines .nw { white-space: nowrap; width: 58px; }
+.est-lines th.r:nth-last-child(-n+5) { white-space: nowrap; }
+.est-lines td.r { white-space: nowrap; }
+.est-lines tr.est-day td { background: #e5e7eb; font-weight: 700; font-size: 11.5px; border-top: 2px solid #6b7280; }
+.est-lines tr.est-head td { background: #f9fafb; font-weight: 600; padding-left: 14px; }
+.est-lines tr.est-head td.r { padding-left: 6px; }
+.est-n { font-weight: 400; color: #6b7280; font-size: 10.5px; }
+.est-lbl { float: right; font-weight: 600; color: #4b5563; font-size: 10.5px; }
+.est-code { display: block; font-size: 9.5px; color: #6b7280; font-family: Consolas, "Courier New", monospace; }
+.est-sum tr.est-total td, .est-lines tr.est-total td { background: #f3f4f6; font-weight: 700; border-top: 2px solid #111827; }
+.est-lines tr { page-break-inside: avoid; break-inside: avoid; }
+.est-lines thead { display: table-header-group; }
+.est-words { margin-top: 6px; font-size: 11px; text-align: right; }
+@media print {
+    .est-lines tr.est-day td, .est-lines tr.est-head td, .est-sum tr.est-total td, .est-lines tr.est-total td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
