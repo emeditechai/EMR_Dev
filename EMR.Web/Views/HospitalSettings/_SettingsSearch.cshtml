@@ -1,0 +1,11 @@
+@* Search box of Hospital Settings (view and edit): settings-search.js filters the parameters of every tab *@
+<div class="hs-search mb-3" id="hsSearch" role="search">
+    <div class="input-group">
+        <span class="input-group-text bg-white"><i class="bi bi-search text-primary"></i></span>
+        <input type="text" class="form-control" id="hsSearchBox" maxlength="80" autocomplete="off" spellcheck="false"
+               placeholder="Search a parameter in all tabs - e.g. barcode, bill print, discount" aria-label="Search a parameter" />
+        <button type="button" class="btn btn-outline-secondary d-none" id="hsSearchClear" title="Clear (Esc)" aria-label="Clear the search"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="small text-muted mt-1 d-none" id="hsSearchInfo" aria-live="polite"></div>
+</div>
+<script src="~/js/views/HospitalSettings/settings-search.js" asp-append-version="true" defer></script>

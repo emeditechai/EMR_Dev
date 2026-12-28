@@ -1,0 +1,8 @@
+/* Hospital Settings search (view and edit): while searching, the matching parameters of every tab show one below the other */
+.hs-search { max-width:560px; }
+.hs-off { display:none !important; }
+.hs-count { font-size:.65rem; font-weight:700; background:#fff; color:#334155; border:1px solid #cbd5e1; border-radius:1rem; padding:0 .45rem; margin-left:.4rem; }
+.tab-content.hs-searching > .tab-pane { display:block; opacity:1; border-radius:12px; margin-bottom:.75rem; min-height:0; scroll-margin-top:80px; }
+.tab-content.hs-searching > .tab-pane::before { content:attr(data-hs-title); display:block; font-weight:700; font-size:.9rem; color:#1e293b; margin-bottom:.75rem; }
+.hs-searching .lab-param .lp-desc { -webkit-line-clamp:unset; }
+::highlight(hs-match) { background-color:#fde68a; color:#1e293b; }

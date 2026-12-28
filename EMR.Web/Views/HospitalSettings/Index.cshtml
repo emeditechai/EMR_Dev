@@ -5,6 +5,7 @@
 
 @section HeadStyles {
 <link rel="stylesheet" href="~/css/views/HospitalSettings/Index.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/views/HospitalSettings/settings-search.css" asp-append-version="true" />
 }
 
 @* ── Page header ── *@
@@ -164,6 +165,8 @@ else
             </div>
         </div>
     </div>
+
+    <partial name="_SettingsSearch" />
 
     @* ── Module tabs ── *@
     <ul class="nav module-tab-nav mb-0" id="moduleTabs" role="tablist">
