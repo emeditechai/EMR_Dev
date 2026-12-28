@@ -845,6 +845,20 @@ body {
 }
 .auth-login .ar-credit-label { color: #8c86a3; letter-spacing: 0.02em; }
 .auth-login .ar-credit-name { font-weight: 700; letter-spacing: 0.03em; color: #644098; }
+/* login card footer: social media links */
+.auth-login .ar-social { display: flex; justify-content: center; gap: 0.6rem; margin-top: 0.85rem; }
+.auth-login .ar-social a {
+  width: 40px; height: 40px; border-radius: 50%; border: 1px solid #e4deee; background: #fff;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; text-decoration: none;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.auth-login .ar-social-fb { color: #1877f2; }
+.auth-login .ar-social-ig { color: #d62976; }
+.auth-login .ar-social-yt { color: #e60000; }
+.auth-login .ar-social-wa { color: #128c4b; }
+.auth-login .ar-social a:hover, .auth-login .ar-social a:focus-visible { background: currentColor; border-color: currentColor; }
+.auth-login .ar-social a:hover i, .auth-login .ar-social a:focus-visible i { color: #fff; }
+.auth-login .ar-social a:focus-visible { outline: 2px solid #644098; outline-offset: 2px; }
 .auth-login .ar-link { font-size: 0.8rem; color: #644098; }
 .auth-login .ar-link:hover { color: #a8407a; }
 .auth-login .ar-link-strong { font-size: 0.86rem; font-weight: 600; color: #644098; text-decoration: none; }
