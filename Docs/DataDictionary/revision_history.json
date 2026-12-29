@@ -776,5 +776,13 @@
   ],
   "date": "27 Dec 2026",
   "version": "1.71"
+ },
+ {
+  "by": "abhikporel",
+  "changes": [
+   "HospitalSettings: new column(s) DoctorAiEngine"
+  ],
+  "date": "29 Dec 2026",
+  "version": "1.72"
  }
 ]
