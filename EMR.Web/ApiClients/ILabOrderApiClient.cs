@@ -1,3 +1,4 @@
+using EMR.Web.ApiClients.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using EMR.Web.Models.DTOs;
@@ -8,6 +9,8 @@ namespace EMR.Web.ApiClients
     {
         Task<LabOrderResponseDto> CreateOrderAsync(LabOrderRequestDto request);
         Task<IEnumerable<AvailableInvestigationDto>> GetAvailableInvestigationsAsync(int branchId, int? departmentId, int? categoryId, int? subCategoryId, string? gender = null, int? ageInYears = null, string? rateType = "B2C", int? agentId = null);
+        /// <summary>The patient's last OPD bill and the EMR advised tests not billed yet (SQLScripts/2723).</summary>
+        Task<PatientOpdContextDto> GetPatientOpdContextAsync(int companyId, int patientId);
         Task<IEnumerable<DepartmentDto>> GetDepartmentsAsync();
         Task<IEnumerable<CategoryDto>> GetCategoriesAsync(int? departmentId = null);
         Task<IEnumerable<SubCategoryDto>> GetSubCategoriesAsync(int? categoryId = null);

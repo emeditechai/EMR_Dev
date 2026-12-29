@@ -113,7 +113,7 @@ public class PatientPortalService(IDbConnectionFactory factory) : IPatientPortal
                        COALESCE(MAX(CASE WHEN tf.FieldName = 'Final Diagnosis' THEN NULLIF(j.[value], '') END),
                                 MAX(CASE WHEN tf.FieldName = 'Provisional Diagnosis' THEN NULLIF(j.[value], '') END)) AS Diagnosis,
                        MAX(CASE WHEN tf.FieldName = 'Advice' THEN j.[value] END) AS Advice,
-                       MAX(CASE WHEN tf.FieldType = 'Medication' THEN j.[value] END) AS Medicines
+                       STRING_AGG(CASE WHEN tf.FieldType = 'Medication' THEN j.[value] END, ',') AS Medicines   -- a template may have several medication lists
                   FROM OPENJSON(CASE WHEN ISJSON(e.EmrDataJson) = 1 THEN e.EmrDataJson ELSE '{}' END) j
                   JOIN EmrTemplateFields tf ON CAST(tf.FieldId AS NVARCHAR(20)) = j.[key]
                  WHERE ISNULL(j.[value], '') <> '') f

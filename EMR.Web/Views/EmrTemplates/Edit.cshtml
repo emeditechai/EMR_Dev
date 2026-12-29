@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="~/css/views/EmrTemplates/Edit.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/views/EmrTemplates/TemplateInfo.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/views/EmrTemplates/template-ai.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/views/EmrTemplates/designer.css" asp-append-version="true" />
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -37,6 +38,8 @@
     @if (createMode) { <partial name="_CopyFrom" /> }
     <input type="hidden" asp-for="TemplateId" />
     <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+    @{ var canvasErrors = ViewData.ModelState.Where(x => x.Key.StartsWith("Sections", StringComparison.Ordinal)).SelectMany(x => x.Value!.Errors).Select(e => e.ErrorMessage).Distinct().ToList(); }
+    @if (canvasErrors.Count > 0) { <div class="alert alert-danger mb-3">The template was not saved. @string.Join(" ", canvasErrors)</div> }
 
     @* ── Template Details Panel ── *@
     <partial name="_TemplateInfo" model="Model" />
@@ -49,7 +52,7 @@
                 <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-layout-three-columns me-2 text-primary"></i>EMR Sections & Fields Canvas</h4>
             </div>
 
-            <div id="sectionsContainer" class="mb-4">
+            <div id="sectionsContainer" class="mb-4" data-new="@(createMode && Model.Sections.Count == 0 ? "1" : "0")">
                 @* Pre-render existing sections and fields from server *@
                 @for (int sIdx = 0; sIdx < Model.Sections.Count; sIdx++)
                 {
@@ -180,7 +183,7 @@
     <div class="selected-items-container d-flex @(isMedField ? "flex-column" : "flex-wrap") gap-1 mb-2 p-1 border rounded bg-light" style="min-height: 32px;">
         @if (!string.IsNullOrWhiteSpace(medItems))
         {
-            var items = medItems.Split(',', StringSplitOptions.RemoveEmptyEntries);
+            var items = EMR.Common.EmrListValue.Split(medItems);
             foreach (var item in items)
             {
                 var parts = item.Split('|');
@@ -380,7 +383,7 @@
                             </div>
                             <div class="text-center py-3 border border-dashed rounded-3 mt-1 bg-light text-muted small empty-fields-msg @(sec.Fields.Any() ? "d-none" : "")">
                                 <i class="bi bi-plus-square d-block fs-4 mb-1 opacity-75"></i>
-                                Drag field types here from the toolbox
+                                Drag a field here, or use Add field below
                             </div>
                         </div>
                     </div>
@@ -399,7 +402,9 @@
             <div class="card toolbox-card shadow-sm border-0">
                 <div class="card-header bg-white py-3 border-bottom">
                     <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-tools text-primary me-2"></i>Toolbox</h5>
-                    <small class="text-muted d-block mt-1">Drag fields to sections, or click to add them directly</small>
+                    <small class="text-muted d-block mt-1">Click to add to the section below, or drag to any place</small>
+                    <label for="etTarget" class="form-label small fw-semibold mt-2 mb-1">Add to section</label>
+                    <select id="etTarget" class="form-select form-select-sm"></select>
                 </div>
                 <div class="card-body">
                     <button type="button" class="btn btn-primary w-100 mb-4" id="btnAddSection">
@@ -539,7 +544,7 @@
             </div>
             <div class="text-center py-3 border border-dashed rounded-3 mt-1 bg-light text-muted small empty-fields-msg">
                 <i class="bi bi-plus-square d-block fs-4 mb-1 opacity-75"></i>
-                Drag field types here from the toolbox
+                Drag a field here, or use Add field below
             </div>
         </div>
     </div>
@@ -581,6 +586,7 @@
     @if (createMode) { <script src="~/js/emr-template-copyfrom.js" asp-append-version="true"></script> }
     <script src="~/lib/quill/quill.min.js"></script>
     <script src="~/js/emr-templates-edit.js" asp-append-version="true"></script>
+    <script src="~/js/emr-template-designer.js" asp-append-version="true"></script>
     @* per field Voice + AI role (SQLScripts/2713): the saved values of the rows above, in page order *@
     <script>window.EmrTemplateAi = { init: @Json.Serialize(Model.Sections.Select(s => s.Fields.Select(f => new { v = f.VoiceEnabled, r = f.AiRole }))) };</script>
     <script src="~/js/emr-template-ai.js" asp-append-version="true"></script>

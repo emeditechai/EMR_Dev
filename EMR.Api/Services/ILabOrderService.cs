@@ -7,6 +7,7 @@ namespace EMR.Api.Services
     {
         Task<LabOrderResponse> CreateOrderAsync(LabOrderRequest request, int userId);
         Task<IEnumerable<AvailableInvestigationDto>> GetAvailableInvestigationsAsync(int branchId, int? departmentId, int? categoryId, int? subCategoryId, string? gender = null, int? ageInYears = null, string? rateType = "B2C", int? agentId = null);
+        Task<PatientOpdContextDto> GetPatientOpdContextAsync(int companyId, int patientId);
         Task<IEnumerable<DepartmentDto>> GetDepartmentsAsync();
         Task<IEnumerable<CategoryDto>> GetCategoriesAsync(int? departmentId = null);
         Task<IEnumerable<SubCategoryDto>> GetSubCategoriesAsync(int? categoryId = null);

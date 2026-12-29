@@ -58,7 +58,7 @@
             box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.22) !important;
             outline: 0 !important;
         }
-        .select2-container--bootstrap-5 .select2-results__options {
+        .select2-container--bootstrap-5 .select2-results__options:not(.select2-results__options--nested) {
             max-height: 280px;
             padding: 4px;
         }

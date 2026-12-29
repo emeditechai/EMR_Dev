@@ -223,10 +223,10 @@ public sealed partial class DoctorAiService(IDbConnectionFactory db, AiServerCli
                         v.Diagnoses.AddRange(SplitList(StripHtml(r.Value)).Where(d => d.Length is >= 3 and <= 80));
                         break;
                     case "INVESTIGATION":
-                        v.Tests.AddRange(r.Value.Split(',').Select(ParseItem).OfType<PastItem>());
+                        v.Tests.AddRange(EMR.Common.EmrListValue.Split(r.Value).Select(ParseItem).OfType<PastItem>());
                         break;
                     case "MEDICATION":
-                        v.Medicines.AddRange(r.Value.Split(',').Select(ParseItem).OfType<PastItem>());
+                        v.Medicines.AddRange(EMR.Common.EmrListValue.Split(r.Value).Select(ParseItem).OfType<PastItem>());
                         break;
                 }
             }

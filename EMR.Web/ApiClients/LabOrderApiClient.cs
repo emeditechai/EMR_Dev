@@ -58,6 +58,9 @@ namespace EMR.Web.ApiClients
             return await response.Content.ReadFromJsonAsync<IEnumerable<AvailableInvestigationDto>>();
         }
 
+        public async Task<PatientOpdContextDto> GetPatientOpdContextAsync(int companyId, int patientId) =>
+            await httpClient.GetFromJsonAsync<PatientOpdContextDto>($"api/LabOrders/patient-opd-context?companyId={companyId}&patientId={patientId}") ?? new();
+
         public async Task<IEnumerable<DepartmentDto>> GetDepartmentsAsync()
         {
             var response = await httpClient.GetAsync("api/LabOrders/departments");

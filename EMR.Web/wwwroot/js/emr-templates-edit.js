@@ -1,3 +1,5 @@
+// EMR template designer, core (Create, Copy and Edit use the same page). Adding in place, moving, copying and the checks on
+// save are in emr-template-designer.js, which uses window.EmrTemplateDesigner below.
 // Moved out of Views/EmrTemplates/Edit.cshtml (kept the views under the compiler's string-literal limit); no Razor code inside.
         // Track the active section element
         let activeSectionEl = null;
@@ -6,6 +8,7 @@
             $('.section-card').removeClass('active-section');
             activeSectionEl = $(el);
             activeSectionEl.addClass('active-section');
+            document.dispatchEvent(new CustomEvent('et:section'));
         }
 
         $(document).ready(function() {
@@ -24,6 +27,13 @@
             const loadedSections = sectionsContainer.children('.section-card');
             if (loadedSections.length > 0) {
                 selectSection(loadedSections.first());
+            }
+
+            // a new, blank template starts with two sections
+            else if (sectionsContainer.attr('data-new') === '1') {
+                addField(addSection('History Taking'), 'Chief Complaint', 'TextArea', false);
+                addField(addSection('Systemic Examination'), 'Heart Sounds', 'Text', false);
+                selectSection(sectionsContainer.children('.section-card').first());
             }
 
             // Run initial index updates since we loaded server-side HTML
@@ -60,15 +70,7 @@
             $('.field-row[data-field-type="ImageUpload"]').each(function() { initImageUpload($(this)); });
             $('.field-row[data-field-type="FileUpload"]').each(function() { initFileUpload($(this)); });
 
-            // Prevent accidental drag when interacting with media content
-            sectionsContainer.on('dragstart', '.field-media-content', function(e) { e.stopPropagation(); });
-
-            // Toolbox Add Section
-            $('#btnAddSection').click(function() {
-                addSection('');
-            });
-
-            function addSection(defaultName) {
+            function addSection(defaultName, afterCard) {
                 const sectionIndex = sectionsContainer.children().length;
                 let html = sectionHtmlTemplate.replace(/{sectionIndex}/g, sectionIndex);
                 const el = $(html);
@@ -77,11 +79,10 @@
                     el.find('.section-name-input').val(defaultName);
                 }
                 
-                sectionsContainer.append(el);
+                if (afterCard && afterCard.length) afterCard.after(el); else sectionsContainer.append(el);
                 selectSection(el);
-                
-                setupDropZone(el.find('.drop-zone'));
                 updateIndices();
+                return el;
             }
 
             // Remove section
@@ -115,30 +116,22 @@
                 });
             });
 
-            // Toolbox Item Click (Append field directly to active section)
-            $('.tool-item').click(function() {
-                const type = $(this).data('type');
-                
-                if (!activeSectionEl || activeSectionEl.closest('body').length === 0) {
-                    const lastSec = sectionsContainer.children('.section-card').last();
-                    if (lastSec.length > 0) {
-                        selectSection(lastSec);
-                    } else {
-                        addSection('New Section');
-                    }
-                }
-                
-                addField(activeSectionEl, '', type, false);
-            });
+            // the new row before `before` (a field row of this section), or at the end of the section
+            function placeRow(container, el, before) {
+                if (before && container[0].contains(before)) $(before).before(el); else container.append(el);
+            }
 
-            function addField(secCard, defaultFieldName, defaultFieldType, isRequired) {
+            // adds a field to a section; before: the field row it goes in front of (none = at the end). Returns the new row.
+            function addField(secCard, defaultFieldName, defaultFieldType, isRequired, before) {
                 if (defaultFieldType === 'Investigation' || defaultFieldType === 'Medication') {
-                    addInvestigationOrMedicationField(secCard, defaultFieldName, defaultFieldType);
-                    return;
+                    const listRow = addInvestigationOrMedicationField(secCard, defaultFieldName || (defaultFieldType === 'Investigation' ? 'Investigations' : 'Medications'), defaultFieldType, before);
+                    if (isRequired) listRow.find('.field-required-checkbox').prop('checked', true);
+                    return listRow;
                 }
                 if (['ImageUpload', 'Paint', 'FileUpload', 'RichText'].includes(defaultFieldType)) {
-                    addMediaField(secCard, defaultFieldName, defaultFieldType);
-                    return;
+                    const mediaRow = addMediaField(secCard, defaultFieldName, defaultFieldType, before);
+                    if (isRequired) mediaRow.find('.field-required-checkbox').prop('checked', true);
+                    return mediaRow;
                 }
 
                 const fieldsContainer = secCard.find('.fields-container');
@@ -165,11 +158,11 @@
                 
                 el.attr('data-field-type', defaultFieldType);
                 
-                fieldsContainer.append(el);
+                placeRow(fieldsContainer, el, before);
                 emptyMsg.addClass('d-none');
                 
-                setupFieldDragDrop(el);
                 updateIndices();
+                return el;
             }
 
             // Remove field
@@ -179,7 +172,7 @@
                 $(this).closest('.field-row').remove();
                 
                 const container = secCard.find('.fields-container');
-                if (container.children().length === 0) {
+                if (container.children('.field-row').length === 0) {
                     secCard.find('.empty-fields-msg').removeClass('d-none');
                 }
                 
@@ -356,107 +349,10 @@
                 }
             }
 
-            // ── DRAG AND DROP INTEGRATION ──
-
-            // 1. Toolbox Draggable
-            document.querySelectorAll('.tool-item').forEach(item => {
-                item.addEventListener('dragstart', function(e) {
-                    e.dataTransfer.setData('text/plain', this.dataset.type);
-                    e.dataTransfer.effectAllowed = 'copy';
-                });
-            });
-
-            // 2. Drop Zone Setup
-            function setupDropZone(zone) {
-                const el = zone[0];
-                
-                el.addEventListener('dragover', function(e) {
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = 'copy';
-                    $(this).addClass('drag-over');
-                });
-                
-                el.addEventListener('dragenter', function(e) {
-                    e.preventDefault();
-                    $(this).addClass('drag-over');
-                });
-                
-                el.addEventListener('dragleave', function() {
-                    $(this).removeClass('drag-over');
-                });
-                
-                el.addEventListener('drop', function(e) {
-                    e.preventDefault();
-                    $(this).removeClass('drag-over');
-                    
-                    const type = e.dataTransfer.getData('text/plain');
-                    if (type) {
-                        const secCard = $(this).closest('.section-card');
-                        selectSection(secCard);
-                        
-                        const draggingFieldId = e.dataTransfer.getData('field-id');
-                        if (draggingFieldId) {
-                            const fieldRow = $('#' + draggingFieldId);
-                            if (fieldRow.length > 0) {
-                                $(this).append(fieldRow);
-                                secCard.find('.empty-fields-msg').addClass('d-none');
-                                updateIndices();
-                            }
-                        } else {
-                            addField(secCard, '', type, false);
-                        }
-                    }
-                });
-            }
-
-            // 3. Field Sorting Setup
-            let draggedField = null;
-
-            function setupFieldDragDrop(fieldRow) {
-                const row = fieldRow[0];
-                const id = 'field_row_' + Math.random().toString(36).substr(2, 9);
-                fieldRow.attr('id', id);
-                
-                row.addEventListener('dragstart', function(e) {
-                    draggedField = this;
-                    e.dataTransfer.setData('text/plain', this.dataset.fieldType);
-                    e.dataTransfer.setData('field-id', this.id);
-                    e.dataTransfer.effectAllowed = 'move';
-                    setTimeout(() => this.classList.add('dragging'), 0);
-                });
-                
-                row.addEventListener('dragend', function() {
-                    this.classList.remove('dragging');
-                    draggedField = null;
-                    updateIndices();
-                });
-
-                row.addEventListener('dragover', function(e) {
-                    e.preventDefault();
-                    if (!draggedField || draggedField === this) return;
-                    
-                    const container = this.parentNode;
-                    const bounding = this.getBoundingClientRect();
-                    const offset = e.clientY - bounding.top - bounding.height / 2;
-                    
-                    if (offset < 0) {
-                        container.insertBefore(draggedField, this);
-                    } else {
-                        container.insertBefore(draggedField, this.nextSibling);
-                    }
-                });
-            }
-
-            // Apply drag drop setup on initial rows
-            $('.drop-zone').each(function() {
-                setupDropZone($(this));
-            });
-            $('.field-row').each(function() {
-                setupFieldDragDrop($(this));
-            });
-
             // Regenerate input names
             function updateIndices() {
+                // new sections and fields have no id yet: an empty number was refused by the server without a message
+                sectionsContainer.find('.section-id-input, .field-id-input').each(function() { if (!this.value) this.value = '0'; });
                 sectionsContainer.children('.section-card').each(function(sIdx, secEl) {
                     const sec = $(secEl);
                     sec.attr('data-section-index', sIdx);
@@ -534,7 +430,8 @@
                         optionsInput.attr('name', `Sections[${sIdx}].Fields[${fIdx}].OptionsString`);
                         
                         f.find('.field-required-checkbox').attr('name', `Sections[${sIdx}].Fields[${fIdx}].IsRequired`);
-                        f.find('.field-required-hidden').attr('name', `Sections[${sIdx}].Fields[${fIdx}].IsRequired`);
+                        // by name too: the saved rows' hidden box has no class, and a stale name switched another field's Required off
+                        f.find('.field-required-hidden, input[type="hidden"][name$=".IsRequired"]').attr('name', `Sections[${sIdx}].Fields[${fIdx}].IsRequired`);
                     });
                 });
             }
@@ -542,6 +439,7 @@
             // Bind preview events
             $('#btnPreviewTemplate, #btnPreviewTemplateBottom').click(showTemplatePreview);
 
+            const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
             function showTemplatePreview() {
                 const templateName = $('#TemplateName').val().trim() || 'Untitled EMR Template';
                 const description = $('#Description').val().trim();
@@ -583,7 +481,7 @@
                     `;
                 } else {
                     sections.each(function() {
-                        const secName = $(this).find('.section-name-input').val().trim() || 'Unnamed Section';
+                        const secName = esc($(this).find('.section-name-input').val().trim()) || 'Unnamed Section';
                         const fields = $(this).find('.fields-container').children('.field-row');
                         
                         html += `
@@ -599,7 +497,7 @@
                         } else {
                             html += `<div class="row g-3">`;
                             fields.each(function() {
-                                const fieldName = $(this).find('.field-name-input').val().trim() || 'Label';
+                                const fieldName = esc($(this).find('.field-name-input').val().trim()) || 'Label';
                                 const fieldType = $(this).attr('data-field-type') || 'Text';
                                 const isRequired = $(this).find('.field-required-checkbox').is(':checked');
                                 const reqAsterisk = isRequired ? '<span class="text-danger">*</span>' : '';
@@ -696,6 +594,17 @@
                                             <div class="p-2 small text-muted bg-white" style="min-height: 60px;">Rich text content area...</div>
                                         </div>`;
                                         break;
+                                    case 'Investigation':
+                                    case 'Medication': {
+                                        const med = fieldType === 'Medication';
+                                        const items = $(this).find('.selected-item-tag').map((_, t) => `<span class="badge bg-light text-dark border">${esc($(t).attr('data-item-text'))}</span>`).get().join('');
+                                        html += `<div class="p-2 border rounded bg-white">
+                                            ${items ? `<div class="d-flex flex-wrap gap-1 mb-2">${items}</div>` : ''}
+                                            <div class="input-group input-group-sm"><span class="input-group-text bg-light"><i class="bi ${med ? 'bi-capsule text-warning' : 'bi-eyedropper text-success'}"></i></span>
+                                                <input type="text" class="form-control" placeholder="${med ? 'Search medications...' : 'Search investigations...'}" disabled /></div>
+                                        </div>`;
+                                        break;
+                                    }
                                     default:
                                         html += `<input type="text" class="form-control form-control-sm" disabled />`;
                                 }
@@ -718,7 +627,7 @@
             }
 
             // Investigation / Medication special field rows
-            function addInvestigationOrMedicationField(secCard, defaultFieldName, defaultFieldType) {
+            function addInvestigationOrMedicationField(secCard, defaultFieldName, defaultFieldType, before) {
                 const fieldsContainer = secCard.find('.fields-container');
                 const emptyMsg = secCard.find('.empty-fields-msg');
 
@@ -779,17 +688,25 @@
 
                 const el = $(`
                     <div class="field-row p-2 mb-2 border rounded-2 bg-white" data-field-type="${defaultFieldType}" draggable="true">
+                        <input type="hidden" class="field-id-input" />
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <div class="d-flex align-items-center gap-2">
                                 <i class="bi bi-grip-vertical text-muted" style="cursor:grab;"></i>
                                 <span class="badge bg-${fieldTypeColor}-subtle text-${fieldTypeColor}-emphasis border border-${fieldTypeColor}-subtle field-type-badge">
                                     <i class="${fieldTypeIcon} me-1"></i>${fieldTypeName}
                                 </span>
-                                <input type="text" class="form-control form-control-sm field-name-input" placeholder="Section label (e.g. Ordered Medications)" value="${defaultFieldName}" style="max-width: 220px;" />
+                                <input type="text" class="form-control form-control-sm field-name-input" placeholder="Section label (e.g. Ordered Medications)" style="max-width: 220px;" required />
                             </div>
-                            <button type="button" class="btn btn-sm btn-link text-danger p-1 btn-remove-field">
-                                <i class="bi bi-x-circle-fill fs-5"></i>
-                            </button>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input field-required-checkbox" type="checkbox" role="switch" value="true" />
+                                    <input type="hidden" class="field-required-hidden" value="false" />
+                                    <label class="form-check-label text-secondary small">Required</label>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-link text-danger p-1 btn-remove-field" title="Remove Field">
+                                    <i class="bi bi-x-circle-fill fs-5"></i>
+                                </button>
+                            </div>
                         </div>
                         ${configPanel}
                         <div class="${itemsContainerClass}" style="min-height: 32px;"></div>
@@ -800,19 +717,20 @@
                     </div>
                 `);
 
-                fieldsContainer.append(el);
+                el.find('.field-name-input').val(defaultFieldName || '');
+                placeRow(fieldsContainer, el, before);
                 emptyMsg.addClass('d-none');
 
                 // Init tag editors on the new element
                 el.find('.tag-editor-wrap').each(function() { initTagEditor($(this), el); });
 
                 setupAutoSuggest(el, defaultFieldType);
-                setupFieldDragDrop(el);
                 updateIndices();
+                return el;
             }
 
             // ── MEDIA FIELD BUILDER ──────────────────────────────────
-            function addMediaField(secCard, defaultFieldName, fieldType) {
+            function addMediaField(secCard, defaultFieldName, fieldType, before) {
                 const fieldsContainer = secCard.find('.fields-container');
                 const emptyMsg = secCard.find('.empty-fields-msg');
 
@@ -904,7 +822,7 @@
                                 <span class="badge bg-${cfg.color}-subtle text-${cfg.color}-emphasis border border-${cfg.color}-subtle field-type-badge">
                                     <i class="${cfg.icon} me-1"></i>${cfg.label}
                                 </span>
-                                <input type="text" class="form-control form-control-sm field-name-input" placeholder="Field label" value="${defaultFieldName}" style="max-width: 220px;" required />
+                                <input type="text" class="form-control form-control-sm field-name-input" placeholder="Field label" style="max-width: 220px;" required />
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 <div class="form-check form-switch mb-0">
@@ -921,11 +839,12 @@
                     </div>
                 `);
 
-                fieldsContainer.append(el);
+                el.find('.field-name-input').val(defaultFieldName || '');
+                placeRow(fieldsContainer, el, before);
                 emptyMsg.addClass('d-none');
                 initMediaField(el, fieldType);
-                setupFieldDragDrop(el);
                 updateIndices();
+                return el;
             }
 
             function initMediaField(el, fieldType) {
@@ -1206,46 +1125,9 @@
             }
 
 
-            // Form Submit validations
-            $('#templateForm').submit(function(e) {
-                let isValid = true;
-                
-                if (sectionsContainer.children('.section-card').length === 0) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Empty Template',
-                        text: 'Please add at least one section.'
-                    });
-                    isValid = false;
-                }
-                
-                sectionsContainer.children('.section-card').each(function() {
-                    const secName = $(this).find('.section-name-input').val().trim();
-                    if (!secName) {
-                        Swal.fire({
-                            icon: 'warning',
-                            title: 'Validation Error',
-                            text: 'All sections must have a name.'
-                        });
-                        isValid = false;
-                        return false;
-                    }
-                    
-                    const fields = $(this).find('.fields-container').children('.field-row');
-                    if (fields.length === 0) {
-                        Swal.fire({
-                            icon: 'warning',
-                            title: 'Empty Section',
-                            text: `Please add at least one field to section "${secName}".`
-                        });
-                        isValid = false;
-                        return false;
-                    }
-                });
-                
-                if (!isValid) {
-                    e.preventDefault();
-                }
-            });
+            // used by emr-template-designer.js
+            window.EmrTemplateDesigner = {
+                addSection, addField, updateIndices, selectSection, initQuillEditor,
+                activeSection: () => (activeSectionEl && activeSectionEl.closest('body').length ? activeSectionEl : null)
+            };
         });
-    

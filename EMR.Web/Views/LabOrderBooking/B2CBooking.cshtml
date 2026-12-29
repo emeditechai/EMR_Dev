@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="~/lib/select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.min.css" />
     <link rel="stylesheet" href="~/lib/leaflet/dist/leaflet.css" />
     <link rel="stylesheet" href="~/css/views/LabOrderBooking/B2CBooking.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/views/LabOrderBooking/_InvestigationDropdown.css" asp-append-version="true" />
 }
 
 <div class="lab-pagehead">
@@ -91,6 +92,8 @@
                     <span id="loadedPatientBadge" class="badge text-bg-primary ms-2 font-monospace d-none"></span>
                     @* membership card of the patient (SQLScripts/2236): card no, points available and their value *@
                     <span id="loadedMemberBadge" class="badge ms-1 d-none" style="background:#fff7ed;color:#9a3412;border:1px solid #fdba74;font-weight:600;"></span>
+                    @* the patient's last OPD bill (SQLScripts/2723) *@
+                    <span id="loadedOpdBadge" class="badge ms-1 d-none" style="background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd;font-weight:600;"></span>
                     <span id="loadedPkgCoverBadge" class="badge ms-1 d-none text-bg-info" style="font-weight:600;"></span>
                 </h6>
                 <small class="text-muted">Basic personal, contact and address information</small>
@@ -619,36 +622,6 @@
                 </div>
             </div>
 
-            <!-- Search & Select Box -->
-            <div class="mb-3">
-                <label class="form-label fw-bold text-dark small mb-1.5 d-flex justify-content-between align-items-center">
-                    <span>
-                        <i class="bi bi-search text-primary me-1"></i>Search & Add Investigation / Profile
-                        <span class="text-danger">*</span>
-                        <button type="button" id="btnComplianceUpload" class="btn btn-sm btn-outline-primary ms-2 py-0 px-2" disabled title="No compliance documents are required for the tests currently added">
-                            <i class="bi bi-file-earmark-arrow-up"></i>
-                        </button>
-                        @if (aiBilling)
-                        {
-                            <button type="button" id="btnRxAssist" asp-permission="LAB.LABORDERBOOKING.B2CBOOKING:AI_ASSIST"
-                                    class="btn btn-sm btn-rx-ai ms-1 py-0 px-2" title="AI assist: upload a prescription and get the tests it asks for">
-                                <i class="bi bi-stars me-1"></i>AI
-                            </button>
-                        }
-                        @* misc charges (Home Collection / Misc) billed with the tests - SQLScripts/2240 *@
-                        <button type="button" id="btnMiscCharges" class="btn btn-sm btn-outline-success ms-1 py-0 px-2" title="Add Home Collection / Misc charges to this bill">
-                            <i class="bi bi-cash-coin me-1"></i>Misc Charges
-                        </button>
-                    </span>
-                    <span class="badge bg-light text-muted border fw-normal" style="font-size:0.75rem;">
-                        Use <kbd class="bg-white border text-dark px-1">↑</kbd> <kbd class="bg-white border text-dark px-1">↓</kbd> & <kbd class="bg-white border text-dark px-1">↵ Enter</kbd> or click to add
-                    </span>
-                </label>
-                <div class="position-relative">
-                    <select id="ddlInvestigations" class="form-select s2-search"></select>
-                </div>
-            </div>
-
             <!-- Selected Tests Table Card -->
             <div class="card border border-slate-200 rounded-3 overflow-hidden mb-2 shadow-2xs">
                 <div class="card-header bg-white py-2.5 px-3 border-bottom d-flex justify-content-between align-items-center">
@@ -678,6 +651,37 @@
                         </tbody>
                     </table>
                 </div>
+                @* the search sits under the tests added so far, so its list never covers them (js/lab-investigation-dropdown.js) *@
+                <div class="inv-search">
+                    <label class="form-label fw-bold text-dark small mb-1.5 d-flex justify-content-between align-items-center">
+                        <span>
+                            <i class="bi bi-search text-primary me-1"></i>Search & Add Investigation / Profile
+                            <span class="text-danger">*</span>
+                            <button type="button" id="btnComplianceUpload" class="btn btn-sm btn-outline-primary ms-2 py-0 px-2" disabled title="No compliance documents are required for the tests currently added">
+                                <i class="bi bi-file-earmark-arrow-up"></i>
+                            </button>
+                            @if (aiBilling)
+                            {
+                                <button type="button" id="btnRxAssist" asp-permission="LAB.LABORDERBOOKING.B2CBOOKING:AI_ASSIST"
+                                        class="btn btn-sm btn-rx-ai ms-1 py-0 px-2" title="AI assist: upload a prescription and get the tests it asks for">
+                                    <i class="bi bi-stars me-1"></i>AI
+                                </button>
+                            }
+                            @* misc charges (Home Collection / Misc) billed with the tests - SQLScripts/2240 *@
+                            <button type="button" id="btnMiscCharges" class="btn btn-sm btn-outline-success ms-1 py-0 px-2" title="Add Home Collection / Misc charges to this bill">
+                                <i class="bi bi-cash-coin me-1"></i>Misc Charges
+                            </button>
+                        </span>
+                        <span class="badge bg-light text-muted border fw-normal" style="font-size:0.75rem;">
+                            Use <kbd class="bg-white border text-dark px-1">↑</kbd> <kbd class="bg-white border text-dark px-1">↓</kbd> & <kbd class="bg-white border text-dark px-1">↵ Enter</kbd> or click to add
+                        </span>
+                    </label>
+                    <div class="position-relative">
+                        <select id="ddlInvestigations" class="form-select s2-search"></select>
+                    </div>
+                </div>
+                @* tests the doctor advised in the EMR (SQLScripts/2723), js/lab-emr-advised.js *@
+                <div id="emrSuggest" class="ais-box" aria-live="polite" data-url="@Url.Action("PatientOpdContext", "LabOrderBooking")"></div>
                 <!-- Summary bar inside card footer -->
                 <div class="card-footer bg-white py-2.5 px-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <div class="text-muted small">
@@ -972,6 +976,7 @@
     <script src="~/js/date-entry.js" asp-append-version="true"></script>
     <partial name="_IdDocumentPreview" />
     <script src="~/lib/select2/dist/js/select2.min.js"></script>
+    <script src="~/js/lab-investigation-dropdown.js" asp-append-version="true"></script>
     <script src="~/lib/leaflet/dist/leaflet.js"></script>
     <script src="~/js/lab-compliance-docs.js" asp-append-version="true"></script>
     <script src="~/js/lab/lmp-field.js" asp-append-version="true"></script>
@@ -1106,45 +1111,6 @@
             $('#AgeYears').on('change blur input', onDemographicsChanged);
             setInterval(onDemographicsChanged, 700);
 
-            function formatInvestigationOption(opt) {
-                if (!opt.id) return null;
-                var $elem = $(opt.element);
-                var isProfile = $elem.attr('data-is-profile') === '1';
-                var isPackage = $elem.attr('data-is-package') === '1';
-                var code = $elem.attr('data-code') || '';
-                var name = $elem.attr('data-name') || opt.text;
-                var tat = $elem.attr('data-tat');
-                var price = parseFloat($elem.attr('data-price')) || 0;
-                var sample = $elem.attr('data-sample');
-
-                var badgeHtml = isPackage
-                    ? '<span class="badge bg-success-subtle text-success border border-success-subtle ms-2" style="font-size:0.7rem;vertical-align:middle;padding:0.2rem 0.5rem;border-radius:4px;"><i class="bi bi-box me-1"></i>Package</span>'
-                    : (isProfile
-                        ? '<span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2" style="font-size:0.7rem;vertical-align:middle;padding:0.2rem 0.5rem;border-radius:4px;"><i class="bi bi-layers me-1"></i>Profile</span>'
-                        : '<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle ms-2" style="font-size:0.7rem;vertical-align:middle;padding:0.2rem 0.5rem;border-radius:4px;"><i class="bi bi-file-earmark-medical me-1"></i>Investigation</span>');
-                
-                var isOutsourced = $elem.attr('data-outsourced') === '1';
-                var outsourcedHtml = isOutsourced ? '<span class="badge bg-warning-subtle text-warning border border-warning-subtle ms-2" style="font-size:0.7rem;vertical-align:middle;padding:0.2rem 0.5rem;border-radius:4px;"><i class="bi bi-box-arrow-up-right me-1"></i>Outsourced</span>' : '';
-
-                var sampleHtml = sample ? `<span class="badge bg-info-subtle text-info border border-info-subtle ms-2" style="font-size:0.7rem;vertical-align:middle;padding:0.2rem 0.5rem;border-radius:4px;"><i class="bi bi-droplet me-1"></i>${sample}</span>` : '';
-                var tatHtml = tat ? `<span class="badge bg-light text-secondary border ms-2" style="font-size:0.72rem;"><i class="bi bi-clock me-1"></i>${tat} hrs</span>` : '';
-                var priceHtml = `<span class="fw-bold font-monospace text-success ms-auto ps-3" style="font-size:0.95rem;">${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(price)}</span>`;
-
-                return $(`
-                    <div class="d-flex align-items-center justify-content-between w-100 py-0.5">
-                        <div class="d-flex align-items-center flex-wrap">
-                            <span class="badge bg-light text-primary font-monospace border px-1.5 py-1 me-2">${code}</span>
-                            <span class="fw-semibold text-dark">${name}</span>
-                            ${badgeHtml}
-                            ${outsourcedHtml}
-                            ${sampleHtml}
-                            ${tatHtml}
-                        </div>
-                        ${priceHtml}
-                    </div>
-                `);
-            }
-
             function formatInvestigationSelection(opt) {
                 if (!opt.id) return opt.text;
                 var $elem = $(opt.element);
@@ -1165,9 +1131,10 @@
                 width: '100%',
                 placeholder: '-- Search by Test Code or Investigation Name --',
                 allowClear: true,
-                templateResult: formatInvestigationOption,
+                ...LabInvestigationDropdown(),
                 templateSelection: formatInvestigationSelection
             });
+            LabInvestigationDropdown.keepBelow('#ddlInvestigations');
 
             // Initial load of investigations
             loadInvestigations();
@@ -1195,9 +1162,9 @@
                     if (res.isSuccess && res.data && res.data.length > 0) {
                         $('#lblAvailCount').text(res.data.length);
 
-                        var $pkgGroup = $('<optgroup label="📦 Health Packages"></optgroup>');
-                        var $profGroup = $('<optgroup label="📑 Investigation Profiles"></optgroup>');
-                        var $testGroup = $('<optgroup label="🧪 Single Investigations"></optgroup>');
+                        var $pkgGroup = $('<optgroup label="Health Packages"></optgroup>');
+                        var $profGroup = $('<optgroup label="Investigation Profiles"></optgroup>');
+                        var $testGroup = $('<optgroup label="Single Investigations"></optgroup>');
 
                         res.data.forEach(function (item) {
                             var isProf = item.isProfileTest === true || item.isProfileTest === 'true';
@@ -1591,7 +1558,7 @@
                                 <div class="py-2">
                                     <i class="bi bi-clipboard2-pulse fs-2 d-block mb-1 text-primary opacity-50"></i>
                                     <div class="fw-semibold text-secondary">No investigations added yet</div>
-                                    <div class="small text-muted">Use the search box above to search and select tests, profiles or packages</div>
+                                    <div class="small text-muted">Use the search box below to search and select tests, profiles or packages</div>
                                 </div>
                             </td>
                         </tr>
@@ -2959,6 +2926,7 @@
             const el = document.getElementById('loadedMemberBadge');
             if (!el) return;
             const seq = ++memberBadgeSeq;
+            document.dispatchEvent(new CustomEvent('lab:patient', { detail: patientId }));   // last OPD bill + EMR advised tests
             el.classList.add('d-none'); el.innerHTML = '';
             loadPkgCoverBadge(patientId, seq);
             if (!(patientId > 0)) return;
@@ -3167,8 +3135,7 @@
             (() => {
                 const dd = document.getElementById('ddlInvestigations');
                 if (!dd) return;
-                dd.closest('.mb-3')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                if (window.jQuery && $(dd).data('select2')) {
+                if (window.jQuery && $(dd).data('select2')) {   // opening scrolls to it
                     $(dd).select2('open');
                     setTimeout(() => document.querySelector('.select2-container--open .select2-search__field')?.focus(), 50);
                 } else {
@@ -4283,6 +4250,8 @@
     })();
     </script>
 <script src="~/js/views/LabOrderBooking/B2CBooking.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/css/views/LabOrderBooking/_TestSuggestions.css" asp-append-version="true" />
+    <script src="~/js/lab-emr-advised.js" asp-append-version="true"></script>
     <script src="~/js/pincode-fill.js" asp-append-version="true" data-url="@Url.Action("LookupPincode", "OPD")" data-base="@Url.Content("~/OPD/")"></script>   @* SQLScripts/2680 *@
     <script src="~/js/doctor-suspension.js" asp-append-version="true" data-url="@Url.Action("SuspensionStatus", "Doctors")"></script>   @* SQLScripts/2484 *@
 

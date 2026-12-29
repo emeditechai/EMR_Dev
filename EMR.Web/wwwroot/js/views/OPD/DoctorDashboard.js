@@ -1455,12 +1455,14 @@
                             // Hydrate previously saved medications/investigations from EmrDataJson
                             const hydrateSrc = savedVal || templateItems;
                             if (hydrateSrc) {
-                                const items = hydrateSrc.split(',');
+                                // a test name may have commas: an item ends only where a new "id|" follows (EMR.Common EmrListValue)
+                                const items = String(hydrateSrc).split(hydrateSrc.includes('|') ? /,(?=[^,|]*\|)/ : ',');
+                                const escName = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
                                 const container = listComponent.find('.selected-items-container');
                                 items.forEach(itm => {
                                     const parts = itm.split('|');
                                     const itemId   = parts[0];
-                                    const itemText = parts.length > 1 ? parts[1] : parts[0];
+                                    const itemText = escName(parts.length > 1 ? parts[1] : parts[0]);
                                     const itemDose = parts.length > 2 ? parts[2] : '';
                                     const itemFreq = parts.length > 3 ? parts[3] : '';
                                     const itemProc = parts.length > 4 ? parts[4] : '';

@@ -40,6 +40,32 @@ public class OpdMasterApiClient(IHttpClientFactory factory) : IOpdMasterApiClien
         return response?.Data ?? [];
     }
 
+    public async Task<IReadOnlyList<EmrLabTestOption>> GetEmrLabTestsAsync(int companyId, string? search = null, int? investigationId = null, int? labTestId = null)
+    {
+        var url = $"api/opd-masters/emr-investigations/lab-tests?companyId={companyId}"
+            + (string.IsNullOrWhiteSpace(search) ? "" : $"&search={Uri.EscapeDataString(search)}")
+            + (investigationId is > 0 ? $"&investigationId={investigationId}" : "") + (labTestId is > 0 ? $"&labTestId={labTestId}" : "");
+        return (await _http.GetFromJsonAsync<ApiResponse<List<EmrLabTestOption>>>(url))?.Data ?? [];
+    }
+
+    public async Task SetEmrInvestigationLabTestAsync(int investigationId, int companyId, int userId, int? labTestId)
+    {
+        var res = await _http.PutAsJsonAsync($"api/opd-masters/emr-investigations/{investigationId}/lab-test", new { companyId, userId, labTestId });
+        if (res.StatusCode == System.Net.HttpStatusCode.BadRequest)
+            throw new InvalidOperationException((await res.Content.ReadFromJsonAsync<ApiResponse<object>>())?.Message ?? "The LAB test could not be linked.");
+        res.EnsureSuccessStatusCode();
+    }
+
+    public async Task<EmrInvestigationPullResult> PullEmrInvestigationsFromLabAsync(int companyId, int userId)
+    {
+        var res = await _http.PostAsJsonAsync("api/opd-masters/emr-investigations/pull-from-lab", new { companyId, userId });
+        if (res.StatusCode is System.Net.HttpStatusCode.Conflict or System.Net.HttpStatusCode.BadRequest)
+            throw new InvalidOperationException((await res.Content.ReadFromJsonAsync<ApiResponse<object>>())?.Message ?? "The LAB investigations could not be pulled.");
+        res.EnsureSuccessStatusCode();
+        return (await res.Content.ReadFromJsonAsync<ApiResponse<EmrInvestigationPullResult>>())?.Data
+            ?? throw new InvalidOperationException("The LAB investigations could not be pulled.");
+    }
+
     public async Task<IEnumerable<EmrMedicationMaster>> GetEmrMedicationsAsync(string? search = null)
     {
         var url = "api/opd-masters/emr-medications" + (!string.IsNullOrWhiteSpace(search) ? $"?search={Uri.EscapeDataString(search)}" : string.Empty);

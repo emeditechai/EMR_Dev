@@ -54,6 +54,39 @@ public class RoomDoctorAssignmentListItem
     public List<OPDDoctorOptionDto> Doctors { get; set; } = new();
 }
 
+/// <summary>Pull LAB Investigations (SQLScripts/2722).</summary>
+public class EmrInvestigationPullRequest
+{
+    public int CompanyId { get; set; }
+    public int UserId { get; set; }
+}
+
+/// <summary>A LAB test an EMR investigation can be linked to (SQLScripts/2724).</summary>
+public class EmrLabTestOption
+{
+    public int LabTestId { get; set; }
+    public string TestCode { get; set; } = string.Empty;
+    public string TestName { get; set; } = string.Empty;
+    public string? Category { get; set; }
+    public bool IsActive { get; set; }
+}
+
+public class EmrInvestigationLabTestRequest
+{
+    public int CompanyId { get; set; }
+    public int UserId { get; set; }
+    public int? LabTestId { get; set; }
+}
+
+public class EmrInvestigationPullResult
+{
+    public int LabTests { get; set; }
+    public int Added { get; set; }
+    public int Linked { get; set; }
+    public int AlreadyLinked { get; set; }
+    public int DuplicateNames { get; set; }
+}
+
 public class EmrInvestigationListItem
 {
     public int InvestigationId { get; set; }
@@ -62,12 +95,18 @@ public class EmrInvestigationListItem
     public string? SampleType { get; set; }
     public string? NormalRange { get; set; }
     public string? Unit { get; set; }
+    public string? Description { get; set; }
     public decimal? DefaultCost { get; set; }
     public bool IsActive { get; set; }
     public int? CreatedBy { get; set; }
     public DateTime CreatedDate { get; set; }
     public int? ModifiedBy { get; set; }
     public DateTime? ModifiedDate { get; set; }
+    // the linked LAB test (SQLScripts/2722)
+    public int? LabTestId { get; set; }
+    public string? LabTestCode { get; set; }
+    public string? LabTestName { get; set; }
+    public bool LabTestActive { get; set; }
 }
 
 public class EmrMedicationListItem

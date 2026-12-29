@@ -49,6 +49,39 @@ public class OpdMastersController(IOpdMasterService opdService) : ControllerBase
         return Ok(ApiResponse<IEnumerable<EmrInvestigationListItem>>.Ok(result));
     }
 
+    [HttpGet("emr-investigations/lab-tests")]
+    public async Task<IActionResult> GetEmrLabTests([FromQuery] int companyId, [FromQuery] string? search, [FromQuery] int? investigationId, [FromQuery] int? labTestId) =>
+        Ok(ApiResponse<IEnumerable<EmrLabTestOption>>.Ok(await opdService.GetEmrLabTestsAsync(companyId, search, investigationId, labTestId)));
+
+    [HttpPut("emr-investigations/{id:int}/lab-test")]
+    public async Task<IActionResult> SetEmrInvestigationLabTest(int id, [FromBody] EmrInvestigationLabTestRequest req)
+    {
+        try
+        {
+            await opdService.SetEmrInvestigationLabTestAsync(id, req);
+            return Ok(ApiResponse.Ok());
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 50001)
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));   // a rule of the procedure: tell the user why
+        }
+    }
+
+    [HttpPost("emr-investigations/pull-from-lab")]
+    [ProducesResponseType(typeof(ApiResponse<EmrInvestigationPullResult>), 200)]
+    public async Task<IActionResult> PullEmrInvestigationsFromLab([FromBody] EmrInvestigationPullRequest req)
+    {
+        if (req.CompanyId <= 0) return BadRequest(ApiResponse.Fail("The company is missing."));
+        try
+        {
+            return Ok(ApiResponse<EmrInvestigationPullResult>.Ok(await opdService.PullEmrInvestigationsFromLabAsync(req.CompanyId, req.UserId)));
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 50001)
+        {
+            return Conflict(ApiResponse.Fail(ex.Message));   // another user is pulling now
+        }
+    }
+
     [HttpGet("emr-medications")]
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<EmrMedicationListItem>>), 200)]
     public async Task<IActionResult> GetEmrMedications([FromQuery] string? search)

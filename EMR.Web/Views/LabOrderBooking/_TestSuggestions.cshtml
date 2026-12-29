@@ -4,7 +4,6 @@
    for less. Nothing is added without a click; adding goes through addInvestigationOption() - the page's own checks
    (duplicates, profile / package replacement prompts) apply unchanged. *@
 <span id="aiSuggestAllowed" class="d-none" asp-permission="LAB.LABORDERBOOKING.B2CBOOKING:AI_SUGGEST" asp-permission-mode="hide"></span>
-<link rel="stylesheet" href="~/css/views/LabOrderBooking/_TestSuggestions.css" asp-append-version="true" />
 <script>
     // started after the page's own ready handler, which sets up getOrderItemKeys / addInvestigationOption
     $(function () { setTimeout(initAiTestSuggestions, 0); });
@@ -12,7 +11,7 @@
         var $table = $('#tblLineItems');
         if (!$table.length || !document.getElementById('aiSuggestAllowed') || typeof window.getOrderItemKeys !== 'function') return;
 
-        var $box = $('<div id="aiSuggest" aria-live="polite"></div>').insertAfter($table.closest('.table-responsive'));
+        var $box = $('<div id="aiSuggest" class="ais-box" aria-live="polite"></div>').insertAfter('#emrSuggest');   // the doctor's advice comes first
         var lastSig = null, timer = null, seq = 0, dismissed = {};
 
         function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -57,8 +56,9 @@
                     '<button type="button" class="ais-x" data-key="' + b.key + '" data-kind="B" title="Not for this bill">&times;</button></div>';
             });
 
-            // usually billed together
-            var chips = (res.together || []).filter(function (s) { return !dismissed[s.key] && opt(s.key); }).map(function (s) {
+            // usually billed together (not again what the doctor advised: that is shown above)
+            var advised = window.emrAdvisedKeys ? window.emrAdvisedKeys() : [];
+            var chips = (res.together || []).filter(function (s) { return !dismissed[s.key] && opt(s.key) && advised.indexOf(s.key) < 0; }).map(function (s) {
                 var because = nameOf(s.becauseKey) || 'the selected test';
                 var doctorName = ($('#ddlReferralDoctor option:selected').text() || 'the referring doctor').replace(/\s*·\s*Exec:.*$/, '').replace(/\s*\(.*\)\s*$/, '');
                 var why = s.basis === 'doctor'
@@ -74,7 +74,7 @@
 
             if (!html && !chips.length) { $box.hide().empty(); return; }
             $box.html('<div class="ais-head"><span class="ais-badge"><i class="bi bi-stars"></i>AI</span>' +
-                '<span class="ais-title">Suggested for this bill</span>' +
+                '<span class="ais-title">' + ($('#emrSuggest').is(':visible') ? 'Often billed together' : 'Suggested for this bill') + '</span>' +
                 '<span class="ais-note">Learned from ' + (res.learnedFromBills || 0) + ' past bills' + (res.companyWide ? ' (all branches)' : '') + '</span></div>' +
                 html + (chips.length ? '<div class="ais-list">' + chips.join('') + '</div>' : '')).show();
         }
@@ -116,6 +116,8 @@
             feedback(String($x.data('key')), String($x.data('ctx') || ''), String($x.data('kind') || 'T'), 'D');
             lastSig = null; schedule();
         });
+        // the doctor's advice is loaded or used up: the title and the repeats change
+        document.addEventListener('lab:emr-advised', function () { if ((window.getOrderItemKeys() || []).length) { lastSig = null; schedule(); } });
         // a different patient gender or referring doctor changes what is likely
         $(document).on('change', '#ddlGender, #ddlReferralDoctor', schedule);
 

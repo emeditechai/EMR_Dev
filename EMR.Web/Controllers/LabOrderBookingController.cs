@@ -3148,6 +3148,24 @@ namespace EMR.Web.Controllers
             return Json(new { data = row });
         }
 
+        /// <summary>B2C booking, patient loaded (SQLScripts/2723): the last OPD bill, and the tests of the latest EMR
+        /// consultation that are not billed yet.</summary>
+        [HttpGet]
+        public async Task<IActionResult> PatientOpdContext(int patientId)
+        {
+            if (patientId <= 0) return Json(new { lastBill = (object?)null, tests = Array.Empty<object>() });
+            try
+            {
+                var d = await labOrderApiClient.GetPatientOpdContextAsync(User.GetCompanyId(), patientId);
+                return Json(new { lastBill = d.LastBill, tests = d.Tests });
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(ex, "Last OPD bill / EMR advised tests not loaded");
+                return Json(new { lastBill = (object?)null, tests = Array.Empty<object>() });   // billing goes on without them
+            }
+        }
+
         // ── Membership points on B2C LAB billing (SQLScripts/2236) ────────────────────────────────────────────
         /// <summary>The active, in-date membership card of the bill's patient - by patient, or by the patient's phone
         /// number - with its points balance and the plan's points settings. data = null when there is none.</summary>

@@ -73,7 +73,7 @@
             padding: 6px 12px;
             font-size: 0.85rem;
         }
-        .select2-container--bootstrap-5 .select2-results__options {
+        .select2-container--bootstrap-5 .select2-results__options:not(.select2-results__options--nested) {
             max-height: 280px;
             padding: 4px;
         }

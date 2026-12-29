@@ -200,6 +200,18 @@ namespace EMR.Api.Services
             );
         }
 
+        public async Task<PatientOpdContextDto> GetPatientOpdContextAsync(int companyId, int patientId)
+        {
+            using var connection = db.CreateConnection();
+            using var grid = await connection.QueryMultipleAsync("dbo.usp_Api_LabBooking_PatientOpdContext",
+                new { CompanyId = companyId, PatientId = patientId }, commandType: CommandType.StoredProcedure);
+            return new PatientOpdContextDto
+            {
+                LastBill = await grid.ReadFirstOrDefaultAsync<PatientLastOpdBillDto>(),
+                Tests = (await grid.ReadAsync<EmrAdvisedTestDto>()).ToList()
+            };
+        }
+
         public async Task<IEnumerable<DepartmentDto>> GetDepartmentsAsync()
         {
             using var connection = db.CreateConnection();

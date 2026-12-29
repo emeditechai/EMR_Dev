@@ -77,4 +77,15 @@ public static class AgeCalculator
         }
         return string.Empty;
     }
+
+    /// <summary>Short age for lists: "67 Y"; under 5 years with the months ("2 Y 5 M"), under 1 year "5 M 12 D" / "12 D". Empty when not known.</summary>
+    public static string FormatShort(DateTime? dateOfBirth, int? age)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(FormatAgePattern(dateOfBirth, age) ?? "", @"^(\d+) Year (\d+) Month (\d+) Day");
+        if (!m.Success) return "";
+        int y = int.Parse(m.Groups[1].Value), mo = int.Parse(m.Groups[2].Value), d = int.Parse(m.Groups[3].Value);
+        if (y >= 5 || (y > 0 && mo == 0)) return $"{y} Y";
+        if (y > 0) return $"{y} Y {mo} M";
+        return mo > 0 ? (d > 0 ? $"{mo} M {d} D" : $"{mo} M") : $"{d} D";
+    }
 }

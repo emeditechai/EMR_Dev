@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="~/lib/select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.min.css" />
     <link rel="stylesheet" href="~/lib/leaflet/dist/leaflet.css" />
     <link rel="stylesheet" href="~/css/views/LabOrderBooking/B2BBooking.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/views/LabOrderBooking/_InvestigationDropdown.css" asp-append-version="true" />
 }
 
 @* ── Payment Modal (Standby) ── *@
@@ -625,91 +626,74 @@
        SECTION 3: INVESTIGATION SELECTION & B2B LINE ITEMS
        ══════════════════════════════════════════════════════════════ *@
     <div class="reg-section">
-        <div class="reg-section-header">
-            <div class="sec-icon blue me-2"><i class="bi bi-search"></i></div>
-            <div>
-                <h6 class="mb-0 fw-bold text-dark">Search &amp; Add Investigation / Profile <span class="text-danger">*</span>
-                    @* misc charges (Home Collection / Misc) charged to the partner with GST - SQLScripts/2240 *@
-                    <button type="button" id="btnMiscCharges" class="btn btn-sm btn-outline-success ms-2 py-0 px-2 fw-normal" title="Add Home Collection / Misc charges to this bill">
-                        <i class="bi bi-cash-coin me-1"></i>Misc Charges
-                    </button>
-                </h6>
-                <small class="text-muted">Filter by department or category, or search directly</small>
+        <div class="reg-section-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-3">
+                <div class="sec-icon green"><i class="bi bi-droplet-half"></i></div>
+                <div>
+                    <h6 class="fw-bold mb-0">Lab Investigations</h6>
+                    <small class="text-muted">Select individual tests or complete profile packages at the partner's B2B rate</small>
+                </div>
             </div>
-            <div class="ms-auto d-flex align-items-center gap-2">
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="b2bPaxBadge">
-                    <i class="bi bi-tag-fill me-1"></i>B2B PRICING MODE ACTIVE
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 small" id="b2bPaxBadge">
+                    <i class="bi bi-tag-fill me-1"></i>B2B Pricing
+                </span>
+                <span class="badge bg-light text-secondary border px-2 py-1 small" id="badgeAvailableCount">
+                    <i class="bi bi-collection me-1 text-primary"></i> <span id="lblAvailCount">0</span> Available
                 </span>
             </div>
         </div>
 
         <div class="reg-section-body">
-            @* Cascading Filters *@
-            <div class="row g-3 mb-3">
-                <div class="col-12 col-md-4">
-                    <label class="form-label fw-semibold small">Department</label>
-                    <select id="ddlDepartment" class="form-select s2-search" onchange="loadCategories()">
-                        <option value="">-- All Departments --</option>
-                        @if (Model.DepartmentOptions != null)
-                        {
-                            foreach (var d in Model.DepartmentOptions)
-                            {
-                                <option value="@d.Value">@d.Text</option>
-                            }
-                        }
-                    </select>
+            @* filter strip, as on B2C booking *@
+            <div class="p-3 mb-3 rounded-3 bg-light border border-slate-200">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="fw-semibold text-secondary small d-flex align-items-center gap-1">
+                        <i class="bi bi-funnel-fill text-primary"></i> Filter Investigations:
+                    </span>
+                    <button type="button" class="btn btn-link btn-sm text-decoration-none text-muted p-0 small" id="btnResetFilters" style="display:none;" onclick="resetFilters()">
+                        <i class="bi bi-x-circle me-1"></i>Clear Filters
+                    </button>
                 </div>
-                <div class="col-12 col-md-4">
-                    <label class="form-label fw-semibold small">Category</label>
-                    <select id="ddlCategory" class="form-select s2-search" onchange="loadSubCategories()">
-                        <option value="">-- All Categories --</option>
-                        @if (Model.CategoryOptions != null)
-                        {
-                            foreach (var c in Model.CategoryOptions)
+                <div class="row g-2">
+                    <div class="col-12 col-md-4">
+                        <label class="form-label text-muted small mb-1 fw-semibold" for="ddlDepartment"><i class="bi bi-hospital me-1"></i>Department</label>
+                        <select id="ddlDepartment" class="form-select form-select-sm s2-search" data-placeholder="-- All Departments --">
+                            <option value="">-- All Departments --</option>
+                            @if (Model.DepartmentOptions != null)
                             {
-                                <option value="@c.Value">@c.Text</option>
+                                foreach (var d in Model.DepartmentOptions)
+                                {
+                                    <option value="@d.Value">@d.Text</option>
+                                }
                             }
-                        }
-                    </select>
-                </div>
-                <div class="col-12 col-md-4">
-                    <label class="form-label fw-semibold small">Sub Category</label>
-                    <select id="ddlSubCategory" class="form-select s2-search" onchange="loadInvestigations()">
-                        <option value="">-- All Sub Categories --</option>
-                        @if (Model.SubCategoryOptions != null)
-                        {
-                            foreach (var sc in Model.SubCategoryOptions)
-                            {
-                                <option value="@sc.Value">@sc.Text</option>
-                            }
-                        }
-                    </select>
-                </div>
-            </div>
-
-            @* Investigation Search & Select2 Dropdown *@
-            <div class="row g-2 align-items-center mb-3">
-                <div class="col-12">
-                    <label class="form-label fw-semibold small d-flex justify-content-between align-items-center mb-1">
-                        <span>
-                            Select Test / Investigation / Profile <span class="text-danger">*</span>
-                            <button type="button" id="btnComplianceUpload" class="btn btn-sm btn-outline-primary ms-2 py-0 px-2" disabled title="No compliance documents are required for the tests currently added">
-                                <i class="bi bi-file-earmark-arrow-up"></i>
-                            </button>
-                        </span>
-                        <span class="badge bg-light text-muted border">
-                            Available: <strong id="lblAvailCount" class="text-primary font-monospace">0</strong>
-                        </span>
-                    </label>
-                    <select id="ddlInvestigations" class="form-select" data-placeholder="-- Search by Test Code or Investigation Name --">
-                        <option value=""></option>
-                    </select>
-                    <div class="form-text text-muted small mt-1">
-                        <i class="bi bi-info-circle me-1"></i>Rates automatically update to contracted B2B rate cards when a Franchise or Corporate Company is selected.
+                        </select>
                     </div>
-                    @* 2256: a franchise / company bills only what is on its own rate list *@
-                    <div id="noPartnerRates" class="alert alert-warning py-2 px-3 mt-2 mb-0 small d-none">
-                        <i class="bi bi-exclamation-triangle me-1"></i><span></span>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label text-muted small mb-1 fw-semibold" for="ddlCategory"><i class="bi bi-tag me-1"></i>Category</label>
+                        <select id="ddlCategory" class="form-select form-select-sm s2-search" data-placeholder="-- All Categories --">
+                            <option value="">-- All Categories --</option>
+                            @if (Model.CategoryOptions != null)
+                            {
+                                foreach (var c in Model.CategoryOptions)
+                                {
+                                    <option value="@c.Value">@c.Text</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label text-muted small mb-1 fw-semibold" for="ddlSubCategory"><i class="bi bi-diagram-3 me-1"></i>Sub Category</label>
+                        <select id="ddlSubCategory" class="form-select form-select-sm s2-search" data-placeholder="-- All Sub Categories --">
+                            <option value="">-- All Sub Categories --</option>
+                            @if (Model.SubCategoryOptions != null)
+                            {
+                                foreach (var sc in Model.SubCategoryOptions)
+                                {
+                                    <option value="@sc.Value">@sc.Text</option>
+                                }
+                            }
+                        </select>
                     </div>
                 </div>
             </div>
@@ -737,13 +721,43 @@
                     </thead>
                     <tbody id="tblLineItemsBody">
                         <tr id="rowEmpty">
-                            <td colspan="9" class="text-center py-4 text-muted">
-                                <i class="bi bi-basket fs-4 d-block mb-1 text-secondary"></i>
-                                No investigations added yet. Search and select tests above.
+                            <td colspan="9" class="text-center py-4 text-muted bg-light-subtle">
+                                <div class="py-2">
+                                    <i class="bi bi-clipboard2-pulse fs-2 d-block mb-1 text-primary opacity-50"></i>
+                                    <div class="fw-semibold text-secondary">No investigations added yet</div>
+                                    <div class="small text-muted">Use the search box below to search and select tests, profiles or packages</div>
+                                </div>
                             </td>
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            @* the search sits under the tests added so far, as on B2C booking *@
+            <div class="inv-search">
+                    <label class="form-label fw-bold text-dark small mb-1 d-flex justify-content-between align-items-center">
+                        <span>
+                            <i class="bi bi-search text-primary me-1"></i>Search &amp; Add Investigation / Profile
+                            <span class="text-danger">*</span>
+                            <button type="button" id="btnComplianceUpload" class="btn btn-sm btn-outline-primary ms-2 py-0 px-2" disabled title="No compliance documents are required for the tests currently added">
+                                <i class="bi bi-file-earmark-arrow-up"></i>
+                            </button>
+                            @* misc charges (Home Collection / Misc) charged to the partner with GST - SQLScripts/2240 *@
+                            <button type="button" id="btnMiscCharges" class="btn btn-sm btn-outline-success ms-1 py-0 px-2" title="Add Home Collection / Misc charges to this bill">
+                                <i class="bi bi-cash-coin me-1"></i>Misc Charges
+                            </button>
+                        </span>
+                        <span class="badge bg-light text-muted border fw-normal" style="font-size:0.75rem;">
+                            Use <kbd class="bg-white border text-dark px-1">↑</kbd> <kbd class="bg-white border text-dark px-1">↓</kbd> &amp; <kbd class="bg-white border text-dark px-1">↵ Enter</kbd> or click to add
+                        </span>
+                    </label>
+                    <select id="ddlInvestigations" class="form-select" data-placeholder="-- Search by Test Code or Investigation Name --">
+                        <option value=""></option>
+                    </select>
+                    @* 2256: a franchise / company bills only what is on its own rate list *@
+                    <div id="noPartnerRates" class="alert alert-warning py-2 px-3 mt-2 mb-0 small d-none">
+                        <i class="bi bi-exclamation-triangle me-1"></i><span></span>
+                    </div>
             </div>
 
             @* ── Totals: card footer ── *@
@@ -976,7 +990,7 @@
     <script src="~/js/date-entry.js" asp-append-version="true"></script>
     <partial name="_IdDocumentPreview" />
     <script src="~/lib/select2/dist/js/select2.min.js"></script>
-    <script src="~/lib/select2/dist/js/select2.min.js"></script>
+    <script src="~/js/lab-investigation-dropdown.js" asp-append-version="true"></script>
     <script src="~/lib/leaflet/dist/leaflet.js"></script>
     <script src="~/js/lab-compliance-docs.js" asp-append-version="true"></script>
     <script src="~/js/lab/lmp-field.js" asp-append-version="true"></script>
@@ -1034,6 +1048,11 @@
         }
 
         $(document).ready(function() {
+            // bound here, not as onchange="": jQuery runs an inline onchange also for trigger('change.select2'), which only redraws the box
+            $('#ddlDepartment').on('change', () => loadCategories());
+            $('#ddlCategory').on('change', () => loadSubCategories());
+            $('#ddlSubCategory').on('change', () => loadInvestigations());
+
             // ── Initialize Select2 plugins ──
             if ($.fn.select2) {
                 $('.s2-basic').select2({
@@ -1062,46 +1081,6 @@
                     allowClear: true
                 });
 
-                function formatInvestigationOption(opt) {
-                    if (!opt.id) return null;
-                    var $elem = $(opt.element);
-                    var isProfile = $elem.attr('data-is-profile') === '1';
-                    var isPackage = $elem.attr('data-is-package') === '1';
-                    var code = $elem.attr('data-code') || '';
-                    var name = $elem.attr('data-name') || opt.text;
-                    var tat = $elem.attr('data-tat');
-                    var price = parseFloat($elem.attr('data-price')) || 0;
-                    var b2bRate = parseFloat($elem.attr('data-b2b-rate')) || price;
-                    var sample = $elem.attr('data-sample');
-
-                    var badgeHtml = isPackage
-                        ? '<span class="badge bg-success-subtle text-success border border-success-subtle ms-2" style="font-size:0.7rem;"><i class="bi bi-box me-1"></i>Package</span>'
-                        : (isProfile
-                            ? '<span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2" style="font-size:0.7rem;"><i class="bi bi-layers me-1"></i>Profile</span>'
-                            : '<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle ms-2" style="font-size:0.7rem;"><i class="bi bi-file-earmark-medical me-1"></i>Investigation</span>');
-                    
-                    var sampleHtml = sample ? `<span class="badge bg-info-subtle text-info border border-info-subtle ms-2" style="font-size:0.7rem;"><i class="bi bi-droplet me-1"></i>${sample}</span>` : '';
-                    var tatHtml = tat ? `<span class="badge bg-light text-secondary border ms-2" style="font-size:0.72rem;"><i class="bi bi-clock me-1"></i>${tat} hrs</span>` : '';
-                    
-                    var priceBadge = `<span class="ms-auto ps-3 text-end">
-                        <span class="text-muted text-decoration-line-through small me-1">MRP ${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(price)}</span>
-                        <span class="fw-bold font-monospace text-primary" style="font-size:0.92rem;">B2B ${(window.emrMoney ?? (v => '' + (window.emrMoney ?? (v => '@(EmrCurrency.Symbol)' + Number(v).toFixed(2)))(Number(v))))(b2bRate)}</span>
-                    </span>`;
-
-                    return $(`
-                        <div class="d-flex align-items-center justify-content-between w-100 py-0.5">
-                            <div class="d-flex align-items-center flex-wrap">
-                                <span class="badge bg-light text-primary font-monospace border px-1.5 py-1 me-2">${code}</span>
-                                <span class="fw-semibold text-dark">${name}</span>
-                                ${badgeHtml}
-                                ${sampleHtml}
-                                ${tatHtml}
-                            </div>
-                            ${priceBadge}
-                        </div>
-                    `);
-                }
-
                 function formatInvestigationSelection(opt) {
                     if (!opt.id) return opt.text;
                     var $elem = $(opt.element);
@@ -1120,9 +1099,10 @@
                     width: '100%',
                     placeholder: '-- Search by Test Code or Investigation Name --',
                     allowClear: true,
-                    templateResult: formatInvestigationOption,
+                    ...LabInvestigationDropdown({ b2b: true }),
                     templateSelection: formatInvestigationSelection
                 });
+                LabInvestigationDropdown.keepBelow('#ddlInvestigations');
             }
 
             // ── Auto-Select Gender on Title Change ──
@@ -2095,8 +2075,7 @@
                 if (!ready) { readySince = 0; if (Date.now() - started < 6000) setTimeout(wait, 150); return; }
                 if (!readySince) readySince = Date.now();
                 if (Date.now() - readySince < 450) { setTimeout(wait, 150); return; }
-                $inv.next('.select2-container')[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                setTimeout(() => { $inv.select2('open'); }, 250);
+                $inv.select2('open');   // opening scrolls to it
             })();
         }
 
@@ -3247,22 +3226,23 @@
             var dept = $('#ddlDepartment').val();
             var $cat = $('#ddlCategory');
             $cat.empty().append('<option value="">-- All Categories --</option>');
-            $('#ddlSubCategory').empty().append('<option value="">-- All Sub Categories --</option>');
+            $('#ddlSubCategory').empty().append('<option value="">-- All Sub Categories --</option>').trigger('change.select2');
 
-            if (dept) {
-                $.get('/LabOrderBooking/GetCategoriesForDropdown?departmentId=' + dept, function(res) {
-                    if (res && res.length > 0) {
-                        res.forEach(function(c) {
-                            $cat.append(new Option(c.text, c.value));
-                        });
-                    }
-                    $cat.trigger('change.select2');
-                    loadInvestigations();
-                });
-            } else {
+            // no department: every category, as on B2C
+            $.get('/LabOrderBooking/GetCategoriesForDropdown' + (dept ? '?departmentId=' + dept : ''), function(res) {
+                if (res && res.length > 0) {
+                    res.forEach(function(c) {
+                        $cat.append(new Option(c.text, c.value));
+                    });
+                }
                 $cat.trigger('change.select2');
                 loadInvestigations();
-            }
+            });
+        }
+
+        function resetFilters() {
+            $('#ddlDepartment').val('').trigger('change.select2');
+            loadCategories();   // clears category and sub category, and reloads the tests
         }
 
         function loadSubCategories() {
@@ -3290,6 +3270,7 @@
             var dept = $('#ddlDepartment').val() || '';
             var cat = $('#ddlCategory').val() || '';
             var subCat = $('#ddlSubCategory').val() || '';
+            $('#btnResetFilters').toggle(!!(dept || cat || subCat));
             var gender = $('#ddlGender').val() || '';
             var ageYears = $('#AgeYears').val() || '';
 
@@ -3324,9 +3305,9 @@
                 if (res.isSuccess && res.data && res.data.length > 0) {
                     $('#lblAvailCount').text(res.data.length);
 
-                    var $pkgGroup = $('<optgroup label="📦 Health Packages"></optgroup>');
-                    var $profGroup = $('<optgroup label="📑 Investigation Profiles"></optgroup>');
-                    var $testGroup = $('<optgroup label="🧪 Single Investigations"></optgroup>');
+                    var $pkgGroup = $('<optgroup label="Health Packages"></optgroup>');
+                    var $profGroup = $('<optgroup label="Investigation Profiles"></optgroup>');
+                    var $testGroup = $('<optgroup label="Single Investigations"></optgroup>');
 
                     res.data.forEach(function(item) {
                         var isProf = item.isProfileTest === true;
@@ -3400,11 +3381,13 @@
             if (!lineItems || lineItems.length === 0) {
                 $tbody.append(`
                     <tr id="rowEmpty">
-                        <td colspan="9" class="text-center py-4 text-muted">
-                            <i class="bi bi-exclamation-circle text-warning fs-3 d-block mb-2"></i>
-                            <span class="fw-semibold text-dark">No test investigations added yet.</span><br/>
-                            <span class="small text-secondary">A laboratory bill requires at least one test. Search and select tests, profiles or packages above.</span>
-                        </td>
+                        <td colspan="9" class="text-center py-4 text-muted bg-light-subtle">
+                                <div class="py-2">
+                                    <i class="bi bi-clipboard2-pulse fs-2 d-block mb-1 text-primary opacity-50"></i>
+                                    <div class="fw-semibold text-secondary">No investigations added yet</div>
+                                    <div class="small text-muted">Use the search box below to search and select tests, profiles or packages</div>
+                                </div>
+                            </td>
                     </tr>`);
                 $('#lblStandardTotal').text('@(EmrCurrency.Symbol) 0.00');
                 var miscOnly = window.LabMisc ? window.LabMisc.total() : 0;   // misc charges with GST

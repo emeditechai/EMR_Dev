@@ -86,6 +86,31 @@ public class OpdMasterService(IDbConnectionFactory db) : IOpdMasterService
             commandType: CommandType.StoredProcedure);
     }
 
+    /// <summary>The active LAB tests for the "Linked LAB test" search, or one test: the linked one / by id (SQLScripts/2724).</summary>
+    public async Task<IEnumerable<EmrLabTestOption>> GetEmrLabTestsAsync(int companyId, string? search, int? investigationId, int? labTestId)
+    {
+        using var con = db.CreateConnection();
+        return await con.QueryAsync<EmrLabTestOption>("usp_Api_EmrInvestigation_LabTests",
+            new { CompanyId = companyId, Search = search, InvestigationId = investigationId, LabTestId = labTestId }, commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task SetEmrInvestigationLabTestAsync(int investigationId, EmrInvestigationLabTestRequest req)
+    {
+        using var con = db.CreateConnection();
+        await con.ExecuteAsync("usp_Api_EmrInvestigation_SetLabTest",
+            new { req.CompanyId, InvestigationId = investigationId, req.LabTestId, req.UserId }, commandType: CommandType.StoredProcedure);
+    }
+
+    /// <summary>Merges the company's active LAB tests into the EMR investigation master by name (SQLScripts/2722).</summary>
+    public async Task<EmrInvestigationPullResult> PullEmrInvestigationsFromLabAsync(int companyId, int userId)
+    {
+        using var con = db.CreateConnection();
+        return await con.QuerySingleAsync<EmrInvestigationPullResult>(
+            "usp_Api_EmrInvestigation_PullFromLab",
+            new { CompanyId = companyId, UserId = userId },
+            commandType: CommandType.StoredProcedure);
+    }
+
     public async Task<IEnumerable<EmrMedicationListItem>> GetEmrMedicationsAsync(string? search = null)
     {
         using var con = db.CreateConnection();

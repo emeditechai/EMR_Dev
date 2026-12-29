@@ -49,7 +49,8 @@ public class EmrTemplatesController(
         }
         var model = new EmrTemplateViewModel();
         await PopulateSpecialities(model);
-        return View(model);
+        ViewData["CreateMode"] = true;   // one designer page for Create, Copy and Edit
+        return View("Edit", model);
     }
 
     /// <summary>Copy From: the templates of a speciality, and the one a doctor of it uses (SQLScripts/2483).</summary>
@@ -66,7 +67,6 @@ public class EmrTemplatesController(
         if (!ModelState.IsValid)
         {
             await PopulateSpecialities(model);
-            if (model.Sections.Count == 0) return View(model);
             // keep the canvas as it was: the editor renders the posted sections and fields
             ViewData["CreateMode"] = true;
             return View("Edit", model);
@@ -81,7 +81,7 @@ public class EmrTemplatesController(
             ModelState.AddModelError(nameof(model.SelectedSpecialityIds), ex.Message);
             await PopulateSpecialities(model);
             ViewData["CreateMode"] = true;
-            return model.Sections.Count == 0 ? View(model) : View("Edit", model);
+            return View("Edit", model);
         }
 
         // the template id is the reference (not the user: the signed-in user is taken by the service)

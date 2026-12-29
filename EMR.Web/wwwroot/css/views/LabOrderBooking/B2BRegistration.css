@@ -9,4 +9,30 @@
         .badge-status-U { background:#f8d7da; color:#842029; }
         .partner-badge-F { background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; }
         .partner-badge-C { background:#f3e8ff; color:#6b21a8; border:1px solid #e9d5ff; }
-    
+
+/* summary cards; they wrap on small screens */
+.b2b-stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:.9rem; }
+@media (min-width:992px) { .b2b-stats { grid-template-columns:repeat(3, 1fr) repeat(2, 1.5fr); } }   /* the two amounts need more room */
+@media (max-width:991.98px) { .b2b-stats > :nth-child(n+4) { grid-column:1 / -1; } }
+.b2b-stats .stat-card { padding:.85rem 1rem; min-width:0; }
+.b2b-stats .stat-icon { flex:none; }
+.b2b-stats .stat-val { font-size:1.3rem; line-height:1.2; white-space:nowrap; font-variant-numeric:tabular-nums; }
+
+.b2b-filter { display:flex; flex-wrap:wrap; align-items:flex-end; gap:.5rem .6rem; }
+.b2b-filter > .grow { flex:1 1 200px; min-width:0; }
+
+/* order list: every line of a cell stays on one line, so rows are equal and short */
+.b2b-list > thead > tr > th { font-size:.7rem; letter-spacing:.03em; padding:.55rem .45rem; }
+.b2b-list > tbody > tr > td { font-size:.82rem; padding:.6rem .45rem; line-height:1.4; }
+.b2b-list > * > tr > :first-child { padding-left:1rem; }
+.b2b-list > * > tr > :last-child { padding-right:1rem; }
+.b2b-list > tbody > tr:hover > td { background:#f8fafc; }
+.b2b-list .sub { font-size:.74rem; color:#64748b; }
+.b2b-list .sub.text-danger { color:#b02a37 !important; font-variant-numeric:tabular-nums; }
+.b2b-list .amt { font-size:.9rem; }
+.b2b-list .cut { max-width:155px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.b2b-list .c-partner { min-width:130px; max-width:210px; }
+.b2b-list .c-tests { min-width:120px; max-width:220px; }
+.b2b-list .two { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-top:.15rem; }
+.b2b-list .num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.b2b-list .btn-group-sm > .btn { padding:.2rem .42rem; }

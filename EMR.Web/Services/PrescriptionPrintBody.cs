@@ -124,7 +124,7 @@ public static partial class PrescriptionPrintBody
 
     /// <summary>A list field's items: "id|name|..." separated by commas (the Doctor Dashboard's format).</summary>
     private static IEnumerable<string[]> Items(string val) =>
-        val.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).Select(x => x.Split('|'));
+        EMR.Common.EmrListValue.Split(val).Select(x => x.Split('|'));
 
     private static string? At(string[] parts, int i) => parts.Length > i && !string.IsNullOrWhiteSpace(parts[i]) ? parts[i].Trim() : null;
 

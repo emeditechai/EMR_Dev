@@ -39,7 +39,7 @@
         <small class="text-muted">Laboratory B2B franchise &amp; corporate bookings, contracted test investigations &amp; billing</small>
     </div>
     <div class="d-flex gap-2 align-items-center">
-        <span class="badge text-bg-primary fs-6 px-3 py-2"><i class="bi bi-buildings me-1"></i>B2B LAB</span>
+        <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-3 py-2"><i class="bi bi-buildings me-1"></i>B2B LAB</span>
         <a asp-action="B2BBooking" class="btn btn-primary px-3 fw-semibold shadow-sm">
             <i class="bi bi-building-add me-2"></i>B2B Registration
         </a>
@@ -47,50 +47,40 @@
 </div>
 
 @* ── Stat cards ── *@
-<div class="row g-3 mb-3">
-    <div class="col-6 col-md-2" style="flex: 1 1 200px;">
-        <div class="stat-card d-flex gap-3 align-items-center">
-            <div class="stat-icon" style="background:#e0f2fe;color:#0369a1"><i class="bi bi-receipt-cutoff"></i></div>
-            <div>
-                <div class="stat-val text-primary">@Model.Stats.TotalOrders</div>
-                <div class="text-muted small">B2B Orders</div>
-            </div>
+<div class="b2b-stats mb-3">
+    <div class="stat-card d-flex gap-3 align-items-center">
+        <div class="stat-icon" style="background:#e0f2fe;color:#0369a1"><i class="bi bi-receipt-cutoff"></i></div>
+        <div>
+            <div class="stat-val text-primary">@Model.Stats.TotalOrders</div>
+            <div class="text-muted small">B2B Orders</div>
         </div>
     </div>
-    <div class="col-6 col-md-2" style="flex: 1 1 200px;">
-        <div class="stat-card d-flex gap-3 align-items-center">
-            <div class="stat-icon" style="background:#d1e7dd;color:#0a3622"><i class="bi bi-check2-circle"></i></div>
-            <div>
-                <div class="stat-val text-success">@Model.Stats.PaidCount</div>
-                <div class="text-muted small">Fully Paid</div>
-            </div>
+    <div class="stat-card d-flex gap-3 align-items-center">
+        <div class="stat-icon" style="background:#d1e7dd;color:#0a3622"><i class="bi bi-check2-circle"></i></div>
+        <div>
+            <div class="stat-val text-success">@Model.Stats.PaidCount</div>
+            <div class="text-muted small">Fully Paid</div>
         </div>
     </div>
-    <div class="col-6 col-md-2" style="flex: 1 1 200px;">
-        <div class="stat-card d-flex gap-3 align-items-center">
-            <div class="stat-icon" style="background:#fff3cd;color:#664d03"><i class="bi bi-clock-history"></i></div>
-            <div>
-                <div class="stat-val text-warning-emphasis">@Model.Stats.UnpaidCount</div>
-                <div class="text-muted small">Unpaid / Partial</div>
-            </div>
+    <div class="stat-card d-flex gap-3 align-items-center">
+        <div class="stat-icon" style="background:#fff3cd;color:#664d03"><i class="bi bi-clock-history"></i></div>
+        <div>
+            <div class="stat-val text-warning-emphasis">@Model.Stats.UnpaidCount</div>
+            <div class="text-muted small">Unpaid / Partial</div>
         </div>
     </div>
-    <div class="col-6 col-md-3" style="flex: 1 1 240px;">
-        <div class="stat-card d-flex gap-3 align-items-center">
-            <div class="stat-icon" style="background:#f1f5f9;color:#475569"><i class="bi bi-tags"></i></div>
-            <div>
-                <div class="stat-val text-secondary">@EmrCurrency.Format(Model.Stats.TotalAmount)</div>
-                <div class="text-muted small">Standard MRP Total</div>
-            </div>
+    <div class="stat-card d-flex gap-3 align-items-center">
+        <div class="stat-icon" style="background:#f1f5f9;color:#475569"><i class="bi bi-tags"></i></div>
+        <div>
+            <div class="stat-val text-secondary">@EmrCurrency.Format(Model.Stats.TotalAmount)</div>
+            <div class="text-muted small">Standard MRP Total</div>
         </div>
     </div>
-    <div class="col-6 col-md-3" style="flex: 1 1 240px;">
-        <div class="stat-card d-flex gap-3 align-items-center" style="border-left: 4px solid #10b981;">
-            <div class="stat-icon" style="background:#ecfdf5;color:#059669"><i class="bi bi-cash-stack"></i></div>
-            <div>
-                <div class="stat-val text-success">@EmrCurrency.Format(Model.Stats.B2BTotalAmount)</div>
-                <div class="text-muted small">B2B Contract Total</div>
-            </div>
+    <div class="stat-card d-flex gap-3 align-items-center" style="border-left: 4px solid #10b981;">
+        <div class="stat-icon" style="background:#ecfdf5;color:#059669"><i class="bi bi-cash-stack"></i></div>
+        <div>
+            <div class="stat-val text-success">@EmrCurrency.Format(Model.Stats.B2BTotalAmount)</div>
+            <div class="text-muted small">B2B Contract Total</div>
         </div>
     </div>
 </div>
@@ -99,20 +89,20 @@
 <script src="~/js/views/LabOrderBooking/B2BRegistration.js" asp-append-version="true"></script>
 <div class="card border-0 shadow-sm mb-3">
     <div class="card-body py-2 px-3">
-        <form method="get" asp-action="B2BRegistration" class="row g-2 align-items-end">
-            <div class="col-auto">
+        <form method="get" asp-action="B2BRegistration" class="b2b-filter">
+            <div>
                 <label class="form-label small fw-semibold mb-1">From Date</label>
                 <input type="date" name="fromDate" value="@fromDate" class="form-control form-control-sm" />
             </div>
-            <div class="col-auto">
+            <div>
                 <label class="form-label small fw-semibold mb-1">To Date</label>
                 <input type="date" name="toDate" value="@toDate" class="form-control form-control-sm" />
             </div>
-            <div class="col-auto">
+            <div class="grow">
                 <label class="form-label small fw-semibold mb-1">Search</label>
-                <input type="text" name="search" value="@Model.Search" placeholder="Bill / Token / Patient / Partner..." class="form-control form-control-sm" style="min-width:260px;" />
+                <input type="text" name="search" value="@Model.Search" placeholder="Bill / Token / Patient / Partner..." class="form-control form-control-sm" />
             </div>
-            <div class="col-auto">
+            <div>
                 <label class="form-label small fw-semibold mb-1" for="ddlAgentType">Partner Type</label>
                 <select name="agentType" id="ddlAgentType" class="form-select form-select-sm">
                     <option value="" selected="@(agentType == "" ? "selected" : null)">All</option>
@@ -120,9 +110,9 @@
                     <option value="C" selected="@(agentType == "C" ? "selected" : null)">Company</option>
                 </select>
             </div>
-            <div class="col-auto">
+            <div class="grow">
                 <label class="form-label small fw-semibold mb-1" for="ddlAgentId">Franchise / Company</label>
-                <select name="agentId" id="ddlAgentId" class="form-select form-select-sm" style="min-width:230px;" disabled="@(agentType == "" ? "disabled" : null)">
+                <select name="agentId" id="ddlAgentId" class="form-select form-select-sm" disabled="@(agentType == "" ? "disabled" : null)">
                     <option value="">All</option>
                     @foreach (var p in partners)
                     {
@@ -131,7 +121,7 @@
                     }
                 </select>
             </div>
-            <div class="col-auto">
+            <div class="text-nowrap">
                 <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">
                     <i class="bi bi-funnel me-1"></i>Filter
                 </button>
@@ -146,27 +136,25 @@
 @* ── Orders table ── *@
 <div class="card border-0 shadow-sm">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0 b2b-list">
             <thead class="table-light">
                 <tr>
-                    <th class="ps-3">Bill No / Token</th>
+                    <th>Bill No / Token</th>
                     <th>Date &amp; Time</th>
                     <th>Patient</th>
-                    <th>Partner Type</th>
                     <th>Franchise / Company</th>
                     <th>Investigations</th>
                     <th>Collection</th>
-                    <th class="text-end">Standard MRP</th>
-                    <th class="text-end">B2B Amount</th>
-                    <th class="text-center">Status</th>
-                    <th class="text-center pe-3">Actions</th>
+                    <th class="text-end" title="Standard MRP below it">B2B Amount</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
                 @if (Model.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="11" class="text-center py-5 text-muted">
+                        <td colspan="9" class="text-center py-5 text-muted">
                             <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary"></i>
                             No B2B orders found for the selected criteria.
                             <div class="mt-2">
@@ -195,11 +183,11 @@
                     var partnerLabel = item.AgentType == "C" ? "Company" : "Franchise";
 
                     <tr>
-                        <td class="ps-3">
-                            <span class="fw-bold font-monospace text-primary">@item.BillNo</span>
+                        <td class="text-nowrap">
+                            <div class="fw-bold font-monospace text-primary">@item.BillNo</div>
                             @if (!string.IsNullOrEmpty(item.TokenNo))
                             {
-                                <span class="badge bg-secondary-subtle text-secondary ms-1 font-monospace">@item.TokenNo</span>
+                                <div class="sub font-monospace" title="Token No">@item.TokenNo</div>
                             }
                             @if (!string.IsNullOrEmpty(item.BookingNo))
                             {
@@ -207,72 +195,51 @@
                             }
                             @if (item.IsUrgent)
                             {
-                                <span class="badge bg-danger ms-1" style="font-size:0.7rem;"><i class="bi bi-lightning-charge-fill me-0.5"></i>Urgent</span>
+                                <div class="mt-1"><span class="badge bg-danger"><i class="bi bi-lightning-charge-fill me-1"></i>Urgent</span></div>
                             }
                         </td>
-                        <td>
-                            <div class="fw-semibold small">@item.OrderDate.ToString("dd MMM yyyy")</div>
-                            <div class="text-muted" style="font-size:.78rem;">@item.OrderDate.ToString("hh:mm tt")</div>
+                        <td class="text-nowrap">
+                            <div class="fw-semibold">@item.OrderDate.ToString("dd MMM yyyy")</div>
+                            <div class="sub">@item.OrderDate.ToString("hh:mm tt")</div>
                         </td>
-                        <td>
-                            <div class="fw-bold">@item.PatientName</div>
-                            <div class="text-muted small">
-                                <span class="font-monospace">@item.PatientCode</span>
-                                @if (!string.IsNullOrEmpty(item.Gender))
-                                {
-                                    <span> &bull; @item.Gender</span>
-                                }
-                                @if (!string.IsNullOrEmpty(item.FormattedAge))
-                                {
-                                    <span> &bull; @item.FormattedAge</span>
-                                }
-                            </div>
+                        <td class="c-patient">
+                            <div class="fw-semibold text-dark cut" title="@item.PatientName">@item.PatientName</div>
+                            <div class="sub text-nowrap"><span title="@item.FormattedAge">@string.Join(", ", new[] { item.Gender, EMR.Common.AgeCalculator.FormatShort(item.DateOfBirth, item.Age) }.Where(x => !string.IsNullOrEmpty(x)))</span></div>
+                            <div class="sub text-nowrap font-monospace" title="Patient ID">@item.PatientCode</div>
                             @if (!string.IsNullOrEmpty(item.PhoneNumber))
                             {
-                                <div class="text-muted" style="font-size:.78rem;"><i class="bi bi-telephone me-1"></i>@item.PhoneNumber</div>
+                                <div class="sub text-nowrap"><i class="bi bi-telephone me-1"></i>@item.PhoneNumber</div>
                             }
                         </td>
-                        <td>
-                            <span class="badge @partnerClass px-2 py-1 fw-semibold">
-                                <i class="bi @(item.AgentType == "C" ? "bi-buildings" : "bi-shop") me-1"></i>@partnerLabel
-                            </span>
-                        </td>
-                        <td>
+                        <td class="c-partner">
                             <div class="fw-semibold text-dark">@(item.AgentName ?? "Partner #" + item.B2BAgentId)</div>
-                            <div class="text-muted small">@(!string.IsNullOrEmpty(item.AgentCode) ? item.AgentCode : ("ID: " + item.B2BAgentId))</div>
+                            <div class="d-flex align-items-center flex-wrap gap-1 mt-1">
+                                <span class="badge @partnerClass"><i class="bi @(item.AgentType == "C" ? "bi-buildings" : "bi-shop") me-1"></i>@partnerLabel</span>
+                                <span class="sub">@(!string.IsNullOrEmpty(item.AgentCode) ? item.AgentCode : ("ID: " + item.B2BAgentId))</span>
+                            </div>
                         </td>
-                        <td>
-                            <span class="badge bg-light text-dark border">@item.ItemCount test@(item.ItemCount != 1 ? "s" : "")</span><button type="button" class="btn btn-sm btn-link p-0 ms-1 me-1 align-baseline btn-bill-tests" data-order-id="@item.LabOrderId" data-bill-no="@item.BillNo" title="View the tests of this bill"><i class="bi bi-eye"></i></button>
+                        <td class="c-tests">
+                            <div class="text-nowrap"><span class="badge bg-light text-dark border">@item.ItemCount test@(item.ItemCount != 1 ? "s" : "")</span><button type="button" class="btn btn-sm btn-link p-0 ms-2 align-baseline btn-bill-tests" data-order-id="@item.LabOrderId" data-bill-no="@item.BillNo" title="View the tests of this bill"><i class="bi bi-eye"></i></button></div>
                             @if (!string.IsNullOrEmpty(item.TestNamesSummary))
                             {
-                                <span class="text-muted small text-truncate d-inline-block" style="max-width:180px;" title="@item.TestNamesSummary">
-                                    @item.TestNamesSummary
-                                </span>
+                                <div class="sub two" title="@item.TestNamesSummary">@item.TestNamesSummary</div>
                             }
                         </td>
-                        <td>
-                            <span class="badge bg-light text-dark border">
-                                @(item.CollectionType == "B2BCollector" ? "B2B Collector" : item.CollectionType)
-                            </span>
+                        <td class="text-nowrap">@(item.CollectionType == "B2BCollector" ? "B2B Collector" : item.CollectionType)</td>
+                        <td class="num">
+                            <div class="fw-bold text-success amt">@EmrCurrency.Format((item.B2BTotal ?? item.TotalAmount))</div>
+                            <div class="sub" title="Standard MRP">MRP @EmrCurrency.Format(item.TotalAmount)</div>
                         </td>
-                        <td class="text-end text-muted">
-                            @EmrCurrency.Format(item.TotalAmount)
-                        </td>
-                        <td class="text-end">
-                            <span class="fw-bold text-success font-monospace fs-6">
-                                @EmrCurrency.Format((item.B2BTotal ?? item.TotalAmount))
-                            </span>
-                        </td>
-                        <td class="text-center">
+                        <td class="text-nowrap">
                             <span class="badge @statusClass px-2 py-1">@statusText</span>
                             @if (item.BalanceDue > 0 && item.PaymentStatus != "P")
                             {
-                                <div class="text-danger" style="font-size:.72rem;">Due: @EmrCurrency.Format(item.BalanceDue)</div>
+                                <div class="sub text-danger mt-1">Due @EmrCurrency.Format(item.BalanceDue)</div>
                             }
                         </td>
-                        <td class="text-center pe-3">
+                        <td class="text-nowrap">
                             <div class="btn-group btn-group-sm">
-                                <button type="button" class="btn btn-outline-secondary" onclick="viewOrderDetail(@item.LabOrderId)" title="View Order Details">
+                                <button type="button" class="btn btn-outline-secondary" onclick="viewOrderDetail(@item.LabOrderId, this.dataset.print)" data-print="@Url.ActionEncrypted("PrintBill", "LabOrderBooking", new { labOrderId = item.LabOrderId })" title="View Order Details">
                                     <i class="bi bi-eye"></i>
                                 </button>
                                 <a asp-permission="LAB.LABORDERBOOKING.B2BREGISTRATION:PRINT" href="@Url.ActionEncrypted("PrintBill", "LabOrderBooking", new { labOrderId = item.LabOrderId })" target="_blank" class="btn btn-outline-success" title="Print Bill">
@@ -362,10 +329,10 @@
             data-status-url="@Url.Action("GetOrderConsentStatus", "LabOrderBooking")"
             data-upload-url="@Url.Action("UploadOrderConsent", "LabOrderBooking")"></script>
     <script>
-        function viewOrderDetail(id) {
+        function viewOrderDetail(id, printUrl) {
             $('#orderDetailModal').modal('show');
             $('#orderDetailBody').html('<div class="text-center py-4"><span class="spinner-border text-primary"></span></div>');
-            $('#modalPrintBtn').attr('href', '@Url.Action("PrintBill", "LabOrderBooking")?labOrderId=' + id);
+            $('#modalPrintBtn').attr('href', printUrl);
 
             $.get('@Url.Action("GetOrderDetail", "LabOrderBooking")/' + id, function(data) {
                 if (!data) {

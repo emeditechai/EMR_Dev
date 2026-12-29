@@ -33,6 +33,14 @@ namespace EMR.Api.Controllers
             }
         }
 
+        /// <summary>B2C booking: the patient's last OPD bill and the EMR advised tests not billed yet (SQLScripts/2723).</summary>
+        [HttpGet("patient-opd-context")]
+        public async Task<IActionResult> GetPatientOpdContext([FromQuery] int companyId, [FromQuery] int patientId)
+        {
+            if (companyId <= 0 || patientId <= 0) return BadRequest("CompanyId and PatientId are required.");
+            return Ok(await labOrderService.GetPatientOpdContextAsync(companyId, patientId));
+        }
+
         [HttpGet("available-investigations")]
         public async Task<IActionResult> GetAvailableInvestigations(
             [FromQuery] int branchId,

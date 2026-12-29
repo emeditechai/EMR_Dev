@@ -8,10 +8,18 @@
         <h1 class="h3 mb-0 fw-bold">EMR Investigation Master</h1>
         <small class="text-muted">Manage the investigation catalogue used in EMR template fields</small>
     </div>
-    <a asp-permission="MASTER.EMRINVESTIGATIONS:ADD" asp-action="Create" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i>Add Investigation
-    </a>
+    <div class="d-flex gap-2">
+        <form asp-permission="MASTER.EMRINVESTIGATIONS:ADD" asp-action="PullFromLab" method="post" id="frmPullLab" class="mb-0">
+            <button type="submit" class="btn btn-outline-primary" title="Merge all active tests of the LAB Investigation Master by name">
+                <i class="bi bi-cloud-download me-1"></i>Pull LAB Investigations
+            </button>
+        </form>
+        <a asp-permission="MASTER.EMRINVESTIGATIONS:ADD" asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Add Investigation
+        </a>
+    </div>
 </div>
+<div id="emrInvToken" hidden>@Html.AntiForgeryToken()</div>
 
 @if (TempData["Success"] != null)
 {
@@ -63,7 +71,13 @@
                     <tr>
                         <td class="text-muted small">@(i++)</td>
                         <td>
-                            <div class="fw-semibold text-dark">@item.InvestigationName</div>
+                            <div class="fw-semibold text-dark">@item.InvestigationName
+                                @if (item.LabTestId is > 0)
+                                {
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle ms-1" title="Linked to the LAB test: @item.LabTestName"><i class="bi bi-link-45deg"></i>LAB @item.LabTestCode</span>
+                                    if (!item.LabTestActive) { <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-1">Inactive in LAB</span> }
+                                }
+                            </div>
                             @if (!string.IsNullOrWhiteSpace(item.Description))
                             {
                                 <div class="text-muted small text-truncate" style="max-width: 350px;" title="@item.Description">@item.Description</div>
@@ -111,24 +125,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        document.querySelectorAll('.btn-toggle-active').forEach(btn => {
-            btn.addEventListener('click', async function () {
-                const id = this.dataset.id;
-                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value
-                    || '@Html.AntiForgeryToken()'.match(/value="([^"]+)"/)?.[1];
-
-                const form = new FormData();
-                form.append('__RequestVerificationToken', '@(ViewContext.HttpContext.Request.Headers["RequestVerificationToken"].ToString())');
-
-                const resp = await fetch(`/EmrInvestigations/ToggleActive/${id}`, {
-                    method: 'POST',
-                    headers: { 'RequestVerificationToken': document.querySelector('meta[name="csrf-token"]')?.content || '' },
-                    body: new URLSearchParams({ __RequestVerificationToken: document.cookie })
-                });
-                // Simple reload for reliability
-                location.reload();
-            });
-        });
-    </script>
+    <script src="~/js/emr-investigations.js" asp-append-version="true"></script>
 }
