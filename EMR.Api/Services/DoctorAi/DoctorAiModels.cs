@@ -6,6 +6,9 @@ public sealed record DoctorAiCaller(int CompanyId, int BranchId, int UserId);
 public sealed class DoctorAiContext
 {
     public bool Enabled { get; set; }                 // Hospital Settings > OPD > Doctor AI assistant (this branch)
+    public string Engine { get; set; } = "FULL";      // Hospital Settings > OPD > AI engine: FULL (AI server) | LITE (ML.NET + small speech model)
+    /// <summary>The languages voice dictation understands with this engine: en, hi, bn.</summary>
+    public List<string> VoiceLanguages { get; set; } = [];
     public bool AssistantReady { get; set; }          // an AI model is installed on this server
     public bool VoiceReady { get; set; }              // a speech model is installed on this server
     public string? AssistantModel { get; set; }

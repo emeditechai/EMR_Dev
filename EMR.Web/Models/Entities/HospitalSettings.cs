@@ -260,6 +260,10 @@ public class HospitalSettings
     /// <summary>The Doctor AI assistant in the OPD consultation popup for this branch (SQLScripts/2714, DOCTOR_AI_VOICE_PLAN.md).
     /// Voice dictation does not depend on it (per template field).</summary>
     public bool EnableDoctorAiAssistant { get; set; } = false;
+    /// <summary>The engine behind the Doctor AI assistant and voice dictation of this branch (SQLScripts/2721): FULL = the AI
+    /// server (Whisper + language model), LITE = ML.NET and a small speech model inside EMR.Api, for small servers.</summary>
+    [MaxLength(10)]
+    public string DoctorAiEngine { get; set; } = "FULL";
     /// <summary>When true a B2C Lab bill gets its Token No even while a payment is still due (default: only when fully paid).</summary>
     public bool TokenGenerateOnDuePayment { get; set; } = false;
     /// <summary>SQLScripts/2382: Yes (default) = bill changes from the phlebotomist app wait on LAB > Bill Change Approval; No = test changes apply at once, discounts still wait. One setting for all branches of the company.</summary>

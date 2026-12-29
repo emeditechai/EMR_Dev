@@ -35,6 +35,6 @@ public class AiModelsController(IDoctorAiApiClient api, IAdministratorCheck admi
         await AllowedAsync() ? Pass(await api.PostJsonAsync($"api/ai/models/{Uri.EscapeDataString(key ?? "")}/activate", "{}", ct)) : NotAdmin();
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Test(CancellationToken ct) =>
-        await AllowedAsync() ? Pass(await api.PostJsonAsync("api/ai/models/test", "{}", ct)) : NotAdmin();
+    public async Task<IActionResult> Test(string? engine, CancellationToken ct) =>
+        await AllowedAsync() ? Pass(await api.PostJsonAsync(engine == "LITE" ? "api/ai/models/test-lite" : "api/ai/models/test", "{}", ct)) : NotAdmin();
 }

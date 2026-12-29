@@ -15,7 +15,7 @@ public sealed record AiModelInfo(string Key, string Kind, string File, string Ur
 /// </summary>
 public sealed class AiModelStore
 {
-    public const string Speech = "speech", Llm = "llm";
+    public const string Speech = "speech", Llm = "llm", LiteEn = "lite-en", LiteHi = "lite-hi";   // lite-*: folders, unpacked from a zip
 
     public static readonly AiModelInfo[] Catalogue =
     [
@@ -31,6 +31,10 @@ public sealed class AiModelStore
             2374, "MedGemma 4B", "Medical-tuned by Google (Health AI Developer Foundations terms).", false),
         new("qwen3-1.7b", Llm, "Qwen3-1.7B-Q4_K_M.gguf", "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf",
             1056, "Qwen3 1.7B", "Fastest, for a slow server; weaker suggestions.", false),
+        new("vosk-en-in", LiteEn, "vosk-model-small-en-in-0.4", "https://alphacephei.com/vosk/models/vosk-model-small-en-in-0.4.zip",
+            36, "Lite voice - English (India)", "Needed for Lite dictation. About 120 MB of memory in use; Apache-2.0.", true),
+        new("vosk-hi", LiteHi, "vosk-model-small-hi-0.22", "https://alphacephei.com/vosk/models/vosk-model-small-hi-0.22.zip",
+            43, "Lite voice - Hindi", "Optional. Writes what is said in Hindi script; Apache-2.0.", true),
     ];
 
     private readonly ILogger<AiModelStore> log;
@@ -54,11 +58,13 @@ public sealed class AiModelStore
     }
 
     public static AiModelInfo? Find(string? key) => Catalogue.FirstOrDefault(m => m.Key == key);
-    public string PathOf(AiModelInfo m) => Path.Combine(Root, m.Kind == Speech ? "whisper" : "llm", m.File);
+    public string PathOf(AiModelInfo m) => Path.Combine(Root, IsLite(m) ? "vosk" : m.Kind == Speech ? "whisper" : "llm", m.File);
+    private static bool IsLite(AiModelInfo m) => m.Kind is LiteEn or LiteHi;
 
     /// <summary>The whole file is there (at least 97 % of the catalogue size; Hugging Face sizes are rounded).</summary>
     public bool IsPresent(AiModelInfo m)
     {
+        if (IsLite(m)) return File.Exists(Path.Combine(PathOf(m), "am", "final.mdl")) && Directory.Exists(Path.Combine(PathOf(m), "graph"));
         var f = new FileInfo(PathOf(m));
         return f.Exists && f.Length >= m.SizeMb * 1024L * 1024L * 97 / 100;
     }
@@ -191,7 +197,18 @@ public sealed class AiModelStore
                 d.Done += n;
             }
         }
-        File.Move(partPath, target, true);
+        if (IsLite(m))
+        {
+            // unpacked beside the target and moved in one step, so a half-unpacked model is never used
+            var temp = target + ".unpack";
+            if (Directory.Exists(temp)) Directory.Delete(temp, true);
+            System.IO.Compression.ZipFile.ExtractToDirectory(partPath, temp);
+            if (Directory.Exists(target)) Directory.Delete(target, true);
+            Directory.Move(Path.Combine(temp, m.File), target);
+            Directory.Delete(temp, true);
+            File.Delete(partPath);
+        }
+        else File.Move(partPath, target, true);
         log.LogInformation("AI models: {File} downloaded to {Root}", m.File, Root);
         if (Find(ActiveMap().GetValueOrDefault(m.Kind)) is null) SetActive(m);   // the first model of its kind becomes the active one
     }

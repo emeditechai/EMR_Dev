@@ -18,7 +18,13 @@ public interface IDoctorAiService
     Task<DoctorAiSuggestion> SuggestAsync(DoctorAiCaller c, DoctorAiVisit visit, CancellationToken ct, Action<DoctorAiSuggestion>? onPartial = null);
     Task<long> ActionAsync(DoctorAiCaller c, DoctorAiActionRequest a);
     /// <summary>Has the AI server load the model and read the fixed instructions in the background (when the popup opens).</summary>
-    Task WarmAsync(CancellationToken ct);
+    Task WarmAsync(DoctorAiCaller c, string engine, CancellationToken ct);
+    /// <summary>The branch's AI engine (Hospital Settings > OPD): FULL or LITE.</summary>
+    Task<string> EngineAsync(DoctorAiCaller c);
+    /// <summary>One phrase to text with the Lite voice engine.</summary>
+    Task<SpeechResult> LiteTranscribeAsync(DoctorAiCaller c, byte[] wav, string? language, CancellationToken ct);
+    /// <summary>Hospital Settings: trains the Lite model and answers a sample visit.</summary>
+    Task<LlmResult> LiteTestAsync(DoctorAiCaller c);
 }
 
 /// <summary>
@@ -27,7 +33,7 @@ public interface IDoctorAiService
 /// Medication masters so one click adds them. Suggestions only: the doctor decides, every answer is logged
 /// (SQLScripts/2714).
 /// </summary>
-public sealed partial class DoctorAiService(IDbConnectionFactory db, AiServerClient ai, AiModelStore store, IMemoryCache cache,
+public sealed partial class DoctorAiService(IDbConnectionFactory db, AiServerClient ai, AiModelStore store, IMemoryCache cache, LiteSpeechService liteSpeech,
     ILogger<DoctorAiService> log) : IDoctorAiService
 {
     // ── context ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -37,14 +43,102 @@ public sealed partial class DoctorAiService(IDbConnectionFactory db, AiServerCli
         var row = await con.QueryFirstOrDefaultAsync<DoctorAiContext>("dbo.usp_Api_DoctorAi_Context",
             new { c.CompanyId, c.BranchId, OpdServiceId = opdServiceId, DoctorId = doctorId }, commandType: CommandType.StoredProcedure);
         if (row == null) return null;
+        row.AllergyTerms = AllergyTerms(row.KnownAllergies);
+        if (row.Engine == Lite)
+        {
+            row.VoiceLanguages = liteSpeech.Languages();
+            row.VoiceReady = row.VoiceLanguages.Count > 0;
+            row.VoiceModel = row.VoiceReady ? "Lite voice" : null;
+            row.AssistantReady = true;                        // ML.NET: nothing to install
+            row.AssistantModel = LiteModel.Label;
+            return row;
+        }
+        row.VoiceLanguages = ["en", "hi", "bn"];
         var speech = store.Active(AiModelStore.Speech);
         var model = store.Active(AiModelStore.Llm);
         row.VoiceReady = speech != null;
         row.VoiceModel = speech?.Label;
         row.AssistantReady = model != null;
         row.AssistantModel = model?.Label;
-        row.AllergyTerms = AllergyTerms(row.KnownAllergies);
         return row;
+    }
+
+    // ── Lite engine (§12): ML.NET in this process ────────────────────────────────────────────────────────────────
+    private const string Lite = "LITE";
+
+    public async Task<string> EngineAsync(DoctorAiCaller c)
+    {
+        using var con = db.CreateConnection();
+        return await con.ExecuteScalarAsync<string>("dbo.usp_Api_DoctorAi_Engine", new { c.BranchId }, commandType: CommandType.StoredProcedure) ?? "FULL";
+    }
+
+    public async Task<SpeechResult> LiteTranscribeAsync(DoctorAiCaller c, byte[] wav, string? language, CancellationToken ct)
+    {
+        var words = (await cache.GetOrCreateAsync($"doctorai:litewords:{c.CompanyId}", async e =>
+        {
+            e.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1);
+            using var con = db.CreateConnection();
+            return new LiteWords((await con.QueryAsync<string>("dbo.usp_Api_DoctorAi_MedicineWords", new { c.CompanyId }, commandType: CommandType.StoredProcedure)).AsList());
+        }))!;
+        return await liteSpeech.TranscribeAsync(wav, language, words, ct);
+    }
+
+    // one model per company, trained once and again every 12 hours (new consultations); others wait for the first training
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, (DateTime At, Lazy<Task<LiteModel>> Model)> LiteModels = new();
+
+    private async Task<LiteModel> LiteModelAsync(int companyId)
+    {
+        var entry = LiteModels.AddOrUpdate(companyId, _ => (DateTime.UtcNow, Fresh()),
+            (_, old) => DateTime.UtcNow - old.At > TimeSpan.FromHours(12) ? (DateTime.UtcNow, Fresh()) : old);
+        try { return await entry.Model.Value; }
+        catch { LiteModels.TryRemove(new(companyId, entry)); throw; }      // the next request tries again
+
+        Lazy<Task<LiteModel>> Fresh() => new(async () =>
+        {
+            using var con = db.CreateConnection();
+            var rows = await con.QueryAsync<(int, int, string, string, string?, string?, string?)>("dbo.usp_Api_DoctorAi_DoctorHistory",
+                new { CompanyId = companyId, DoctorId = (int?)null, Top = 4000 }, commandType: CommandType.StoredProcedure, commandTimeout: 90);
+            var visits = Visits(rows).Where(v => v.Diagnoses.Count > 0 && v.Text.Length > 0)
+                .Select(v => new LiteVisit(v.Text.ToString(), v.Diagnoses, v.Tests.Select(t => t.Name).ToList(),
+                    v.Medicines.Select(m => new LiteKnowledge.Med(m.Name, m.Dose ?? "", m.Freq ?? "", "", m.Proc, "")).ToList())).ToList();
+            var model = await Task.Run(() => LiteModel.Train(visits, Words));
+            log.LogInformation("Doctor AI Lite: model trained in {Ms} ms ({Visits} hospital visits)", model.TrainMs, model.HospitalVisits);
+            return model;
+        });
+    }
+
+    public async Task<LlmResult> LiteTestAsync(DoctorAiCaller c)
+    {
+        var fresh = !LiteModels.ContainsKey(c.CompanyId);
+        var load = Stopwatch.StartNew();
+        var model = await LiteModelAsync(c.CompanyId);
+        var loadMs = fresh ? load.ElapsedMilliseconds : 0;
+        var sw = Stopwatch.StartNew();
+        var a = model.Suggest("burning micturition and frequency of urine for 3 days", [], 35, null, false, [], null);
+        return new LlmResult($"Burning urination, 3 days: {a?.Diagnoses.FirstOrDefault()?.Name}. Learned from {model.HospitalVisits} visits here.", LiteModel.Label, sw.ElapsedMilliseconds, loadMs);
+    }
+
+    private static readonly Regex PregnantRegex = new(@"(?<!\b(not|no|non)[ -])\b(pregnan\w*|gravid\w*|lactating|breast ?feeding)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    // the same JSON the language model writes, so matching to the masters, allergies and the log are shared
+    private async Task<string> LiteAnswerAsync(DoctorAiCaller c, DoctorAiContext ctx, DoctorAiVisit v)
+    {
+        var text = StripHtml(string.Join(". ", new[] { v.Complaint, v.History, v.Exam, v.Diagnosis }.Where(x => !string.IsNullOrWhiteSpace(x))));
+        var signs = new HashSet<string>();
+        double? Num(string? s) => Regex.Match(s ?? "", @"\d+(\.\d+)?") is { Success: true } m ? double.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture) : null;
+        if (Num(v.Vitals?.Temp) is { } t && (t is >= 100.4 and < 115 || t is >= 38 and < 45)) signs.Add("fever");
+        if (Regex.Match(v.Vitals?.Bp ?? "", @"(\d{2,3})\s*/\s*(\d{2,3})") is { Success: true } bp && (int.Parse(bp.Groups[1].Value) >= 140 || int.Parse(bp.Groups[2].Value) >= 90)) signs.Add("high_bp");
+        if (Num(v.Vitals?.Glucose) is >= 200) signs.Add("high_sugar");
+        var gender = Gender(ctx.Gender);
+        var model = await LiteModelAsync(c.CompanyId);
+        // under 2 years only the months are certain; both missing = not recorded
+        var age = ctx.AgeYears ?? (ctx.AgeMonths is { } months ? months / 12 : (int?)null);
+        var pregnant = gender != "male" && (PregnantRegex.IsMatch(text) || LiteKnowledge.Read(text).Contains("missed_period"));
+        var a = model.Suggest(text, signs, age, gender switch { "male" => "M", "female" => "F", _ => null }, pregnant, Words(text), v.TimingOptions)
+            ?? throw new AiUnavailableException("Lite AI found no symptom it knows in this visit. Write it in plain words, for example \"fever and dry cough for 3 days\".");
+        return JsonSerializer.Serialize(new Raw(
+            a.Diagnoses.Select(d => new RawDx(d.Name, d.Likelihood, d.Reason)).ToList(), a.Tests.Select(x => new RawTest(x.Name, x.Reason)).ToList(),
+            a.Medicines.Select(m => new RawMed(m.Name, m.Dose, m.Frequency, m.Duration, m.Timing, m.Reason)).ToList(), a.Cautions));
     }
 
     // Drug families, so an allergy to the family name also flags its members (and the reverse).
@@ -92,6 +186,7 @@ public sealed partial class DoctorAiService(IDbConnectionFactory db, AiServerCli
     private sealed class PastVisit
     {
         public HashSet<string> Words = new();
+        public StringBuilder Text = new();                    // complaint and history as written
         public List<string> Diagnoses = new();
         public List<PastItem> Tests = new();
         public List<PastItem> Medicines = new();
@@ -106,6 +201,12 @@ public sealed partial class DoctorAiService(IDbConnectionFactory db, AiServerCli
             var rows = await con.QueryAsync<(int ConsultationId, int FieldId, string FieldName, string FieldType, string? AiRole, string? SectionName, string? Value)>(
                 "dbo.usp_Api_DoctorAi_DoctorHistory", new { CompanyId = companyId, DoctorId = doctorId, Top = 800 },
                 commandType: CommandType.StoredProcedure, commandTimeout: 60);
+            return Visits(rows);
+        }))!;
+    }
+
+    private static List<PastVisit> Visits(IEnumerable<(int ConsultationId, int FieldId, string FieldName, string FieldType, string? AiRole, string? SectionName, string? Value)> rows)
+    {
             var visits = new Dictionary<int, PastVisit>();
             foreach (var r in rows)
             {
@@ -115,6 +216,7 @@ public sealed partial class DoctorAiService(IDbConnectionFactory db, AiServerCli
                 {
                     case "COMPLAINT" or "HISTORY":
                         v.Words.UnionWith(Words(r.Value));
+                        v.Text.Append(StripHtml(r.Value)).Append(". ");
                         break;
                     case "DIAGNOSIS":
                         v.Words.UnionWith(Words(r.Value));
@@ -129,7 +231,6 @@ public sealed partial class DoctorAiService(IDbConnectionFactory db, AiServerCli
                 }
             }
             return visits.Values.Where(v => v.Diagnoses.Count + v.Tests.Count + v.Medicines.Count > 0).ToList();
-        }))!;
     }
 
     // "id|name" (tests) or "id|name|dose|frequency|procedure" (medicines), as DoctorDashboard.js saves them
@@ -210,7 +311,11 @@ public sealed partial class DoctorAiService(IDbConnectionFactory db, AiServerCli
         Reply only with the JSON, compact on one line.
         """;
 
-    public Task WarmAsync(CancellationToken ct) => ai.WarmAsync(SystemPrompt, ct);
+    public async Task WarmAsync(DoctorAiCaller c, string engine, CancellationToken ct)
+    {
+        if (engine == Lite) await LiteModelAsync(c.CompanyId);
+        else await ai.WarmAsync(SystemPrompt, ct);
+    }
 
     public async Task<DoctorAiSuggestion> SuggestAsync(DoctorAiCaller c, DoctorAiVisit visit, CancellationToken ct, Action<DoctorAiSuggestion>? onPartial = null)
     {
@@ -228,6 +333,15 @@ public sealed partial class DoctorAiService(IDbConnectionFactory db, AiServerCli
         string? raw = null;
         try
         {
+            if (context.Engine == Lite)
+            {
+                result.Model = LiteModel.Label;
+                raw = await LiteAnswerAsync(c, context, visit);
+                await FillAsync(c, result, raw, context, visit);
+                result.Ms = sw.ElapsedMilliseconds;
+                result.LogId = await LogAsync(c, visit, context, result.Model, prompt, raw, (int)result.Ms, true, null);
+                return result;
+            }
             // the answer's order is fixed (diagnoses, tests, medicines, cautions): once "tests" starts, the diagnoses are complete
             var partialSent = false;
             void OnText(string text)

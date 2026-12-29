@@ -661,6 +661,7 @@ public class HospitalSettingsController(
             EMR.Web.Services.AiBillingFeatures.Invalidate(HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>(), existing.BranchId);
             existing.EnableAskAiFeatures = model.EnableAskAiFeatures;
             existing.EnableDoctorAiAssistant = model.EnableDoctorAiAssistant;
+            existing.DoctorAiEngine = model.DoctorAiEngine == "LITE" ? "LITE" : "FULL";
             EMR.Web.Services.AskAiFeatures.Invalidate(HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>(), existing.BranchId);
             existing.TokenGenerateOnDuePayment = model.TokenGenerateOnDuePayment;
             existing.LabReportEmailNotificationRequired = model.LabReportEmailNotificationRequired;
@@ -977,6 +978,7 @@ public class HospitalSettingsController(
             EnableAiBillingFeatures = s.EnableAiBillingFeatures,
             EnableAskAiFeatures = s.EnableAskAiFeatures,
             EnableDoctorAiAssistant = s.EnableDoctorAiAssistant,
+            DoctorAiEngine = s.DoctorAiEngine == "LITE" ? "LITE" : "FULL",
             TokenGenerateOnDuePayment = s.TokenGenerateOnDuePayment,
             LabReportEmailNotificationRequired = s.LabReportEmailNotificationRequired,
             PathologistApprovalRequired = s.PathologistApprovalRequired,
@@ -1146,6 +1148,7 @@ public class HospitalSettingsController(
             EnableAiBillingFeatures = m.EnableAiBillingFeatures,
             EnableAskAiFeatures = m.EnableAskAiFeatures,
             EnableDoctorAiAssistant = m.EnableDoctorAiAssistant,
+            DoctorAiEngine = m.DoctorAiEngine == "LITE" ? "LITE" : "FULL",
             TokenGenerateOnDuePayment = m.TokenGenerateOnDuePayment,
             LabReportEmailNotificationRequired = m.LabReportEmailNotificationRequired,
             PathologistApprovalRequired = m.PathologistApprovalRequired,

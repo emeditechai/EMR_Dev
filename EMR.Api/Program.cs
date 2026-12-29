@@ -133,6 +133,7 @@ builder.Services.AddHttpClient("AiModels");
 builder.Services.AddSingleton<EMR.Api.Services.DoctorAi.AiModelStore>();
 builder.Services.AddHttpClient("AiServer", c => c.Timeout = Timeout.InfiniteTimeSpan);   // each call sets its own time limit
 builder.Services.AddSingleton<EMR.Api.Services.DoctorAi.AiServerClient>();
+builder.Services.AddSingleton<EMR.Api.Services.DoctorAi.LiteSpeechService>();   // Lite AI engine: Vosk in this process (no AI server)
 builder.Services.AddSingleton<EMR.Api.Services.DoctorAi.DictationService>();   // hi / bn: speech text + language model to English
 builder.Services.AddSingleton<EMR.Api.Services.DoctorAi.DoctorAiJobs>();       // suggestions as jobs the popup checks on
 builder.Services.AddScoped<EMR.Api.Services.DoctorAi.IDoctorAiService, EMR.Api.Services.DoctorAi.DoctorAiService>();

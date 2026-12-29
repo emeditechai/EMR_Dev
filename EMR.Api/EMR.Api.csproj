@@ -17,8 +17,16 @@
     <PackageReference Include="Microsoft.ML" Version="4.0.2" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
     <PackageReference Include="PDFtoImage" Version="5.4.0" />
+    <!-- Lite voice dictation (LiteSpeech.cs). Its own targets copy only the build machine's library, so a publish from a
+         Mac would miss the Windows one: every library is copied below instead. -->
+    <PackageReference Include="Vosk" Version="0.3.38" ExcludeAssets="build;buildTransitive" GeneratePathProperty="true" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(PkgVosk)/build/lib/win-x64/*.dll" Link="vosk/win-x64/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PkgVosk)/build/lib/osx-universal/*.dylib" Link="vosk/osx-universal/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
   </ItemGroup>
 
   <ItemGroup>

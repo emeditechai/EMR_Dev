@@ -306,3 +306,27 @@ Not built yet: `Tools/DoctorAiEval` (sample cases and timing for speech and sugg
 * **Resources**: disk about 3.1 GB for the defaults. RAM about 3–4 GB while the LLM is loaded plus about 1 GB with
   Whisper small + turbo, all in the one AI server whatever the number of EMR instances. Models load on first use
   after a restart (a few seconds; opening the Doctor AI panel warms the LLM).
+
+## 12. Lite AI engine (29 Dec 2026)
+
+A second engine for servers too small for Whisper and a language model. Chosen per branch in Hospital Settings > OPD >
+**AI Engine** (`HospitalSettings.DoctorAiEngine`: `FULL` = everything above, the default; `LITE` = this section). Both
+engines use the same popup, the same matching to the EMR masters, allergy marking, controlled-drug filter and audit log.
+
+| | Lite AI | Full AI |
+|---|---|---|
+| Runs in | EMR.Api (no AI server) | EMR.AiServer |
+| Suggestions | ML.NET classifier: symptoms to condition | language model (GGUF) |
+| Voice | Vosk small models: English (India), Hindi (stays in Hindi script); no Bengali | Whisper + translation to English |
+| Downloads | about 36 MB (English) + 43 MB (Hindi), voice only | 2.5 GB and more |
+
+- **ML.NET has no speech recogniser**, so Lite voice is Vosk (Apache-2.0, offline, .NET package), not ML.NET.
+- `LiteKnowledge.cs`: symptoms (English, Hinglish, Hindi script, "no fever" is understood), about 60 outpatient conditions,
+  first tests, danger signs. **A doctor should review this list.** Its medicines are symptomatic only (paracetamol, ORS,
+  omeprazole, ondansetron, levocetirizine); none for a child under 12, an unrecorded age or a pregnancy.
+- `LiteDoctorAi.cs`: trained in memory from that list and from the company's saved consultations (a diagnosis made in 5 or
+  more visits; its tests and medicines when in 40 % of them); again every 12 hours. Nothing is stored or sent anywhere.
+- `LiteSpeech.cs`: one phrase = a fraction of a second on one core, about 120 MB of memory per language. `LiteWords` puts misheard
+  medicine names right by sound ("met form in" = metformin); the doctor then sees "heard:" under the field to check.
+- The Vosk libraries are copied by EMR.Api.csproj into `vosk/win-x64` (also when published from a Mac).
+- Measure after any change: `dotnet run -c Release --project Tools/DoctorAiEval [folder of en*.wav / hi*.wav]`.

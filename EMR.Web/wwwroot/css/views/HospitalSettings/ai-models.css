@@ -24,3 +24,13 @@
 .ai-models-box .aim-pct { font-size: .74rem; color: #6b7280; font-variant-numeric: tabular-nums; }
 .ai-models-box .aim-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; font-size: .78rem; }
 .ai-models-box .aim-help { flex-basis: 100%; color: #6b7280; font-size: .74rem; }
+
+/* AI Engine: Lite AI / Full AI */
+.ai-engine { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .6rem; margin-top: .5rem; }
+.ai-engine-opt { display: flex; gap: .55rem; align-items: flex-start; padding: .6rem .75rem; border: 1px solid #e6e8ef; border-radius: 10px; cursor: pointer; margin: 0; }
+.ai-engine-opt:has(input:checked) { border-color: #5b4bdb; background: #f8f7ff; box-shadow: 0 0 0 1px #5b4bdb; }
+.ai-engine-opt:has(input:focus-visible) { outline: 2px solid #5b4bdb; outline-offset: 2px; }
+.ai-engine-opt input { margin-top: .2rem; accent-color: #5b4bdb; }
+.ai-engine-opt b { font-size: .86rem; color: #1f2937; }
+.ai-engine-opt em { font-style: normal; font-size: .72rem; color: #3b2fa8; margin-left: .3rem; }
+.ai-engine-opt small { display: block; font-size: .75rem; line-height: 1.35; color: #6b7280; margin-top: .15rem; }

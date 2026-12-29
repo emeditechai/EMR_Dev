@@ -37,14 +37,16 @@ public class AiController(AiServerClient ai, DictationService dictation, DoctorA
     /// <summary>One spoken phrase (16 kHz mono 16-bit WAV, up to about 30 s) to English text. The audio is not kept.</summary>
     [HttpPost("voice/transcribe")]
     [RequestSizeLimit(4_000_000)]
-    public Task<IActionResult> Transcribe(IFormFile? audio, [FromForm] string? language, [FromForm] string? prompt) => Run(async _ =>
+    public Task<IActionResult> Transcribe(IFormFile? audio, [FromForm] string? language, [FromForm] string? prompt) => Run(async c =>
     {
         if (audio == null || audio.Length < 44) return BadRequest(ApiResponse.Fail("No audio was received."));
         using var ms = new MemoryStream((int)audio.Length);
         await audio.CopyToAsync(ms, HttpContext.RequestAborted);
         var wav = ms.ToArray();
         if (!IsSpeechWav(wav)) return BadRequest(ApiResponse.Fail("The audio must be 16 kHz mono 16-bit WAV."));
-        var result = await dictation.TranscribeAsync(wav, language, prompt, HttpContext.RequestAborted);
+        var result = await doctorAi.EngineAsync(c) == "LITE"
+            ? await doctorAi.LiteTranscribeAsync(c, wav, language, HttpContext.RequestAborted)
+            : await dictation.TranscribeAsync(wav, language, prompt, HttpContext.RequestAborted);
         return Ok(ApiResponse<SpeechResult>.Ok(result));
     });
 
@@ -96,7 +98,7 @@ public class AiController(AiServerClient ai, DictationService dictation, DoctorA
     public Task<IActionResult> Warm([FromBody] DoctorAiVisit visit) => Run(async c =>
     {
         var ctx = await doctorAi.ContextAsync(c, visit.OpdServiceId, visit.DoctorId);
-        if (ctx is { Enabled: true }) await doctorAi.WarmAsync(HttpContext.RequestAborted);
+        if (ctx is { Enabled: true }) await doctorAi.WarmAsync(c, ctx.Engine, HttpContext.RequestAborted);
         return Ok(ApiResponse.Ok("ok"));
     });
 
@@ -114,7 +116,8 @@ public class AiController(AiServerClient ai, DictationService dictation, DoctorA
             status = store.Status(),
             llmLoaded = server?.LlmLoaded ?? false,
             speechServer = new { url = ai.Url, running = server != null, state = server, error },
-            machine = AiRuntime.Info()
+            machine = AiRuntime.Info(),
+            liteProblem = LiteSpeechService.Problem()
         }));
     }
 
@@ -137,6 +140,10 @@ public class AiController(AiServerClient ai, DictationService dictation, DoctorA
         }
         return Ok(ApiResponse.Ok($"{m.Label} is now used by every instance on this server."));
     }
+
+    /// <summary>Trains the Lite model (ML.NET) and answers a sample visit: shows the speed on this server.</summary>
+    [HttpPost("models/test-lite")]
+    public Task<IActionResult> TestLite() => Run(async c => Ok(ApiResponse<LlmResult>.Ok(await doctorAi.LiteTestAsync(c))));
 
     /// <summary>A short answer from the AI server's language model: proves it loads and shows the speed on this server.</summary>
     [HttpPost("models/test")]

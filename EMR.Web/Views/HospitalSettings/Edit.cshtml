@@ -634,6 +634,23 @@
                         </div>
                     </div>
                 </div>
+                <div class="col-12 col-xl-8">
+                    <div class="lab-param" style="--lp:#5b4bdb;--lp-bg:#eeebff;">
+                        <div class="lp-icon"><i class="bi bi-cpu"></i></div>
+                        <div class="lp-body w-100">
+                            <div class="lp-label">AI Engine</div>
+                            <div class="lp-desc">Which engine the Doctor AI assistant and voice dictation of this branch use. Choose by the strength of the server.</div>
+                            <div class="ai-engine" role="radiogroup" aria-label="AI Engine">
+                                <label class="ai-engine-opt"><input type="radio" asp-for="DoctorAiEngine" value="LITE" id="aiEngineLite">
+                                    <span><b>Lite AI</b> <em>small server, 2 cores or more</em>
+                                    <small>Answers at once. ML.NET suggestions for common OPD conditions, learning from this hospital's consultations. Voice: English and Hindi (in Hindi script). No AI server needed.</small></span></label>
+                                <label class="ai-engine-opt"><input type="radio" asp-for="DoctorAiEngine" value="FULL" id="aiEngineFull">
+                                    <span><b>Full AI</b> <em>8 cores or more</em>
+                                    <small>Language model and Whisper on the AI server. Reads free text for any condition. Voice: English, Hindi and Bengali, written in English.</small></span></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
             @if (await AiAdminCheck.IsSuperAdminOrAdministratorAsync(Context))
             {

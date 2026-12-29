@@ -408,6 +408,16 @@ else
                         </div>
                     </div>
                 </div>
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="lab-param" style="--lp:#5b4bdb;--lp-bg:#eeebff;">
+                        <div class="lp-icon"><i class="bi bi-cpu"></i></div>
+                        <div>
+                            <div class="lp-label">AI Engine</div>
+                            <div class="lp-desc">For the Doctor AI assistant and voice dictation. Lite AI: ML.NET, for a small server. Full AI: Whisper and a language model on the AI server.</div>
+                            <span class="lp-pill yes"><i class="bi bi-cpu"></i>@(Model.DoctorAiEngine == "LITE" ? "LITE AI" : "FULL AI")</span>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="lab-section-title">Planned parameters</div>
             <div class="lab-soon-row">

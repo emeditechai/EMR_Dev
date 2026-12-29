@@ -147,6 +147,10 @@ public class HospitalSettingsViewModel
     [Display(Name = "Enable Doctor AI Assistant")]
     public bool EnableDoctorAiAssistant { get; set; } = false;
 
+    [Display(Name = "AI Engine")]
+    [RegularExpression("FULL|LITE", ErrorMessage = "Choose Full AI or Lite AI.")]
+    public string DoctorAiEngine { get; set; } = "FULL";
+
     [Display(Name = "Token No Generate in Due Payment")]
     public bool TokenGenerateOnDuePayment { get; set; } = false;
 

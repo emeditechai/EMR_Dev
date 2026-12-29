@@ -33,6 +33,8 @@
 
     // ── helpers ──────────────────────────────────────────────────────────────────────────────────────────────
     const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    // the languages the branch's voice engine understands (Lite AI: no Bengali)
+    const langs = () => { const l = LANGS.filter(x => !S.ctx?.voiceLanguages?.length || S.ctx.voiceLanguages.includes(x.code)); return l.length ? l : LANGS; };
     const token = () => document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
     const $modal = () => $(MODAL);
 
@@ -106,6 +108,7 @@
         const res = await getJson(`/OPD/AiContext?opdServiceId=${opd}&doctorId=${S.doctor}`);
         if (opd !== S.opd || !res?.success || !res.data) return;       // switched off / not set up / popup changed: silent
         S.ctx = res.data;
+        if (!langs().some(l => l.code === S.lang)) S.lang = langs()[0].code;
         if (S.ctx.voiceReady) addMics();
         if (S.ctx.enabled) buildAssistant();
         $modal().on('hidden.bs.modal.dai', detach);
@@ -220,8 +223,8 @@
                     </div>`);
             st.find('.dai-stop').on('click', stopRecording);
             st.find('.dai-lang').on('click', () => {
-                const i = LANGS.findIndex(l => l.code === S.lang);
-                S.lang = LANGS[(i + 1) % LANGS.length].code;
+                const all = langs(), i = all.findIndex(l => l.code === S.lang);
+                S.lang = all[(i + 1) % all.length].code;
                 localStorage.setItem('emrVoiceLang', S.lang);
                 paintLang(st);
             });
@@ -686,7 +689,7 @@
         let res = null, shownDx = false, misses = 0;
         if (!begun?.success || !begun.data?.jobId) res = begun;
         while (!res && S.ctx && opd === S.opd) {
-            await new Promise(r => setTimeout(r, 1000));
+            await new Promise(r => setTimeout(r, S.ctx.engine === 'LITE' ? 200 : 1000));      // Lite answers at once
             if (!S.ctx || opd !== S.opd) break;          // popup closed: the server stops the job when nobody checks
             const st = await getJson(`/OPD/AiSuggestState?jobId=${encodeURIComponent(begun.data.jobId)}`);
             if (!st?.success || !st.data) { if (++misses >= 3) res = st; continue; }
