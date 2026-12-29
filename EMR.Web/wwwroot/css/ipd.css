@@ -329,6 +329,15 @@ tr.flow-target { outline-offset: -3px; border-radius: 0; }
 tr.flow-target > td { background-color: #fef3c7 !important; }
 @keyframes flowTargetPulse { 0%, 100% { outline-color: #f59e0b; } 50% { outline-color: #fcd34d; } }
 @media (prefers-reduced-motion: reduce) { .flow-target { animation: none; } }
+/* Bed Board > Housekeeping: the cleaning job a workflow "Go" came for blinks until it is done (2719) */
+tr.hk-go { scroll-margin: 90px; }
+tr.hk-go > td { background-color: #fef3c7; animation: hk-go 1.1s ease-in-out infinite; }
+tr.hk-go > td:first-child { box-shadow: inset 4px 0 0 #f59e0b !important; }
+tr.hk-go [data-act="DONE"] { animation: hk-go-btn 1.1s ease-in-out infinite; }
+tr.hk-go:hover > td, tr.hk-go:hover [data-act="DONE"] { animation-play-state: paused; }
+@keyframes hk-go { 0%, 100% { background-color: #fffbeb; } 50% { background-color: #fde047; } }
+@keyframes hk-go-btn { 0%, 100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, .6); } 50% { box-shadow: 0 0 0 6px rgba(22, 163, 74, .25); } }
+@media (prefers-reduced-motion: reduce) { tr.hk-go > td, tr.hk-go [data-act="DONE"] { animation: none; } }
 
 /* standard form validation (Ipd.form in js/ipd.js): the field gets Bootstrap's is-invalid and its reason under it;
    a select2 box, and a group (Done / N/A buttons, a signature pad) are marked the same way */

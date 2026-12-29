@@ -561,7 +561,7 @@ public class IpdAdmissionController(
                 actors = r.Prop("Actors") is null ? null : r.S("Actors"),
                 canSkip = r.Prop("SkipControl") is not null && await CanAny(r.S("SkipControl"))   // SQLScripts/2712: the countersign can be skipped with a reason
             });
-        return new { steps, bedBoard = Url.Action("Index", "IpdBeds") };
+        return new { steps, bedBoard = Url.ActionEncrypted("Index", "IpdBeds", new { tab = "housekeeping", admissionId = id }) };
     });
 
     public sealed class UpdateBody

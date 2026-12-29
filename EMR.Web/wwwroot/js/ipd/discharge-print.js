@@ -37,8 +37,8 @@
             ${meds.map((m, i) => `<tr><td>${i + 1}</td><td><b>${E(m.drug)}</b></td><td>${E(m.dose)}</td><td>${E(m.route)}</td><td>${E(m.frequency)}</td><td>${E(m.duration)}</td><td>${E(m.instructions)}</td></tr>`).join('')}</table>`;
         x += sec('Diet', E(s.Diet)) + sec('Activity', E(s.Activity)) + sec('Advice on discharge', pre(s.Advice)) + sec('Come back at once if', pre(s.WarningSigns));
         const fus = fu.map(f => `${dd(f.FollowUpDate)}${f.SlotTime ? ' at ' + E(f.SlotTime) : ''} – ${E(f.DoctorName)}${f.Notes ? ' (' + E(f.Notes) + ')' : ''}`).join('<br>');
-        x += sec('Follow-up', fus || E(s.FollowUp)) + sec('Emergency contact', `<b>${E(s.EmergencyContact)}</b>`);
-        x += `<div class="sign"><div>Patient / attendant<br>(summary received and explained)</div><div>${signImg((P.signUrls || {}).summary)}${E(s.SignedByDoctorName || h.ConsultantName)}${s.SignedByRegNo ? '<br>Reg. No. ' + E(s.SignedByRegNo) : ''}<br>Consultant${s.SignedAt ? ' · signed ' + dt(s.SignedAt) : ''}${s.SignedOnBehalf ? '<br><i>e-signed on behalf by ' + E(s.SignedByUserName) + ' (' + E(s.OnBehalfReason) + ')</i>' : ''}</div></div>
+        x += sec('Follow-up', fus || E(s.FollowUp)) + (s.SummaryType === 'DEATH' && !s.EmergencyContact ? '' : sec('Emergency contact', `<b>${E(s.EmergencyContact)}</b>`));
+        x += `<div class="sign"><div>${s.SummaryType === 'DEATH' ? 'Relative / attendant' : 'Patient / attendant'}<br>(summary received and explained)</div><div>${signImg((P.signUrls || {}).summary)}${E(s.SignedByDoctorName || h.ConsultantName)}${s.SignedByRegNo ? '<br>Reg. No. ' + E(s.SignedByRegNo) : ''}<br>Consultant${s.SignedAt ? ' · signed ' + dt(s.SignedAt) : ''}${s.SignedOnBehalf ? '<br><i>e-signed on behalf by ' + E(s.SignedByUserName) + ' (' + E(s.OnBehalfReason) + ')</i>' : ''}</div></div>
             <div class="note">Version ${s.Version}${s.AmendReason ? ' · amended: ' + E(s.AmendReason) : ''} · ${s.Status === 'SIGNED' ? 'signed' : s.Status === 'DRAFT' ? 'DRAFT – not signed' : 'superseded by a later version'}</div>`;
         return x;
     }
@@ -79,15 +79,18 @@
 
     function gatePass() {
         if (!d || !d.GatePassNo) return '<p>The gate pass is not issued yet.</p>';
+        const dead = d.DischargeType === 'DEATH';
         return `<div class="page-body"><table class="info">${row('Gate pass no.', `<b class="mono">${E(d.GatePassNo)}</b>`, 'Date &amp; time', '<b>' + dt(d.GatePassAt) + '</b>')}
             ${row('Patient', '<b>' + E(h.PatientName) + '</b>', 'UHID / IP No.', `<span class="mono">${E(h.PatientCode)} / ${E(h.IpNo)}</span>`)}
             ${row('Age / Sex', E(h.AgeText) + ' / ' + E(h.Gender), 'Ward / bed', E([h.WardName, h.BedNumber].filter(Boolean).join(' / ')))}
-            ${row('Admitted', dt(h.AdmissionAt), 'Discharge type', E(TYPE[d.DischargeType]))}
-            ${row('Handed over to', E(d.HandedOverTo) + (d.HandedOverRelation ? ' (' + E(d.HandedOverRelation) + ')' : ''), 'Phone', E(d.HandedOverPhone))}
+            ${dead ? row('Admitted', dt(h.AdmissionAt), 'Date &amp; time of death', '<b>' + dt((r || {}).DeathAt || d.DeathDeclaredAt) + '</b>') + row('Death register no.', `<span class="mono">${E((r || {}).DeathRegNo)}</span>`, 'Declared by', E(d.AdvisedByDoctorName))
+                : row('Admitted', dt(h.AdmissionAt), 'Discharge type', E(TYPE[d.DischargeType]))}
+            ${row(dead ? 'Body handed over to' : 'Handed over to', E(d.HandedOverTo) + (d.HandedOverRelation ? ' (' + E(d.HandedOverRelation) + ')' : ''), 'Phone', E(d.HandedOverPhone))}
+            ${dead ? row('ID proof', E(d.HandedOverIdProof), 'Police release', E(d.PoliceRelease) || 'Not needed') : ''}
             ${row('Transport', E(d.TransportMode), 'Final bill', bill ? `<span class="mono">${E(bill.BillNo)}</span> ${rs(bill.Net)}` : '')}
             ${row('Billing', d.IsCreditDischarge ? `<b>CREDIT DISCHARGE</b> – ${rs(d.CreditAmount)} due: ${E(d.CreditReason)}` : 'Cleared – no dues', 'Remarks', E(d.GatePassRemarks))}</table>
-            <div class="note">All clearances (pharmacy, LAB, nursing${h.PayerType === 'INSURANCE' ? ', TPA' : ''}) and the final bill were completed before this pass was issued. Security: allow the patient / attendant to leave.</div>
-            <div class="sign"><div>Patient / attendant</div><div>Billing / discharge desk<br>${E(d.GatePassByName)}</div><div>Security</div></div></div>`;
+            <div class="note">All clearances (pharmacy, LAB, nursing${h.PayerType === 'INSURANCE' ? ', TPA' : ''}) and the final bill were completed before this pass was issued. ${dead ? 'Security: check the identity tag of the body and the ID proof of the receiver, then allow the body to leave.' : 'Security: allow the patient / attendant to leave.'}</div>
+            <div class="sign"><div>${dead ? 'Received the body<br>' + E(d.HandedOverTo) : 'Patient / attendant'}</div><div>Billing / discharge desk<br>${E(d.GatePassByName)}</div><div>Security</div></div></div>`;
     }
 
     box.innerHTML = P.kind === 'lama' ? lama() : P.kind === 'death' ? mccd() : P.kind === 'gatepass' ? gatePass() : summary();

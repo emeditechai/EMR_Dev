@@ -12,9 +12,9 @@
     $('fTo').value = iso(today); $('fFrom').value = iso(new Date(today.getTime() - 30 * 864e5));
 
     const steps = r => [
-        ['Advice', r.AdvisedAt], ['Clearances', r.ClearancesPending === 0 ? (r.ClearedAt || true) : null], ['Final bill', r.BillAt],
+        ...(r.DischargeType === 'DEATH' ? [['Death declared', r.DeathDeclaredAt], ['Death record', r.DeathId ? true : null]] : [['Advice', r.AdvisedAt]]), ['Clearances', r.ClearancesPending === 0 ? (r.ClearedAt || true) : null], ['Final bill', r.BillAt],
         ['Settled', r.BillAt && Number(r.PatientBalance || 0) <= 0.5 && Number(r.PatientBalance || 0) >= -0.5 ? (r.LastPaymentAfterBill || r.BillAt) : null],
-        ['Summary', r.SummarySignedAt], ['Gate pass', r.GatePassAt]
+        ['Summary', r.SummarySignedAt], [r.DischargeType === 'DEATH' ? 'Body handed over' : 'Gate pass', r.GatePassAt]
     ].map(([t, v]) => `<span class="dis-step ${v ? 'done' : ''}" title="${v && v !== true ? E(Ipd.dt(v)) : 'pending'}"><i class="bi ${v ? 'bi-check-circle-fill' : 'bi-circle'}"></i>${t}</span>`).join('');
     const tat = r => { const over = r.TatMinutes > r.TatTargetMinutes; return `<span class="dis-tat ${over ? 'over' : 'ok'}">${hm(r.TatMinutes)}</span>`; };
     const pt = x => { const r = x.row; return `<div class="fw-semibold">${C.canPatient ? `<a href="${E(x.open)}">${E(r.PatientName)}</a>` : E(r.PatientName)}</div>
@@ -34,7 +34,7 @@
         $('nProgress').textContent = pg.length; $('nDone').textContent = dn.length; $('nDeath').textContent = de.length;
         $('tProgress').innerHTML = pg.length ? `<table class="table ipdx-table mb-0"><thead><tr><th>Patient</th><th>Type</th><th>Ward / bed</th><th>Consultant</th><th>Advised</th><th>Planned</th><th>Milestones</th><th class="text-end">TAT so far</th></tr></thead><tbody>
             ${pg.map(x => { const r = x.row; return `<tr><td>${pt(x)}</td><td><span class="dis-type t-${E(r.DischargeType)}">${E(TYPE[r.DischargeType])}</span><div class="small text-muted">${E(Ipd.payer(r.PayerType))}</div></td>
-                <td>${E(r.WardName)}<div class="small text-muted">${E(r.BedNumber)}</div></td><td>${E(r.ConsultantName)}</td><td>${Ipd.dt(r.AdvisedAt)}</td><td>${Ipd.dt(r.PlannedAt)}</td>
+                <td>${E(r.WardName)}<div class="small text-muted">${E(r.BedNumber)}</div></td><td>${E(r.ConsultantName)}</td><td>${Ipd.dt(r.AdvisedAt)}</td><td>${r.DischargeType === 'DEATH' ? (r.DeathDeclaredAt ? '<span class="text-muted small">died</span> ' + Ipd.dt(r.DeathDeclaredAt) : '—') : Ipd.dt(r.PlannedAt)}</td>
                 <td><div class="dis-steps">${steps(r)}</div></td><td class="text-end">${tat(r)}</td></tr>`; }).join('')}</tbody></table>`
             : '<div class="text-muted small p-3">No discharge in progress.</div>';
         $('tDone').innerHTML = dn.length ? `<table class="table ipdx-table mb-0"><thead><tr><th>Patient</th><th>Type</th><th>Consultant</th><th>Admitted</th><th>Gate pass</th><th class="text-end">Stay</th><th>Bill</th><th>Summary signed</th><th class="text-end">TAT</th><th></th></tr></thead><tbody>

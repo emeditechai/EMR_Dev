@@ -40,7 +40,7 @@
             ['beds', 'staff', 'reservations', 'cleaning'].forEach(k => { d[k] = d[k] || []; });
             const s = JSON.stringify([d.beds, d.reservations, d.cleaning]);
             loadedAt = Date.now();
-            if (s !== sig || opts.force || first) { D = d; D.links = d.links || {}; sig = s; draw(); }
+            if (s !== sig || opts.force || first) { D = d; D.links = d.links || {}; sig = s; draw(); showGoJob(); }
             else { D.links = d.links || D.links; D.staff = d.staff; }   // nothing changed on the board: keep the screen as it is
             first = false; stamp();
             if (opts.money || !moneyAt || Date.now() - moneyAt > MONEY_MS) loadMoney();
@@ -351,6 +351,23 @@
         if (await done(r, 'Bed ' + resBed.BedNumber + ' reserved')) bootstrap.Modal.getInstance($id('reserveModal')).hide();
     });
 
+    // "Go" of the workflow step "Bed cleaned and ready" (js/ipd/workflow.js, SQLScripts/2719): the page opens on Housekeeping and
+    // the cleaning job of that discharged patient blinks - through the board's refreshes - until it is done
+    const goHk = window.emrQuery?.get('tab') === 'housekeeping', goAdm = goHk ? Number(window.emrQuery.get('admissionId')) || 0 : 0;
+    const isOpenJob = c => c.Status === 'OPEN' || c.Status === 'IN_PROGRESS';
+    const isGoJob = c => goAdm > 0 && Number(c.AdmissionId) === goAdm && c.Reason === 'DISCHARGE' && isOpenJob(c);
+    let goShown = false;
+    function showGoJob() {
+        if (!goHk || goShown) return;
+        goShown = true;
+        const btn = document.querySelector('[data-bs-target="#v-hk"]'), job = D.cleaning.find(isGoJob);
+        const land = () => document.querySelector('#hkRows .hk-go')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        btn.addEventListener('shown.bs.tab', land, { once: true });
+        bootstrap.Tab.getOrCreateInstance(btn).show();
+        if (job) Ipd.toast(`Bed ${job.BedNumber}: click Done on the blinking row when it is clean`, 'info');
+        else if (goAdm) Ipd.toast('No cleaning is waiting for this patient\'s bed', 'info');
+    }
+
     // ── reservations / housekeeping / census tabs ──
     function reservations() {
         const label = { ACTIVE: '<span class="ipd-pill warn">Active</span>', USED: '<span class="ipd-pill st-ADMITTED">Admitted</span>', RELEASED: '<span class="ipd-pill muted">Released</span>', EXPIRED: '<span class="ipd-pill alert">Expired</span>' };
@@ -362,7 +379,7 @@
     $id('resRows').addEventListener('click', e => { const b = e.target.closest('[data-release]'); if (b) release(Number(b.dataset.release)); });
     function housekeeping() {
         const label = { OPEN: '<span class="ipd-pill warn">Waiting</span>', IN_PROGRESS: '<span class="ipd-pill info">In progress</span>', DONE: '<span class="ipd-pill st-ADMITTED">Done</span>', CANCELLED: '<span class="ipd-pill muted">Cancelled</span>' };
-        $id('hkRows').innerHTML = D.cleaning.map(c => `<tr><td class="fw-semibold">${E(c.BedNumber)}<div class="small text-muted">${E(c.WardName)} · ${E(c.RoomNumber)}</div></td><td>${E((c.Reason || '').toLowerCase())}</td><td>${E(c.CleaningType || '')}</td>
+        $id('hkRows').innerHTML = D.cleaning.map(c => `<tr class="${isGoJob(c) ? 'hk-go' : ''}"><td class="fw-semibold">${E(c.BedNumber)}<div class="small text-muted">${E(c.WardName)} · ${E(c.RoomNumber)}</div></td><td>${E((c.Reason || '').toLowerCase())}</td><td>${E(c.CleaningType || '')}</td>
             <td>${Ipd.dt(c.RequestedAt)}</td><td class="${c.Overdue ? 'text-danger fw-semibold' : ''}">${mins(c.Minutes)} / ${c.SlaMinutes}m</td><td>${E(c.StaffName || c.CompletedByName || '')}</td><td>${label[c.Status] || E(c.Status)}</td>
             <td class="text-end text-nowrap">${(c.Status === 'OPEN' || c.Status === 'IN_PROGRESS') && can.housekeeping ? `${c.Status === 'OPEN' ? `<button type="button" class="btn btn-sm btn-light border" data-clean="${c.CleaningTaskId}" data-act="START">Start</button>` : ''} <button type="button" class="btn btn-sm btn-success" data-clean="${c.CleaningTaskId}" data-act="DONE">Done</button>` : ''}</td></tr>`).join('')
             || '<tr><td colspan="8"><div class="ipdx-empty"><i class="bi bi-bucket"></i>No bed waiting for cleaning.</div></td></tr>';

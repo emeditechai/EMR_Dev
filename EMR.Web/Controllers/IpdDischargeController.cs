@@ -136,7 +136,7 @@ public class IpdDischargeController(IpdApiClient api, IDoctorScheduleApiClient s
     public async Task<IActionResult> Advise(int id, [FromBody] JsonElement b)
     {
         if (!await Can(PatientPage, "DISCHARGE_ADVISE")) return Fail(PermissionFilter.DeniedMessage);
-        return await Write(() => api.PostAsync($"/admissions/{id}/discharge/advise", Body(b)), "IPD.DischargeAdvise", $"Admission {id}: discharge advised ({b.S("dischargeType")})", id);
+        return await Write(() => api.PostAsync($"/admissions/{id}/discharge/advise", Body(b)), "IPD.DischargeAdvise", $"Admission {id}: {(b.S("dischargeType") == "DEATH" ? "death declared" : $"discharge advised ({b.S("dischargeType")})")}", id);
     }
 
     public sealed class ReasonBody { public string? Reason { get; set; } }
@@ -221,7 +221,8 @@ public class IpdDischargeController(IpdApiClient api, IDoctorScheduleApiClient s
             var sum = s.ElementAtOrDefault(1);
             var sumStatus = sum.ValueKind == JsonValueKind.Array && sum.GetArrayLength() > 0 ? sum[0].S("Status") : "";
             var death = sum.ValueKind == JsonValueKind.Array && sum.GetArrayLength() > 0 && sum[0].S("SummaryType") == "DEATH";
-            ViewData["DocTitle"] = kind == "summary" && death ? "Death Summary" : title;
+            ViewData["DocTitle"] = kind == "summary" && death ? "Death Summary"
+                : kind == "gatepass" && s.ElementAtOrDefault(2) is { ValueKind: JsonValueKind.Array } dis && dis.GetArrayLength() > 0 && dis[0].S("DischargeType") == "DEATH" ? "Body Handover / Gate Pass" : title;
             if (kind == "gatepass") ViewData["PageSize"] = "A5 landscape";
             if (kind == "summary" && sumStatus != "SIGNED") ViewData["Watermark"] = sumStatus == "SUPERSEDED" ? "SUPERSEDED" : "DRAFT";
             ViewData["Print"] = JsonSerializer.Serialize(new

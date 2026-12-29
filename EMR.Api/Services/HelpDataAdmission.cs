@@ -107,7 +107,7 @@ public static partial class HelpData
         if (r.BranchId is null && m.BranchName is not null) facts.Insert(1, new() { Label = "Branch", Value = m.BranchName });
 
         var patient = $"/IpdAdmission/Patient?id={id}";
-        string StepUrl(IpdStepRow s) => string.IsNullOrWhiteSpace(s.Tab) ? "/IpdBeds/Index" : $"{patient}&tab={Uri.EscapeDataString(s.Tab)}";
+        string StepUrl(IpdStepRow s) => string.IsNullOrWhiteSpace(s.Tab) ? $"/IpdBeds/Index?tab=housekeeping&admissionId={id}" : $"{patient}&tab={Uri.EscapeDataString(s.Tab)}";
         var next = todo.Concat(m.IsOpen ? wait.Take(Math.Max(0, 6 - todo.Count)) : []).ToList();
 
         var a = new HelpAnswer

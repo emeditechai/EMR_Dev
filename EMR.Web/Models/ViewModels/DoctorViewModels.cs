@@ -79,7 +79,7 @@ public class DoctorFormViewModel
     [Display(Name = "Is Referral Doctor")]
     public bool IsReferralDoctor { get; set; }
 
-    /// <summary>SQLScripts/2622: Resident Medical Officer - offered only while an IPD-type department is selected.</summary>
+    /// <summary>SQLScripts/2622: Resident Medical Officer - can be set only while an IPD-type department is selected.</summary>
     [Display(Name = "Is RMO")]
     public bool IsRMO { get; set; }
 

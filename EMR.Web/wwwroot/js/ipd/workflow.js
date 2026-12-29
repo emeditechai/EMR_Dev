@@ -36,7 +36,7 @@
         [/progress note/i, 'DRAFT_NOTES'], [/medication reconciliation/i, 'MED_RECON'], [/escalation/i, 'ESCALATION'], [/infusion/i, 'INFUSION'],
         [/restraint/i, 'RESTRAINT'], [/transfusion/i, 'TRANSFUSION'], [/allergy status/i, 'ALLERGY'], [/general consent|admission consent/i, 'CONSENT'],
         // only the wording of a prerequisite (a message ending "... before the final bill / gate pass" is not about that step)
-        [/advise the discharge/i, 'ADVICE'], [/clearances? (are |is )?pending/i, 'CLEAR_*'], [/discharge summary must be signed/i, 'SUMMARY'],
+        [/advise the discharge/i, 'ADVICE'], [/clearances? (are |is )?pending/i, 'CLEAR_*'], [/(discharge|death) summary must be signed/i, 'SUMMARY'],
         [/LAMA \/ DAMA form/i, 'LAMA'], [/record the death/i, 'DEATH'], [/make the final bill|final bill is up to|cancel the bill and bill/i, 'FINAL_BILL'],
         [/balance is not paid|excess advance|refund it/i, 'SETTLE']
     ];

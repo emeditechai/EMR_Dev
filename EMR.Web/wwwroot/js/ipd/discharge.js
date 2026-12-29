@@ -1,6 +1,8 @@
 /* IPD Patient > Discharge (Phase 7, SQLScripts/2557). Config window.IpdDis = { id, base, admBase, attendants, can: {...} }.
    Flow: advice -> clearances (pharmacy, LAB, nursing, TPA) -> final bill (Billing tab) -> settlement -> summary signed -> gate pass
-   (bed released to housekeeping) -> OPD follow-up; LAMA / DAMA form and death record by type. Every rule is checked again in the
+   (bed released to housekeeping) -> OPD follow-up; LAMA / DAMA form by type.
+   Death (2720): death declared (time of death) -> death record / MCCD -> clearances (last offices) -> final bill -> settlement ->
+   death summary signed -> body handed over (gate pass); no planned discharge and no follow-up. Every rule is checked again in the
    procedures. Page URLs (prints, OPD booking) come from the server, encrypted. */
 (function () {
     'use strict';
@@ -16,6 +18,18 @@
                   ['EDU', 'Discharge education given (diet, wound care, warning signs)'], ['BELONGINGS', 'Belongings and valuables returned'], ['DOCS', 'Reports, films and documents handed over'], ['WRISTBAND', 'Identification band removed at exit']],
         TPA: [['FINAL_AUTH', 'Final authorisation received from the TPA'], ['DOCS', 'Claim documents signed by the patient'], ['QUERY', 'No TPA query open']]
     };
+    // 2720: after a death the departments check other things (last offices, belongings to the family, claim signed by the nominee)
+    const CHECK_DEATH = {
+        PHARMACY: [['RETURNS', 'Unused medicines and consumables returned to pharmacy'], ['WARD_STOCK', 'Ward stock of the patient reconciled'], ['INDENTS', 'No indent left open']],
+        LAB: [['SAMPLES', 'No test waiting for a sample (tests not needed any more cancelled)'], ['REPORTS', 'Reports given to the family, or kept in the file'], ['FILMS', 'Imaging films / CDs handed to the family']],
+        NURSING: [['FAMILY', 'Family informed of the death by the doctor'], ['LINES', 'Lines, tubes and drains removed (left in place in a medico-legal / post-mortem case)'], ['LAST_OFFICES', 'Last offices done with respect for the family\'s wishes'],
+                  ['BODY_TAG', 'Body identified and tagged (name, UHID / IP no., date and time of death)'], ['BELONGINGS', 'Belongings and valuables listed and handed to the family against signature'],
+                  ['MORTUARY', 'Body kept in the mortuary / cold storage, entered in the register'], ['DOCS', 'Reports, films and documents handed to the family']],
+        TPA: [['FINAL_AUTH', 'TPA informed of the death, final authorisation received'], ['DOCS', 'Claim documents signed by the nominee / legal heir'], ['QUERY', 'No TPA query open']]
+    };
+    const died = () => (one(D && D.discharge) || {}).DischargeType === 'DEATH';
+    // a body is released with the police release only: unnatural / MLC / police intimated / post-mortem
+    const medicoLegal = r => !!(r && (r.PoliceIntimated || r.PostMortem || r.MannerOfDeath !== 'NATURAL')) || !!(one(D.header) || {}).IsMlc;
     const LAMA_RISKS = 'The doctor has explained that the treatment is not complete and that leaving now may lead to worsening of the illness, complications, permanent disability or death. The patient / attendant understands these risks, takes full responsibility for the decision and will not hold the hospital, its doctors or staff responsible. The patient may return at any time and is advised to continue treatment elsewhere without delay.';
     let D = null, doctors = [];
 
@@ -65,13 +79,14 @@
         const settled = h.BillId && bal != null && Math.abs(bal) <= 0.5;
         const signed = (D.summaries || []).find(s => s.Status === 'SIGNED');
         const needSummary = d && ['NORMAL', 'TRANSFER', 'DEATH'].includes(d.DischargeType);
+        const isDeath = !!d && d.DischargeType === 'DEATH', dr = one(D.death);
         const steps = [
-            ['Advice', d && d.AdvisedAt], ['Clearances', d && h.ClearancesPending === 0 ? (h.ClearedAt || d.AdvisedAt) : null], ['Final bill', h.BillAt],
-            ['Settled', settled ? (h.LastPaymentAfterBill || h.BillAt) : null], ['Summary signed', signed && signed.SignedAt], ['Gate pass', h.GatePassAt], ['Bed ready', h.BedReadyAt]
+            [isDeath ? 'Death declared' : 'Advice', d && (isDeath ? d.DeathDeclaredAt : d.AdvisedAt)], ...(isDeath ? [['Death record', dr && (dr.CreatedDate || dr.DeathAt)]] : []), ['Clearances', d && h.ClearancesPending === 0 ? (h.ClearedAt || d.AdvisedAt) : null], ['Final bill', h.BillAt],
+            ['Settled', settled ? (h.LastPaymentAfterBill || h.BillAt) : null], [isDeath ? 'Death summary' : 'Summary signed', signed && signed.SignedAt], [isDeath ? 'Body handed over' : 'Gate pass', h.GatePassAt], ['Bed ready', h.BedReadyAt]
         ];
         const over = d && h.TatMinutes > h.TatTargetMinutes;
         let x = `<div class="dis-flow">${steps.map(([t, at], i) => `<div class="dis-flow-step ${at ? 'done' : ''}"><span class="n">${at ? '<i class="bi bi-check-lg"></i>' : i + 1}</span><b>${t}</b><small>${at ? Ipd.dt(at) : 'pending'}</small></div>`).join('')}
-            ${d ? `<div class="dis-flow-tat ${over ? 'over' : ''}"><small>Discharge TAT</small><b>${hm(h.TatMinutes)}</b><small>target ${hm(h.TatTargetMinutes)}${d.Status === 'ADVISED' ? ' · running' : ''}</small></div>` : ''}</div>`;
+            ${d ? `<div class="dis-flow-tat ${over ? 'over' : ''}"><small>${isDeath ? 'Time to handover' : 'Discharge TAT'}</small><b>${hm(h.TatMinutes)}</b><small>target ${hm(h.TatTargetMinutes)}${d.Status === 'ADVISED' ? ' · running' : ''}</small></div>` : ''}</div>`;
 
         // advice
         if (!d) {
@@ -81,7 +96,12 @@
             $('disBody').innerHTML = x + followCard(h);
             return;
         }
-        x += card('bi-clipboard-check', 'Discharge advice', `${E(TYPE[d.DischargeType])} · advised by ${E(d.AdvisedByDoctorName)} on ${Ipd.dt(d.AdvisedAt)}`,
+        if (isDeath) x += card('bi-heartbreak', 'Death declared', `Declared by ${E(d.AdvisedByDoctorName)} · entered on ${Ipd.dt(d.AdvisedAt)}`,
+            `<div class="row g-2 small"><div class="col-md-3"><span class="text-muted">Date &amp; time of death</span><div class="fw-semibold">${d.DeathDeclaredAt ? Ipd.dt(d.DeathDeclaredAt) : '<span class="text-danger">not entered</span>'}</div></div>
+             <div class="col-md-9"><span class="text-muted">Circumstances</span><div>${E(d.AdviceRemarks) || '—'}</div></div></div>
+             ${d.Status === 'ADVISED' && C.can.advise ? `<div class="mt-2 d-flex gap-2"><button type="button" class="btn btn-sm btn-light border" data-act="advise"><i class="bi bi-pencil me-1"></i>${d.DeathDeclaredAt ? 'Change' : 'Enter the time of death'}</button>
+                ${h.Status !== 'BILL_FINAL' ? '<button type="button" class="btn btn-sm btn-outline-danger" data-act="cancelAdvice"><i class="bi bi-x-circle me-1"></i>Entered by mistake</button>' : ''}</div>` : ''}`) + deathCard(d, dr);
+        else x += card('bi-clipboard-check', 'Discharge advice', `${E(TYPE[d.DischargeType])} · advised by ${E(d.AdvisedByDoctorName)} on ${Ipd.dt(d.AdvisedAt)}`,
             `<div class="row g-2 small"><div class="col-md-3"><span class="text-muted">Planned</span><div class="fw-semibold">${Ipd.dt(d.PlannedAt) || '—'}</div></div>
              <div class="col-md-5"><span class="text-muted">Remarks</span><div>${E(d.AdviceRemarks) || '—'}</div></div>
              ${d.TransferTo ? `<div class="col-md-4"><span class="text-muted">Transferred to</span><div>${E(d.TransferTo)}</div></div>` : ''}</div>
@@ -90,11 +110,11 @@
 
         // clearances
         const lp = D.labPending || [];
-        x += card('bi-ui-checks', 'Clearances', 'Every department clears the patient before the gate pass',
+        x += card('bi-ui-checks', 'Clearances', isDeath ? 'Every department clears before the body is handed over; nursing completes the last offices' : 'Every department clears the patient before the gate pass',
             `<div class="dis-clear">${(D.clearances || []).map(c => {
                 const [title, icon] = DEPT[c.Dept]; let info = '';
                 if (c.Dept === 'PHARMACY' && h.OpenIndents > 0) info = `<div class="text-danger small"><i class="bi bi-exclamation-triangle me-1"></i>${h.OpenIndents} indent(s) still open</div>`;
-                if (c.Dept === 'LAB' && lp.length) info = `<div class="small ${h.LabNotCollected > 0 ? 'text-danger' : 'text-warning'}"><i class="bi bi-hourglass-split me-1"></i>${lp.length} not reported: ${lp.slice(0, 4).map(l => E(l.ItemName) + (l.ItemStatus === 'NOT_COLLECTED' ? ' (no sample)' : '')).join(', ')}${lp.length > 4 ? '…' : ''}</div>${c.Status === 'PENDING' ? '<div class="small text-muted">Clears with a remark on how the reports will reach the patient.</div>' : ''}`;
+                if (c.Dept === 'LAB' && lp.length) info = `<div class="small ${h.LabNotCollected > 0 ? 'text-danger' : 'text-warning'}"><i class="bi bi-hourglass-split me-1"></i>${lp.length} not reported: ${lp.slice(0, 4).map(l => E(l.ItemName) + (l.ItemStatus === 'NOT_COLLECTED' ? ' (no sample)' : '')).join(', ')}${lp.length > 4 ? '…' : ''}</div>${c.Status === 'PENDING' ? '<div class="small text-muted">' + (isDeath ? 'Clears with a remark (e.g. test not needed, reports to the family).' : 'Clears with a remark on how the reports will reach the patient.') + '</div>' : ''}`;
                 if (c.Dept === 'TPA' && h.TpaWaiting) info = `<div class="text-danger small"><i class="bi bi-hourglass-split me-1"></i>Waiting for the TPA (${E(h.TpaWaiting.replace('_', ' ').toLowerCase())})</div>`;
                 const can = C.can.clear[c.Dept] && d.Status === 'ADVISED';
                 return `<div class="dis-clear-item st-${c.Status}"><div class="d-flex align-items-center gap-2"><i class="bi ${icon}"></i><b>${title}</b>
@@ -104,7 +124,7 @@
                         : `<button type="button" class="btn btn-sm btn-link p-0 mt-1" data-act="reopen" data-dept="${c.Dept}">Reopen</button>`) : ''}</div>`; }).join('')}</div>`);
 
         // final bill and settlement
-        x += card('bi-receipt', 'Final bill and settlement', 'Made on the Billing tab; the gate pass needs the patient share settled',
+        x += card('bi-receipt', 'Final bill and settlement', 'Made on the Billing tab; ' + (isDeath ? 'the body handover' : 'the gate pass') + ' needs the patient share settled',
             h.BillId ? `<div class="small">Bill <b class="font-monospace">${E(h.BillNo)}</b> on ${Ipd.dt(h.BillAt)} ·
                 ${bal > 0.5 ? `<span class="text-danger fw-semibold">balance due ${Ipd.money(bal)}</span>` : bal < -0.5 ? `<span class="text-warning fw-semibold">refund due ${Ipd.money(-bal)}</span>` : '<span class="text-success fw-semibold">settled</span>'}</div>
                 ${!settled && d.Status === 'ADVISED' ? '<button type="button" class="btn btn-sm btn-light border mt-2" data-act="billing"><i class="bi bi-cash-coin me-1"></i>Collect / refund on the Billing tab</button>' : ''}`
@@ -113,12 +133,11 @@
 
         // summary
         const sums = D.summaries || [], draft = sums.find(s => s.Status === 'DRAFT');
-        const isDeath = d.DischargeType === 'DEATH';
-        x += card('bi-file-earmark-medical', isDeath ? 'Death summary' : 'Discharge summary', `NABH content, signed by the consultant, versioned${needSummary ? ' · required for the gate pass' : ' · optional for this type'}`,
+        x += card('bi-file-earmark-medical', isDeath ? 'Death summary' : 'Discharge summary', `NABH content, signed by the consultant, versioned${needSummary ? (isDeath ? ' · required for the body handover' : ' · required for the gate pass') : ' · optional for this type'}`,
             `${sums.length ? `<table class="table table-sm ipdx-table mb-2"><thead><tr><th>Version</th><th>Status</th><th>Signed by</th><th>Signed at</th><th>Amendment</th><th></th></tr></thead><tbody>
                 ${sums.map(s => `<tr class="${s.Status === 'SUPERSEDED' ? 'text-muted' : ''}"><td>v${s.Version}</td><td><span class="dis-badge st-${s.Status}">${E(s.Status.toLowerCase())}</span></td><td>${E(s.SignedByDoctorName)}${s.SignedOnBehalf ? `<div class="small text-warning">on behalf · by ${E(s.SignedByUserName)}</div>` : ''}</td><td>${Ipd.dt(s.SignedAt)}</td>
                 <td class="small">${E(s.AmendReason)}</td><td class="text-end"><a class="btn btn-sm btn-light border" target="_blank" href="${E((D.prints.versions || {})[s.SummaryId] || D.prints.summary)}"><i class="bi bi-printer"></i></a></td></tr>`).join('')}</tbody></table>` : '<p class="small text-muted mb-2">Not written yet.</p>'}
-             ${(C.can.summary || canAnySign()) && h.Status !== 'CANCELLED' ? `<button type="button" class="btn btn-sm btn-primary" data-act="summary"><i class="bi bi-pencil-square me-1"></i>${draft ? 'Continue the draft' : signed ? 'Amend (new version)' : 'Write the summary'}</button>` : ''}`);
+             ${(C.can.summary || canAnySign()) && h.Status !== 'CANCELLED' ? `<button type="button" class="btn btn-sm btn-primary" data-act="summary"><i class="bi bi-pencil-square me-1"></i>${draft ? 'Continue the draft' : signed ? 'Amend (new version)' : isDeath ? 'Write the death summary' : 'Write the summary'}</button>` : ''}`);
 
         // LAMA / DAMA
         if (['LAMA', 'DAMA'].includes(d.DischargeType)) {
@@ -129,32 +148,20 @@
                     ${C.can.lama && d.Status === 'ADVISED' ? '<button type="button" class="btn btn-sm btn-outline-danger" data-act="lamaVoid">Void</button>' : ''}</div>`
                   : `<p class="small text-muted mb-2">Not recorded.</p>${C.can.lama && d.Status === 'ADVISED' ? '<button type="button" class="btn btn-sm btn-danger" data-act="lama"><i class="bi bi-pen me-1"></i>Record the form</button>' : ''}`);
         }
-        // death
-        if (isDeath) {
-            const r = one(D.death);
-            x += card('bi-heartbreak', 'Death record', 'Cause of death for MCCD Form 4 / 4A, death register, body handover',
-                r ? `<div class="small"><b class="font-monospace">${E(r.DeathRegNo)}</b> · died ${Ipd.dt(r.DeathAt)} · certified by ${E(r.CertifiedByDoctorName)}</div>
-                    <div class="small">I (a) ${E(r.CauseImmediate)}${r.CauseAntecedent ? ' ← (b) ' + E(r.CauseAntecedent) : ''}${r.CauseUnderlying ? ' ← (c) ' + E(r.CauseUnderlying) : ''} · ${E(r.MannerOfDeath.toLowerCase())}${r.PoliceIntimated ? ' · police: ' + E(r.PoliceStation) : ''}</div>
-                    <div class="mt-2 d-flex gap-2"><a class="btn btn-sm btn-light border" target="_blank" href="${E(D.prints.death)}"><i class="bi bi-printer me-1"></i>MCCD Form ${E(r.FormType)}</a>
-                    ${C.can.death ? '<button type="button" class="btn btn-sm btn-light border" data-act="death"><i class="bi bi-pencil me-1"></i>Correct</button>' : ''}
-                    ${C.can.death && d.Status === 'ADVISED' ? '<button type="button" class="btn btn-sm btn-outline-danger" data-act="deathVoid">Void</button>' : ''}</div>`
-                  : `<p class="small text-muted mb-2">Not recorded.</p>${C.can.death && d.Status === 'ADVISED' ? '<button type="button" class="btn btn-sm btn-dark" data-act="death"><i class="bi bi-pen me-1"></i>Record the death</button>' : ''}`);
-        }
-
         // gate pass
         if (d.Status === 'DISCHARGED') {
-            x += card('bi-door-open', 'Gate pass', 'The patient has left; the bed went to housekeeping',
+            x += card('bi-door-open', isDeath ? 'Body handed over' : 'Gate pass', isDeath ? 'The body has been released; the bed went to housekeeping' : 'The patient has left; the bed went to housekeeping',
                 `<div class="small"><b class="font-monospace">${E(d.GatePassNo)}</b> on ${Ipd.dt(d.GatePassAt)} by ${E(d.GatePassByName)} · handed over to ${E(d.HandedOverTo) || '—'}${d.HandedOverRelation ? ' (' + E(d.HandedOverRelation) + ')' : ''}
-                 ${d.TransportMode ? ' · ' + E(d.TransportMode) : ''}${d.IsCreditDischarge ? ` · <span class="text-danger">credit discharge ${Ipd.money(d.CreditAmount)}: ${E(d.CreditReason)}</span>` : ''}</div>
+                 ${d.HandedOverIdProof ? ' · ID ' + E(d.HandedOverIdProof) : ''}${d.PoliceRelease ? ' · police release ' + E(d.PoliceRelease) : ''}${d.TransportMode ? ' · ' + E(d.TransportMode) : ''}${d.IsCreditDischarge ? ` · <span class="text-danger">credit discharge ${Ipd.money(d.CreditAmount)}: ${E(d.CreditReason)}</span>` : ''}</div>
                  <a class="btn btn-sm btn-light border mt-2" target="_blank" href="${E(D.prints.gatePass)}"><i class="bi bi-printer me-1"></i>Print gate pass</a>
                  ${C.can.reopen && d.DischargeType !== 'DEATH' ? '<button type="button" class="btn btn-sm btn-outline-danger mt-2 ms-1" data-act="reopen" title="Patient did not leave / discharged by mistake"><i class="bi bi-arrow-counterclockwise me-1"></i>Reopen discharge</button>' : ''}`);
         } else {
             const req = [
+                ...(isDeath ? [['Death record made (cause of death certified)', !!h.DeathId, 'DEATH']] : []),
                 ['Clearances done', h.ClearancesPending === 0], ['Final bill made', !!h.BillId, 'FINAL_BILL'], ['No OT scheduled or in progress', h.OpenOt === 0],
                 ['Patient share settled' + (bal > 0.5 ? ` (due ${Ipd.money(bal)}${C.can.credit ? ', or credit discharge' : ''})` : bal < -0.5 ? ` (refund ${Ipd.money(-bal)} first)` : ''), settled, 'SETTLE'],
-                ...(needSummary ? [['Summary signed by the consultant', !!signed, 'SUMMARY']] : []),
+                ...(needSummary ? [[isDeath ? 'Death summary signed by the consultant' : 'Summary signed by the consultant', !!signed, 'SUMMARY']] : []),
                 ...(['LAMA', 'DAMA'].includes(d.DischargeType) ? [['LAMA / DAMA form recorded', !!h.LamaId, 'LAMA']] : []),
-                ...(isDeath ? [['Death recorded', !!h.DeathId, 'DEATH']] : []),
                 // 2575 (A2): bed days that ran after the bill time; 2643: checked only when Hospital Settings > IPD has it on
                 ...(h.BillId ? [h.StaleBillCheck !== false
                     ? ['Bill covers the stay' + (h.StaleBillDays > 0 ? ` (${h.StaleBillDays} bed day(s) after the bill time: cancel and bill again${C.can.staleBill ? ', or give a reason' : ''})` : ''), !(h.StaleBillDays > 0), 'FINAL_BILL']
@@ -163,11 +170,11 @@
             const missing = req.filter(r => !r[1]).map(r => r[0]);
             const waivable = t => (C.can.credit && bal > 0.5 && t.startsWith('Patient share settled')) || (C.can.staleBill && t.startsWith('Bill covers the stay'));
             const ready = missing.every(waivable);
-            x += card('bi-door-open', 'Gate pass', 'Closes the admission and releases the bed to housekeeping',
-                `<ul class="dis-req">${req.map(([t, ok, step]) => `<li class="${ok ? 'ok' : ''}"><i class="bi ${ok ? 'bi-check-circle-fill' : 'bi-circle'}"></i>${t}${!ok && step ? ` <span data-flow-slot="${step}"></span>` : ''}</li>`).join('')}</ul>
-                 ${C.can.gatePass ? `<button type="button" class="btn btn-sm btn-success" data-act="gatePass" ${ready ? '' : 'disabled'}><i class="bi bi-door-open me-1"></i>Issue gate pass</button>` : ''}`);
+            x += card('bi-door-open', isDeath ? 'Body handover' : 'Gate pass', isDeath ? 'Releases the body to the family (or the police), closes the admission and sends the bed to housekeeping' : 'Closes the admission and releases the bed to housekeeping',
+                `${isDeath && medicoLegal(dr) ? '<div class="alert alert-warning py-2 small mb-2"><i class="bi bi-shield-exclamation me-1"></i>Medico-legal death: the body is released only with the police release (NOC / inquest).</div>' : ''}<ul class="dis-req">${req.map(([t, ok, step]) => `<li class="${ok ? 'ok' : ''}"><i class="bi ${ok ? 'bi-check-circle-fill' : 'bi-circle'}"></i>${t}${!ok && step ? ` <span data-flow-slot="${step}"></span>` : ''}</li>`).join('')}</ul>
+                 ${C.can.gatePass ? `<button type="button" class="btn btn-sm btn-success" data-act="gatePass" ${ready ? '' : 'disabled'}><i class="bi bi-door-open me-1"></i>${isDeath ? 'Hand over the body' : 'Issue gate pass'}</button>` : ''}`);
         }
-        $('disBody').innerHTML = x + followCard(h) + (C.gapsBase ? card('bi-clipboard2-check', 'Record completeness', 'Checked when the summary is signed (doctor) and at the nursing clearance (nursing)', '<div id="disGaps" class="small text-muted">Checking…</div>') : '');
+        $('disBody').innerHTML = x + (isDeath ? '' : followCard(h)) + (C.gapsBase ? card('bi-clipboard2-check', 'Record completeness', 'Checked when the summary is signed (doctor) and at the nursing clearance (nursing)', '<div id="disGaps" class="small text-muted">Checking…</div>') : '');
         loadGaps();
     }
 
@@ -188,6 +195,17 @@
             <div class="flex-grow-1"><h6 class="fw-bold mb-0">${title}</h6><small class="text-muted">${sub}</small></div></div><div class="reg-section-body">${body}</div></div>`;
     }
 
+    // 2720: the death record comes right after the declaration (cause of death, manner, police), not after the bill
+    function deathCard(d, r) {
+        return card('bi-file-earmark-text', 'Death record', 'Cause of death certified for MCCD Form 4 / 4A and entered in the death register; running orders, infusions and devices end at the time of death',
+            r ? `<div class="small"><b class="font-monospace">${E(r.DeathRegNo)}</b> · died ${Ipd.dt(r.DeathAt)} · certified by ${E(r.CertifiedByDoctorName)}</div>
+                <div class="small">I (a) ${E(r.CauseImmediate)}${r.CauseAntecedent ? ' ← (b) ' + E(r.CauseAntecedent) : ''}${r.CauseUnderlying ? ' ← (c) ' + E(r.CauseUnderlying) : ''} · ${E(r.MannerOfDeath.toLowerCase())}${r.PoliceIntimated ? ' · police: ' + E(r.PoliceStation) : ''}${r.PostMortem ? ' · post-mortem' : ''}</div>
+                <div class="mt-2 d-flex gap-2"><a class="btn btn-sm btn-light border" target="_blank" href="${E(D.prints.death)}"><i class="bi bi-printer me-1"></i>MCCD Form ${E(r.FormType)}</a>
+                ${C.can.death ? '<button type="button" class="btn btn-sm btn-light border" data-act="death"><i class="bi bi-pencil me-1"></i>Correct</button>' : ''}
+                ${C.can.death && d.Status === 'ADVISED' ? '<button type="button" class="btn btn-sm btn-outline-danger" data-act="deathVoid">Void</button>' : ''}</div>`
+              : `<p class="small text-muted mb-2">Not recorded yet: this is the next step.</p>${C.can.death && d.Status === 'ADVISED' ? '<button type="button" class="btn btn-sm btn-dark" data-act="death"><i class="bi bi-pen me-1"></i>Record the death</button>' : ''}`);
+    }
+
     function followCard(h) {
         const f = D.followUps || [];
         return card('bi-calendar-check', 'OPD follow-up', 'Booked from the doctor\'s OPD roster; printed on the discharge summary; closed when the OPD visit is booked',
@@ -204,15 +222,32 @@
         modal('disAdvM', 'Discharge advice', `<div class="row g-2">
             ${field('daType', 'Discharge type *', sel('daType', Object.entries(TYPE), d.DischargeType || 'NORMAL', ''), 'col-md-6')}
             ${field('daDoc', 'Advised by (consultant) *', sel('daDoc', docOpts(), d.AdvisedByDoctorId || h.ConsultantDoctorId), 'col-md-6')}
+            <div class="col-md-6" id="daDtBox">${field('daDt', 'Date &amp; time of death *', `<input type="datetime-local" id="daDt" class="form-control form-control-sm" max="${Ipd.local(new Date())}" value="${d.DeathDeclaredAt ? Ipd.local(new Date(d.DeathDeclaredAt)) : ''}" />`, 'col-12')}</div>
             ${field('daAt', 'Planned discharge', `<input type="datetime-local" id="daAt" class="form-control form-control-sm" value="${d.PlannedAt ? Ipd.local(new Date(d.PlannedAt)) : ''}" />`, 'col-md-6')}
             <div class="col-md-6" id="daToBox">${field('daTo', 'Transferred to (hospital, reason) *', txt('daTo', d.TransferTo), 'col-12')}</div>
             ${field('daRem', 'Remarks / circumstances', area('daRem', d.AdviceRemarks, 2), 'col-12')}</div>`,
             '<button type="button" class="btn btn-primary" id="daSave">Save</button>', 'modal-lg');
-        const sync = () => { $('daToBox').style.display = v('daType') === 'TRANSFER' ? '' : 'none'; };
+        // a death is declared: time of death and the declaring doctor, no planned discharge
+        const sync = () => {
+            const dead = v('daType') === 'DEATH', m = $('disAdvM'), lbl = (id, t) => { m.querySelector(`label[for="${id}"]`).textContent = t; };
+            $('daToBox').style.display = v('daType') === 'TRANSFER' ? '' : 'none';
+            $('daDtBox').style.display = dead ? '' : 'none';
+            $('daAt').parentElement.style.display = dead ? 'none' : '';
+            lbl('daDoc', dead ? 'Declared by (doctor) *' : 'Advised by (consultant) *');
+            lbl('daRem', dead ? 'Circumstances (resuscitation, who was informed)' : 'Remarks / circumstances');
+            m.querySelector('.modal-title').textContent = dead ? 'Declare death' : 'Discharge advice';
+            $('daSave').textContent = dead && !one(D.death) && C.can.death ? 'Save and record the cause of death' : 'Save';
+        };
         $('daType').addEventListener('change', sync); sync();
         $('daSave').onclick = async () => {
-            if (!Ipd.form.check($('disAdvM'))) return;
-            if (await post('Advise', { dischargeType: v('daType'), advisedByDoctorId: Number(v('daDoc')) || 0, plannedAt: v('daAt') || null, remarks: v('daRem') || null, transferTo: v('daType') === 'TRANSFER' ? v('daTo') : null }, 'Discharge advice saved')) hide('disAdvM');
+            const dead = v('daType') === 'DEATH', at = v('daDt') && new Date(v('daDt'));
+            if (!Ipd.form.check($('disAdvM'), null, [dead && at && (at > new Date(Date.now() + 5 * 6e4) || at < new Date(h.AdmissionAt))
+                && { el: $('daDt'), label: 'Date & time of death', msg: 'The time of death must be after the admission and not in the future.' }])) return;
+            if (await post('Advise', { deathAt: dead ? v('daDt') || null : null, dischargeType: v('daType'), advisedByDoctorId: Number(v('daDoc')) || 0, plannedAt: dead ? null : v('daAt') || null, remarks: v('daRem') || null, transferTo: v('daType') === 'TRANSFER' ? v('daTo') : null }, dead ? 'Death declared' : 'Discharge advice saved')) {
+                // straight on to the death record, once this dialog has closed
+                if (dead && !one(D.death) && C.can.death) $('disAdvM').addEventListener('hidden.bs.modal', deathDialog, { once: true });
+                hide('disAdvM');
+            }
         };
     }
 
@@ -222,18 +257,18 @@
         const lp = D.labPending || [];
         if (!lp.length) return '<div class="alert alert-success py-2 small"><i class="bi bi-check2-circle me-1"></i>Every LAB / radiology test is reported.</div>';
         return `<div class="alert alert-warning py-2 small mb-2"><i class="bi bi-exclamation-triangle me-1"></i><b>${lp.length} test(s) not reported.</b>
-            The clearance can still be given with a remark on how the reports will reach the patient (e.g. collected at follow-up, sent on WhatsApp, test not needed).</div>
+            The clearance can still be given with a remark ${died() ? '(e.g. test not needed after the death, sample discarded, report to be given to the family)' : 'on how the reports will reach the patient (e.g. collected at follow-up, sent on WhatsApp, test not needed)'}.</div>
             <div class="table-responsive mb-2" style="max-height:180px;"><table class="table table-sm small align-middle mb-0"><thead><tr><th>Bill</th><th>Test</th><th>Stage</th></tr></thead><tbody>
             ${lp.map(l => { const [t, c] = LAB_ST[l.ItemStatus] || [l.ItemStatus, '']; return `<tr><td class="font-monospace">${E(l.BillNo)}</td><td>${E(l.ItemName)}</td><td class="${c}">${E(t)}</td></tr>`; }).join('')}
             </tbody></table></div>`;
     }
     function clearDialog(dept) {
-        const items = CHECK[dept];
+        const items = (died() ? CHECK_DEATH : CHECK)[dept];
         const needRemark = dept === 'LAB' && (D.labPending || []).length > 0;
         const m = modal('disClrM', DEPT[dept][0] + ' clearance', `${dept === 'LAB' ? labPendingBlock() : ''}<table class="table table-sm align-middle"><tbody>${items.map(([k, t]) => `<tr><td>${E(t)}</td>
             <td class="text-end text-nowrap"><div class="btn-group btn-group-sm" role="group"><input type="radio" class="btn-check" name="ck${k}" id="ck${k}d" value="DONE"><label class="btn btn-outline-success" for="ck${k}d">Done</label>
             <input type="radio" class="btn-check" name="ck${k}" id="ck${k}n" value="NA"><label class="btn btn-outline-secondary" for="ck${k}n">N/A</label></div></td></tr>`).join('')}</tbody></table>
-            ${field('ckRem', needRemark ? 'Remarks * (how the pending reports will reach the patient)' : 'Remarks', area('ckRem', '', 2), 'col-12')}`,
+            ${field('ckRem', needRemark ? (died() ? 'Remarks * (what happens to the pending tests)' : 'Remarks * (how the pending reports will reach the patient)') : 'Remarks', area('ckRem', '', 2), 'col-12')}`,
             '<button type="button" class="btn btn-outline-success" id="ckAll">All done</button><button type="button" class="btn btn-success" id="ckSave">Clear</button>', 'modal-lg');
         $('ckAll').onclick = () => items.forEach(([k]) => { $('ck' + k + 'd').checked = true; });
         $('ckSave').onclick = async () => {
@@ -241,7 +276,7 @@
             // every item not answered is marked on its row (Done / N/A) and the short remark under its box, together (Ipd.form)
             if (!Ipd.form.check(m, 'Answer every item (Done or N/A)' + (needRemark ? ' and give the remark' : ''), items.filter((_, i) => !ans[i].answer)
                 .map(([k, t]) => ({ el: $('ck' + k + 'd').closest('.btn-group'), label: t, msg: 'Choose Done or N/A' }))
-                .concat(needRemark && v('ckRem').length < 5 ? [{ el: $('ckRem'), label: 'Remarks', msg: 'Some tests are not reported: enter a remark (at least 5 characters) on how the reports will reach the patient.' }] : []))) return;
+                .concat(needRemark && v('ckRem').length < 5 ? [{ el: $('ckRem'), label: 'Remarks', msg: 'Some tests are not reported: enter a remark (at least 5 characters)' + (died() ? '.' : ' on how the reports will reach the patient.') }] : []))) return;
             if (await post('Clear', { dept, action: 'CLEAR', checklist: JSON.stringify(ans), remarks: v('ckRem') || null }, 'Clearance done')) hide('disClrM');
         };
     }
@@ -423,12 +458,12 @@
 
     function deathDialog() {
         const r = one(D.death) || {}, h = one(D.header) || {}, female = /^f/i.test(h.Gender || '');
-        const now = Ipd.local(new Date());
+        const d = one(D.discharge) || {}, at = r.DeathAt || d.DeathDeclaredAt, gone = d.Status === 'DISCHARGED';
         const ci = (k, label, val, iv) => `<div class="col-md-8">${`<label class="form-label small fw-semibold" for="dt${k}">${label}</label>`}${txt('dt' + k, val)}</div><div class="col-md-4"><label class="form-label small fw-semibold" for="dt${k}I">Interval onset to death</label>${txt('dt' + k + 'I', iv, 50, 'e.g. 3 days')}</div>`;
         modal('disDeathM', 'Death record · MCCD', `<div class="row g-2">
-            ${field('dtAt', 'Date &amp; time of death *', `<input type="datetime-local" id="dtAt" class="form-control form-control-sm" value="${r.DeathAt ? Ipd.local(new Date(r.DeathAt)) : now}" />`, 'col-md-4')}
+            ${field('dtAt', 'Date &amp; time of death *', `<input type="datetime-local" id="dtAt" class="form-control form-control-sm" max="${Ipd.local(new Date())}" value="${at ? Ipd.local(new Date(at)) : ''}" />`, 'col-md-4')}
             ${field('dtForm', 'MCCD form', sel('dtForm', [['4', 'Form 4 (hospital / institutional)'], ['4A', 'Form 4A (non-institutional)']], r.FormType || '4', ''), 'col-md-4')}
-            ${field('dtDoc', 'Certified by (doctor) *', sel('dtDoc', docOpts(), r.CertifiedByDoctorId || h.ConsultantDoctorId), 'col-md-4')}
+            ${field('dtDoc', 'Certified by (doctor) *', sel('dtDoc', docOpts(), r.CertifiedByDoctorId || d.AdvisedByDoctorId || h.ConsultantDoctorId), 'col-md-4')}
             <div class="col-12 sec-h">Part I – disease or condition directly leading to death, and the conditions that led to it</div>
             ${ci('A', '(a) Immediate cause *', r.CauseImmediate, r.IntervalImmediate)}${ci('B', '(b) Due to (antecedent cause)', r.CauseAntecedent, r.IntervalAntecedent)}
             ${ci('C', '(c) Due to (underlying cause)', r.CauseUnderlying, r.IntervalUnderlying)}
@@ -440,45 +475,51 @@
             <div class="col-md-4 pt-2"><div class="form-check"><input class="form-check-input" type="checkbox" id="dtPol" ${r.PoliceIntimated || h.IsMlc ? 'checked' : ''}><label class="form-check-label small" for="dtPol">Police intimated${h.IsMlc ? ' (MLC)' : ''}</label></div></div>
             ${field('dtPs', 'Police station', txt('dtPs', r.PoliceStation, 150), 'col-md-4')}
             <div class="col-md-4 pt-2"><div class="form-check"><input class="form-check-input" type="checkbox" id="dtPm" ${r.PostMortem ? 'checked' : ''}><label class="form-check-label small" for="dtPm">Post-mortem</label></div></div>
-            ${field('dtBody', 'Body handed over to', txt('dtBody', r.BodyHandedTo, 150), 'col-md-4')}${field('dtBodyR', 'Relation', txt('dtBodyR', r.BodyHandedRelation, 50), 'col-md-4')}
-            ${field('dtBodyAt', 'Handed over at', `<input type="datetime-local" id="dtBodyAt" class="form-control form-control-sm" value="${r.BodyHandedAt ? Ipd.local(new Date(r.BodyHandedAt)) : ''}" />`, 'col-md-4')}
+            ${!gone ? '<div class="col-12 small text-muted"><i class="bi bi-info-circle me-1"></i>Whom the body is given to is entered at the body handover, the last step.</div>' : `${field('dtBody', 'Body handed over to', txt('dtBody', r.BodyHandedTo, 150), 'col-md-4')}${field('dtBodyR', 'Relation', txt('dtBodyR', r.BodyHandedRelation, 50), 'col-md-4')}
+            ${field('dtBodyAt', 'Handed over at', `<input type="datetime-local" id="dtBodyAt" class="form-control form-control-sm" value="${r.BodyHandedAt ? Ipd.local(new Date(r.BodyHandedAt)) : ''}" />`, 'col-md-4')}`}
             ${field('dtRem', 'Remarks', txt('dtRem', r.Remarks, 500), 'col-12')}</div>`,
             '<button type="button" class="btn btn-dark" id="dtSave">Save</button>', 'modal-xl');
         Ipd.icdSuggest($('dtIcd'), $('dtIcdT'), C.admBase + 'IcdSearch');
         $('dtSave').onclick = async () => {
-            if (!Ipd.form.check($('disDeathM'))) return;
+            const legal = v('dtManner') !== 'NATURAL' || h.IsMlc;
+            if (!Ipd.form.check($('disDeathM'), null, [
+                legal && !chk('dtPol') && { el: $('dtPol'), label: 'Police intimated', msg: 'A medico-legal / unnatural death must be intimated to the police.' },
+                (legal || chk('dtPol')) && !v('dtPs') && { el: $('dtPs'), label: 'Police station', msg: 'Enter the police station intimated.' }])) return;
             if (await post('Death', {
                 deathAt: v('dtAt') || null, formType: v('dtForm'), causeImmediate: v('dtA'), intervalImmediate: v('dtAI') || null, causeAntecedent: v('dtB') || null, intervalAntecedent: v('dtBI') || null,
                 causeUnderlying: v('dtC') || null, intervalUnderlying: v('dtCI') || null, underlyingIcd: v('dtIcd') || null, otherConditions: v('dtOther') || null, mannerOfDeath: v('dtManner'),
                 pregnancyStatus: female ? v('dtPreg') || null : 'NA', deliveryInvolved: chk('dtDel'), policeIntimated: chk('dtPol'), policeStation: v('dtPs') || null, postMortem: chk('dtPm'),
-                certifiedByDoctorId: Number(v('dtDoc')) || null, bodyHandedTo: v('dtBody') || null, bodyHandedRelation: v('dtBodyR') || null, bodyHandedAt: v('dtBodyAt') || null, remarks: v('dtRem') || null
+                certifiedByDoctorId: Number(v('dtDoc')) || null, bodyHandedTo: gone ? v('dtBody') || null : r.BodyHandedTo || null, bodyHandedRelation: gone ? v('dtBodyR') || null : r.BodyHandedRelation || null, bodyHandedAt: gone ? v('dtBodyAt') || null : r.BodyHandedAt || null, remarks: v('dtRem') || null
             }, 'Death record saved')) hide('disDeathM');
         };
     }
 
     function gatePassDialog() {
         const h = one(D.header) || {}, d = one(D.discharge) || {}, att = (C.attendants || [])[0] || {}, bal = Number(h.PatientBalance || 0);
-        const dr = one(D.death) || {};
-        modal('disGpM', 'Gate pass', `<div class="row g-2">
-            ${field('gpTo', d.DischargeType === 'DEATH' ? 'Body handed over to *' : d.DischargeType === 'ABSCONDED' ? 'Handed over to' : 'Handed over to *', txt('gpTo', dr.BodyHandedTo || att.Name || '', 150), 'col-md-4')}
-            ${field('gpRel', 'Relation', txt('gpRel', dr.BodyHandedRelation || att.Relation || '', 50), 'col-md-4')}
-            ${field('gpPh', 'Phone', txt('gpPh', att.Phone || '', 20), 'col-md-4')}
-            ${field('gpTr', 'Transport', sel('gpTr', [['Own vehicle', 'Own vehicle'], ['Hospital ambulance', 'Hospital ambulance'], ['Private ambulance', 'Private ambulance'], ['Hearse van', 'Hearse van'], ['Walking', 'Walking'], ['Wheelchair to vehicle', 'Wheelchair to vehicle']], d.DischargeType === 'TRANSFER' ? 'Hospital ambulance' : 'Own vehicle', ''), 'col-md-4')}
+        const dr = one(D.death) || {}, dead = d.DischargeType === 'DEATH', legal = dead && medicoLegal(dr);
+        modal('disGpM', dead ? 'Body handover · gate pass' : 'Gate pass', `<div class="row g-2">
+            ${field('gpTo', dead ? 'Body handed over to *' : d.DischargeType === 'ABSCONDED' ? 'Handed over to' : 'Handed over to *', txt('gpTo', dr.BodyHandedTo || att.Name || '', 150), 'col-md-4')}
+            ${field('gpRel', dead ? 'Relation to the deceased (or Police) *' : 'Relation', txt('gpRel', dr.BodyHandedRelation || att.Relation || '', 50), 'col-md-4')}
+            ${field('gpPh', dead ? 'Phone *' : 'Phone', txt('gpPh', att.Phone || '', 20), 'col-md-4')}
+            ${dead ? field('gpId', 'ID proof of the receiver (type and no.) *', txt('gpId', '', 100, 'e.g. Aadhaar, last 4 digits 1234'), legal ? 'col-md-4' : 'col-md-12') : ''}
+            ${legal ? field('gpPol', 'Police release (NOC / inquest no., officer) *', txt('gpPol', '', 200, 'Medico-legal death: no release without it'), 'col-md-8') : ''}
+            ${field('gpTr', 'Transport', sel('gpTr', (dead ? ['Hearse van', 'Hospital ambulance', 'Private ambulance', 'Own vehicle', 'Police vehicle'] : ['Own vehicle', 'Hospital ambulance', 'Private ambulance', 'Hearse van', 'Walking', 'Wheelchair to vehicle']).map(t => [t, t]), dead ? 'Hearse van' : d.DischargeType === 'TRANSFER' ? 'Hospital ambulance' : 'Own vehicle', ''), 'col-md-4')}
             ${field('gpRem', 'Remarks', txt('gpRem', '', 500), 'col-md-8')}
-            ${bal > 0.5 && C.can.credit ? `<div class="col-12"><div class="alert alert-warning py-2 small mb-1">Balance due ${Ipd.money(bal)}. A credit discharge lets the patient leave with it due.</div>
+            ${bal > 0.5 && C.can.credit ? `<div class="col-12"><div class="alert alert-warning py-2 small mb-1">Balance due ${Ipd.money(bal)}. ${dead ? 'A credit discharge releases the body with it due: a body must not be held back for an unpaid bill.' : 'A credit discharge lets the patient leave with it due.'}</div>
                <div class="form-check"><input class="form-check-input" type="checkbox" id="gpCr"><label class="form-check-label small" for="gpCr">Credit discharge</label></div>${txt('gpCrR', '', 300, 'Reason (e.g. corporate employee, approved by MS)')}</div>` : ''}
             ${h.StaleBillDays > 0 && h.StaleBillCheck !== false ? `<div class="col-12"><div class="alert alert-danger py-2 small mb-1">The final bill is up to ${Ipd.dt(h.BillUpToAt)}: ${h.StaleBillDays} more bed day(s) have run since. Cancel the bill (Billing tab) and bill up to now${C.can.staleBill ? ', or give the reason to discharge without charging them.' : '.'}</div>
                ${C.can.staleBill ? txt('gpStale', '', 300, 'Reason (e.g. stayed for transport only, approved by MS)') : ''}</div>` : ''}
             ${h.StaleBillDays > 0 && h.StaleBillCheck === false ? `<div class="col-12"><div class="alert alert-info py-2 small mb-1">The final bill is up to ${Ipd.dt(h.BillUpToAt)}. The ${h.StaleBillDays} bed day(s) since are not charged (Hospital Settings &gt; IPD), and the admission log notes them.</div></div>` : ''}</div>`,
-            '<button type="button" class="btn btn-success" id="gpSave"><i class="bi bi-door-open me-1"></i>Issue gate pass</button>', 'modal-lg');
+            '<button type="button" class="btn btn-success" id="gpSave"><i class="bi bi-door-open me-1"></i>' + (dead ? 'Hand over the body' : 'Issue gate pass') + '</button>', 'modal-lg');
         $('gpSave').onclick = async () => {
             // the form's own rules (the SP checks the same) are marked on the form before the confirmation
             if (!Ipd.form.check($('disGpM'), null, [
                 chk('gpCr') && !v('gpCrR') && { el: $('gpCrR'), label: 'Reason for the credit discharge', msg: 'Enter the reason for the credit discharge.' },
                 $('gpStale') && !v('gpStale') && { el: $('gpStale'), label: 'Reason not to charge the bed days', msg: 'Enter the reason to discharge without charging the bed days since the final bill, or cancel the bill (Billing tab) and bill up to now.' }])) return;
-            if (!(await Ipd.confirm('Issue the gate pass?', 'The admission is closed and the bed is released to housekeeping. This cannot be undone.', 'Issue'))) return;
+            if (!(await Ipd.confirm(dead ? 'Hand over the body?' : 'Issue the gate pass?', (dead ? 'The gate pass is printed, the admission' : 'The admission') + ' is closed and the bed is released to housekeeping. This cannot be undone.', dead ? 'Hand over' : 'Issue'))) return;
             const r = await post('GatePass', { handedOverTo: v('gpTo') || null, handedOverRelation: v('gpRel') || null, handedOverPhone: v('gpPh') || null, transportMode: v('gpTr') || null,
-                remarks: v('gpRem') || null, credit: chk('gpCr'), creditReason: v('gpCrR') || null, staleBillReason: v('gpStale') || null }, 'Patient discharged');
+                remarks: v('gpRem') || null, credit: chk('gpCr'), creditReason: v('gpCrR') || null, staleBillReason: v('gpStale') || null,
+                handedOverIdProof: v('gpId') || null, policeRelease: v('gpPol') || null }, dead ? 'Body handed over' : 'Patient discharged');
             if (r) { hide('disGpM'); window.open(D.prints.gatePass, '_blank'); setTimeout(() => location.reload(), 800); }
         };
     }
@@ -517,7 +558,7 @@
         const b = e.target.closest('[data-act]'); if (!b) return;
         const act = b.dataset.act;
         if (act === 'advise') adviseDialog();
-        else if (act === 'cancelAdvice') { const r = await Ipd.reason('Cancel the discharge advice?'); if (r) post('CancelAdvice', { reason: r }, 'Discharge advice cancelled'); }
+        else if (act === 'cancelAdvice') { const r = await Ipd.reason(died() ? 'Death entered by mistake?' : 'Cancel the discharge advice?'); if (r) post('CancelAdvice', { reason: r }, died() ? 'Death declaration cancelled' : 'Discharge advice cancelled'); }
         else if (act === 'clear') clearDialog(b.dataset.dept);
         else if (act === 'reopen' && b.dataset.dept) { const r = await Ipd.reason('Reopen the ' + DEPT[b.dataset.dept][0] + ' clearance?'); if (r) post('Clear', { dept: b.dataset.dept, action: 'REOPEN', remarks: r }, 'Clearance reopened'); }
         else if (act === 'billing') goTab('billing');
