@@ -34594,6 +34594,19 @@
    "type": "nvarchar"
   },
   {
+   "col": "Comment_Html",
+   "def": null,
+   "descr": null,
+   "ident": false,
+   "len": -1,
+   "nullable": true,
+   "ord": 32,
+   "prec": 0,
+   "scale": 0,
+   "tbl": "LabReferenceRangeMaster",
+   "type": "nvarchar"
+  },
+  {
    "col": "Recommendation_ID",
    "def": null,
    "descr": null,
@@ -64274,7 +64287,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-29T14:39:19",
+ "extracted_on": "2026-12-30T23:04:38",
  "fk": [
   {
    "col": "LedgerId",
