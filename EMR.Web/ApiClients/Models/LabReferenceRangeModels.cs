@@ -37,6 +37,7 @@ public class LabReferenceRangeModel
     public byte ReferenceRangeType { get; set; } = 1;   // SQLScripts/2616: 1 Quantitative, 2 Qualitative, 3 Impression
     public string? Qualitative_Values { get; set; }
     public string? Impression_Text { get; set; }
+    public string? Comment_Html { get; set; }   // SQLScripts/2725: the test's comment (HTML)
 }
 
 public class LabReferenceRangeCreateRequestModel
@@ -67,6 +68,7 @@ public class LabReferenceRangeCreateRequestModel
     public byte ReferenceRangeType { get; set; } = 1;   // SQLScripts/2616: 1 Quantitative, 2 Qualitative, 3 Impression
     public string? Qualitative_Values { get; set; }
     public string? Impression_Text { get; set; }
+    public string? Comment_Html { get; set; }   // SQLScripts/2725: the test's comment (HTML)
 }
 
 public class LabReferenceRangeUpdateRequestModel
@@ -98,6 +100,7 @@ public class LabReferenceRangeUpdateRequestModel
     public byte ReferenceRangeType { get; set; } = 1;   // SQLScripts/2616: 1 Quantitative, 2 Qualitative, 3 Impression
     public string? Qualitative_Values { get; set; }
     public string? Impression_Text { get; set; }
+    public string? Comment_Html { get; set; }   // SQLScripts/2725: the test's comment (HTML)
 }
 
 public class LabReferenceRangeGridItemModel
@@ -133,6 +136,7 @@ public class LabReferenceRangeBulkSaveRequestModel
     public byte ReferenceRangeType { get; set; } = 1;   // SQLScripts/2616: 1 Quantitative, 2 Qualitative, 3 Impression
     public string? Qualitative_Values { get; set; }
     public string? Impression_Text { get; set; }
+    public string? Comment_Html { get; set; }   // SQLScripts/2725: the test's comment (HTML)
 }
 
 public class LabReferenceRangeToggleStatusRequestModel

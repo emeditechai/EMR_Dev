@@ -44,6 +44,8 @@ public class LabReferenceRangeDetail : LabReferenceRangeListItem
 {
     public int? CreatedBy { get; set; }
     public int? ModifiedBy { get; set; }
+    /// <summary>SQLScripts/2725: the test's comment (HTML), the same on every bracket.</summary>
+    public string? Comment_Html { get; set; }
 }
 
 public class LabReferenceRangeCreateRequest
@@ -77,6 +79,8 @@ public class LabReferenceRangeCreateRequest
     public string? Qualitative_Values { get; set; }
     /// <summary>Type 3: free text, max 50 characters.</summary>
     public string? Impression_Text { get; set; }
+    /// <summary>SQLScripts/2725: the test's comment (HTML), the same on every bracket.</summary>
+    public string? Comment_Html { get; set; }
 }
 
 public class LabReferenceRangeUpdateRequest
@@ -111,6 +115,8 @@ public class LabReferenceRangeUpdateRequest
     public string? Qualitative_Values { get; set; }
     /// <summary>Type 3: free text, max 50 characters.</summary>
     public string? Impression_Text { get; set; }
+    /// <summary>SQLScripts/2725: the test's comment (HTML), the same on every bracket.</summary>
+    public string? Comment_Html { get; set; }
 }
 
 public class LabReferenceRangeGridItemDto
@@ -149,6 +155,8 @@ public class LabReferenceRangeBulkSaveRequest
     public string? Qualitative_Values { get; set; }
     /// <summary>Type 3: free text, max 50 characters.</summary>
     public string? Impression_Text { get; set; }
+    /// <summary>SQLScripts/2725: the test's comment (HTML), the same on every bracket.</summary>
+    public string? Comment_Html { get; set; }
 }
 
 public class LabReferenceRangeToggleStatusRequest

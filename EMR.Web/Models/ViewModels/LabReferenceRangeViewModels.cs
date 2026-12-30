@@ -51,6 +51,11 @@ public class LabReferenceRangeFormViewModel
     [Display(Name = "Impression")]
     public string? Impression_Text { get; set; }
 
+    /// <summary>SQLScripts/2725: the test's comment (HTML of the popup editor), saved with the header fields.</summary>
+    [StringLength(3000000, ErrorMessage = "The comment is too large. Use smaller or fewer pictures.")]
+    [Display(Name = "Comment")]
+    public string? Comment_Html { get; set; }
+
     [Range(0, 150, ErrorMessage = "Age From must be between 0 and 150.")]
     [Display(Name = "Age From")]
     public decimal? Age_From { get; set; }

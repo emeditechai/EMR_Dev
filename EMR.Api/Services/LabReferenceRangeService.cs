@@ -53,6 +53,7 @@ public class LabReferenceRangeService(IDbConnectionFactory db) : ILabReferenceRa
         p.Add("@ReferenceRangeType", req.ReferenceRangeType);
         p.Add("@Qualitative_Values", req.Qualitative_Values);
         p.Add("@Impression_Text", req.Impression_Text);
+        p.Add("@Comment_Html", req.Comment_Html);   // 2725
         p.Add("@Effective_From", req.Effective_From);
         p.Add("@Effective_To", req.Effective_To);
         p.Add("@Status", req.Status);
@@ -79,6 +80,7 @@ public class LabReferenceRangeService(IDbConnectionFactory db) : ILabReferenceRa
         p.Add("@ReferenceRangeType", req.ReferenceRangeType);
         p.Add("@Qualitative_Values", req.Qualitative_Values);
         p.Add("@Impression_Text", req.Impression_Text);
+        p.Add("@Comment_Html", req.Comment_Html);   // 2725
         p.Add("@Effective_From", req.Effective_From);
         p.Add("@Effective_To", req.Effective_To);
         p.Add("@RangeItemsJson", json);
@@ -119,6 +121,7 @@ public class LabReferenceRangeService(IDbConnectionFactory db) : ILabReferenceRa
                 ReferenceRangeType = req.ReferenceRangeType,
                 Qualitative_Values = req.Qualitative_Values,
                 Impression_Text = req.Impression_Text,
+                Comment_Html = req.Comment_Html,
                 Effective_From = req.Effective_From,
                 Effective_To = req.Effective_To,
                 Status = req.Status,

@@ -8,6 +8,7 @@
     <link href="~/lib/select2/dist/css/select2.min.css" rel="stylesheet" />
     <link href="~/lib/select2/dist/css/select2.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/datatables/dataTables.bootstrap5.min.css" />
+    <link rel="stylesheet" href="~/lib/jodit/jodit.fat.min.css" />
     <link rel="stylesheet" href="~/css/views/LabReferenceRanges/Edit.css" asp-append-version="true" />
 }
 
@@ -154,6 +155,8 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <partial name="_RangeComment" model="Model" />
                         </div>
 
                         <partial name="_RangeTypeFields" model="Model" />
@@ -417,6 +420,9 @@
     <script src="~/lib/datatables/jquery.dataTables.min.js"></script>
     <script src="~/lib/datatables/dataTables.bootstrap5.min.js"></script>
     <script src="~/js/views/LabReferenceRanges/range-type.js" asp-append-version="true"></script>
+    <script src="~/lib/jodit/jodit.fat.min.js"></script>
+    <script src="~/js/emr-word-editor.js" asp-append-version="true"></script>
+    <script src="~/js/views/LabReferenceRanges/range-comment.js" asp-append-version="true"></script>
     <script>window.LabRefRangePage = { testDetailsUrl: '@Url.Action("GetTestDetails", "LabReferenceRanges")' };</script>
     <script src="~/js/views/LabReferenceRanges/edit.js" asp-append-version="true"></script>
 }
