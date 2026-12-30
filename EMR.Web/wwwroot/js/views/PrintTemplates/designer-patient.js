@@ -29,6 +29,7 @@
         return rows;
     }
     function defaults() {
+        if (ctx.start) return JSON.parse(JSON.stringify(ctx.start));   // the lab report's own grid (PrintPatientInfo.Default)
         return { doc: ctx.doc || null, items: ctx.fields.map(function (f) { return { key: f.key, show: f.shownByDefault, bold: f.bold, hideWhenEmpty: f.hideWhenEmpty }; }), pairsPerRow: ctx.doc === 'REPORT' ? 3 : 0, size: 0, closeGaps: true };
     }
     // the grid as designed (made from the printed details in order the first time a place is changed)

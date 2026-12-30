@@ -442,7 +442,7 @@
                 </div>
                 <div class="info-box">
                     <div class="info-box-title">Specimen Information</div>
-                    @{ Row("Bill No", Or(iv.BillNo)); Row("Collected", Dt(iv.Collected)); Row("Received", Dt(iv.Received)); Row("Reported", Dt(iv.Reported));
+                    @{ Row("Bill No", Or(iv.BillNo)); Row("Bill Date", Dt(iv.BillDate)); Row("Collected", Dt(iv.Collected)); Row("Received", Dt(iv.Received)); Row("Reported", Dt(iv.Reported));
                        if (ViewBag.LabSerialNo is string sn && !string.IsNullOrWhiteSpace(sn)) { Row("Lab Serial No", sn); } else if (!string.IsNullOrWhiteSpace(iv.LabSerialNo)) { Row("Lab Serial No", iv.LabSerialNo!); }
                        Row("Report Status", itemFinal ? "Final Report" : "Provisional Report", itemFinal ? "status-val final" : "status-val"); }
                 </div>
@@ -466,8 +466,9 @@
                 <div class="info-box">
                     <div class="info-box-title">Specimen Information</div>
                     <div class="info-row"><div class="info-label">Bill No</div><div class="info-val">: @(string.IsNullOrWhiteSpace(d.BillNo) ? "—" : d.BillNo)</div></div>
+                    <div class="info-row"><div class="info-label">Bill Date</div><div class="info-val">: @d.OrderDate.ToString("dd/MMM/yyyy HH:mm")</div></div>
                     <div class="info-row"><div class="info-label">Collected</div><div class="info-val">: @(d.BookingDateTime?.ToString("dd/MMM/yyyy HH:mm") ?? d.OrderDate.ToString("dd/MMM/yyyy HH:mm"))</div></div>
-                    <div class="info-row"><div class="info-label">Received</div><div class="info-val">: @(d.BookingDateTime?.ToString("dd/MMM/yyyy HH:mm") ?? "—")</div></div>
+                    <div class="info-row"><div class="info-label">Received</div><div class="info-val">: @(EMR.Common.LabReportPrintViewModel.ReceivedAt(null, d.BookingDateTime ?? d.OrderDate, DateTime.Now)?.ToString("dd/MMM/yyyy HH:mm"))</div></div>
                     <div class="info-row"><div class="info-label">Reported</div><div class="info-val">: @DateTime.Now.ToString("dd/MMM/yyyy HH:mm")</div></div>
                     @if (ViewBag.LabSerialNo is string labSerialNo && !string.IsNullOrWhiteSpace(labSerialNo))
                     {

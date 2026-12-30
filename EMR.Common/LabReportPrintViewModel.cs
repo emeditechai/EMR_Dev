@@ -42,7 +42,10 @@ public class LabReportPrintViewModel
     public string? BillNo { get; set; }
     public string? TokenNo { get; set; }
     public string? Barcodes { get; set; }
+    /// <summary>When the bill was made (as on the LAB bill).</summary>
+    public DateTime? BillDate { get; set; }
     public DateTime? Collected { get; set; }
+    /// <summary>When the lab received the sample (<see cref="ReceivedAt"/>).</summary>
     public DateTime? Received { get; set; }
     public DateTime? Reported { get; set; }
     /// <summary>SQLScripts/2514: the Lab Serial No typed on the report entry page (printed before Report Status when set).</summary>
@@ -52,6 +55,21 @@ public class LabReportPrintViewModel
     /// <summary>"Branch" (B2C billing), "Franchise" or "Company" (B2B) - drives the Client box labels.</summary>
     public string ClientLabel { get; set; } = "Branch";
     public string ClientBoxTitle => $"{ClientLabel} / Doctor Information";
+
+    /// <summary>The Bill Date of every lab report: the bill's creation time; the order date (the booking time of an advance
+    /// booking) only for an old row without one.</summary>
+    public static DateTime? BillDateOf(DateTime? created, DateTime? ordered) =>
+        created > DateTime.MinValue ? created : ordered > DateTime.MinValue ? ordered : null;
+
+    /// <summary>The Received date of every lab report: as recorded (Sample Transfer > Receive); a sample tested where it was
+    /// collected is never received, so 5 minutes after its collection - but never
+    /// later than the Reported date (a report approved within those 5 minutes). A recorded time prints as it is.</summary>
+    public static DateTime? ReceivedAt(DateTime? received, DateTime? collected, DateTime? reported)
+    {
+        if (received.HasValue || collected is null) return received;
+        var assumed = collected.Value.AddMinutes(5);
+        return reported < assumed ? reported : assumed;
+    }
 
     /// <summary>
     /// Utility > Print Templates, Lab Report: the values of the designed Patient Information section
@@ -63,7 +81,7 @@ public class LabReportPrintViewModel
         return new(StringComparer.OrdinalIgnoreCase)
         {
             ["rpName"] = PatientName, ["rpAgeGender"] = AgeGender, ["rpMobile"] = PatientPhone, ["rpPatientId"] = PatientCode, ["rpAddress"] = PatientAddress,
-            ["rpBillNo"] = BillNo, ["rpCollected"] = D(Collected), ["rpReceived"] = D(Received), ["rpReported"] = D(Reported),
+            ["rpBillNo"] = BillNo, ["rpBillDate"] = D(BillDate), ["rpCollected"] = D(Collected), ["rpReceived"] = D(Received), ["rpReported"] = D(Reported),
             ["rpLabSerial"] = string.IsNullOrWhiteSpace(LabSerialNo) ? null : LabSerialNo.Trim(), ["rpStatus"] = ReportStatusText,
             ["rpCentreCode"] = ClientCode, ["rpCentreName"] = ClientName, ["rpCentreAddress"] = ClientAddress, ["rpCentrePhone"] = ClientPhone,
             ["rpRefDoctor"] = RefDoctor, ["rpToken"] = TokenNo, ["rpBarcodes"] = Barcodes

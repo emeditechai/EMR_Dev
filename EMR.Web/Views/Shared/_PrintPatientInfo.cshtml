@@ -28,16 +28,19 @@
     <tbody>
         @for (var r = 0; r < rows.Count; r++)
         {
-            <tr>
+            // a row with a detail two rows high stays as low as its own line, the rest of a long value goes beside the next row
+            <tr style="@(rows[r].Any(x => x.RowSpan > 1) ? "height:1px;" : null)">
                 @foreach (var x in rows[r])
                 {
+                    if (x.Joined) { continue; }
+                    var high = x.RowSpan > 1 ? x.RowSpan.ToString() : null;
                     var path = $"p.r{r}.c{x.Col}";
                     var sel = design && Model.SelectedPath == path ? "ptpl-sel" : "";
                     var dnd = design && !Model.NotCustomised && x.Col >= 0 ? Html.Raw($"data-path=\"{path}\" data-pi-cell=\"{r}.{x.Col}\"" + (x.Label is not null ? " draggable=\"true\"" : "")) : Html.Raw("");
                     if (x.Label is not null)
                     {
-                        <td class="lbl @sel" style="width:auto;white-space:normal;@fs" @dnd>@x.Label@if (design && !Model.NotCustomised) {<span class="pi-x" data-pi-remove="@x.Key" title="Remove @x.Label from the print">✕</span>}</td>
-                        <td class="@sel" colspan="@(x.Span * 2 - 1)" style="@fs@(x.Red ? "font-weight:600;color:#c00;" : "")@(x.Color != null ? $"font-weight:600;color:{x.Color};" : "")" @dnd>@if (string.Equals(x.Key, "rxBarcode", StringComparison.OrdinalIgnoreCase) && x.Value != "—")
+                        <td class="lbl @sel" rowspan="@high" style="width:auto;white-space:normal;@fs" @dnd>@x.Label@if (design && !Model.NotCustomised) {<span class="pi-x" data-pi-remove="@x.Key" title="Remove @x.Label from the print">✕</span>}</td>
+                        <td class="@sel" rowspan="@high" colspan="@(x.Span * 2 - 1)" style="@fs@(x.Red ? "font-weight:600;color:#c00;" : "")@(x.Color != null ? $"font-weight:600;color:{x.Color};" : "")" @dnd>@if (string.Equals(x.Key, "rxBarcode", StringComparison.OrdinalIgnoreCase) && x.Value != "—")
                         {
                             @* Dr. Prescription: the visit no as a barcode *@
                             <div class="ptpl-barcode" style="max-width:60mm;height:9mm;">@Html.Raw(EMR.Common.Code128.Svg(x.Value))</div>

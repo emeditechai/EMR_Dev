@@ -228,6 +228,7 @@ public class LabReportPdfDocument : IDocument
                 var specimen = new List<(string, string, bool)>
                 {
                     ("Bill No", Or(vm.BillNo), false),
+                    ("Bill Date", Dt(vm.BillDate), false),
                     ("Collected", Dt(vm.Collected), false),
                     ("Received", Dt(vm.Received), false),
                     ("Reported", Dt(vm.Reported), false)
@@ -279,17 +280,25 @@ public class LabReportPdfDocument : IDocument
         {
             table.ColumnsDefinition(c => { for (var i = 0; i < pairs; i++) { c.RelativeColumn(lbl); c.RelativeColumn(val); } });
             if (!string.IsNullOrWhiteSpace(info.Title))
-                table.Cell().ColumnSpan((uint)(pairs * 2)).PaddingBottom(2).BorderBottom(0.8f).BorderColor("#999999").Text(info.Title).Bold().FontSize(size + 1);
+                table.Cell().Row(1).Column(1).ColumnSpan((uint)(pairs * 2)).PaddingBottom(2).BorderBottom(0.8f).BorderColor("#999999").Text(info.Title).Bold().FontSize(size + 1);
+            var line = string.IsNullOrWhiteSpace(info.Title) ? 0u : 1u;
             foreach (var row in rows)
+            {
+                line++;
+                var at = 1u;
                 foreach (var p in row)
                 {
-                    if (p.Label is null) { table.Cell().ColumnSpan((uint)(p.Span * 2)); continue; }
-                    table.Cell().PaddingTop(1).PaddingRight(2).Text(p.Label).FontSize(size).FontColor("#333333");
-                    var t = table.Cell().ColumnSpan((uint)(p.Span * 2 - 1)).PaddingTop(1).PaddingRight(4).Text($": {p.Value}").FontSize(size);
+                    var c = at;
+                    at += (uint)(p.Span * 2);
+                    if (p.Joined) continue;   // taken by the detail above
+                    if (p.Label is null) { table.Cell().Row(line).Column(c).ColumnSpan((uint)(p.Span * 2)); continue; }
+                    table.Cell().Row(line).Column(c).RowSpan((uint)p.RowSpan).PaddingTop(1).PaddingRight(2).Text(p.Label).FontSize(size).FontColor("#333333");
+                    var t = table.Cell().Row(line).Column(c + 1).RowSpan((uint)p.RowSpan).ColumnSpan((uint)(p.Span * 2 - 1)).PaddingTop(1).PaddingRight(4).Text($": {p.Value}").FontSize(size);
                     if (p.Bold) t.Bold(); else t.SemiBold();
                     if (p.Color is not null) t.FontColor(p.Color).Bold();
                     else if (p.Red) t.FontColor("#cc0000").Bold();
                 }
+            }
         });
     }
 

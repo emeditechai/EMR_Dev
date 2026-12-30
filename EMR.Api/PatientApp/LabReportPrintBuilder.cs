@@ -99,7 +99,6 @@ public static class LabReportPrintBuilder
             .Where(d => d.HasValue)
             .Select(d => d!.Value)
             .ToList();
-        vm.Received = receivedTimes.Count > 0 ? receivedTimes.Min() : null;
 
         var reportedTimes = included
             .Select(i => i.ApprovedDate ?? i.ValidatedDate)
@@ -107,6 +106,7 @@ public static class LabReportPrintBuilder
             .Select(d => d!.Value)
             .ToList();
         vm.Reported = reportedTimes.Count > 0 ? reportedTimes.Max() : null;
+        vm.Received = LabReportPrintViewModel.ReceivedAt(receivedTimes.Count > 0 ? receivedTimes.Min() : null, vm.Collected, vm.Reported);
 
         vm.Sections = BuildSections(included, sampleMeta, remarksByKey, remarkKeys);
         vm.HasCritical = vm.Sections.SelectMany(s => s.Groups).SelectMany(g => g.Rows).Any(r => r.IsCritical);
@@ -178,6 +178,7 @@ public static class LabReportPrintBuilder
         vm.PatientCode = order?.PatientCode ?? detail.PatientCode;
         vm.PatientPhone = order?.PhoneNumber ?? detail.PhoneNumber;
         vm.PatientAddress = order?.Address ?? detail.Address;
+        vm.BillDate = LabReportPrintViewModel.BillDateOf(order?.CreatedDate, order?.OrderDate ?? detail.OrderDate);
         // Referring doctor recorded on the bill; "Self" when the patient was not referred.
         var refDoctor = order?.ReferralDoctorName ?? detail.ReferralDoctorName;
         vm.RefDoctor = string.IsNullOrWhiteSpace(refDoctor) ? "Self" : refDoctor.Trim();
