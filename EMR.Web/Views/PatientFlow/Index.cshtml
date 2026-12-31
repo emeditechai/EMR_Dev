@@ -1,0 +1,23 @@
+@model Microsoft.AspNetCore.Html.HtmlString
+@{
+    ViewData["Title"] = "Patient Flow Chart";
+}
+@section HeadStyles { <link rel="stylesheet" href="~/css/patient-flow.css" asp-append-version="true" /> }
+
+<div class="pf pf-page" id="pfPage">
+    <div class="pf-bar">
+        <div>
+            <h1>Patient flow from booking to lab report</h1>
+            <p>OPD and LAB run as two lines. They join when the doctor advises tests, and again at follow-up.</p>
+        </div>
+        <div class="pf-acts">
+            <a class="btn btn-outline-secondary" asp-controller="Help" asp-action="Index"><i class="bi bi-arrow-left"></i><span>Help</span></a>
+            <button type="button" class="btn btn-outline-secondary" id="pfFull"><i class="bi bi-arrows-fullscreen"></i><span>Full screen</span></button>
+            <a class="btn pf-pdf" asp-action="ExportPdf"><i class="bi bi-file-earmark-pdf"></i>Export PDF</a>
+        </div>
+    </div>
+    @* tabs and charts: EMR.Web/PatientFlow/charts.html, made by Docs/PatientFlow/build_flowchart.py *@
+    @Model
+</div>
+
+@section Scripts { <script src="~/js/views/PatientFlow/Index.js" asp-append-version="true"></script> }

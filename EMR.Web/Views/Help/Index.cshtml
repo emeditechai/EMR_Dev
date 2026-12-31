@@ -45,6 +45,16 @@
         </div>
     </div>
 
+    @* the OPD and LAB flow as charts (PatientFlowController) *@
+    <a asp-controller="PatientFlow" asp-action="Index" asp-fragment="overview" class="hp-card hp-flow mb-3">
+        <span class="hp-flow-icon"><i class="bi bi-diagram-3"></i></span>
+        <span class="hp-flow-text">
+            <span class="hp-wf-title">Patient Flow Chart: OPD and LAB, from booking to report</span>
+            <span class="hp-wf-chain">Every step with its checks and the page to open. Show it in full screen or export it as PDF.</span>
+        </span>
+        <span class="hp-flow-go">Open chart<i class="bi bi-arrow-right ms-1"></i></span>
+    </a>
+
     <div class="hp-section-title"><i class="bi bi-diagram-3"></i>Workflows - the order of work</div>
     <div class="row g-2 mb-3">
         @foreach (var w in Model.Workflows.Where(w => w.Note != "SETUP"))

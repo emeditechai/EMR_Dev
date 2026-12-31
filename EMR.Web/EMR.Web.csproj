@@ -56,5 +56,7 @@
   <ItemGroup>
     <!-- SQLScripts/2411: standard pharmacy starter item list for Item Master > Import -->
     <None Update="App_Data\pharmacy-standard-items.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Help Center > Patient Flow Chart (the charts and their PDF) -->
+    <None Update="PatientFlow\*" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

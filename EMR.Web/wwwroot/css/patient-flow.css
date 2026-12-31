@@ -1,0 +1,79 @@
+/* Help Center > Patient Flow Chart. The chart rules are shared: Docs/PatientFlow/build_flowchart.py puts
+   this file into the stand-alone page and the PDF too, so the three always look the same. */
+/* font:start */
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('../fonts/figtree/figtree-latin.woff2') format('woff2'); }
+/* font:end */
+.pf { --bg: #fff; --ink: #221a2c; --mut: #5d5566; --line: #6b6275; --o: #6a17cf; --l: #d1044a; --ot: #f3eafd; --lt: #fdeaf0;
+      --card: #fff; --chk: #f5f4f6; --on: #fff; color: var(--ink); font-family: Figtree, 'Segoe UI', Arial, sans-serif; }
+
+/* ── charts (shared) ── */
+.pf section.o { --a: var(--o); --at: var(--ot); }
+.pf section.l, .pf .key { --a: var(--l); --at: var(--lt); }
+.pf section header { background: var(--a); color: var(--on); padding: 20px 24px; border-radius: 8px; margin-bottom: 22px; }
+.pf section h2 { margin: 0 0 4px; font-size: clamp(24px, 3vw, 34px); font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.pf section header p { margin: 0; max-width: 80ch; }
+.pf .scroll { overflow-x: auto; }
+.pf .scroll svg { display: block; width: 100%; min-width: 980px; max-width: var(--w); height: auto; margin: auto; }
+.pf .key { display: flex; flex-wrap: wrap; gap: 10px 26px; font-size: 14px; color: var(--mut); }
+.pf .key span { display: flex; align-items: center; gap: 9px; }
+.pf .key svg { width: 42px; height: 26px; flex: none; }
+.pf .ex { margin: 22px 0 0; padding: 16px 0 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+          gap: 10px 32px; border-top: 1px solid color-mix(in srgb, var(--line) 40%, transparent); font-size: 15px; }
+.pf svg text { font-family: inherit; fill: var(--ink); text-anchor: middle; }
+.pf svg .t { font-size: 14.5px; font-weight: 600; }
+.pf svg .s { font-size: 13px; fill: var(--mut); }
+.pf svg .step { fill: var(--card); stroke: var(--a); stroke-width: 1.6; }
+.pf svg .ask { fill: var(--at); stroke: var(--a); stroke-width: 1.6; }
+.pf svg .start, .pf svg .end { fill: var(--a); }
+.pf svg .startt, .pf svg .endt { fill: var(--on); }
+.pf svg .ref { fill: var(--ink); }
+.pf svg .reft { fill: var(--bg); }
+.pf svg .msg { fill: var(--at); stroke: var(--a); stroke-width: 1.6; stroke-dasharray: 2 4; stroke-linecap: round; }
+.pf svg .check { fill: var(--chk); }
+.pf svg .strip { fill: var(--at); }
+.pf svg .pn { font-size: 12.8px; font-weight: 700; fill: var(--a); }
+.pf svg .pu { font-size: 12.5px; fill: var(--ink); }
+.pf a.pg:hover .pn, .pf a.pg:hover .pu { text-decoration: underline; }
+.pf svg .ct { font-size: 14px; font-weight: 700; text-anchor: start; }
+.pf svg .cs { font-size: 13.2px; text-anchor: start; }
+.pf svg .tick { fill: none; stroke: var(--a); stroke-width: 2; }
+.pf svg .wire { fill: none; stroke: var(--line); stroke-width: 1.6; }
+.pf svg .dash { fill: none; stroke: var(--line); stroke-width: 1.3; stroke-dasharray: 4 4; }
+.pf svg .head { fill: var(--line); }
+.pf svg .lb { font-size: 13px; font-weight: 700; fill: var(--a); paint-order: stroke; stroke: var(--bg); stroke-width: 5px; }
+.pf .map .rail { stroke-width: 12; fill: none; }
+.pf .map .o { stroke: var(--o); }
+.pf .map .l { stroke: var(--l); }
+.pf .map .stop { fill: var(--bg); stroke-width: 7; }
+.pf .map .mt { font-size: 18px; font-weight: 700; }
+.pf .map .ms { font-size: 14px; fill: var(--mut); }
+.pf .map .join { fill: none; stroke: var(--line); stroke-width: 4; stroke-dasharray: 1 9; stroke-linecap: round; }
+.pf .map .jl { font-size: 15px; font-weight: 600; }
+.pf .map .nm { font-size: 26px; font-weight: 700; text-anchor: start; stroke: none; }
+.pf .map .nm.o { fill: var(--o); }
+.pf .map .nm.l { fill: var(--l); }
+.pf table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 15px; }
+.pf th, .pf td { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 30%, transparent); }
+.pf th { color: var(--mut); font-weight: 600; }
+.pf td .pg { color: var(--o); }
+.pf svg a, .pf svg a:hover { text-decoration: none; }
+.pf a:focus-visible, .pf .scroll:focus-visible { outline: 3px solid var(--o); outline-offset: 2px; }
+
+/* ── the application page ── */
+.pf-page { background: var(--bg); padding: 18px clamp(12px, 2vw, 28px) 32px; }
+.pf-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.pf-bar h1 { font-size: 28px; font-weight: 700; line-height: 1.15; margin: 0 0 2px; }
+.pf-bar p { margin: 0; color: var(--mut); font-size: 15px; }
+.pf-acts { display: flex; gap: 8px; }
+.pf-acts .btn { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.pf-pdf, .pf-pdf:hover, .pf-pdf:focus-visible { background: var(--o); color: #fff; }
+.pf-pdf:hover { background: #55109f; }
+.pf-tabs { display: flex; gap: 4px; overflow-x: auto; margin: 16px 0 20px; border-bottom: 1px solid #ddd8e2; }
+.pf-tabs button { flex: none; border: 0; background: none; color: var(--mut); font-weight: 600; font-size: 15px; padding: 11px 16px; border-bottom: 3px solid transparent; }
+.pf-tabs button:hover { color: var(--ink); background: var(--chk); }
+.pf-tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--o); }
+.pf-tabs button:focus-visible { outline: 0; background: var(--ot); }
+.pf-body { max-width: 1240px; margin: 0 auto; }
+.pf-body [hidden] { display: none; }
+.pf-body .key { margin-top: 18px; padding-top: 16px; border-top: 1px solid #ddd8e2; }
+.pf-page:fullscreen { overflow: auto; }
