@@ -199,10 +199,14 @@ public class LabReportGroup
     public string? Title { get; set; }
     public string? SampleType { get; set; }
     public List<LabReportRow> Rows { get; set; } = new();
-    /// <summary>Interpretation / lab remarks printed under the group.</summary>
-    public List<string> Notes { get; set; } = new();
+    /// <summary>"Note" under the group: Range Source / Reference Guidelines of the matched ranges (SQLScripts/2726).</summary>
+    public List<string> RangeNotes { get; set; } = new();
+    /// <summary>"Comment" under the group: the Comment of the Reference Range Master, then remarks typed on Report Entry.</summary>
+    public List<LabReportComment> Comments { get; set; } = new();
+    /// <summary>About how many lines are printed under the table (0: nothing, no label is drawn).</summary>
+    public int NoteLines => LabRemarks.Count + RangeNotes.Count + Comments.Sum(c => ReportRichText.Lines(c.Blocks) + (c.TestName is null ? 0 : 1));
     /// <summary>SQLScripts/2611: the test's / profile's Lab Remarks marked "Print on Report" - printed in their own block above
-    /// the interpretation.</summary>
+    /// the note and comment.</summary>
     public List<string> LabRemarks { get; set; } = new();
     /// <summary>The SampleCollection ids of the group's tests (the dispatch desk's test picker sends them back to print).</summary>
     public List<long> SampleIds { get; set; } = new();
@@ -223,6 +227,8 @@ public class LabReportRow
     public bool IsAbnormal { get; set; }
     public bool IsCritical { get; set; }
     public string RefRange { get; set; } = string.Empty;
+    /// <summary>The Special Remarks of the matched reference range (Reference Range Master): any range that has them prints them in "Bio. Ref. Range" instead of its low / high values.</summary>
+    public string RefRemark { get; set; } = string.Empty;
     public string Unit { get; set; } = string.Empty;
     public string Method { get; set; } = string.Empty;
     /// <summary>False when the row is validated but not yet approved.</summary>
@@ -230,6 +236,11 @@ public class LabReportRow
     public bool IsLongText { get; set; }
     /// <summary>A written (descriptive) report: printed full width under the test name, not in the Result column.</summary>
     public bool IsNarrative { get; set; }
+
+    /// <summary>A comma separated remark, one part per line; the comma inside a number (4,000) is kept.</summary>
+    public static string RemarkLines(string? remark) =>
+        string.Join("\n", System.Text.RegularExpressions.Regex.Split(remark ?? string.Empty, @"(?<!\d),|,(?!\d)|[\r\n]+")
+            .Select(x => x.Trim()).Where(x => x.Length > 0));
 }
 
 public class LabReportSignatory

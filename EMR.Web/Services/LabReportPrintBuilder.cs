@@ -493,7 +493,7 @@ public static class LabReportPrintBuilder
 
             LabReportGroup MakeGroup(SubGroup sub, string? packageHeading)
             {
-                return new LabReportGroup
+                var g = new LabReportGroup
                 {
                     PackageHeading = packageHeading,
                     Title = sub.Title,
@@ -503,10 +503,12 @@ public static class LabReportPrintBuilder
                         .Select(n => n!.Trim().ToUpperInvariant())
                         .Distinct()),
                     Rows = sub.Items.Select(BuildRow).ToList(),
-                    Notes = BuildNotes(sub),
                     LabRemarks = BuildLabRemarks(sub, remarksByKey, remarkKeys),
                     SampleIds = sub.Items.Select(i => i.SamplecollectionID).ToList()
                 };
+                LabReportNotes.Fill(g, sub.Items.Select(i => new LabReportNoteSource(
+                    i.TestName, IsNarrative(i), i.RangeSource, i.CommentHtml, i.Remarks, i.SpecialRemarks)).ToList());
+                return g;
             }
 
             // Package-level lab remark goes under the last group of the package.
@@ -521,7 +523,7 @@ public static class LabReportPrintBuilder
 
     /// <summary>
     /// The Lab Remarks of the test / profile marked "Print on Report" (SQLScripts/2611) - their own block above the
-    /// interpretation. Same GroupKey scheme the Entry page uses: PRF_&lt;id|name&gt; / INV_&lt;id&gt;.
+    /// note and comment. Same GroupKey scheme the Entry page uses: PRF_&lt;id|name&gt; / INV_&lt;id&gt;.
     /// </summary>
     private static List<string> BuildLabRemarks(SubGroup sub, Dictionary<string, string> remarksByKey, HashSet<string> remarkKeys)
     {
@@ -533,24 +535,6 @@ public static class LabReportPrintBuilder
         // an older entry without a remark of its own: the copy on the test row
         var fallback = sub.Items.Select(i => i.GroupLabRemarks).FirstOrDefault(r => !string.IsNullOrWhiteSpace(r));
         return string.IsNullOrWhiteSpace(fallback) ? [] : SplitLines(fallback).ToList();
-    }
-
-    /// <summary>The interpretation: each test's own remarks / interpretation text.</summary>
-    private static List<string> BuildNotes(SubGroup sub)
-    {
-        var notes = new List<string>();
-
-        // Per-test remarks / interpretation
-        foreach (var item in sub.Items)
-        {
-            var remark = item.Remarks?.Trim();
-            if (string.IsNullOrWhiteSpace(remark)) continue;
-
-            var line = sub.Items.Count > 1 ? $"{item.TestName}: {remark}" : remark;
-            if (!notes.Contains(line, StringComparer.OrdinalIgnoreCase)) notes.Add(line);
-        }
-
-        return notes;
     }
 
     private static LabReportRow BuildRow(LabReportingItemDto item)
@@ -570,6 +554,7 @@ public static class LabReportPrintBuilder
             IsAbnormal = abnormal,
             IsCritical = critical,
             RefRange = string.IsNullOrWhiteSpace(item.ReferenceRange) ? string.Empty : item.ReferenceRange.Trim(),
+            RefRemark = LabReportRow.RemarkLines(item.SpecialRemarks),
             Unit = item.UnitName?.Trim() ?? string.Empty,
             Method = item.MethodName?.Trim() ?? string.Empty,
             IsApproved = item.ReportStatusId == StatusApproved,

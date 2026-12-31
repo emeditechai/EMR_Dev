@@ -9,6 +9,7 @@
                 <span class="fw-bold text-dark d-block mb-1"><i class="bi bi-chat-square-text me-1 text-primary"></i>Comment</span>
                 <small class="text-muted d-block">One comment for the test. It applies to every age and gender range.</small>
                 <div class="small text-dark mt-2 text-break" id="commentPreview" style="display:none;"></div>
+                <div class="small text-warning-emphasis fw-semibold mt-1" id="commentUnsaved" role="status" style="display:none;"><i class="bi bi-exclamation-triangle me-1"></i>Not saved yet. Press @(Model.RefRange_ID > 0 ? "Update" : "Save") Reference Range(s) at the bottom of the page.</div>
                 <span asp-validation-for="Comment_Html" class="text-danger small"></span>
             </div>
             <div class="d-flex gap-2 flex-shrink-0">
@@ -30,7 +31,7 @@
                 <div id="rangeCommentEditor"></div>
             </div>
             <div class="modal-footer bg-light py-2 px-3">
-                <small class="text-muted me-auto">The comment is saved when you save the reference range.</small>
+                <small class="text-muted me-auto">After OK, press @(Model.RefRange_ID > 0 ? "Update" : "Save") Reference Range(s) on the page to save the comment.</small>
                 <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary btn-sm px-4 fw-semibold" id="btnCommentApply"><i class="bi bi-check-lg me-1"></i>OK</button>
             </div>

@@ -9,6 +9,8 @@
     var modal = new bootstrap.Modal(modalEl), editor = null;
     var preview = document.getElementById('commentPreview'), btn = document.getElementById('btnComment'),
         btnRemove = document.getElementById('btnCommentRemove');
+    // OK / Remove only change the page: say so in place until the reference range is saved
+    var saved = field.value, unsaved = document.getElementById('commentUnsaved'), submitting = false;
 
     // plain text only, read from an inert document: nothing of the saved HTML runs on the page
     function plainText(html) {
@@ -21,6 +23,7 @@
         preview.textContent = has ? (text ? (text.length > 220 ? text.slice(0, 220) + '…' : text) : '(picture or table only)') : '';
         preview.style.display = has ? '' : 'none';
         btnRemove.style.display = has ? '' : 'none';
+        if (unsaved) unsaved.style.display = field.value !== saved ? '' : 'none';
         btn.querySelector('span').textContent = has ? 'Edit Comment' : 'Add Comment';
     }
 
@@ -53,6 +56,14 @@
         if (!confirm('Remove the comment of this test?')) return;
         field.value = '';
         showState();
+    });
+
+    // on window: after the form's own checks, so a stopped save still counts as unsaved
+    window.addEventListener('submit', function (e) { submitting = e.target === field.form && !e.defaultPrevented; });
+    window.addEventListener('beforeunload', function (e) {
+        if (submitting || field.value === saved) return;
+        e.preventDefault();
+        e.returnValue = '';
     });
 
     showState();

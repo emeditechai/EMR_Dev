@@ -350,6 +350,9 @@ namespace EMR.Web.Models.DTOs
         public string? Remarks { get; set; }
         public string? SpecialRemarks { get; set; }
         public int? RefRangeId { get; set; }
+        /// <summary>SQLScripts/2726: Range Source / Reference Guidelines and Comment (HTML) of the matched range.</summary>
+        public string? RangeSource { get; set; }
+        public string? CommentHtml { get; set; }
         public decimal? LowValue { get; set; }
         public decimal? HighValue { get; set; }
         /// <summary>'Critical Value' / 'Panic Value' when the matched reference range has that tier, else null.</summary>

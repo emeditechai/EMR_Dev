@@ -7,7 +7,7 @@ namespace EMR.Common;
 /// <summary>
 /// Lab Report PDF (QuestPDF). Layout follows the reference lab-report template:
 /// letterhead, Patient / Specimen / Client boxes, a Test | Result | Bio. Ref. Range | Unit | Method table,
-/// interpretation notes, "End Of Report" sign-off, and a Conditions of Reporting page.
+/// note and comment, "End Of Report" sign-off, and a Conditions of Reporting page.
 ///
 /// Every Department + Test Category section is its own PDF page group, so it always starts on a new page - unless
 /// vm.SamePage is set (tests ticked to print together): then the sections follow one another on the same page.
@@ -327,9 +327,9 @@ public class LabReportPdfDocument : IDocument
         {
             c.RelativeColumn(31);
             c.RelativeColumn(14);
-            c.RelativeColumn(17);
+            c.RelativeColumn(20);
             c.RelativeColumn(9);
-            c.RelativeColumn(29);
+            c.RelativeColumn(26);
         });
     }
 
@@ -365,8 +365,9 @@ public class LabReportPdfDocument : IDocument
                 // Small groups are kept together on one page; long ones (e.g. a big CBC profile) may flow across pages. The group
                 // carrying the sign-off flows too (its last rows are already kept with the sign-off), so a group with long notes is
                 // never pushed whole to the next page, leaving the page before blank.
-                if (group.Rows.Count <= 14 && !carriesSignOff)
-                    col.Item().ShowEntire().Element(Body);
+                // A group with a long comment flows as well (it may be longer than a page).
+                if (group.Rows.Count <= 14 && group.NoteLines <= 25 && !carriesSignOff)
+                    col.Item().PreventPageBreak().Element(Body);
                 else
                     col.Item().Element(Body);
 
@@ -419,7 +420,7 @@ public class LabReportPdfDocument : IDocument
 
     /// <summary>How many last rows of the report's last group are kept on the page of the sign-off.</summary>
     private const int SignOffRows = 3;
-    /// <summary>Interpretation notes longer than this flow on their own; shorter ones stay with the sign-off.</summary>
+    /// <summary>Notes and comments longer than this flow on their own; shorter ones stay with the sign-off.</summary>
     private const int SignOffMaxNotes = 12;
 
     private void ComposeGroup(IContainer container, LabReportGroup group, bool withSignOff = false)
@@ -444,7 +445,7 @@ public class LabReportPdfDocument : IDocument
 
             // the report's last group: its last rows (and its notes, when short) are kept with the sign-off on one page, so
             // "End Of Report" never stands alone on a new page; very long notes flow first and the sign-off follows them
-            var keepNotes = !withSignOff || group.Notes.Count + group.LabRemarks.Count <= SignOffMaxNotes;
+            var keepNotes = !withSignOff || group.NoteLines <= SignOffMaxNotes;
             var tail = withSignOff && keepNotes ? Math.Min(SignOffRows, group.Rows.Count) : 0;
             var head = group.Rows.Count - tail;
 
@@ -458,7 +459,7 @@ public class LabReportPdfDocument : IDocument
 
             if (!withSignOff)
             {
-                if (group.Notes.Count + group.LabRemarks.Count > 0) col.Item().Element(c => ComposeNotes(c, group));
+                if (group.NoteLines > 0) col.Item().Element(c => ComposeNotes(c, group));
                 return;
             }
             if (!keepNotes) col.Item().Element(c => ComposeNotes(c, group));
@@ -472,7 +473,7 @@ public class LabReportPdfDocument : IDocument
                         for (var i = head; i < group.Rows.Count; i++)
                             AddRow(table, group.Rows[i]);
                     });
-                if (keepNotes && group.Notes.Count + group.LabRemarks.Count > 0) t.Item().Element(c => ComposeNotes(c, group));
+                if (keepNotes && group.NoteLines > 0) t.Item().Element(c => ComposeNotes(c, group));
                 t.Item().PaddingTop(10).Element(ComposeSignOff);
             });
         });
@@ -494,9 +495,25 @@ public class LabReportPdfDocument : IDocument
                             r.RelativeItem().Text(line).FontSize(8.5f);
                         });
                 }
-                // the lab's remarks (marked Print on Report) first, in their own block; then the test interpretation
+                // the lab's remarks (marked Print on Report) first, in their own block
                 Block("Lab Remarks:", group.LabRemarks, false);
-                Block("Interpretation:", group.Notes, group.LabRemarks.Count > 0);
+
+                // SQLScripts/2726: "Note" (range source / guidelines), then "Comment", of the Reference Range Master
+                var gap = group.LabRemarks.Count > 0;
+                foreach (var note in group.RangeNotes)
+                    n.Item().PaddingTop(gap && ReferenceEquals(note, group.RangeNotes[0]) ? 4 : 0).Text(t =>
+                    {
+                        t.Span("Note: ").Bold().FontSize(8.5f);
+                        t.Span(note).FontSize(8.5f);
+                    });
+                if (group.Comments.Count == 0) return;
+                n.Item().PaddingTop(gap || group.RangeNotes.Count > 0 ? 4 : 0).EnsureSpace(24).Text("Comment:").Bold().FontSize(8.5f);
+                foreach (var comment in group.Comments)
+                {
+                    if (comment.TestName is not null)
+                        n.Item().PaddingTop(2).EnsureSpace(24).Text(comment.TestName).Bold().FontSize(8.5f);
+                    ReportRichText.Compose(n, comment.Blocks, 8.5f);
+                }
             });
     }
 
@@ -551,7 +568,9 @@ public class LabReportPdfDocument : IDocument
                 }
             });
 
-        Cell().AlignCenter().Text(string.IsNullOrEmpty(row.RefRange) ? "—" : row.RefRange).FontSize(9);
+        // Bio. Ref. Range: the Special Remarks of the matched range when it has them, else its low / high values
+        var range = row.RefRemark.Length > 0 ? row.RefRemark : string.IsNullOrEmpty(row.RefRange) ? "—" : row.RefRange;
+        Cell().Text(t => { t.AlignCenter(); t.Span(range).FontSize(row.RefRemark.Length > 0 ? 8 : 9); });
         Cell().AlignCenter().Text(row.Unit).FontSize(9);
         Cell().AlignCenter().Text(row.Method).FontSize(8.5f);
     }
@@ -722,7 +741,7 @@ public class LabReportPdfDocument : IDocument
         "The contents of this report are to be forwarded to the referring doctor only, for the purpose of assisting in diagnosis and management of the patient.",
         "Test results relate only to the specimen submitted for testing.",
         "Unless the collection time is specified, the date printed is the date the sample was received.",
-        "Interpretation notes, where given, appear below the test heading. Results should be interpreted together with clinical findings and other investigations.",
+        "Notes and comments, where given, appear below the test. Results should be interpreted together with clinical findings and other investigations.",
         "A requested test may not be performed, or may be reported as \"QTY. NOT ADEQUATE\", \"TEST NOT PERFORMED\" or \"INCONCLUSIVE\", when the specimen is insufficient, unsuitable (haemolysed / clotted / lipaemic) or incorrectly labelled. The reason is stated on the report.",
         "A \"PROVISIONAL\" report means some results are not yet authenticated. A provisional copy carries a NOT APPROVED mark and is not valid for clinical or legal use until the final report is issued.",
         "Values marked with * are critical values. H and L indicate results above and below the reference range.",
