@@ -549,6 +549,7 @@ public static class LabReportPrintBuilder
         {
             InvestigationId = item.InvestigationID,
             TestName = item.TestName,
+            PerformedOn = item.AnalyzerNames?.Trim() ?? string.Empty,
             Result = result,
             FlagText = flagText,
             IsAbnormal = abnormal,

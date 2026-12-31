@@ -221,6 +221,8 @@ public class LabReportRow
     /// <summary>The test (Investigation Master id) - an external document uploaded for it prints below its group (SQLScripts/2391).</summary>
     public int InvestigationId { get; set; }
     public string TestName { get; set; } = string.Empty;
+    /// <summary>The analyser the test is mapped to (SQLScripts/2729), printed under the test name; empty when not mapped.</summary>
+    public string PerformedOn { get; set; } = string.Empty;
     public string Result { get; set; } = string.Empty;
     /// <summary>"H", "L", "*" (critical) or a combination such as "* H"; empty when normal.</summary>
     public string FlagText { get; set; } = string.Empty;

@@ -22,8 +22,8 @@
         <div class="row g-4">
             <div class="col-lg-4">
                 <div class="fw-semibold mb-1"><span class="badge bg-primary me-2">1</span>Get the sheet</div>
-                <p class="small text-muted">Columns: <span class="font-monospace">AnalyzerTestCode, TestCode, UnitName, Factor, Decimals, SendInOrder</span>.
-                    <strong>TestCode</strong> is the code in the Investigation Master; <strong>UnitName</strong> as in the Unit Master. Unit, factor (default 1), decimals and SendInOrder (default true) may be blank.</p>
+                <p class="small text-muted">Columns: <span class="font-monospace">AnalyzerTestCode, TestCode, UnitName, Factor, Decimals, SendInOrder, PrintAnalyserName</span>.
+                    <strong>TestCode</strong> is the code in the Investigation Master; <strong>UnitName</strong> as in the Unit Master. Unit, factor (default 1), decimals, SendInOrder (default true) and PrintAnalyserName may be blank. A blank PrintAnalyserName keeps what is saved; a new code gets true.</p>
                 <div class="d-flex flex-wrap gap-2">
                     <a class="btn btn-sm btn-outline-success" asp-action="BulkTemplate" asp-encrypted-route-connectionId="@c.Connection_Id" asp-encrypted-route-withData="false"><i class="bi bi-file-earmark-plus me-1"></i>Blank template</a>
                     <a class="btn btn-sm btn-outline-primary" asp-action="BulkTemplate" asp-encrypted-route-connectionId="@c.Connection_Id" asp-encrypted-route-withData="true"><i class="bi bi-file-earmark-arrow-down me-1"></i>With existing mapping</a>
@@ -36,7 +36,7 @@
                     <input type="hidden" name="step" value="preview" />
                     <div class="fw-semibold mb-1"><span class="badge bg-primary me-2">2</span>Paste the rows (from Excel) or choose a CSV file</div>
                     <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
-                    <textarea name="rowsText" class="form-control font-monospace small mb-2" rows="8" placeholder="GLU&#9;BIO001&#9;mg/dL&#9;1&#9;0&#9;true">@Model.RowsText</textarea>
+                    <textarea name="rowsText" class="form-control font-monospace small mb-2" rows="8" placeholder="GLU&#9;BIO001&#9;mg/dL&#9;1&#9;0&#9;true&#9;true">@Model.RowsText</textarea>
                     <div class="d-flex flex-wrap gap-3 align-items-center">
                         <input type="file" name="file" accept=".csv,.txt" class="form-control form-control-sm" style="max-width:280px;" />
                         <div class="form-check form-switch mb-0">
@@ -76,7 +76,7 @@
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
                 <thead class="bg-light text-muted small text-uppercase">
-                    <tr><th class="ps-4">#</th><th>Analyser code</th><th>Test code</th><th>Unit</th><th class="text-end">Factor</th><th class="text-center">Decimals</th><th class="text-center">In orders</th><th>Result</th></tr>
+                    <tr><th class="ps-4">#</th><th>Analyser code</th><th>Test code</th><th>Unit</th><th class="text-end">Factor</th><th class="text-center">Decimals</th><th class="text-center">In orders</th><th class="text-center">Name on report</th><th>Result</th></tr>
                 </thead>
                 <tbody>
                 @foreach (var r in Model.Rows)
@@ -89,6 +89,7 @@
                         <td class="text-end">@r.Factor</td>
                         <td class="text-center">@r.Decimals</td>
                         <td class="text-center">@(r.SendInOrder ? "yes" : "no")</td>
+                        <td class="text-center">@(r.PrintAnalyzerName ? "yes" : "no")</td>
                         <td>
                             <span class="badge @(r.Outcome == "INSERTED" ? "text-bg-success" : r.Outcome == "UPDATED" ? "text-bg-primary" : r.Outcome == "SKIPPED" ? "text-bg-secondary" : "text-bg-danger")">@r.Outcome</span>
                             <span class="small text-muted ms-1">@r.Message</span>

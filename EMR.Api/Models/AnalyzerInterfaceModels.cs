@@ -90,6 +90,8 @@ public class AnalyzerMappingDto
     public decimal Multiplication_Factor { get; set; } = 1;
     public byte? Decimal_Places { get; set; }
     public bool Send_In_Order { get; set; }
+    /// <summary>"Print Analyser Name" (SQLScripts/2730): the numeric report names the analyser under the test.</summary>
+    public bool Print_Analyzer_Name { get; set; }
     public bool Status { get; set; }
     public DateTime CreatedDate { get; set; }
     public DateTime? ModifiedDate { get; set; }
@@ -105,6 +107,8 @@ public class AnalyzerMappingSaveRequest
     public decimal Multiplication_Factor { get; set; } = 1;
     public byte? Decimal_Places { get; set; }
     public bool Send_In_Order { get; set; } = true;
+    /// <summary>Null keeps what is saved (a new mapping: yes).</summary>
+    public bool? Print_Analyzer_Name { get; set; }
     public bool Status { get; set; } = true;
     public int? UserId { get; set; }
 }
@@ -125,6 +129,8 @@ public class AnalyzerMappingBulkRow
     public decimal? Factor { get; set; }
     public int? Decimals { get; set; }
     public bool SendInOrder { get; set; } = true;
+    /// <summary>Null (blank in the sheet) keeps what is saved (a new mapping: yes).</summary>
+    public bool? PrintAnalyzerName { get; set; }
 }
 
 public class AnalyzerMappingBulkRequest
@@ -145,6 +151,7 @@ public class AnalyzerMappingBulkResultRow
     public decimal? Factor { get; set; }
     public byte? Decimals { get; set; }
     public bool SendInOrder { get; set; }
+    public bool PrintAnalyzerName { get; set; }
     public string Outcome { get; set; } = string.Empty;   // INSERTED / UPDATED / SKIPPED / ERROR
     public string? Message { get; set; }
 }

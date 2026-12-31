@@ -58,6 +58,7 @@
                     <th class="text-end">Factor</th>
                     <th class="text-center">Decimals</th>
                     <th class="text-center">In orders</th>
+                    <th class="text-center">Name on report</th>
                     <th class="pe-4 text-end">Actions</th>
                 </tr>
             </thead>
@@ -71,12 +72,13 @@
                     <td class="text-end font-monospace">@m.Multiplication_Factor.ToString("0.######")</td>
                     <td class="text-center">@(m.Decimal_Places?.ToString() ?? "-")</td>
                     <td class="text-center">@if (m.Send_In_Order) { <i class="bi bi-check-circle-fill text-success"></i> } else { <i class="bi bi-dash text-muted"></i> }</td>
+                    <td class="text-center">@if (m.Print_Analyzer_Name) { <i class="bi bi-check-circle-fill text-success" title="Yes"></i> } else { <i class="bi bi-dash text-muted" title="No"></i> }</td>
                     <td class="pe-4 text-end">
                         <div class="btn-group btn-group-sm">
                             <button asp-permission="LAB.ANALYZERMAPPINGS:EDIT" type="button" class="btn btn-outline-primary btn-edit-mapping" title="Edit"
                                     data-id="@m.Mapping_Id" data-code="@m.Analyzer_Test_Code" data-inv="@m.Investigation_Id" data-invtext="@m.Test_Code - @m.Test_Name"
                                     data-unit="@m.Unit_Id" data-factor="@m.Multiplication_Factor.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)"
-                                    data-decimals="@m.Decimal_Places" data-send="@(m.Send_In_Order ? "1" : "0")" data-status="@(m.Status ? "1" : "0")"><i class="bi bi-pencil-square"></i></button>
+                                    data-decimals="@m.Decimal_Places" data-send="@(m.Send_In_Order ? "1" : "0")" data-print="@(m.Print_Analyzer_Name ? "1" : "0")" data-status="@(m.Status ? "1" : "0")"><i class="bi bi-pencil-square"></i></button>
                             <form asp-permission="LAB.ANALYZERMAPPINGS:DELETE" asp-action="Delete" asp-encrypted-route-id="@m.Mapping_Id" method="post" class="d-inline" onsubmit="return confirm('Remove this mapping?');">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="connectionId" value="@c.Connection_Id" />
@@ -88,7 +90,7 @@
             }
             @if (!Model.Items.Any())
             {
-                <tr><td colspan="7" class="text-center text-muted py-5"><i class="bi bi-list-check fs-1 d-block mb-2 opacity-50"></i>No test codes mapped yet. Add them one by one, upload many at once, or copy them from another connection.</td></tr>
+                <tr><td colspan="8" class="text-center text-muted py-5"><i class="bi bi-list-check fs-1 d-block mb-2 opacity-50"></i>No test codes mapped yet. Add them one by one, upload many at once, or copy them from another connection.</td></tr>
             }
             </tbody>
         </table>
@@ -127,11 +129,12 @@
                         <label class="form-label small fw-semibold">Decimals</label>
                         <input name="decimals" id="mapDecimals" class="form-control" type="number" min="0" max="6" />
                     </div>
-                    <div class="col-12 d-flex gap-4">
+                    <div class="col-12 d-flex flex-wrap column-gap-4 row-gap-2">
                         <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="sendInOrder" id="mapSend" value="true" checked /><input type="hidden" name="sendInOrder" value="false" /><label class="form-check-label small" for="mapSend">Send in order downloads</label></div>
                         <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="status" id="mapStatus" value="true" checked /><input type="hidden" name="status" value="false" /><label class="form-check-label small" for="mapStatus">Active</label></div>
+                        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="printAnalyzerName" id="mapPrint" value="true" checked /><input type="hidden" name="printAnalyzerName" value="false" /><label class="form-check-label small" for="mapPrint">Print Analyser Name</label></div>
                     </div>
-                    <div class="col-12 small text-muted">The factor converts the analyser's number to the lab's unit before review (value &times; factor). Leave decimals empty to keep what is sent.</div>
+                    <div class="col-12 small text-muted">The factor converts the analyser's number to the lab's unit before review (value &times; factor). Leave decimals empty to keep what is sent. Print Analyser Name shows "Investigation was performed on @c.Analyzer_Name" under the test on the report.</div>
                 </div>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-sm btn-primary">Save</button></div>
@@ -188,6 +191,7 @@
         $('mapFactor').value = d ? d.factor : 1;
         $('mapDecimals').value = d ? d.decimals : '';
         $('mapSend').checked = d ? d.send === '1' : true;
+        $('mapPrint').checked = d ? d.print === '1' : true;
         $('mapStatus').checked = d ? d.status === '1' : true;
         modal.show();
     }

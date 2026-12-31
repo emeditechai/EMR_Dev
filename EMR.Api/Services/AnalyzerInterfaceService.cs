@@ -95,7 +95,7 @@ public class AnalyzerInterfaceService(IDbConnectionFactory db) : IAnalyzerInterf
         return await con.ExecuteScalarAsync<int>("dbo.usp_Api_LabAnalyzerMapping_Upsert", new
         {
             r.Mapping_Id, r.Connection_Id, r.Analyzer_Test_Code, r.Investigation_Id, r.Unit_Id, r.Multiplication_Factor,
-            r.Decimal_Places, r.Send_In_Order, r.Status, r.UserId
+            r.Decimal_Places, r.Send_In_Order, r.Print_Analyzer_Name, r.Status, r.UserId
         }, commandType: Sp);
     }
 

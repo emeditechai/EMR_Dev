@@ -544,11 +544,17 @@ public class LabReportPdfDocument : IDocument
         }
 
         // Test name (‡ = validated but not yet approved, only on provisional copies)
-        Cell().Text(t =>
+        // and, under it, the analyser it was performed on when the test is mapped to one
+        Cell().Column(col =>
         {
-            t.Span(row.TestName).FontSize(9);
-            if (vm.ShowNotApprovedWatermark && !row.IsApproved)
-                t.Span(" ‡").Bold().FontColor(Amber);
+            col.Item().Text(t =>
+            {
+                t.Span(row.TestName).FontSize(9);
+                if (vm.ShowNotApprovedWatermark && !row.IsApproved)
+                    t.Span(" ‡").Bold().FontColor(Amber);
+            });
+            if (row.PerformedOn.Length > 0)
+                col.Item().PaddingTop(1).Text($"Investigation was performed on {row.PerformedOn}").FontSize(7.5f).Italic();
         });
 
         // Result (+ H / L / * flag)

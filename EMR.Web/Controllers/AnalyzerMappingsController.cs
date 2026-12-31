@@ -18,7 +18,7 @@ public class AnalyzerMappingsController(
     ILabUnitApiClient unitClient,
     IAuditLogService auditLogService) : Controller
 {
-    private const string BulkHeader = "AnalyzerTestCode,TestCode,UnitName,Factor,Decimals,SendInOrder";
+    private const string BulkHeader = "AnalyzerTestCode,TestCode,UnitName,Factor,Decimals,SendInOrder,PrintAnalyserName";
 
     [HttpGet]
     public async Task<IActionResult> Index(int? connectionId, string? search)
@@ -56,7 +56,7 @@ public class AnalyzerMappingsController(
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Save(int connectionId, int mappingId, string analyzerTestCode, int investigationId, int? unitId,
-        decimal? factor, byte? decimals, bool sendInOrder = false, bool status = true)
+        decimal? factor, byte? decimals, bool sendInOrder = false, bool status = true, bool? printAnalyzerName = null)
     {
         if (await OwnConnectionAsync(connectionId) is null) return NotFound();
         if (mappingId > 0 && (await client.GetMappingAsync(mappingId))?.Connection_Id != connectionId) return NotFound();
@@ -65,7 +65,7 @@ public class AnalyzerMappingsController(
         {
             Mapping_Id = mappingId, Connection_Id = connectionId, Analyzer_Test_Code = analyzerTestCode ?? string.Empty,
             Investigation_Id = investigationId, Unit_Id = unitId, Multiplication_Factor = factor ?? 1, Decimal_Places = decimals,
-            Send_In_Order = sendInOrder, Status = status, UserId = User.GetUserId()
+            Send_In_Order = sendInOrder, Print_Analyzer_Name = printAnalyzerName, Status = status, UserId = User.GetUserId()
         });
         if (outcome.Ok)
         {
@@ -115,9 +115,9 @@ public class AnalyzerMappingsController(
         if (withData)
             foreach (var m in await client.GetMappingsAsync(connectionId, null, null))
                 sb.Append(string.Join(',', Csv(m.Analyzer_Test_Code), Csv(m.Test_Code), Csv(m.Unit_Name),
-                    m.Multiplication_Factor.ToString(CultureInfo.InvariantCulture), m.Decimal_Places?.ToString() ?? "", m.Send_In_Order ? "true" : "false")).Append("\r\n");
+                    m.Multiplication_Factor.ToString(CultureInfo.InvariantCulture), m.Decimal_Places?.ToString() ?? "", m.Send_In_Order ? "true" : "false", m.Print_Analyzer_Name ? "true" : "false")).Append("\r\n");
         else
-            sb.Append("GLU,BIO001,mg/dL,1,0,true\r\n");
+            sb.Append("GLU,BIO001,mg/dL,1,0,true,true\r\n");
         return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray(), "text/csv", $"analyzer_mapping_{connectionId}.csv");
     }
 
@@ -196,7 +196,7 @@ public class AnalyzerMappingsController(
 
     private static string Csv(string? s) => s is null ? "" : s.Contains(',') || s.Contains('"') ? $"\"{s.Replace("\"", "\"\"")}\"" : s;
 
-    /// <summary>Lines of: analyser code, test code, unit name, factor, decimals, send-in-order. Tab (pasted from Excel) or comma separated.</summary>
+    /// <summary>Lines of: analyser code, test code, unit name, factor, decimals, send-in-order, print-analyser-name. Tab (pasted from Excel) or comma separated.</summary>
     private static List<AnalyzerMappingBulkRow> ParseRows(string text)
     {
         var rows = new List<AnalyzerMappingBulkRow>();
@@ -212,7 +212,8 @@ public class AnalyzerMappingsController(
                 AnalyzerTestCode = Cell(0), TestCode = Cell(1), UnitName = Cell(2),
                 Factor = decimal.TryParse(Cell(3), NumberStyles.Number, CultureInfo.InvariantCulture, out var f) ? f : null,
                 Decimals = int.TryParse(Cell(4), out var d) ? d : null,
-                SendInOrder = !(Cell(5) is { } s && s.ToLowerInvariant() is "false" or "0" or "no" or "n")
+                SendInOrder = !(Cell(5) is { } s && s.ToLowerInvariant() is "false" or "0" or "no" or "n"),
+                PrintAnalyzerName = Cell(6) is { } p ? p.ToLowerInvariant() is not ("false" or "0" or "no" or "n") : null
             });
         }
         return rows;
