@@ -35,16 +35,21 @@ PAGES = dict(
  rep=('LAB', 'Lab Reporting Entry', '/LabReporting/Index'), img=('LAB', 'Image Report Entry', '/LabImageReporting/Index'), mic=('LAB', 'Microbiology Report Entry', '/MicrobiologyReporting/Index'),
  pat=('LAB', 'Report Approval Dashboard', '/PathologistDashboard/Index'), un=('LAB', 'Un-Authorize Report', '/LabUnapprove/Index'), dis=('LAB', 'Lab Report Dispatch', '/LabReportDispatch/Index'),
  lcan=('LAB', 'Bill Cancellation & Refund', '/BillCancellation/Index'), out=('Reports › LAB', 'Outsourced Test Register', '/Reports/LabOutsourcedTests'),
+ man=('OPD', 'OPD Manual Prescription Upload', '/OpdManualRx/Index'), cert=('OPD', 'Certificates', '/Certificates/Index'),
+ est=('LAB', 'B2C Bill Estimate', '/LabEstimate/Index'), mod=('LAB', 'Modify Lab Bill', '/LabModifyBill/Index'), ws=('LAB', 'Work Sheet', '/LabWorksheet/Index'),
+ ext=('LAB', 'External Document Upload', '/LabExternalDocuments/Index'), pcash=('LAB', 'Phlebotomist Cash Deposit', '/LabPhleboCash/Index'),
+ lday=('LAB', 'LAB Day Closing', '/LabDayClosing/Index'), lver=('LAB', 'LAB Day Closing Verification', '/LabDayClosing/Verify'),
  app=('Utility', 'Approval Dashboard', '/ApprovalDashboard/Index'))
 NO_LINK = {'ocan', 'lcan'}      # opened from the menu only: the page needs its module (OPD / LAB)
+LINKS = []                      # (from chart, through, to chart), read from the arrows into the dark boxes
 USED = {}                       # page code -> what it is used for (the page list)
 
 class N:
     """kind: start end step ask msg ref check. t = title, s = second line (or list for check)"""
-    def __init__(s, id, col, kind, t, sub='', w=None, link=None, pg=(), app=''): s.pg, s.app = pg.split() if pg else [], app; s.id, s.col, s.kind, s.t, s.sub, s.w, s.link = id, col, kind, t, sub, w, link
+    def __init__(s, id, col, kind, t, sub='', w=None, link=None, pg=(), app='', multi=''): s.pg, s.app, s.multi = pg.split() if pg else [], app, multi.split(); s.id, s.col, s.kind, s.t, s.sub, s.w, s.link = id, col, kind, t, sub, w, link
     def size(s, colw):
-        s.w = s.w or colw; s.ph = 38 * len(s.pg) + (38 if s.app else 0)
-        for c in s.pg: USED.setdefault(c, []).append(s.t)
+        s.w = s.w or colw; s.ph = 38 * len(s.pg) + (38 if s.app else 0) + (17 * len(s.multi) + 7 if s.multi else 0)
+        for c in s.pg + s.multi: USED.setdefault(c, []).append(s.t)
         if s.kind == 'ask':
             s.w = min(s.w, 250); s.tl = wrap(s.t, s.w * .56, 1.05); s.sl = []; s.h = 84 + 18 * max(0, len(s.tl) - 1)
         elif s.kind == 'check':
@@ -82,6 +87,8 @@ class N:
         for name, url, link in [(f'{PAGES[c][0].split(" › ")[0]} › ' + ('… › ' if PAGES[c][0] == LOB or ' › ' in PAGES[c][0] else '') + PAGES[c][1], PAGES[c][2], c not in NO_LINK) for c in s.pg] + ([('Phlebotomist App', s.app, False)] if s.app else []):
             t = f'<text class="pn" x="{s.x}" y="{sy+16}">{esc(name)}</text><text class="pu" x="{s.x}" y="{sy+31}">{esc(url)}</text>'
             o.append(f'<g class="pg" data-url="{url}">{t}</g>' if link else t); sy += 38
+        for c in s.multi:
+            o.append(f'<g class="pg" data-url="{PAGES[c][2]}"><text class="pn" x="{s.x}" y="{sy+16}">LAB › {esc(PAGES[c][1])}</text></g>'); sy += 17
         g = ''.join(o)
         return f'<a href="#{s.link}">{g}</a>' if s.link else f'<g>{g}</g>'
     def p(s, side):
@@ -99,6 +106,7 @@ def chart(cid, W, cols, rows, edges, label, gap=34):
     H = y - gap + 12
     if 'v?' in nodes: CUT[cid] = (nodes['tok'].y + nodes['tok'].h + nodes['v?'].y) / 2 + 4
     el, tx = [], []
+    LINKS.extend(({'book': 'booking'}.get(cid, cid), n.t, n.sub, n.link) for n in nodes.values() if n.link and any(e[1] == n.id for e in edges))
     for n in nodes.values():     # a check hangs on the node of its row it names as its first edge
         pass
     for e in edges:
@@ -156,13 +164,15 @@ opd = chart('opd', 1200, A3, [
   N('c8','c','check','Consultation checks',['Follow-up date is after today and within one year','Referral names a speciality and an active doctor in it','A doctor cannot refer to themselves'])],
  [N('lab','a','ref','LAB booking','Advised tests are offered on the bill',link='booking'), N('t?','b','ask','Lab tests advised?')],
  [N('done','b','step','Doctor marks the visit completed',pg='doc')],
- [N('rx','b','msg','Prescription printed or sent','Email and WhatsApp, if switched on')],
- [N('e','b','end','OPD visit complete')],
+ [N('man','a','step','Upload the paper prescription','Medicines and lab tests can be listed too',pg='man'), N('pp','b','ask','Written on paper?'),
+  N('c9','c','check','Upload checks',['Only after the visit is completed','PDF, JPG or PNG, up to 10 MB each'])],
+ [N('rx','b','msg','Prescription printed or sent','Email and WhatsApp, if switched on'), N('cert','c','step','Certificate, if the patient asks','Fitness, sick leave, vaccination and others',w=330,pg='cert')],
+ [N('e','b','end','OPD visit complete'), N('mc','c','ref','Money and day closing','OPD payments of the day are closed',w=330,link='money')],
 ], [('s','reg'),('reg','new','No'),('reg','c1'),('reg','slot','Yes'),('new','slot','',{'s1':'B','s2':'L'}),('slot','c2'),('slot','svc'),('svc','c3'),('svc','d?'),
  ('d?','disc','Yes'),('d?','c4'),('d?','bill','No'),('disc','bill','',{'s1':'B','s2':'L'}),('bill','c5'),('bill','paid'),('paid','due','No'),('paid','c6'),('paid','tok','Yes'),
  ('due','tok','Once paid',{'s1':'B','s2':'L'}),('tok','v?'),('v?','vid','Yes'),('v?','call','No'),('call','vit'),('vit','here'),('here','skip','No'),('here','c7'),('here','emr','Yes'),
  ('vid','emr','',{'s1':'L','s2':'L','x':14}),('skip','call','',{'s1':'T','s2':'L'}),
- ('emr','c8'),('emr','t?'),('t?','lab','Yes'),('t?','done','No'),('lab','done','',{'s1':'B','s2':'L'}),('done','rx'),('rx','e')], 'OPD flow from arrival to completed visit', gap=28)
+ ('emr','c8'),('emr','t?'),('t?','lab','Yes'),('t?','done','No'),('lab','done','',{'s1':'B','s2':'L'}),('done','pp'),('pp','man','Yes'),('pp','c9'),('pp','rx','No'),('man','rx','',{'s1':'B','s2':'L'}),('rx','cert'),('rx','e'),('e','mc','End of day')], 'OPD flow from arrival to completed visit', gap=28)
 
 def halves(svg, cid):
     H = float(re.search(r'viewBox="0 0 \d+ ([\d.]+)"', svg)[1]); y = CUT[cid]
@@ -170,7 +180,8 @@ def halves(svg, cid):
     return part(0, y), part(y, H)
 B4 = {'l': (155, 290), 'p': (480, 260), 'm': (640, 260), 'q': (800, 260), 'r': (1125, 290)}
 book = chart('book', 1280, B4, [
- [N('opd','l','ref','From OPD','Tests advised by the doctor',link='opd'), N('s','m','start','Test request received')],
+ [N('opd','l','ref','From OPD','Tests advised by the doctor',link='opd'), N('s','m','start','Test request received'),
+  N('est','r','step','Price estimate, if asked','No bill, payment or sample is made',pg='est')],
  [N('who','m','ask','Who pays the bill?')],
  [N('k1','l','check','Patient checks',['Age or date of birth is valid','One main patient per phone','Suspended referral doctor is refused']),
   N('p1','p','step','Find or register the patient','Search by phone or ID',pg='b2c'), N('q1','q','step','Choose the partner','Franchise or corporate company',pg='b2b'),
@@ -189,12 +200,12 @@ book = chart('book', 1280, B4, [
   N('k10','r','check','Billing check',['Previous day closed, if required'])],
  [N('due','l','step','Balance stays due','Collected later; report is held until then',pg='b2cl'), N('pd','p','ask','Paid in full?'),
   N('q6','q','msg','Notify the patient','Only if the franchise allows it')],
- [N('p6','p','step','Token issued','Own daily series for LAB')],
+ [N('p6','p','step','Token issued','Own daily series for LAB'), N('mb','r','ref','Money and day closing','Partner invoice and settlement',link='money')],
  [N('ct','m','ask','Where is the sample taken?')],
  [N('home','p','ref','Home collection','Phlebotomist App',link='home'), N('desk','q','ref','Sample collection','At the lab or centre',link='sample')],
-], [('opd','s'),('s','who'),('who','p1','Patient (B2C)',{'s1':'L','s2':'T'}),('who','q1','Partner (B2B)',{'s1':'R','s2':'T'}),
+], [('opd','s'),('est','s'),('s','who'),('who','p1','Patient (B2C)',{'s1':'L','s2':'T'}),('who','q1','Partner (B2B)',{'s1':'R','s2':'T'}),
  ('p1','k1'),('q1','k2'),('p1','p2'),('q1','q2'),('p2','k3'),('q2','k4'),('p2','p3'),('q2','q3'),('p3','k5'),('q3','k6'),('p3','p4'),('q3','q4'),('p4','k7'),('q4','k8'),
- ('p4','p5'),('q4','q5'),('p5','k9'),('q5','k10'),('p5','pd'),('q5','q6'),('pd','due','No'),('pd','p6','Yes'),('due','ct','',{'s1':'B','s2':'L'}),
+ ('p4','p5'),('q4','q5'),('p5','k9'),('q5','k10'),('p5','pd'),('q5','q6'),('q6','mb','If unpaid',{'s1':'R','s2':'T'}),('pd','due','No'),('pd','p6','Yes'),('due','ct','',{'s1':'B','s2':'L'}),
  ('p6','ct','',{'dx2':0}),('q6','ct'),('ct','home','Home',{'s1':'B','s2':'T','dx1':0}),('ct','desk','Lab',{'s1':'R','s2':'T'})], 'LAB booking for B2C and B2B')
 
 home = chart('home', 1200, A3, [
@@ -215,11 +226,11 @@ home = chart('home', 1200, A3, [
   N('c6','c','check','Payment checks',['Amount is not more than the balance','UPI and card need a reference number','Any amount left due needs a reason','Partner (B2B) bills take no payment'])],
  [N('nt','a','step','Tube not collected','New visit is created for the next day'), N('sc','b','step','Collect samples and scan each tube','Collection time is saved',app='Tap Collect Samples'),
   N('c7','c','check','Barcode checks',['Every tube is scanned, or marked with a reason','Barcode is not used on another booking','Pre-printed barcode was issued to this phlebotomist'])],
- [N('ho','b','step','Hand over to the lab','Manifest number is created',app='Tap Hand Over Samples'),
+ [N('mh','a','ref','Money and day closing','Cash taken at the door goes to the counter',link='money'), N('ho','b','step','Hand over to the lab','Manifest number is created',app='Tap Hand Over Samples'),
   N('c8','c','check','Handover checks',["Receiver's name is entered",'Only collected visits can be handed over','Punch out needs every visit closed and every sample handed over'])],
  [N('e','b','ref','Sample collection','Lab continues with the samples',link='sample')],
 ], [('s','as'),('as','dis','No'),('as','in','Yes'),('dis','in','',{'s1':'B','s2':'L'}),('in','c1'),('in','go'),('go','c2'),('go','re'),('re','c3'),('re','av'),('av','no','No'),('no','dis','',{'s1':'L','s2':'L','x':12}),
- ('av','ver','Yes'),('ver','c4'),('ver','ch'),('ch','req','Yes'),('ch','c5'),('ch','pay','No'),('req','pay','',{'s1':'B','s2':'L'}),('pay','c6'),('pay','sc'),('sc','nt'),('sc','c7'),('sc','ho'),('ho','c8'),('ho','e')],
+ ('av','ver','Yes'),('ver','c4'),('ver','ch'),('ch','req','Yes'),('ch','c5'),('ch','pay','No'),('req','pay','',{'s1':'B','s2':'L'}),('pay','c6'),('pay','sc'),('sc','nt'),('sc','c7'),('sc','ho'),('ho','mh','If cash'),('ho','c8'),('ho','e')],
  'Home collection with the Phlebotomist App')
 
 sample = chart('sample', 1200, A3, [
@@ -238,26 +249,26 @@ sample = chart('sample', 1200, A3, [
 
 R3 = {'a': (200, 330), 'b': (600, 330), 'c': (1000, 330)}
 report = chart('report', 1200, R3, [
- [N('s','b','start','Collected sample in the work list'), N('k4','c','check','Access checks',['Technician or pathologist login only','Test is in the user\'s department','Lab serial number, if the branch uses it'])],
+ [N('ws','a','step','Print the bench work sheet','Optional: numeric tests, to write values by hand',pg='ws'), N('s','b','start','Collected sample in the work list'), N('k4','c','check','Access checks',['Technician or pathologist login only','Test is in the user\'s department','Lab serial number, if the branch uses it'])],
  [N('ty','b','ask','Which report type?')],
  [N('n1','a','step','Lab report (numeric)','Values, with H / L / critical flag and previous result',pg='rep'), N('n2','b','step','Descriptive report','Template with formatted text, such as imaging',pg='img'), N('n3','c','step','Microbiology report','Culture and parameter results, narrative text',pg='mic')],
  [N('k1','a','check','Entry checks',['Reference range is set for the patient','Listed answers are chosen from the list','At least one result is entered']),
   N('k2','b','check','Entry checks',['At least one test report is entered','User has rights to this screen']),
   N('k3','c','check','Entry checks',['Listed answers are chosen from the list','Narrative text is not blank','Reference range is set for numeric values'])],
- [N('sub','b','step','Submit','On the same report entry page')],
+ [N('sub','b','step','Submit','The technician sends it for validation',multi='rep img mic')],
  [N('fix','a','step','Correct or re-collect','Re-collect goes back to sample collection'), N('r?','b','ask','Result acceptable?')],
- [N('val','b','step','Validate','Senior confirms it on the same report entry page'), N('k5','c','check','Validation checks',['User has validate permission','No failed quality control on the test'])],
+ [N('val','b','step','Validate','A senior confirms the result',multi='rep img mic'), N('k5','c','check','Validation checks',['User has validate permission','No failed quality control on the test'])],
  [N('crit','a','step','Record critical communication','Who, how and when; asked on the page you approve from'), N('cr','b','ask','Critical or panic value?')],
  [N('path','a','step','Report Approval Dashboard','Pathologists sign level by level',pg='pat'), N('pa','b','ask','Pathologist approval required?')],
- [N('ap','b','step','Approve','On the report entry page, or by the last sign-off level'), N('k6','c','check','Approval checks',['Approve permission, or own sign-off level','Critical communication is recorded','No failed quality control on the test'])],
+ [N('ap','b','step','Approve','Here, or by the last sign-off level',multi='rep img mic'), N('k6','c','check','Approval checks',['Approve permission, or own sign-off level','Critical communication is recorded','No failed quality control on the test'])],
  [N('un','a','step','Un-authorise, if an error is found','Reason needed: re-test or re-collect',pg='un'), N('e','b','ref','Report dispatch','Report is final when every test is approved',link='dispatch')],
-], [('s','ty'),('ty','n1','Numeric',{'s1':'L','s2':'T'}),('ty','n2','Descriptive'),('ty','n3','Microbiology',{'s1':'R','s2':'T'}),('n1','k1','',{'solid':1}),('n2','k2','',{'solid':1}),('n3','k3','',{'solid':1}),
+], [('s','ty'),('s','ws','If used'),('ws','n1'),('ty','n1','Numeric',{'s1':'L','s2':'T'}),('ty','n2','Descriptive'),('ty','n3','Microbiology',{'s1':'R','s2':'T'}),('n1','k1','',{'solid':1}),('n2','k2','',{'solid':1}),('n3','k3','',{'solid':1}),
  ('k1','sub','',{'s1':'B','s2':'L','solid':1}),('k2','sub','',{'solid':1}),('k3','sub','',{'s1':'B','s2':'R','solid':1}),('s','k4'),('sub','r?'),('r?','fix','No'),('fix','sub','',{'s1':'T','s2':'L','dy2':14}),('r?','val','Yes'),('val','k5'),('val','cr'),
  ('cr','crit','Yes'),('cr','pa','No'),('crit','pa','',{'s1':'B','s2':'T'}),('pa','path','Yes'),('pa','ap','No'),('path','ap','All levels signed',{'s1':'B','s2':'L'}),('ap','k6'),('ap','e'),('e','un'),('un','fix','',{'s1':'L','s2':'L','x':14})],
  'Report entry, submission, validation and approval')
 
 dispatch = chart('dispatch', 1200, A3, [
- [N('s','b','start','Tests approved')],
+ [N('s','b','start','Tests approved'), N('ext','c','step','Outside document attached','Only for tests marked for it; prints under the test',w=330,pg='ext')],
  [N('wt','a','step','Wait for the remaining tests','Approved tests can already be printed'), N('al','b','ask','Every test approved?')],
  [N('hold','a','step','Report waits for payment','Collect the balance, or settle the partner bill',pg='b2cl b2bs'), N('pd','b','ask','Bill fully paid?'),
   N('c1','c','check','Due checks',['B2B report can be printed before settlement, but is not sent','B2C report is printed with a due only if the branch allows it and an approver agrees to the reason'],pg='app')],
@@ -267,8 +278,23 @@ dispatch = chart('dispatch', 1200, A3, [
   N('c3','c','check','Print checks',['Copies after the first are marked DUPLICATE','A corrected report is sent as Revised'])],
  [N('fu','a','ref','Follow-up in OPD','Patient returns to the doctor with the report',link='opd'), N('dr','b','ask','Doctor follow-up needed?')],
  [N('e','b','end','Report delivered')],
-], [('s','al'),('al','wt','No'),('wt','s','',{'s1':'T','s2':'L'}),('al','pd','Yes'),('pd','hold','No'),('pd','c1'),('pd','auto','Yes'),('hold','auto','Once paid',{'s1':'B','s2':'L'}),('auto','c2'),('auto','desk'),('desk','c3'),('desk','dr'),
+], [('ext','s'),('s','al'),('al','wt','No'),('wt','s','',{'s1':'T','s2':'L'}),('al','pd','Yes'),('pd','hold','No'),('pd','c1'),('pd','auto','Yes'),('hold','auto','Once paid',{'s1':'B','s2':'L'}),('auto','c2'),('auto','desk'),('desk','c3'),('desk','dr'),
  ('dr','fu','Yes'),('dr','e','No')], 'Report dispatch and patient notification')
+
+M4 = {'a': (160, 280), 'b': (480, 280), 'm': (320, 600), 'c': (810, 280), 'd': (1130, 280)}
+money = chart('money', 1280, M4, [
+ [N('od','a','ref','From OPD','Bills, dues and refunds',link='opd'), N('lb','b','ref','From LAB booking','Bills, dues and refunds',link='booking'),
+  N('hm','c','ref','From home collection','Cash taken at the door',link='home'), N('bb','d','ref','From LAB booking','Unpaid partner (B2B) bills',link='booking')],
+ [N('oc','a','step','Cashier closes the OPD day','Counts the cash and hands it over',pg='oday'), N('lc','b','step','Cashier closes the LAB day','Counts the cash and hands it over',pg='lday'),
+  N('cash','c','step','Deposit at the counter','Cash held by the phlebotomist goes down',pg='pcash'), N('inv','d','step','Invoice the partner','Unpaid and part-paid bills',pg='b2bi')],
+ [N('kc','m','check','Closing checks',['A difference between counted and expected cash needs a remark','Cash goes to another person, or to the bank with a slip number','Cash taken after closing goes into a second closing of the day']),
+  N('kp','c','check','Deposit checks',['Not more than the cash held','UPI and card go straight to the lab account']), N('set','d','step','Settle the partner payment','Only bills that are invoiced',pg='b2bs')],
+ [N('ov','a','step','Verify the OPD closing',pg='over'), N('lv','b','step','Verify the LAB closing',pg='lver'),
+  N('kv','c','check','Verification checks',['Manager or Finance user with the verify permission','Own closing only if the branch allows it']), N('rel','d','ref','Report dispatch','A settled bill releases the report',link='dispatch')],
+ [N('q','m','ask','Cash correct?'), N('bk','c','step','Sent back with a reason','The cashier corrects it and submits again')],
+ [N('e','m','end','Day closed',w=280), N('kn','c','check','Next day',['If the branch switches it on, payments are refused until earlier days are closed'])],
+], [('od','oc'),('lb','lc'),('hm','cash'),('bb','inv'),('oc','kc','',{'solid':1}),('lc','kc','',{'solid':1}),('cash','kp','',{'s1':'B','s2':'T'}),('inv','set'),('set','rel'),
+ ('kc','ov','',{'solid':1}),('kc','lv','',{'solid':1}),('lv','kv'),('ov','q'),('lv','q'),('q','bk','No'),('q','e','Yes'),('e','kn')], 'Payments, partner settlement and day closing')
 
 # ── the overview: two lines, joined twice ──
 def overview():
@@ -293,7 +319,7 @@ SEC = [
  ('opd','o','OPD: from arrival to prescription', 'A token is issued only when the bill is paid in full, so the doctor queue holds confirmed patients.', opd,
   ['Bill cancelled: full or part refund, with a reason, from Bill Cancellation.','End of day: the cashier submits the day closing and a supervisor verifies it.']),
  ('booking','l','LAB booking: B2C and B2B', 'A walk-in patient pays at the counter. A franchise or company is billed on its own rates and account.', book,
-  ['Part payment: a token can still be issued with a due if the branch setting allows it.','Tests cancelled: the amount is refunded and the tests leave the work lists.']),
+  ['Part payment: a token can still be issued with a due if the branch setting allows it.','Tests cancelled: the amount is refunded and the tests leave the work lists.','Wrong referral doctor: correct it in LAB › Modify Lab Bill, until the doctor commission is calculated.','End of day: LAB payments are closed too, see Money and closing.']),
  ('home','l','Home collection with the Phlebotomist App', 'The office sees each visit from assignment to handover. Location, identity and barcode are checked on the way.', home,
   ['No signal: visit steps are saved on the phone and sent later. Payment, photos and samples need a signal.','App not used: if the branch switches the app off, home samples are collected on the lab screen.']),
  ('sample','l','Sample collection and transfer', 'Only a collected, suitable sample reaches the reporting work list.', sample,
@@ -302,8 +328,10 @@ SEC = [
   ['Allergy tests have their own entry screen, with quality control and panel checks.','Every change is kept in the audit history, with the user and time.']),
  ('dispatch','l','Report dispatch and patient notification', 'The final report goes out by itself once every test is approved and the bill is paid.', dispatch,
   ['Report not sent: the dispatch desk can send it again and sees the result for each channel.']),
+ ('money','l','Money and day closing', 'Counter payments, cash from home visits and partner bills, each to its close.', money,
+  ['Each cashier closes their own receipts and refunds, once for OPD and once for LAB.','Petty cash: a float given out or returned is counted in the first closing of the day.']),
 ]
-TABS = dict(opd='OPD', booking='LAB booking', home='Home collection', sample='Sample collection', report='Report approval', dispatch='Dispatch', pages='Page list')
+TABS = dict(opd='OPD', booking='LAB booking', home='Home collection', sample='Sample collection', report='Report approval', dispatch='Dispatch', money='Money and closing', pages='Page list')
 def note(x): return f"<li><b>{esc(x.split(':')[0])}:</b>{esc(x.split(':', 1)[1])}</li>" if ':' in x else f'<li>{esc(x)}</li>'
 def section(i, c, t, p, svg, ex, attr=''):
     return (f'<section id="{attr and "pf-"}{i}" class="{c}"{attr}><header><h2>{esc(t)}</h2><p>{esc(p)}</p></header>'
@@ -316,18 +344,22 @@ body = '\n'.join(paper(x) for x in SEC)
 BODY2 = lambda: body + pages()
 # ── the page list ──
 USED['ocan'] = ['Cancel an OPD bill and refund']; USED['lcan'] = ['Cancel a LAB bill or some tests, and refund']
-USED['oday'] = ['Cashier submits the day closing']; USED['over'] = ['Supervisor verifies the day closing']; USED['b2bi'] = ['Invoice the partner for B2B bills']
+USED['mod'] = ['Correct the referral doctor of a bill']
 def plist():
     rows = ''.join(f'<tr><td><b>{esc(t)}</b></td><td>{esc(m)}</td><td>' + (f'<span class="pg" data-url="{u}">{u}</span>' if c not in NO_LINK else u)
-                   + f'</td><td>{esc("; ".join(dict.fromkeys(USED[c])))}</td></tr>' for c, (m, t, u) in PAGES.items())
+                   + f'</td><td>{esc("; ".join(dict.fromkeys(USED[c])))}</td></tr>' for c, (m, t, u) in sorted(PAGES.items(), key=lambda x: ['OPD', 'LAB', 'Reports', 'Utility'].index(x[1][0].split(' › ')[0])))
     return f'<table><thead><tr><th>Page</th><th>Menu</th><th>Address</th><th>Used for</th></tr></thead><tbody>{rows}</tbody></table>'
 assert not set(PAGES) - set(USED), set(PAGES) - set(USED)
+LINKS.append(('booking', '', 'LAB payments of the day are closed', 'money'))      # in the chart's note, not an arrow
+def connect():
+    rows = ''.join(f'<tr><td><a href="#{a}"><b>{TABS[a]}</b></a></td><td>{esc(u)}</td><td><a href="#{b}"><b>{TABS[b]}</b></a></td></tr>' for a, t, u, b in sorted(LINKS, key=lambda x: list(TABS).index(x[0])))
+    return f'<div class="con"><h3>How the charts connect</h3><table><thead><tr><th>From</th><th>Through</th><th>To</th></tr></thead><tbody>{rows}</tbody></table></div>'
 def linked(h):   # in the application the pages open in a new tab
     h = re.sub(r'<g class="pg" data-url="([^"]+)">(.*?)</g>', r'<a class="pg" href="\1" target="_blank">\2</a>', h)
     return re.sub(r'<span class="pg" data-url="([^"]+)">(.*?)</span>', r'<a class="pg" href="\1" target="_blank">\2</a>', h)
 def pages(attr=''):
     return (f'<section id="{attr and "pf-"}pages" class="o"{attr}><header><h2>Pages used in the flow</h2><p>Where to find each page in the menu, and its address after the site name.</p></header>'
-            f'<div class="scroll" tabindex="0" aria-label="Page list">{plist()}</div></section>')
+            f'<div class="scroll" tabindex="0" aria-label="Page list">{plist()}</div>{connect() if not attr else ''}</section>')
 def box(shape, text): return f'<span><svg viewBox="0 0 42 26" aria-hidden="true">{shape}</svg>{text}</span>'
 def rect(c): return f'<rect class="{c}" x="1" y="2" width="40" height="22" rx="4"/>'
 KEY = ('<div class="key">' + box(rect('step'), 'Step') + box('<path class="ask" d="M21 1L41 13L21 25L1 13Z"/>', 'Decision')
@@ -337,7 +369,7 @@ KEY = ('<div class="key">' + box(rect('step'), 'Step') + box('<path class="ask" 
 # ── the application page: tabs + one panel per chart ──
 def tab(i, name): return f'<button type="button" role="tab" id="tab-{i}" data-chart="{i}" aria-controls="pf-{i}">{name}</button>'
 charts = ('<div class="pf-tabs" role="tablist" aria-label="Charts">' + tab('overview', 'Overview') + ''.join(tab(i, n) for i, n in TABS.items()) + '</div>\n<div class="pf-body">\n'
-          + f'<div id="pf-overview" role="tabpanel" aria-labelledby="tab-overview"><div class="scroll" tabindex="0" aria-label="Overview map">{overview()}</div></div>\n'
+          + f'<div id="pf-overview" role="tabpanel" aria-labelledby="tab-overview"><div class="scroll" tabindex="0" aria-label="Overview map">{overview()}</div>{connect()}</div>\n'
           + '\n'.join(section(*x, attr=f' role="tabpanel" aria-labelledby="tab-{x[0]}" hidden') for x in SEC) + pages(' role="tabpanel" aria-labelledby="tab-pages" hidden') + f'\n{KEY}</div>\n')
 os.makedirs(os.path.join(WEB, 'PatientFlow'), exist_ok=True)
 open(os.path.join(WEB, 'PatientFlow', 'charts.html'), 'w').write(linked(charts))
@@ -360,10 +392,10 @@ nav a{{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size
 @media(min-width:900px){{nav{{position:sticky;top:0}}}}
 
 .prt{{display:none}}
-@media print{{.scr{{display:none}}.prt{{display:block}}.next{{break-before:page}}@page{{size:A3 portrait;margin:11mm}}@page land{{size:A3 landscape;margin:11mm}}.top,.pf .key,#sample,#dispatch{{page:land}}
+@media print{{.scr{{display:none}}.prt{{display:block}}.next{{break-before:page}}@page{{size:A3 portrait;margin:11mm}}@page land{{size:A3 landscape;margin:11mm}}.top,.pf .key,#sample,#dispatch,#money{{page:land}}.con{{break-inside:avoid;margin-top:18px}}
 :root{{color-scheme:light!important}}*{{-webkit-print-color-adjust:exact;print-color-adjust:exact}}nav{{display:none}}.top,section,.pf .key{{padding-inline:0}}.top{{padding-top:0}}
 section{{break-before:page;padding-block:0}}.pf section header{{margin-bottom:14px;padding:14px 20px}}.pf .scroll{{overflow:visible}}.pf .scroll svg{{min-width:0;max-width:100%;max-height:346mm}}
-#sample svg,#dispatch svg{{max-height:205mm!important}}.top .scroll{{margin-top:24px}}.pf table{{font-size:12.5px}}.pf th,.pf td{{padding-block:5px}}.pf .ex{{margin-top:14px}}}}
+#sample svg,#dispatch svg,#money svg{{max-height:205mm!important}}.top .scroll{{margin-top:24px}}.pf table{{font-size:12.5px}}.pf th,.pf td{{padding-block:5px}}.pf .ex{{margin-top:14px}}}}
 </style></head><body class="pf">
 <div class="top"><span class="logo"><img src="data:image/png;base64,{LOGO}" alt="eMeditechPlus, Tech driven HealthCare"></span>
 <h1>Patient flow from booking to lab report</h1><p>OPD and LAB run as two separate lines. They join when the doctor advises tests, and again when the report comes back for follow-up.</p>
