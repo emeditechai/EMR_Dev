@@ -127,6 +127,7 @@ builder.Services.AddScoped<IQcStockProcService,        QcStockProcService>();   
 builder.Services.AddSingleton<EMR.Api.Services.BillReader.BillTextSource>();   // pharmacy "Read bill": PdfPig / Tesseract (SQLScripts/2367)
 builder.Services.AddScoped<EMR.Api.Services.BillReader.IBillReaderService, EMR.Api.Services.BillReader.BillReaderService>();
 builder.Services.AddScoped<IAnalyzerService,           AnalyzerService>();
+builder.Services.AddScoped<IAnalyzerInterfaceService,  AnalyzerInterfaceService>();
 // Voice dictation + Doctor AI assistant through the server's one AI server (EMR.AiServer, MCP: Whisper + GGUF model),
 // models from the server's common folder (DOCTOR_AI_VOICE_PLAN.md, SQLScripts/2713-2714)
 builder.Services.AddHttpClient("AiModels");

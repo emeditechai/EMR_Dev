@@ -1,0 +1,177 @@
+@model EMR.Web.Models.ViewModels.AnalyzerConnectionIndexViewModel
+@{
+    ViewData["Title"] = "Analyser Connections";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+    <div>
+        <span class="badge" style="background:#e0f2fe;color:#0369a1;font-size:0.8rem;padding:4px 10px;border-radius:20px;">
+            <i class="bi bi-ethernet me-1"></i>Lab &bull; Analyser Interface
+        </span>
+        <h1 class="h3 mb-0 mt-1 fw-bold text-dark">Analyser Connections</h1>
+        <p class="text-muted small mb-0">How each branch's lab PC reaches its analysers: network or COM port, protocol, direction and test-code mapping</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="AnalyzerResults" asp-action="Index" class="btn btn-outline-secondary rounded-3"><i class="bi bi-inboxes me-1"></i>Results</a>
+        <a asp-controller="AnalyzerResults" asp-action="Messages" class="btn btn-outline-secondary rounded-3"><i class="bi bi-chat-left-text me-1"></i>Raw messages</a>
+        <a asp-permission="LAB.ANALYZERCONNECTIONS:ADD" asp-action="Create" class="btn btn-primary shadow-sm px-3 rounded-3">
+            <i class="bi bi-plus-circle-fill me-1"></i>Add connection
+        </a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show rounded-3"><i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show rounded-3"><i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="row g-3 mb-4">
+    @foreach (var (label, value, color) in new[] { ("Connections", Model.TotalCount, "primary"), ("Active", Model.ActiveCount, "success"), ("Bi-directional", Model.BiDirectionalCount, "info"), ("Serial (COM)", Model.SerialCount, "secondary") })
+    {
+        <div class="col-6 col-md-3">
+            <div class="card shadow-sm border-0 rounded-4 p-3 h-100">
+                <span class="text-muted small fw-semibold">@label</span>
+                <h3 class="fw-bold mb-0 text-@color">@value</h3>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card shadow-sm border-0 rounded-4 mb-4">
+    <div class="card-body p-3">
+        <form method="get" asp-action="Index" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold text-muted mb-1">Search</label>
+                <input type="text" name="search" value="@Model.SearchTerm" class="form-control form-control-sm" placeholder="Connection, analyser, host..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-muted mb-1">Branch</label>
+                <select name="branchId" class="form-select form-select-sm" asp-items="Model.BranchOptions"><option value="">All branches</option></select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-muted mb-1">Status</label>
+                <select name="status" class="form-select form-select-sm" asp-items="Model.StatusOptions"><option value="">All</option></select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-sm btn-primary px-3 rounded-3 flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>Filter</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary rounded-3" title="Reset"><i class="bi bi-arrow-clockwise"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light text-muted small text-uppercase">
+                <tr>
+                    <th class="ps-4">Code</th>
+                    <th>Connection / analyser</th>
+                    <th>Branch</th>
+                    <th>Link</th>
+                    <th class="text-center">Mapped tests</th>
+                    <th>Last message</th>
+                    <th class="text-center">Status</th>
+                    <th class="pe-4 text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var c in Model.Items)
+            {
+                <tr>
+                    <td class="ps-4 font-monospace small">@c.Connection_Code</td>
+                    <td>
+                        <div class="fw-semibold">@c.Connection_Name</div>
+                        <div class="text-muted small">@c.Analyzer_Name &middot; @c.Protocol &middot; @(c.Direction == "BI" ? "bi-directional" : "results only")</div>
+                    </td>
+                    <td><span class="badge text-bg-light border text-dark"><i class="bi bi-hospital me-1 text-primary"></i>@c.BranchName</span></td>
+                    <td class="small">
+                        @if (c.Transport == "SERIAL")
+                        {
+                            <span class="font-monospace">@c.Serial_Port</span><span class="text-muted"> @c.Baud_Rate,@c.Data_Bits@c.Parity@c.Stop_Bits</span>
+                        }
+                        else if (c.Transport == "TCP_SERVER")
+                        {
+                            <span class="font-monospace">listen :@c.Port</span>
+                        }
+                        else
+                        {
+                            <span class="font-monospace">@c.Host:@c.Port</span>
+                        }
+                    </td>
+                    <td class="text-center">
+                        <a asp-controller="AnalyzerMappings" asp-action="Index" asp-encrypted-route-connectionId="@c.Connection_Id" class="badge text-bg-primary text-decoration-none">@c.MappingCount</a>
+                    </td>
+                    <td class="small text-muted">@(c.LastMessageAt?.ToString("dd MMM yyyy HH:mm") ?? "never")</td>
+                    <td class="text-center">
+                        <form asp-permission="LAB.ANALYZERCONNECTIONS:STATUS" asp-action="ToggleStatus" asp-encrypted-route-id="@c.Connection_Id" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm py-0 px-2 rounded-pill border-0 @(c.Status ? "btn-success" : "btn-secondary")" style="font-size:0.75rem;">@(c.Status ? "Active" : "Inactive")</button>
+                        </form>
+                    </td>
+                    <td class="pe-4 text-end">
+                        <div class="btn-group btn-group-sm">
+                            <a asp-controller="AnalyzerMappings" asp-action="Index" asp-encrypted-route-connectionId="@c.Connection_Id" class="btn btn-outline-success" title="Test mapping"><i class="bi bi-list-check me-1"></i>Map tests</a>
+                            <a asp-permission="LAB.ANALYZERCONNECTIONS:EDIT" asp-action="Edit" asp-encrypted-route-id="@c.Connection_Id" class="btn btn-outline-primary" title="Edit"><i class="bi bi-pencil-square"></i></a>
+                            <button asp-permission="LAB.ANALYZERCONNECTIONS:COPY" type="button" class="btn btn-outline-info" title="Copy to another branch" data-bs-toggle="modal" data-bs-target="#copyModal-@c.Connection_Id"><i class="bi bi-copy"></i></button>
+                            <button asp-permission="LAB.ANALYZERCONNECTIONS:DELETE" type="button" class="btn btn-outline-danger" title="Delete" data-bs-toggle="modal" data-bs-target="#deleteModal-@c.Connection_Id"><i class="bi bi-trash"></i></button>
+                        </div>
+
+                        <div class="modal fade text-start" id="copyModal-@c.Connection_Id" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <form class="modal-content border-0 shadow-lg rounded-4" asp-action="CopyToBranch" asp-encrypted-route-id="@c.Connection_Id" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <div class="modal-header"><h6 class="modal-title fw-bold">Copy "@c.Connection_Name" to another branch</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">Target branch</label>
+                                            <select name="targetBranchId" class="form-select" required asp-items="@(Model.BranchOptions.Where(b => b.Value != c.BranchId.ToString()).Select(b => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(b.Text, b.Value)))"><option value="">-- Select branch --</option></select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">Name of the copy</label>
+                                            <input name="newName" class="form-control" maxlength="150" placeholder="@c.Connection_Name" />
+                                        </div>
+                                        <div class="form-check form-switch mb-2">
+                                            <input class="form-check-input" type="checkbox" name="copyMappings" value="true" checked />
+                                            <input type="hidden" name="copyMappings" value="false" />
+                                            <label class="form-check-label">Copy the @c.MappingCount mapped test code(s) too</label>
+                                        </div>
+                                        <div class="small text-muted">The copy starts <strong>inactive</strong> and without host / COM port: those belong to the other branch's PC. Set them, then activate.</div>
+                                    </div>
+                                    <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-sm btn-primary">Copy</button></div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="modal fade text-start" id="deleteModal-@c.Connection_Id" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered modal-sm">
+                                <div class="modal-content border-0 shadow-lg rounded-4">
+                                    <div class="modal-body p-4 text-center">
+                                        <h6 class="fw-bold mb-1">Delete connection?</h6>
+                                        <p class="text-muted small mb-3"><strong>@c.Connection_Name</strong> and its @c.MappingCount mapped test code(s) will be removed. Messages already received are kept.</p>
+                                        <form asp-action="Delete" asp-encrypted-route-id="@c.Connection_Id" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <div class="d-flex gap-2">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary w-50" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-sm btn-danger w-50">Delete</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Items.Any())
+            {
+                <tr><td colspan="8" class="text-center text-muted py-5"><i class="bi bi-ethernet fs-1 d-block mb-2 opacity-50"></i>No connections yet. Add the first one for an HL7 / ASTM analyser from the Analyzer Master.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

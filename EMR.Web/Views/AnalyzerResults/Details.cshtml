@@ -1,0 +1,67 @@
+@model EMR.Web.ApiClients.Models.AnalyzerResultDto
+@{
+    ViewData["Title"] = "Analyser Result";
+    var canReject = Model.Status is "PENDING_REVIEW" or "UNMAPPED" or "NO_ORDER";
+}
+
+<div class="d-flex align-items-center mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm me-3 rounded-3" title="Back to results"><i class="bi bi-arrow-left"></i></a>
+    <div>
+        <h1 class="h3 mb-0 fw-bold text-dark">Analyser Result #@Model.Result_Id</h1>
+        <small class="text-muted">@Model.Connection_Name &middot; @Model.BranchName &middot; received @Model.CreatedDate.ToString("dd MMM yyyy HH:mm")</small>
+    </div>
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success rounded-3">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger rounded-3">@TempData["Error"]</div> }
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 rounded-4 mb-4">
+            <div class="card-body p-4">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Status</dt><dd class="col-sm-8"><span class="badge text-bg-secondary">@Model.Status.Replace('_', ' ')</span>
+                        @if (Model.Is_Critical) { <span class="badge text-bg-danger ms-1">CRITICAL</span> }</dd>
+                    <dt class="col-sm-4 text-muted">Sample barcode</dt><dd class="col-sm-8 font-monospace">@Model.Sample_Barcode</dd>
+                    <dt class="col-sm-4 text-muted">Analyser test code</dt><dd class="col-sm-8 font-monospace">@Model.Analyzer_Test_Code</dd>
+                    <dt class="col-sm-4 text-muted">Investigation</dt><dd class="col-sm-8">@(Model.Test_Name != null ? $"{Model.Test_Code} - {Model.Test_Name}" : "not mapped")</dd>
+                    <dt class="col-sm-4 text-muted">Value sent</dt><dd class="col-sm-8 font-monospace">@Model.Result_Value @Model.Unit</dd>
+                    <dt class="col-sm-4 text-muted">Value to enter</dt><dd class="col-sm-8 font-monospace fw-semibold">@Model.Final_Value @Model.Unit</dd>
+                    <dt class="col-sm-4 text-muted">Analyser flag</dt><dd class="col-sm-8">@(string.IsNullOrEmpty(Model.Abnormal_Flag) ? "-" : Model.Abnormal_Flag)</dd>
+                    <dt class="col-sm-4 text-muted">Instrument time</dt><dd class="col-sm-8">@(Model.Instrument_Result_Time?.ToString("dd MMM yyyy HH:mm:ss") ?? "-")</dd>
+                    <dt class="col-sm-4 text-muted">Lab order</dt><dd class="col-sm-8">@(Model.LabOrderId?.ToString() ?? "no matching order for this barcode and test at this branch")</dd>
+                    @if (Model.Status == "REJECTED")
+                    {
+                        <dt class="col-sm-4 text-muted">Rejected</dt><dd class="col-sm-8">@Model.Reject_Reason <span class="text-muted small">(@Model.Reviewed_Date?.ToString("dd MMM yyyy HH:mm"))</span></dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        @if (canReject)
+        {
+            <div class="card shadow-sm border-0 rounded-4" asp-permission="LAB.ANALYZERRESULTS:REJECT">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold">Reject this result</h6>
+                    <form asp-action="Reject" asp-encrypted-route-id="@Model.Result_Id" method="post" class="row g-2">
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-9"><input name="reason" class="form-control" maxlength="300" required placeholder="Reason (required) - e.g. sample haemolysed, instrument flagged" /></div>
+                        <div class="col-md-3"><button type="submit" class="btn btn-outline-danger w-100">Reject</button></div>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-header bg-white fw-bold d-flex justify-content-between">
+                <span>Raw message</span>
+                <a asp-action="MessageDetails" asp-encrypted-route-id="@Model.Message_Id" class="small text-decoration-none">#@Model.Message_Id</a>
+            </div>
+            <div class="card-body p-3">
+                <div class="small text-muted mb-2">Received @Model.Received_At?.ToString("dd MMM yyyy HH:mm:ss") &middot; parse @Model.Parse_Status</div>
+                <pre class="small bg-light p-2 rounded-3 mb-0" style="max-height:340px;overflow:auto;white-space:pre-wrap;">@Model.Message_Text</pre>
+            </div>
+        </div>
+    </div>
+</div>

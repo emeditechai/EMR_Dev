@@ -1,0 +1,33 @@
+@model EMR.Web.Models.ViewModels.AnalyzerConnectionFormViewModel
+@{
+    ViewData["Title"] = "Edit Analyser Connection";
+}
+
+<div class="d-flex align-items-center mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm me-3 rounded-3" title="Back to list"><i class="bi bi-arrow-left"></i></a>
+    <div>
+        <h1 class="h3 mb-0 fw-bold text-dark">Edit Analyser Connection</h1>
+        <small class="text-muted">@Model.Connection_Code &middot; @Model.Connection_Name</small>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success rounded-3"><i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]</div>
+}
+
+<form asp-action="Edit" asp-encrypted-route-id="@Model.Connection_Id" method="post" novalidate>
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Connection_Id" />
+    <input type="hidden" asp-for="Connection_Code" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3"></div>
+    <partial name="_Form" model="Model" />
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary px-4 rounded-3"><i class="bi bi-check-lg me-1"></i>Save changes</button>
+        <a asp-action="Index" class="btn btn-outline-secondary px-4 rounded-3">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

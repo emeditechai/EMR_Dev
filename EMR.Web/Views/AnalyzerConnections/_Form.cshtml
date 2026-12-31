@@ -1,0 +1,132 @@
+@model EMR.Web.Models.ViewModels.AnalyzerConnectionFormViewModel
+
+<div class="card shadow-sm border-0 rounded-4 mb-4">
+    <div class="card-header bg-white py-3 px-4 border-bottom">
+        <h6 class="fw-bold mb-0"><i class="bi bi-ethernet text-primary me-2"></i>Connection</h6>
+        <small class="text-muted">Which analyser, at which branch, and how the lab PC talks to it</small>
+    </div>
+    <div class="card-body p-4">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Code</label>
+                @if (Model.Connection_Id > 0)
+                {
+                    <input class="form-control font-monospace" value="@Model.Connection_Code" readonly />
+                }
+                else
+                {
+                    <input class="form-control font-monospace" disabled placeholder="Auto-generated on save (e.g. LAC0001)" />
+                }
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Connection_Name" class="form-label fw-semibold">Connection name <span class="text-danger">*</span></label>
+                <input asp-for="Connection_Name" class="form-control" placeholder="e.g. Chemistry analyser - Main lab" autocomplete="off" />
+                <span asp-validation-for="Connection_Name" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="BranchId" class="form-label fw-semibold">Branch <span class="text-danger">*</span></label>
+                <select asp-for="BranchId" class="form-select" asp-items="Model.BranchOptions"><option value="">-- Select branch --</option></select>
+                <small class="text-muted">The branch whose barcodes this analyser answers for</small>
+                <div><span asp-validation-for="BranchId" class="text-danger small"></span></div>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Analyzer_ID" class="form-label fw-semibold">Analyser <span class="text-danger">*</span></label>
+                <select asp-for="Analyzer_ID" class="form-select" asp-items="Model.AnalyzerOptions"><option value="0">-- Select analyser --</option></select>
+                <small class="text-muted">From the Analyzer Master; only HL7 / ASTM analysers can be connected</small>
+                <div><span asp-validation-for="Analyzer_ID" class="text-danger small"></span></div>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="Transport" class="form-label fw-semibold">Transport <span class="text-danger">*</span></label>
+                <select asp-for="Transport" class="form-select" id="transport">
+                    <option value="TCP_SERVER">TCP - lab PC listens (analyser connects)</option>
+                    <option value="TCP_CLIENT">TCP - lab PC connects to the analyser</option>
+                    <option value="SERIAL">Serial (RS-232 / COM port)</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Direction" class="form-label fw-semibold">Direction</label>
+                <select asp-for="Direction" class="form-select">
+                    <option value="UNI">Results only (uni-directional)</option>
+                    <option value="BI">Results + order download (bi-directional)</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Log_Mode" class="form-label fw-semibold">Log mode</label>
+                <select asp-for="Log_Mode" class="form-select">
+                    <option value="OFF">Off</option>
+                    <option value="ERRORS">Errors only</option>
+                    <option value="FULL">Full byte-level trace (commissioning)</option>
+                </select>
+            </div>
+
+            <div class="col-md-6 tcp-field">
+                <label asp-for="Host" class="form-label fw-semibold">Host / IP address</label>
+                <input asp-for="Host" class="form-control" placeholder="192.168.1.50" autocomplete="off" />
+                <small class="text-muted client-only">Required when the lab PC connects to the analyser</small>
+                <div><span asp-validation-for="Host" class="text-danger small"></span></div>
+            </div>
+            <div class="col-md-3 tcp-field">
+                <label asp-for="Port" class="form-label fw-semibold">Port</label>
+                <input asp-for="Port" class="form-control" type="number" min="1" max="65535" />
+                <span asp-validation-for="Port" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-4 serial-field">
+                <label asp-for="Serial_Port" class="form-label fw-semibold">Serial (COM) port</label>
+                <input asp-for="Serial_Port" class="form-control" placeholder="COM3" autocomplete="off" />
+                <span asp-validation-for="Serial_Port" class="text-danger small"></span>
+            </div>
+            <div class="col-md-2 serial-field">
+                <label asp-for="Baud_Rate" class="form-label fw-semibold">Baud rate</label>
+                <select asp-for="Baud_Rate" class="form-select">
+                    @foreach (var b in new[] { 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200 }) { <option value="@b">@b</option> }
+                </select>
+            </div>
+            <div class="col-md-2 serial-field">
+                <label asp-for="Data_Bits" class="form-label fw-semibold">Data bits</label>
+                <select asp-for="Data_Bits" class="form-select"><option value="7">7</option><option value="8">8</option></select>
+            </div>
+            <div class="col-md-2 serial-field">
+                <label asp-for="Parity" class="form-label fw-semibold">Parity</label>
+                <select asp-for="Parity" class="form-select"><option value="N">None</option><option value="E">Even</option><option value="O">Odd</option></select>
+            </div>
+            <div class="col-md-2 serial-field">
+                <label asp-for="Stop_Bits" class="form-label fw-semibold">Stop bits</label>
+                <select asp-for="Stop_Bits" class="form-select"><option value="1">1</option><option value="2">2</option></select>
+            </div>
+            <div class="col-12 serial-field small text-muted">The serial settings must match the analyser exactly. At 9600 baud, 8-N-1 the line carries about 960 characters a second.</div>
+
+            <div class="col-md-4">
+                <label asp-for="Driver_Profile" class="form-label fw-semibold">Driver profile</label>
+                <input asp-for="Driver_Profile" class="form-control" placeholder="e.g. ASTM-GENERIC" autocomplete="off" />
+                <small class="text-muted">Where the sample id and test code sit in the message</small>
+            </div>
+            <div class="col-md-8">
+                <label asp-for="Profile_Overrides_Json" class="form-label fw-semibold">Profile overrides (JSON)</label>
+                <textarea asp-for="Profile_Overrides_Json" class="form-control font-monospace" rows="2" placeholder='{"sampleIdField": 3}'></textarea>
+                <span asp-validation-for="Profile_Overrides_Json" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12">
+                <div class="p-3 border rounded-3 bg-light d-flex align-items-center justify-content-between">
+                    <div><div class="fw-semibold">Active</div><div class="text-muted small">An inactive connection is not opened by the lab PC agent</div></div>
+                    <div class="form-check form-switch mb-0"><input asp-for="Status" class="form-check-input" role="switch" /></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const t = document.getElementById('transport');
+        function sync() {
+            const serial = t.value === 'SERIAL';
+            document.querySelectorAll('.serial-field').forEach(e => e.classList.toggle('d-none', !serial));
+            document.querySelectorAll('.tcp-field').forEach(e => e.classList.toggle('d-none', serial));
+            document.querySelectorAll('.client-only').forEach(e => e.classList.toggle('d-none', t.value !== 'TCP_CLIENT'));
+        }
+        t.addEventListener('change', sync); sync();
+    })();
+</script>

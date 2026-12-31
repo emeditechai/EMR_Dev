@@ -1,0 +1,102 @@
+@model EMR.Web.Models.ViewModels.AnalyzerMappingBulkViewModel
+@{
+    ViewData["Title"] = "Bulk Test Mapping";
+    var c = Model.Connection;
+}
+
+<div class="d-flex align-items-center mb-4">
+    <a asp-action="Index" asp-encrypted-route-connectionId="@c.Connection_Id" class="btn btn-outline-secondary btn-sm me-3 rounded-3" title="Back to mapping"><i class="bi bi-arrow-left"></i></a>
+    <div>
+        <h1 class="h3 mb-0 fw-bold text-dark">Bulk Test Mapping</h1>
+        <small class="text-muted"><span class="font-monospace">@c.Connection_Code</span> &middot; @c.Connection_Name &middot; @c.BranchName</small>
+    </div>
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger rounded-3">@TempData["Error"]</div>
+}
+
+<div class="card shadow-sm border-0 rounded-4 mb-4">
+    <div class="card-body p-4">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="fw-semibold mb-1"><span class="badge bg-primary me-2">1</span>Get the sheet</div>
+                <p class="small text-muted">Columns: <span class="font-monospace">AnalyzerTestCode, TestCode, UnitName, Factor, Decimals, SendInOrder</span>.
+                    <strong>TestCode</strong> is the code in the Investigation Master; <strong>UnitName</strong> as in the Unit Master. Unit, factor (default 1), decimals and SendInOrder (default true) may be blank.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-sm btn-outline-success" asp-action="BulkTemplate" asp-encrypted-route-connectionId="@c.Connection_Id" asp-encrypted-route-withData="false"><i class="bi bi-file-earmark-plus me-1"></i>Blank template</a>
+                    <a class="btn btn-sm btn-outline-primary" asp-action="BulkTemplate" asp-encrypted-route-connectionId="@c.Connection_Id" asp-encrypted-route-withData="true"><i class="bi bi-file-earmark-arrow-down me-1"></i>With existing mapping</a>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                <form asp-action="Bulk" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="connectionId" value="@c.Connection_Id" />
+                    <input type="hidden" name="step" value="preview" />
+                    <div class="fw-semibold mb-1"><span class="badge bg-primary me-2">2</span>Paste the rows (from Excel) or choose a CSV file</div>
+                    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+                    <textarea name="rowsText" class="form-control font-monospace small mb-2" rows="8" placeholder="GLU&#9;BIO001&#9;mg/dL&#9;1&#9;0&#9;true">@Model.RowsText</textarea>
+                    <div class="d-flex flex-wrap gap-3 align-items-center">
+                        <input type="file" name="file" accept=".csv,.txt" class="form-control form-control-sm" style="max-width:280px;" />
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" name="overwrite" value="true" id="bulkOverwrite" checked="@Model.Overwrite" /><input type="hidden" name="overwrite" value="false" />
+                            <label class="form-check-label small" for="bulkOverwrite">Overwrite codes already mapped</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm px-3"><i class="bi bi-eye me-1"></i>Preview</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.Previewed)
+{
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
+        <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <span class="badge text-bg-success me-1">@Model.ValidCount will be saved</span>
+                <span class="badge text-bg-secondary me-1">@Model.SkippedCount skipped</span>
+                <span class="badge text-bg-danger">@Model.ErrorCount with errors</span>
+                <span class="text-muted small ms-2">Nothing is saved until you confirm. Rows with errors are left out.</span>
+            </div>
+            @if (Model.ValidCount > 0)
+            {
+                <form asp-action="Bulk" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="connectionId" value="@c.Connection_Id" />
+                    <input type="hidden" name="step" value="apply" />
+                    <input type="hidden" name="rowsText" value="@Model.RowsText" />
+                    <input type="hidden" name="overwrite" value="@(Model.Overwrite ? "true" : "false")" />
+                    <button type="submit" class="btn btn-success btn-sm px-3"><i class="bi bi-check2-all me-1"></i>Save @Model.ValidCount mapping(s)</button>
+                </form>
+            }
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="bg-light text-muted small text-uppercase">
+                    <tr><th class="ps-4">#</th><th>Analyser code</th><th>Test code</th><th>Unit</th><th class="text-end">Factor</th><th class="text-center">Decimals</th><th class="text-center">In orders</th><th>Result</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr class="@(r.Outcome == "ERROR" ? "table-danger" : r.Outcome == "SKIPPED" ? "table-light" : "")">
+                        <td class="ps-4">@r.RowNo</td>
+                        <td class="font-monospace">@r.AnalyzerTestCode</td>
+                        <td class="font-monospace">@r.TestCode</td>
+                        <td>@r.UnitName</td>
+                        <td class="text-end">@r.Factor</td>
+                        <td class="text-center">@r.Decimals</td>
+                        <td class="text-center">@(r.SendInOrder ? "yes" : "no")</td>
+                        <td>
+                            <span class="badge @(r.Outcome == "INSERTED" ? "text-bg-success" : r.Outcome == "UPDATED" ? "text-bg-primary" : r.Outcome == "SKIPPED" ? "text-bg-secondary" : "text-bg-danger")">@r.Outcome</span>
+                            <span class="small text-muted ms-1">@r.Message</span>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

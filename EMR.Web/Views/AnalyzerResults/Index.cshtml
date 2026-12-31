@@ -1,0 +1,108 @@
+@model EMR.Web.Models.ViewModels.AnalyzerResultIndexViewModel
+@{
+    ViewData["Title"] = "Analyser Results";
+    string Badge(string s) => s switch
+    {
+        "PENDING_REVIEW" => "text-bg-warning", "ACCEPTED" => "text-bg-success", "REJECTED" => "text-bg-danger",
+        "UNMAPPED" => "text-bg-info", "NO_ORDER" => "text-bg-primary", _ => "text-bg-secondary"
+    };
+    IDictionary<string, string?> PageRoute(int p) => new Dictionary<string, string?>
+    {
+        ["branchId"] = Model.FilterBranchId?.ToString(), ["connectionId"] = Model.FilterConnectionId?.ToString(), ["status"] = Model.FilterStatus,
+        ["search"] = Model.SearchTerm, ["from"] = Model.FromDate?.ToString("yyyy-MM-dd"), ["to"] = Model.ToDate?.ToString("yyyy-MM-dd"), ["page"] = p.ToString()
+    };
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+    <div>
+        <span class="badge" style="background:#e0f2fe;color:#0369a1;font-size:0.8rem;padding:4px 10px;border-radius:20px;"><i class="bi bi-inboxes me-1"></i>Lab &bull; Analyser Interface</span>
+        <h1 class="h3 mb-0 mt-1 fw-bold text-dark">Analyser Results</h1>
+        <p class="text-muted small mb-0">Results received from the analysers, matched to the sample barcode and the mapped test, waiting for review</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="AnalyzerConnections" asp-action="Index" class="btn btn-outline-secondary rounded-3"><i class="bi bi-ethernet me-1"></i>Connections</a>
+        <a asp-action="Messages" class="btn btn-outline-secondary rounded-3"><i class="bi bi-chat-left-text me-1"></i>Raw messages</a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success alert-dismissible fade show rounded-3">@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger alert-dismissible fade show rounded-3">@TempData["Error"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+<div class="row g-3 mb-4">
+    @foreach (var (key, label, color) in new[] { ("PENDING_REVIEW", "Waiting for review", "warning"), ("UNMAPPED", "Unmapped code", "info"), ("NO_ORDER", "No matching order", "primary"), ("REJECTED", "Rejected", "danger") })
+    {
+        <div class="col-6 col-md-3">
+            <div class="card shadow-sm border-0 rounded-4 p-3 h-100">
+                <span class="text-muted small fw-semibold">@label</span>
+                <h3 class="fw-bold mb-0 text-@color">@Model.Count(key)</h3>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card shadow-sm border-0 rounded-4 mb-4">
+    <div class="card-body p-3">
+        <form method="get" asp-action="Index" class="row g-3">
+            <div class="col-md-2"><label class="form-label small fw-semibold text-muted mb-1">Branch</label>
+                <select name="branchId" class="form-select form-select-sm" asp-items="Model.BranchOptions"><option value="">All branches</option></select></div>
+            <div class="col-md-2"><label class="form-label small fw-semibold text-muted mb-1">Connection</label>
+                <select name="connectionId" class="form-select form-select-sm" asp-items="Model.ConnectionOptions"><option value="">All</option></select></div>
+            <div class="col-md-2"><label class="form-label small fw-semibold text-muted mb-1">Status</label>
+                <select name="status" class="form-select form-select-sm" asp-items="Model.StatusOptions"><option value="">All</option></select></div>
+            <div class="col-md-2"><label class="form-label small fw-semibold text-muted mb-1">From</label>
+                <input type="date" name="from" value="@Model.FromDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small fw-semibold text-muted mb-1">To</label>
+                <input type="date" name="to" value="@Model.ToDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small fw-semibold text-muted mb-1">Barcode / code</label>
+                <input type="text" name="search" value="@Model.SearchTerm" class="form-control form-control-sm" /></div>
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary px-3"><i class="bi bi-funnel-fill me-1"></i>Filter</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light text-muted small text-uppercase">
+                <tr><th class="ps-4">Received</th><th>Barcode</th><th>Test</th><th class="text-end">Sent</th><th class="text-end">Final</th><th>Flag</th><th>Connection</th><th>Status</th><th class="pe-4"></th></tr>
+            </thead>
+            <tbody>
+            @foreach (var r in Model.Page.Items)
+            {
+                <tr class="@(r.Is_Critical ? "table-danger" : "")">
+                    <td class="ps-4 small text-muted">@r.CreatedDate.ToString("dd MMM HH:mm")</td>
+                    <td class="font-monospace">@r.Sample_Barcode</td>
+                    <td>
+                        <span class="font-monospace small">@r.Analyzer_Test_Code</span>
+                        @if (r.Test_Name != null) { <div class="small text-muted">@r.Test_Name</div> }
+                    </td>
+                    <td class="text-end font-monospace">@r.Result_Value</td>
+                    <td class="text-end font-monospace fw-semibold">@r.Final_Value <span class="text-muted small">@r.Unit</span></td>
+                    <td>@if (!string.IsNullOrEmpty(r.Abnormal_Flag)) { <span class="badge @(r.Is_Critical ? "text-bg-danger" : "text-bg-warning")">@r.Abnormal_Flag</span> }</td>
+                    <td class="small">@r.Connection_Name</td>
+                    <td><span class="badge @Badge(r.Status)">@r.Status.Replace('_', ' ')</span></td>
+                    <td class="pe-4 text-end"><a asp-action="Details" asp-encrypted-route-id="@r.Result_Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a></td>
+                </tr>
+            }
+            @if (!Model.Page.Items.Any())
+            {
+                <tr><td colspan="9" class="text-center text-muted py-5"><i class="bi bi-inboxes fs-1 d-block mb-2 opacity-50"></i>No analyser results for this filter.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="d-flex justify-content-between align-items-center">
+        <span class="small text-muted">@Model.Page.TotalCount result(s) &middot; page @Model.PageNumber of @Model.TotalPages</span>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")"><a class="page-link" asp-action="Index" asp-encrypted-all-route-data="@PageRoute(Model.PageNumber - 1)">Previous</a></li>
+            <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")"><a class="page-link" asp-action="Index" asp-encrypted-all-route-data="@PageRoute(Model.PageNumber + 1)">Next</a></li>
+        </ul>
+    </nav>
+}

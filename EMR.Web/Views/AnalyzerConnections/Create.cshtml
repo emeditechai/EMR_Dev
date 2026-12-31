@@ -1,0 +1,26 @@
+@model EMR.Web.Models.ViewModels.AnalyzerConnectionFormViewModel
+@{
+    ViewData["Title"] = "Add Analyser Connection";
+}
+
+<div class="d-flex align-items-center mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm me-3 rounded-3" title="Back to list"><i class="bi bi-arrow-left"></i></a>
+    <div>
+        <h1 class="h3 mb-0 fw-bold text-dark">Add Analyser Connection</h1>
+        <small class="text-muted">Connect an HL7 / ASTM analyser to a branch's lab PC</small>
+    </div>
+</div>
+
+<form asp-action="Create" method="post" novalidate>
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3"></div>
+    <partial name="_Form" model="Model" />
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary px-4 rounded-3"><i class="bi bi-check-lg me-1"></i>Save connection</button>
+        <a asp-action="Index" class="btn btn-outline-secondary px-4 rounded-3">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
