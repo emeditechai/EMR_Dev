@@ -62,13 +62,13 @@
                             <!-- Investigation Test (Numeric Only) Dropdown with Search -->
                             <div class="col-md-6">
                                 <label asp-for="Test_ID" class="form-label fw-semibold">
-                                    Investigation Test (Numeric) <span class="text-danger">*</span>
+                                    Investigation Test <span class="text-danger">*</span>
                                 </label>
                                 <select asp-for="Test_ID" class="form-select select2-test" asp-items="Model.TestOptions" id="ddlTestId" required>
                                     <option value="">-- Type to search Investigation Test... --</option>
                                 </select>
                                 <span asp-validation-for="Test_ID" class="text-danger small"></span>
-                                <small class="text-muted d-block mt-1"><i class="bi bi-info-circle me-1"></i>Only active tests configured with Numeric reporting type are listed.</small>
+                                <small class="text-muted d-block mt-1"><i class="bi bi-info-circle me-1"></i>Active Numeric, Select, Text and Descriptive tests are listed.</small>
                             </div>
 
                             <!-- Read-only Test Method -->

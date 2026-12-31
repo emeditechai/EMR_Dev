@@ -310,6 +310,46 @@ public static class ReportRichText
         }
     }
 
+    /// <summary>One block as clean HTML for a print page: rebuilt from what was read, so no script or outside link gets through.</summary>
+    public static string ToHtml(RichBlock b)
+    {
+        if (b.Rule) return "<hr>";
+        var align = b.Align switch { "center" => "text-align:center;", "right" or "end" => "text-align:right;", "justify" => "text-align:justify;", _ => "" };
+        if (b.Picture is not null)
+        {
+            var type = b.Picture is [0x89, ..] ? "png" : b.Picture is [0xFF, 0xD8, ..] ? "jpeg" : "webp";
+            var width = Math.Clamp(b.PictureWidth ?? 300, 10, 500).ToString("0.#", CultureInfo.InvariantCulture);
+            return $"<div style=\"{align}\"><img alt=\"\" style=\"max-width:{width}pt;max-height:220pt\" src=\"data:image/{type};base64,{Convert.ToBase64String(b.Picture)}\"></div>";
+        }
+        if (b.Table is not null)
+        {
+            var t = new System.Text.StringBuilder("<table style=\"width:100%;border-collapse:collapse;margin:3pt 0\">");
+            foreach (var row in b.Table)
+            {
+                t.Append("<tr>");
+                foreach (var c in row)
+                    t.Append($"<td colspan=\"{c.ColSpan}\" rowspan=\"{c.RowSpan}\" style=\"border:0.5pt solid #64748b;padding:2pt 3pt\">").Append(string.Concat(c.Blocks.Select(ToHtml))).Append("</td>");
+                t.Append("</tr>");
+            }
+            return t.Append("</table>").ToString();
+        }
+
+        var text = new System.Text.StringBuilder();
+        foreach (var r in b.Runs)
+        {
+            var css = (r.Bold ? "font-weight:700;" : "") + (r.Italic ? "font-style:italic;" : "")
+                + (r.Underline || r.Strike ? $"text-decoration:{(r.Underline ? "underline" : "")}{(r.Strike ? " line-through" : "")};" : "") + (r.Color is null ? "" : $"color:{r.Color};");
+            var words = WebUtility.HtmlEncode(r.Text).Replace("\n", "<br>");
+            if (r.Sub) words = $"<sub>{words}</sub>";
+            if (r.Sup) words = $"<sup>{words}</sup>";
+            text.Append(css.Length > 0 ? $"<span style=\"{css}\">{words}</span>" : words);
+        }
+        var left = Math.Min(b.Indent, 6) * 12;
+        return b.Marker is null
+            ? $"<div style=\"margin:1pt 0 1pt {left}pt;{align}{(b.Heading ? "font-size:1.1em;" : "")}\">{text}</div>"
+            : $"<div style=\"margin:1pt 0 1pt {left - 12}pt;display:flex;{align}\"><span style=\"flex:0 0 {(b.Marker == "•" ? 10 : 16)}pt\">{b.Marker}</span><span>{text}</span></div>";
+    }
+
     // ───────────── drawing ─────────────
 
     /// <summary>About how many printed lines the blocks take (to decide what is kept together on a page).</summary>

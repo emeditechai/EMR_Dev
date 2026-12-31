@@ -170,7 +170,7 @@ public sealed class PatientDocumentService(
                 ("Bill No", detail.BillNo), ("Bill date", detail.OrderDate.ToString("dd/MMM/yyyy HH:mm")),
                 ("Approved", detail.ApprovedDate?.ToString("dd/MMM/yyyy HH:mm")), ("Branch", detail.BranchName)
             ],
-            Sections = items.Select(i => new PdfReportSection(i.TestName, i.TemplateHtml)).ToList(),
+            Sections = items.Select(i => new PdfReportSection(i.TestName, i.TemplateHtml, i.RangeSource, i.CommentHtml)).ToList(),
             Signatories = signatories
         };
         var pdf = PatientPdfDocuments.ImageReport(await LetterheadAsync(detail.BranchId), report);

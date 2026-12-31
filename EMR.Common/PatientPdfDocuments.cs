@@ -36,7 +36,7 @@ public sealed class PdfBill
 
 /// <summary>A report signature: Title is the qualification ("Pathologist" when none); SignedOn prints as "Signed: ...".</summary>
 public sealed record PdfSignatory(string Name, string? Title, string? RegistrationNo, byte[]? Signature, DateTime? SignedOn = null);
-public sealed record PdfReportSection(string TestName, string? Html);
+public sealed record PdfReportSection(string TestName, string? Html, string? RangeSource = null, string? CommentHtml = null);
 
 /// <summary>The Image report (X-Ray, USG, ...): the findings written in the report editor, per test.</summary>
 public sealed class PdfImageReport
@@ -220,6 +220,8 @@ public static class PatientPdfDocuments
         {
             col.Item().PaddingTop(4).Text(s.TestName.ToUpperInvariant()).FontSize(10.5f).Bold().FontColor(Accent).LetterSpacing(0.04f);
             col.Item().Column(c => HtmlBlocks.Compose(c, s.Html));
+            if (!string.IsNullOrWhiteSpace(s.RangeSource) || !string.IsNullOrWhiteSpace(s.CommentHtml))   // SQLScripts/2726
+                col.Item().Column(c => LabReportNotes.Compose(c, s.RangeSource, s.CommentHtml, 9));
         }
         if (report.Signatories.Count > 0)
             // the same signature block as the LAB report (LabReportPdfDocument): signature on a rule, name, qualification,
