@@ -19410,6 +19410,19 @@
    "type": "nvarchar"
   },
   {
+   "col": "ShowSamplesWithPhlebotomist",
+   "def": "((1))",
+   "descr": null,
+   "ident": false,
+   "len": 1,
+   "nullable": false,
+   "ord": 224,
+   "prec": 1,
+   "scale": 0,
+   "tbl": "HospitalSettings",
+   "type": "bit"
+  },
+  {
    "col": "IdentificationTypeId",
    "def": null,
    "descr": null,
@@ -64287,7 +64300,7 @@
   }
  ],
  "database": "Dev_EMR",
- "extracted_on": "2026-12-30T23:04:38",
+ "extracted_on": "2027-01-01T20:03:44",
  "fk": [
   {
    "col": "LedgerId",
@@ -67914,6 +67927,62 @@
    "rcol": "TariffCategoryId",
    "rtbl": "TariffCategoryMaster",
    "tbl": "TariffCategoryMaster"
+  },
+  {
+   "col": "Analyzer_ID",
+   "fk": "FK_lab_analyzer_conn_Analyzer",
+   "rcol": "Analyzer_ID",
+   "rtbl": "tbl_mst_analyzer",
+   "tbl": "tbl_lab_analyzer_connection"
+  },
+  {
+   "col": "BranchId",
+   "fk": "FK_lab_analyzer_conn_Branch",
+   "rcol": "BranchID",
+   "rtbl": "Branchmaster",
+   "tbl": "tbl_lab_analyzer_connection"
+  },
+  {
+   "col": "Connection_Id",
+   "fk": "FK_lab_analyzer_raw_Conn",
+   "rcol": "Connection_Id",
+   "rtbl": "tbl_lab_analyzer_connection",
+   "tbl": "tbl_lab_analyzer_raw_message"
+  },
+  {
+   "col": "Connection_Id",
+   "fk": "FK_lab_analyzer_res_Conn",
+   "rcol": "Connection_Id",
+   "rtbl": "tbl_lab_analyzer_connection",
+   "tbl": "tbl_lab_analyzer_result"
+  },
+  {
+   "col": "Message_Id",
+   "fk": "FK_lab_analyzer_res_Msg",
+   "rcol": "Message_Id",
+   "rtbl": "tbl_lab_analyzer_raw_message",
+   "tbl": "tbl_lab_analyzer_result"
+  },
+  {
+   "col": "Connection_Id",
+   "fk": "FK_lab_analyzer_map_Conn",
+   "rcol": "Connection_Id",
+   "rtbl": "tbl_lab_analyzer_connection",
+   "tbl": "tbl_lab_analyzer_test_mapping"
+  },
+  {
+   "col": "Investigation_Id",
+   "fk": "FK_lab_analyzer_map_Inv",
+   "rcol": "Test_ID",
+   "rtbl": "LabInvestigationMaster",
+   "tbl": "tbl_lab_analyzer_test_mapping"
+  },
+  {
+   "col": "Unit_Id",
+   "fk": "FK_lab_analyzer_map_Unit",
+   "rcol": "Unit_ID",
+   "rtbl": "LabUnitMaster",
+   "tbl": "tbl_lab_analyzer_test_mapping"
   },
   {
    "col": "Department_ID",
@@ -71722,6 +71791,26 @@
    "tbl": "tbl_centralemailtemplates"
   },
   {
+   "col": "Connection_Id",
+   "k": 1,
+   "tbl": "tbl_lab_analyzer_connection"
+  },
+  {
+   "col": "Message_Id",
+   "k": 1,
+   "tbl": "tbl_lab_analyzer_raw_message"
+  },
+  {
+   "col": "Result_Id",
+   "k": 1,
+   "tbl": "tbl_lab_analyzer_result"
+  },
+  {
+   "col": "Mapping_Id",
+   "k": 1,
+   "tbl": "tbl_lab_analyzer_test_mapping"
+  },
+  {
    "col": "Analyzer_ID",
    "k": 1,
    "tbl": "tbl_mst_analyzer"
@@ -72471,6 +72560,10 @@
   "tbl_centralemaillog",
   "tbl_centralemailreminders",
   "tbl_centralemailtemplates",
+  "tbl_lab_analyzer_connection",
+  "tbl_lab_analyzer_raw_message",
+  "tbl_lab_analyzer_result",
+  "tbl_lab_analyzer_test_mapping",
   "tbl_mst_analyzer"
  ],
  "tdesc": [
@@ -73745,6 +73838,31 @@
    "cols": "TemplateKey",
    "idx": "UQ_TemplateKey",
    "tbl": "tbl_centralemailtemplates"
+  },
+  {
+   "cols": "Connection_Code",
+   "idx": "UX_lab_analyzer_conn_Code",
+   "tbl": "tbl_lab_analyzer_connection"
+  },
+  {
+   "cols": "CompanyId, BranchId, Connection_Name",
+   "idx": "UX_lab_analyzer_conn_Name",
+   "tbl": "tbl_lab_analyzer_connection"
+  },
+  {
+   "cols": "Agent_Message_Guid",
+   "idx": "UX_lab_analyzer_raw_Guid",
+   "tbl": "tbl_lab_analyzer_raw_message"
+  },
+  {
+   "cols": "Mapping_Code",
+   "idx": "UX_lab_analyzer_map_Code",
+   "tbl": "tbl_lab_analyzer_test_mapping"
+  },
+  {
+   "cols": "Connection_Id, Analyzer_Test_Code",
+   "idx": "UX_lab_analyzer_map_ConnCode",
+   "tbl": "tbl_lab_analyzer_test_mapping"
   },
   {
    "cols": "CompanyId, ConfigKey",
