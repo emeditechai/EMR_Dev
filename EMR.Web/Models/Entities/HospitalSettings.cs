@@ -333,6 +333,9 @@ public class HospitalSettings
     public bool LabPatientPortalRequired { get; set; }
     /// <summary>SQLScripts/2395: the branch uses the Phlebotomist App for home collection (default No).</summary>
     public bool IsPhlebotomistAppRequired { get; set; }
+    /// <summary>SQLScripts/2731: Sample Collection shows the tests each phlebotomist has collected and not handed over yet
+    /// (default Yes). Works only when <see cref="IsPhlebotomistAppRequired"/> is Yes.</summary>
+    public bool ShowSamplesWithPhlebotomist { get; set; } = true;
     /// <summary>SQLScripts/2464: a B2C bill with a balance due may still print its lab report (default No = blocked).</summary>
     public bool AllowPrintLabReportInDue { get; set; }
     /// <summary>SQLScripts/2513: Is Lab Serial No Req (default No).</summary>

@@ -695,6 +695,7 @@ public class HospitalSettingsController(
             existing.DoctorIpAutoRunTime = model.DoctorIpComputeMode != "Manual" && TimeSpan.TryParse(model.DoctorIpAutoRunTime, out var ipRun) ? ipRun : null;
             existing.LabPatientPortalRequired = model.LabPatientPortalRequired;
             existing.IsPhlebotomistAppRequired = model.IsPhlebotomistAppRequired;
+            existing.ShowSamplesWithPhlebotomist = model.ShowSamplesWithPhlebotomist;   // SQLScripts/2731
             existing.AllowPrintLabReportInDue = model.AllowPrintLabReportInDue;   // SQLScripts/2464
             existing.IsLabSerialNoReq = model.IsLabSerialNoReq;                   // SQLScripts/2513
             existing.LabReportCustomPrint = model.LabReportCustomPrint;           // SQLScripts/2635
@@ -1011,6 +1012,7 @@ public class HospitalSettingsController(
             DoctorIpAutoRunTime = s.DoctorIpAutoRunTime.HasValue ? s.DoctorIpAutoRunTime.Value.ToString(@"hh\:mm") : null,
             LabPatientPortalRequired = s.LabPatientPortalRequired,
             IsPhlebotomistAppRequired = s.IsPhlebotomistAppRequired,
+            ShowSamplesWithPhlebotomist = s.ShowSamplesWithPhlebotomist,
             AllowPrintLabReportInDue = s.AllowPrintLabReportInDue,
             IsLabSerialNoReq = s.IsLabSerialNoReq,
             LabReportCustomPrint = s.LabReportCustomPrint,
@@ -1181,6 +1183,7 @@ public class HospitalSettingsController(
             DoctorIpAutoRunTime = m.DoctorIpComputeMode != "Manual" && TimeSpan.TryParse(m.DoctorIpAutoRunTime, out var ipRun) ? ipRun : null,
             LabPatientPortalRequired = m.LabPatientPortalRequired,
             IsPhlebotomistAppRequired = m.IsPhlebotomistAppRequired,
+            ShowSamplesWithPhlebotomist = m.ShowSamplesWithPhlebotomist,
             AllowPrintLabReportInDue = m.AllowPrintLabReportInDue,
             IsLabSerialNoReq = m.IsLabSerialNoReq,
             LabReportCustomPrint = m.LabReportCustomPrint,

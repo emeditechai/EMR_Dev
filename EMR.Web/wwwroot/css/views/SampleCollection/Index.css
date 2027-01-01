@@ -308,3 +308,28 @@
         border-radius: 6px;
         padding: 3px 8px;
     }
+
+    /* ── Samples with phlebotomists (SQLScripts/2731) ── */
+    .ph-held { border-left: 4px solid #0e7490 !important; overflow: hidden; }
+    .ph-head { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .45rem .75rem; border: 0; background: #ecfeff; color: #164e63; text-align: left; }
+    .ph-head:focus-visible { outline: 2px solid #0e7490; outline-offset: -2px; }
+    .ph-ic { font-size: 1.15rem; color: #0e7490; }
+    .ph-title { font-weight: 700; font-size: .85rem; line-height: 1.2; flex-shrink: 0; }
+    .ph-title small { display: block; font-weight: 500; font-size: .72rem; color: #475569; }
+    .ph-chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-left: auto; justify-content: flex-end; }
+    .ph-chip { background: #fff; border: 1px solid #a5f3fc; border-radius: 999px; padding: .1rem .6rem; font-size: .74rem; }
+    .ph-arrow { transition: transform .15s ease; }
+    .ph-head[aria-expanded="true"] .ph-arrow { transform: rotate(180deg); }
+    .ph-body { max-height: 270px; overflow: auto; }
+    .ph-person + .ph-person { border-top: 1px solid #cbd5e1; }
+    .ph-name { padding: .45rem .75rem .2rem; font-weight: 700; font-size: .82rem; color: #0f172a; }
+    .ph-tel { margin-left: .6rem; font-weight: 500; font-size: .74rem; color: #475569; }
+    .ph-sum { margin-left: .6rem; font-weight: 600; font-size: .74rem; color: #0e7490; }
+    .ph-table { font-size: .78rem; min-width: 640px; }
+    .ph-table th { font-size: .7rem; color: #64748b; font-weight: 600; }
+    .ph-table th:first-child, .ph-table td:first-child { padding-left: .75rem; width: 20%; }
+    .ph-table th:last-child { width: 50%; }
+    .ph-tube + .ph-tube { margin-top: .25rem; }
+    .ph-cap { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0 .35rem; margin-right: .3rem; font-size: .7rem; }
+    .ph-code { font-family: 'Courier New', Courier, monospace; font-weight: 700; margin-right: .4rem; }
+    @media (max-width: 767.98px) { .ph-head { flex-wrap: wrap; } .ph-chips { margin-left: 0; justify-content: flex-start; order: 3; width: 100%; } .ph-arrow { margin-left: auto; } }

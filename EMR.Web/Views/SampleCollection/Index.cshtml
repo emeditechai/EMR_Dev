@@ -117,6 +117,9 @@
         </div>
     </div>
 
+    @* SQLScripts/2731: tests collected on home visits and still with the phlebotomist; filled and shown by WithPhlebotomists.js *@
+    <section id="phleboHeld" class="card shadow-sm border-0 rounded-3 mb-2 ph-held d-none" data-url="@Url.Action("WithPhlebotomistsJson")" aria-label="Samples with phlebotomists"></section>
+
     <!-- Filter Toolbar Card -->
     <div class="card shadow-sm border-0 rounded-3 mb-3 filter-toolbar-card">
         <div class="card-body p-2 px-3">
@@ -726,8 +729,12 @@
                 const hvs = detail.homeVisitStatus ? String(detail.homeVisitStatus).replace(/_/g, ' ') : null;
                 $('#lblHomeVisitStatus').toggleClass('d-none', !((detail.collectionType || '').toLowerCase().includes('home')))
                     .html(`<i class="bi bi-geo-alt me-1"></i>Visit: <strong>${escapeHtml(hvs || 'not dispatched')}</strong>`);
-                $('#divHomeHold').toggleClass('d-none', !detail.collectionHoldReason);
-                $('#lblHomeHold').text(detail.collectionHoldReason || '');
+                // 2732: the tubes of a visit already handed over are the lab's; the message is for the rest
+                const withLab = (detail.items || []).filter(x => x.collectionstatusID === 2).length;
+                const notWithLab = (detail.items || []).length - withLab;
+                $('#divHomeHold').toggleClass('d-none', !detail.collectionHoldReason || !notWithLab);
+                $('#lblHomeHold').text(!detail.collectionHoldReason ? ''
+                    : (withLab ? `${withLab} test(s) already handed over to the lab. For the other ${notWithLab}: ` : '') + detail.collectionHoldReason);
 
                 // Collection Type
                 const colTypeLc = (detail.collectionType || '').toLowerCase();
@@ -919,7 +926,7 @@
                     const msClass = parentPkgGrpId ? 'ms-4' : '';
 
                     const grpReason = profGrp.items.find(x => x.rejectionReason)?.rejectionReason;
-                    const canEditProfile = !window._scHoldReason;
+                    const canEditProfile = !window._scHoldReason || isAllProfileCollected;   // 2732: all its tubes are handed over
 
                     return {
                         grpId: grpId,
@@ -1144,7 +1151,7 @@
                         let statusCellHtml = '';
                         let actionCellHtml = '';
 
-                        const canEditTest = !window._scHoldReason;
+                        const canEditTest = !window._scHoldReason || isCollected;   // 2732: this tube is handed over
 
                         if (isCollected) {
                             statusCellHtml = `
@@ -2184,4 +2191,5 @@
         });
     </script>
     <script src="~/js/views/SampleCollection/Index.js" asp-append-version="true"></script>
+    <script src="~/js/views/SampleCollection/WithPhlebotomists.js" asp-append-version="true"></script>
 }

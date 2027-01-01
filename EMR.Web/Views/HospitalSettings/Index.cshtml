@@ -781,6 +781,17 @@ else
                         </div>
                     </div>
                 </div>
+                @* SQLScripts/2731 *@
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="lab-param" style="--lp:#0e7490;--lp-bg:#cffafe;">
+                        <div class="lp-icon"><i class="bi bi-person-walking"></i></div>
+                        <div>
+                            <div class="lp-label">Show Samples with Phlebotomist</div>
+                            <div class="lp-desc">Used only when Is Phlebotomist App Required is Yes. Yes: Sample Collection shows which phlebotomist has which tests, once the visit's samples are collected and until they are handed over to the lab. No: that section is not shown.</div>
+                            <span class="lp-pill @(Model.ShowSamplesWithPhlebotomist ? "yes" : "no")"><i class="bi @(Model.ShowSamplesWithPhlebotomist ? "bi-check-circle-fill" : "bi-x-circle-fill")"></i>@(Model.ShowSamplesWithPhlebotomist ? "YES" : "NO")</span>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             @* SQLScripts/2464 *@

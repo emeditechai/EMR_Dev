@@ -156,6 +156,20 @@ namespace EMR.Web.Controllers
             });
         }
 
+        /// <summary>The tests each phlebotomist has collected on a home visit and not handed over to the lab yet, whatever the
+        /// date filter (SQLScripts/2731). Empty when Hospital Settings > LAB > Show Samples with Phlebotomist is No or the
+        /// branch does not use the Phlebotomist App.</summary>
+        [HttpGet]
+        public async Task<IActionResult> WithPhlebotomistsJson()
+        {
+            int branchId = User.GetCurrentBranchId() ?? HttpContext.Session.GetInt32("SelectedBranchId") ?? 1;
+            using var con = db.CreateConnection();
+            using var multi = await con.QueryMultipleAsync("dbo.usp_SampleCollection_WithPhlebotomists",
+                new { BranchId = branchId, CreatedBy = OwnOrdersOnly }, commandType: System.Data.CommandType.StoredProcedure);
+            var isOn = await multi.ReadFirstAsync<bool>();
+            return Json(new { success = true, isOn, tests = await multi.ReadAsync() });
+        }
+
         [HttpGet]
         public async Task<IActionResult> GetDetailJson(int labOrderId)
         {
@@ -192,7 +206,9 @@ namespace EMR.Web.Controllers
                 if (detail != null)
                 {
                     // 2390: Home Collection - only after the phlebotomist has handed the samples over
-                    if (!string.IsNullOrWhiteSpace(detail.CollectionHoldReason))
+                    // 2732: a tube already handed over (Collected here) is the lab's, even while a further visit is open
+                    if (!string.IsNullOrWhiteSpace(detail.CollectionHoldReason)
+                        && detail.Items.FirstOrDefault(x => x.SamplecollectionID == request.SampleCollectionId)?.CollectionstatusID != 2)
                         return Json(new { success = false, message = detail.CollectionHoldReason });
                     var tooEarly = CollectionBeforeBooking(detail, request.SampleCollectionDate, request.SampleCollectionTime);
                     if (tooEarly != null)
@@ -269,7 +285,10 @@ namespace EMR.Web.Controllers
                 if (detail != null)
                 {
                     // 2390: Home Collection - only after the phlebotomist has handed the samples over
-                    if (!string.IsNullOrWhiteSpace(detail.CollectionHoldReason))
+                    // 2732: a profile whose tubes are all handed over (Collected here) is the lab's, even while a further visit is open
+                    if (!string.IsNullOrWhiteSpace(detail.CollectionHoldReason)
+                        && !detail.Items.Where(x => request.ProfileId.HasValue ? x.ProfileId == request.ProfileId : x.ProfileName == request.ProfileName)
+                                        .All(x => x.CollectionstatusID == 2))
                         return Json(new { success = false, message = detail.CollectionHoldReason });
                     var tooEarly = CollectionBeforeBooking(detail, request.SampleCollectionDate, request.SampleCollectionTime);
                     if (tooEarly != null)

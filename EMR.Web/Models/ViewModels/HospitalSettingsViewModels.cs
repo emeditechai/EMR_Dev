@@ -265,6 +265,9 @@ public class HospitalSettingsViewModel
     [Display(Name = "Is Phlebotomist App Required")]
     public bool IsPhlebotomistAppRequired { get; set; }
 
+    [Display(Name = "Show Samples with Phlebotomist")]
+    public bool ShowSamplesWithPhlebotomist { get; set; } = true;   // SQLScripts/2731
+
     [Display(Name = "Allow Print Lab Report in Due")]
     public bool AllowPrintLabReportInDue { get; set; }
 
