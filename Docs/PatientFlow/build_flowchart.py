@@ -38,6 +38,7 @@ PAGES = dict(
  man=('OPD', 'OPD Manual Prescription Upload', '/OpdManualRx/Index'), cert=('OPD', 'Certificates', '/Certificates/Index'),
  est=('LAB', 'B2C Bill Estimate', '/LabEstimate/Index'), mod=('LAB', 'Modify Lab Bill', '/LabModifyBill/Index'), ws=('LAB', 'Work Sheet', '/LabWorksheet/Index'),
  ext=('LAB', 'External Document Upload', '/LabExternalDocuments/Index'), pcash=('LAB', 'Phlebotomist Cash Deposit', '/LabPhleboCash/Index'),
+ pvr=('LAB', 'Phlebotomist Visit Report', '/LabPhleboVisitReport/Index'),
  lday=('LAB', 'LAB Day Closing', '/LabDayClosing/Index'), lver=('LAB', 'LAB Day Closing Verification', '/LabDayClosing/Verify'),
  app=('Utility', 'Approval Dashboard', '/ApprovalDashboard/Index'))
 NO_LINK = {'ocan', 'lcan'}      # opened from the menu only: the page needs its module (OPD / LAB)
@@ -94,7 +95,9 @@ class N:
     def p(s, side):
         return {'T': (s.x, s.y), 'B': (s.x, s.y + s.h), 'L': (s.x - s.w/2, s.y + s.h/2), 'R': (s.x + s.w/2, s.y + s.h/2)}[side]
 
-CUT = {}
+CUT = {}         # chart -> where its paper copy is cut in two (see CUT_AT)
+CUT_AT = dict(opd=('tok', 'v?', 'after the token', 'The patient waits, sees the doctor and gets the prescription.'),       # between these two boxes, heading, line
+              phlebo=('con', 'ch', 'bill to punch out', 'Change the bill if needed, collect the payment and the samples, then close the day.'))
 def chart(cid, W, cols, rows, edges, label, gap=34):
     """edges: (from, to, label, opts) ; opts: s1,s2 sides; x = gutter x for loops; m = 0..1 position of the crossing"""
     nodes, y = {}, 10
@@ -104,7 +107,8 @@ def chart(cid, W, cols, rows, edges, label, gap=34):
         for n in row: n.y = y + (h - n.h) / 2
         y += h + gap
     H = y - gap + 12
-    if 'v?' in nodes: CUT[cid] = (nodes['tok'].y + nodes['tok'].h + nodes['v?'].y) / 2 + 4
+    if cid in CUT_AT:   # halfway to the top of the next row, its tallest box
+        a, b = (nodes[i] for i in CUT_AT[cid][:2]); CUT[cid] = (a.y + a.h + min(n.y for n in next(r for r in rows if b in r))) / 2 + 4
     el, tx = [], []
     LINKS.extend(({'book': 'booking'}.get(cid, cid), n.t, n.sub, n.link) for n in nodes.values() if n.link and any(e[1] == n.id for e in edges))
     for n in nodes.values():     # a check hangs on the node of its row it names as its first edge
@@ -210,14 +214,15 @@ book = chart('book', 1280, B4, [
 
 home = chart('home', 1200, A3, [
  [N('s','b','start','Home collection booked')],
- [N('dis','a','step','Office assigns the visit','Choose who goes and when',pg='hd'), N('as','b','ask','Phlebotomist assigned?')],
+ [N('dis','a','step','Office assigns the visit','Choose who goes and when',pg='hd'), N('as','b','ask','Phlebotomist assigned?'),
+  N('pd','c','ref',"Phlebotomist's day",'Every step in the app, from login to punch out',w=360,link='phlebo')],
  [N('in','b','step','Punch in on the Phlebotomist App','GPS and duty photos',app='Tap Punch In'),
   N('c1','c','check','Duty checks',['Phone is approved; shift and zone are set','More than 200 m from the branch is flagged for review','More than 15 minutes late is marked late'],pg='ph')],
  [N('go','b','step','Start journey','Visit shows as On the Way',app='Tap Start Journey'),
   N('c2','c','check','Journey checks',['Not before the booked date','Only one visit open at a time'])],
  [N('re','b','step','Mark reached','Arrival time and location saved',app='Tap Reached'),
   N('c3','c','check','Location check',['More than 200 m from the address needs a reason'])],
- [N('no','a','step','Not available, skipped or rescheduled','Office reassigns, sets a new time or closes',pg='hd'), N('av','b','ask','Patient available?')],
+ [N('no','a','step','Visit cannot be done today','Office reassigns, sets a new time or closes',pg='hd'), N('av','b','ask','Patient available?')],
  [N('ver','b','step','Verify patient and take consent','Then begin collection',app='Check code, then Begin Collection'),
   N('c4','c','check','Identity checks',['4-digit WhatsApp code, or ID photo with a reason','Wrong code five times: a new code is needed','Photo of the signed consent'])],
  [N('req','a','step','Send bill change request','Add or remove a test, or ask for a discount',app='Tap Bill Change Request'), N('ch','b','ask','Bill change needed?'),
@@ -229,9 +234,45 @@ home = chart('home', 1200, A3, [
  [N('mh','a','ref','Money and day closing','Cash taken at the door goes to the counter',link='money'), N('ho','b','step','Hand over to the lab','Manifest number is created',app='Tap Hand Over Samples'),
   N('c8','c','check','Handover checks',["Receiver's name is entered",'Only collected visits can be handed over','Punch out needs every visit closed and every sample handed over'])],
  [N('e','b','ref','Sample collection','Lab continues with the samples',link='sample')],
-], [('s','as'),('as','dis','No'),('as','in','Yes'),('dis','in','',{'s1':'B','s2':'L'}),('in','c1'),('in','go'),('go','c2'),('go','re'),('re','c3'),('re','av'),('av','no','No'),('no','dis','',{'s1':'L','s2':'L','x':12}),
+], [('s','as'),('as','dis','No'),('as','in','Yes'),('as','pd','In detail'),('dis','in','',{'s1':'B','s2':'L'}),('in','c1'),('in','go'),('go','c2'),('go','re'),('re','c3'),('re','av'),('av','no','No'),('no','dis','',{'s1':'L','s2':'L','x':12}),
  ('av','ver','Yes'),('ver','c4'),('ver','ch'),('ch','req','Yes'),('ch','c5'),('ch','pay','No'),('req','pay','',{'s1':'B','s2':'L'}),('pay','c6'),('pay','sc'),('sc','nt'),('sc','c7'),('sc','ho'),('ho','mh','If cash'),('ho','c8'),('ho','e')],
  'Home collection with the Phlebotomist App')
+
+# the phlebotomist's own day: button names as in the Phlebotomist App, rules as in usp_Phlebo_* (Docs/Home Collection User Manual.docx)
+phlebo = chart('phlebo', 1200, A3, [
+ [N('s','b','start','Phlebotomist starts the day')],
+ [N('log','b','step','Log in to the Phlebotomist App','Choose the branch, if asked',app='Username and password, then Log In'),
+  N('c1','c','check','Login checks',['User is set as a phlebotomist, with a shift and zone','First phone is approved by itself; another phone waits for the office'],pg='ph')],
+ [N('in','b','step','Fill the duty checklist, punch in','Location is recorded only while on duty',app='Tap Punch In'),
+  N('c2','c','check','Duty checks',['Photos: selfie, vehicle, medical bag, temperature gun','Own temperature is entered and GPS is on','More than 200 m from the branch is flagged for review','One punch in a day; over 15 minutes late is marked late'])],
+ [N('job','b','step','Open the next visit','Patient, time, address, tests, balance',app='My Jobs › Pending')],
+ [N('go','b','step','Travel to the patient','Navigate shows the way on the map',app='Tap Start Journey'),
+  N('c3','c','check','Journey checks',['Not before the booked date','Only one visit open at a time'])],
+ [N('re','b','step','Arrive at the address','After this, the office cannot change it',app='Tap Reached'),
+  N('c4','c','check','Location check',['More than 200 m from the address needs a reason'])],
+ [N('no','a','step','Leave it, take the next visit','Skipped or not available: Visit Again later today. Reschedule: the office sets a new time',app='Skip, Not Available or Reschedule'), N('av','b','ask','Can the sample be taken now?'),
+  N('c5','c','check','Reason checks',['Not available and reschedule need a reason','A skipped visit can be given its reason at day end'])],
+ [N('ver','b','step','Verify the patient','4-digit code on the patient\'s WhatsApp',app='Send code, then Check code'),
+  N('c6','c','check','Identity checks',['No code: photo of the ID proof, with a reason','Wrong code five times: a new code is needed'])],
+ [N('con','b','step','Take the consent photo','And the prescription, if there is one',app='Consent photo, then Begin Collection'),
+  N('c7','c','check','Consent check',['Collection begins only after verification and consent'])],
+ [N('req','a','step','Send a bill change request','Test, discount, payment mode or patient details',app='Tap Bill Change Request'), N('ch','b','ask','Bill change needed?'),
+  N('c8','c','check','Bill change checks',['Samples cannot be saved while a request is waiting','If approval is switched off, test changes apply at once','A partner (B2B) bill cannot be changed here'],pg='bca')],
+ [N('pay','b','step','Collect the payment','Cash, UPI or card, with receipt number',app='Tap Record Payment'),
+  N('c9','c','check','Payment checks',['Amount is not more than the balance','UPI and card need a reference number','Any amount left due needs a reason','Partner (B2B) bills take no payment'])],
+ [N('nt','a','step','Tube not taken','Choose why; a new visit is made for the next day',app='Mark as not collected'), N('sc','b','step','Collect samples and scan each tube','Tests in the same tube share one barcode',app='Collect Samples › Save Sample Collected'),
+  N('c10','c','check','Barcode checks',['Every collected tube is scanned','Barcode is not used on another booking','Pre-printed barcode was issued to this phlebotomist'])],
+ [N('mo','b','ask','More visits today?')],
+ [N('lab','a','ref','Sample collection','Samples handed over by the phlebotomist',link='sample'), N('ho','b','step','Hand over the samples at the lab','Enter the receiver and box temperature',app='Hand Over Samples › Submit Manifest'),
+  N('c11','c','check','Handover checks',["Receiver's name is entered",'Only collected visits can be handed over'])],
+ [N('cl','a','step','Close your day','Skipped: give a reason, it goes to the office. Not available: cancel the visit, the bill stays',app='Close: Not Visited, or Cancel Visit'), N('sk','b','ask','Skipped or not available left?')],
+ [N('out','b','step','Punch out','Kilometres for the day are worked out',app='Tap Punch Out'),
+  N('c12','c','check','Punch-out checks',['No visit is still open','Every collected sample is handed over','Every skipped or not-available visit is closed'])],
+ [N('of','a','ref','Home collection','Not visited: the office plans the visit again',link='home'), N('e','b','end','Day finished'), N('mn','c','ref','Money and day closing','Cash held is deposited at the counter',w=330,link='money')],
+], [('s','log'),('log','c1'),('log','in'),('in','c2'),('in','job'),('job','go'),('go','c3'),('go','re'),('re','c4'),('re','av'),('av','no','No'),('av','c5'),('no','job','',{'s1':'T','s2':'L'}),('av','ver','Yes'),
+ ('ver','c6'),('ver','con'),('con','c7'),('con','ch'),('ch','req','Yes'),('ch','c8'),('ch','pay','No'),('req','pay','',{'s1':'B','s2':'L'}),('pay','c9'),('pay','sc'),('sc','nt'),('sc','c10'),('sc','mo'),
+ ('mo','job','Yes',{'s1':'L','s2':'L','x':12}),('mo','ho','No'),('ho','lab'),('ho','c11'),('ho','sk'),('sk','cl','Yes'),('sk','out','No'),('cl','out','',{'s1':'B','s2':'L'}),('cl','of','',{'s1':'B','s2':'T'}),('out','c12'),('out','e'),('e','mn','If cash')],
+ "The phlebotomist's day in the app, from login to punch out", gap=30)
 
 sample = chart('sample', 1200, A3, [
  [N('h','a','ref','From home collection','Handed over by the phlebotomist',link='home'), N('s','b','start','Patient or sample reaches the lab')],
@@ -322,6 +363,9 @@ SEC = [
   ['Part payment: a token can still be issued with a due if the branch setting allows it.','Tests cancelled: the amount is refunded and the tests leave the work lists.','Wrong referral doctor: correct it in LAB › Modify Lab Bill, until the doctor commission is calculated.','End of day: LAB payments are closed too, see Money and closing.']),
  ('home','l','Home collection with the Phlebotomist App', 'The office sees each visit from assignment to handover. Location, identity and barcode are checked on the way.', home,
   ['No signal: visit steps are saved on the phone and sent later. Payment, photos and samples need a signal.','App not used: if the branch switches the app off, home samples are collected on the lab screen.']),
+ ('phlebo','l',"Phlebotomist's day in the app", 'Punch in, finish one visit at a time, hand over the samples, then punch out. The button to tap is under each step.', phlebo,
+  ['Before the first day: the office switches on Is Phlebotomist in User Master, with the certification number, shift, zone and branch.','Forgot password: a code comes on WhatsApp, to the mobile number saved in User Master.',
+   'No signal: visit steps are saved on the phone and sent later. Punching, photos, payment and samples need a signal.','Afterwards: LAB › Phlebotomist Visit Report shows every visit, with the reasons given in the app.']),
  ('sample','l','Sample collection and transfer', 'Only a collected, suitable sample reaches the reporting work list.', sample,
   ['Collection not tracked: if the branch switches it off, lab samples are marked collected at billing.']),
  ('report','l','Report entry to approval', 'Every report type passes the same three gates: submit, validate, approve.', report,
@@ -331,7 +375,7 @@ SEC = [
  ('money','l','Money and day closing', 'Counter payments, cash from home visits and partner bills, each to its close.', money,
   ['Each cashier closes their own receipts and refunds, once for OPD and once for LAB.','Petty cash: a float given out or returned is counted in the first closing of the day.']),
 ]
-TABS = dict(opd='OPD', booking='LAB booking', home='Home collection', sample='Sample collection', report='Report approval', dispatch='Dispatch', money='Money and closing', pages='Page list')
+TABS = dict(opd='OPD', booking='LAB booking', home='Home collection', phlebo="Phlebotomist's day", sample='Sample collection', report='Report approval', dispatch='Dispatch', money='Money and closing', pages='Page list')
 def note(x): return f"<li><b>{esc(x.split(':')[0])}:</b>{esc(x.split(':', 1)[1])}</li>" if ':' in x else f'<li>{esc(x)}</li>'
 def section(i, c, t, p, svg, ex, attr=''):
     return (f'<section id="{attr and "pf-"}{i}" class="{c}"{attr}><header><h2>{esc(t)}</h2><p>{esc(p)}</p></header>'
@@ -339,12 +383,12 @@ def section(i, c, t, p, svg, ex, attr=''):
 def paper(x):    # the stand-alone page holds the whole chart for the screen, and its two halves for paper
     if x[0] not in CUT: return section(*x)
     a, b = halves(x[4], x[0])
-    return section(*x[:4], f'<div class="scr">{x[4]}</div><div class="prt">{a}</div><div class="prt next"><header><h2>{esc(x[2].split(":")[0])}, continued: after the token</h2><p>The patient waits, sees the doctor and gets the prescription.</p></header>{b}</div>', x[5])
+    return section(*x[:4], f'<div class="scr">{x[4]}</div><div class="prt">{a}</div><div class="prt next"><header><h2>{esc(x[2].split(":")[0])}, continued: {CUT_AT[x[0]][2]}</h2><p>{CUT_AT[x[0]][3]}</p></header>{b}</div>', x[5])
 body = '\n'.join(paper(x) for x in SEC)
 BODY2 = lambda: body + pages()
 # ── the page list ──
 USED['ocan'] = ['Cancel an OPD bill and refund']; USED['lcan'] = ['Cancel a LAB bill or some tests, and refund']
-USED['mod'] = ['Correct the referral doctor of a bill']
+USED['mod'] = ['Correct the referral doctor of a bill']; USED['pvr'] = ['See every home visit of a phlebotomist, with the reasons given in the app']
 def plist():
     rows = ''.join(f'<tr><td><b>{esc(t)}</b></td><td>{esc(m)}</td><td>' + (f'<span class="pg" data-url="{u}">{u}</span>' if c not in NO_LINK else u)
                    + f'</td><td>{esc("; ".join(dict.fromkeys(USED[c])))}</td></tr>' for c, (m, t, u) in sorted(PAGES.items(), key=lambda x: ['OPD', 'LAB', 'Reports', 'Utility'].index(x[1][0].split(' › ')[0])))
@@ -375,7 +419,7 @@ os.makedirs(os.path.join(WEB, 'PatientFlow'), exist_ok=True)
 open(os.path.join(WEB, 'PatientFlow', 'charts.html'), 'w').write(linked(charts))
 
 page = f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>OPD and LAB patient flow</title>
-<meta name="claude:search" content="Flow charts of an outpatient (OPD) and laboratory (LAB) software workflow, from patient booking to lab report dispatch. An overview map links to six detailed charts: OPD, B2C and B2B lab booking, home collection, sample collection, report approval and dispatch. Each step shows its validations. Also known as a process map or swimlane diagram.">
+<meta name="claude:search" content="Flow charts of an outpatient (OPD) and laboratory (LAB) software workflow, from patient booking to lab report dispatch. An overview map links to the detailed charts: OPD, B2C and B2B lab booking, home collection, the phlebotomist's day, sample collection, report approval, dispatch and money. Each step shows its validations. Also known as a process map or swimlane diagram.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
