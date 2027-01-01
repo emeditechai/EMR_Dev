@@ -73,7 +73,7 @@
 .pf-pdf, .pf-pdf:hover, .pf-pdf:focus-visible { background: var(--o); color: #fff; }
 .pf-pdf:hover { background: #55109f; }
 .pf-tabs { display: flex; gap: 4px; overflow-x: auto; margin: 16px 0 20px; border-bottom: 1px solid #ddd8e2; }
-.pf-tabs button { flex: none; border: 0; background: none; color: var(--mut); font-weight: 600; font-size: 15px; padding: 11px 10px; border-bottom: 3px solid transparent; }
+.pf-tabs button { flex: none; border: 0; background: none; color: var(--mut); font-weight: 600; font-size: 15px; padding: 11px 8px; border-bottom: 3px solid transparent; }
 .pf-tabs button:hover { color: var(--ink); background: var(--chk); }
 .pf-tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--o); }
 .pf-tabs button:focus-visible { outline: 0; background: var(--ot); }

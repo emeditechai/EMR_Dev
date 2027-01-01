@@ -62,7 +62,7 @@ class N:
             s.tl = wrap(s.t, s.w - 34, 1.08); s.sl = wrap(s.sub, s.w - 30, .9) if s.sub else []
             s.h = 26 + 19 * len(s.tl) + 17 * len(s.sl)
             s.h = max(s.h - (6 if s.ph else 0), 40 if s.ph else 48) + s.ph
-    def svg(s):
+    def svg(s, app):
         x, y, w, h = s.x - s.w / 2, s.y, s.w, s.h
         o = []
         if s.kind == 'ask':
@@ -85,7 +85,7 @@ class N:
         if s.ph:
             i = 0 if s.kind == 'check' else .8
             o.append(f'<path class="strip" d="M{x+i} {sy}H{x+w-i}V{y+h-6}q0 {6-i} {i-6} {6-i}H{x+6}q{i-6} 0 {i-6} {i-6}Z"/>')
-        for name, url, link in [(f'{PAGES[c][0].split(" › ")[0]} › ' + ('… › ' if PAGES[c][0] == LOB or ' › ' in PAGES[c][0] else '') + PAGES[c][1], PAGES[c][2], c not in NO_LINK) for c in s.pg] + ([('Phlebotomist App', s.app, False)] if s.app else []):
+        for name, url, link in [(f'{PAGES[c][0].split(" › ")[0]} › ' + ('… › ' if PAGES[c][0] == LOB or ' › ' in PAGES[c][0] else '') + PAGES[c][1], PAGES[c][2], c not in NO_LINK) for c in s.pg] + ([(app, s.app, False)] if s.app else []):
             t = f'<text class="pn" x="{s.x}" y="{sy+16}">{esc(name)}</text><text class="pu" x="{s.x}" y="{sy+31}">{esc(url)}</text>'
             o.append(f'<g class="pg" data-url="{url}">{t}</g>' if link else t); sy += 38
         for c in s.multi:
@@ -97,8 +97,9 @@ class N:
 
 CUT = {}         # chart -> where its paper copy is cut in two (see CUT_AT)
 CUT_AT = dict(opd=('tok', 'v?', 'after the token', 'The patient waits, sees the doctor and gets the prescription.'),       # between these two boxes, heading, line
-              phlebo=('con', 'ch', 'bill to punch out', 'Change the bill if needed, collect the payment and the samples, then close the day.'))
-def chart(cid, W, cols, rows, edges, label, gap=34):
+              phlebo=('con', 'ch', 'bill to punch out', 'Change the bill if needed, collect the payment and the samples, then close the day.'),
+              patient=('rd', 'msg', 'after the report is sent', 'The patient downloads the report, finds old records and books the next visit or test.'))
+def chart(cid, W, cols, rows, edges, label, gap=34, app='Phlebotomist App'):
     """edges: (from, to, label, opts) ; opts: s1,s2 sides; x = gutter x for loops; m = 0..1 position of the crossing"""
     nodes, y = {}, 10
     for row in rows:
@@ -140,7 +141,7 @@ def chart(cid, W, cols, rows, edges, label, gap=34):
             else: tx.append(f'<text class="lb" x="{ax+9}" y="{ay+18 if by>ay else ay-10}" style="text-anchor:start">{esc(lab)}</text>')
     return (f'<svg viewBox="0 0 {W} {H:g}" style="--w:{W}px" role="img" aria-label="{esc(label)}"><defs><marker id="{cid}-a" viewBox="0 0 10 10" refX="9" refY="5" '
             f'markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>'
-            + ''.join(el) + ''.join(n.svg() for n in nodes.values()) + ''.join(tx) + '</svg>')
+            + ''.join(el) + ''.join(n.svg(app) for n in nodes.values()) + ''.join(tx) + '</svg>')
 
 A3 = {'a': (165, 270), 'b': (545, 290), 'c': (985, 400)}      # side step / main line / checks
 
@@ -158,7 +159,7 @@ opd = chart('opd', 1200, A3, [
   N('c5','c','check','Duplicate check',['One bill per booking: a retry reuses the same bill number'])],
  [N('due','a','step','Bill stays due','Balance collected from the OPD Dashboard',pg='opd'), N('paid','b','ask','Paid in full?'),
   N('c6','c','check','Payment checks',['Amount is not more than the balance','Bill is re-read, so two counters cannot collect the same due'])],
- [N('tok','b','step','Token is issued','One daily series for each branch',pg='tok')],
+ [N('tok','b','step','Token is issued','One daily series for each branch',pg='tok'), N('pa','c','ref','Patient app','Patient sees the bill and the token there',w=330,link='patient')],
  [N('vid','a','msg','Video room created','Link sent; patient goes straight to the doctor queue'), N('v?','b','ask','Video consultation?')],
  [N('call','b','step','Patient waits, then is called in','Token board and waiting-room display',pg='tok')],
  [N('vit','b','step','Vitals recorded','BP, pulse, temperature, weight, SpO2',pg='vit')],
@@ -174,7 +175,7 @@ opd = chart('opd', 1200, A3, [
  [N('e','b','end','OPD visit complete'), N('mc','c','ref','Money and day closing','OPD payments of the day are closed',w=330,link='money')],
 ], [('s','reg'),('reg','new','No'),('reg','c1'),('reg','slot','Yes'),('new','slot','',{'s1':'B','s2':'L'}),('slot','c2'),('slot','svc'),('svc','c3'),('svc','d?'),
  ('d?','disc','Yes'),('d?','c4'),('d?','bill','No'),('disc','bill','',{'s1':'B','s2':'L'}),('bill','c5'),('bill','paid'),('paid','due','No'),('paid','c6'),('paid','tok','Yes'),
- ('due','tok','Once paid',{'s1':'B','s2':'L'}),('tok','v?'),('v?','vid','Yes'),('v?','call','No'),('call','vit'),('vit','here'),('here','skip','No'),('here','c7'),('here','emr','Yes'),
+ ('due','tok','Once paid',{'s1':'B','s2':'L'}),('tok','pa'),('tok','v?'),('v?','vid','Yes'),('v?','call','No'),('call','vit'),('vit','here'),('here','skip','No'),('here','c7'),('here','emr','Yes'),
  ('vid','emr','',{'s1':'L','s2':'L','x':14}),('skip','call','',{'s1':'T','s2':'L'}),
  ('emr','c8'),('emr','t?'),('t?','lab','Yes'),('t?','done','No'),('lab','done','',{'s1':'B','s2':'L'}),('done','pp'),('pp','man','Yes'),('pp','c9'),('pp','rx','No'),('man','rx','',{'s1':'B','s2':'L'}),('rx','cert'),('rx','e'),('e','mc','End of day')], 'OPD flow from arrival to completed visit', gap=28)
 
@@ -318,9 +319,9 @@ dispatch = chart('dispatch', 1200, A3, [
  [N('desk','b','step','Report Dispatch desk','Print, download or send again',pg='dis'),
   N('c3','c','check','Print checks',['Copies after the first are marked DUPLICATE','A corrected report is sent as Revised'])],
  [N('fu','a','ref','Follow-up in OPD','Patient returns to the doctor with the report',link='opd'), N('dr','b','ask','Doctor follow-up needed?')],
- [N('e','b','end','Report delivered')],
+ [N('e','b','end','Report delivered'), N('pa','c','ref','Patient app','Patient opens the report on the phone',w=330,link='patient')],
 ], [('ext','s'),('s','al'),('al','wt','No'),('wt','s','',{'s1':'T','s2':'L'}),('al','pd','Yes'),('pd','hold','No'),('pd','c1'),('pd','auto','Yes'),('hold','auto','Once paid',{'s1':'B','s2':'L'}),('auto','c2'),('auto','desk'),('desk','c3'),('desk','dr'),
- ('dr','fu','Yes'),('dr','e','No')], 'Report dispatch and patient notification')
+ ('dr','fu','Yes'),('dr','e','No'),('e','pa')], 'Report dispatch and patient notification')
 
 M4 = {'a': (160, 280), 'b': (480, 280), 'm': (320, 600), 'c': (810, 280), 'd': (1130, 280)}
 money = chart('money', 1280, M4, [
@@ -336,6 +337,33 @@ money = chart('money', 1280, M4, [
  [N('e','m','end','Day closed',w=280), N('kn','c','check','Next day',['If the branch switches it on, payments are refused until earlier days are closed'])],
 ], [('od','oc'),('lb','lc'),('hm','cash'),('bb','inv'),('oc','kc','',{'solid':1}),('lc','kc','',{'solid':1}),('cash','kp','',{'s1':'B','s2':'T'}),('inv','set'),('set','rel'),
  ('kc','ov','',{'solid':1}),('kc','lv','',{'solid':1}),('lv','kv'),('ov','q'),('lv','q'),('q','bk','No'),('q','e','Yes'),('e','kn')], 'Payments, partner settlement and day closing')
+
+# the patient's side: names as in the eCare360 Patient app (EMRPatientPortal), rules as in EMR.Api PatientAppController / PatientAuthController
+patient = chart('patient', 1200, A3, [
+ [N('o','a','ref','From OPD','OPD bill is saved',link='opd'), N('s','b','start','Patient has a bill'), N('l','c','ref','From LAB booking','Lab bill is saved',w=330,link='booking')],
+ [N('bill','b','msg','Bill comes to the patient','PDF by WhatsApp and email'),
+  N('c1','c','check','Message checks',['WhatsApp or email is switched on for the branch','Patient has a mobile number or email','For a franchise bill, patient notification is allowed'])],
+ [N('ver','a','step','Verify the mobile number','Code comes on WhatsApp, then choose a password',app='New to the app? Verify your mobile number'), N('new','b','ask','First time in the app?'),
+  N('c2','c','check','Sign-in checks',['Mobile number or email is in the patient record','The 6-digit code works for 10 minutes','Password has 8 or more characters, a letter and a digit','Five wrong passwords lock the sign-in for 10 minutes'])],
+ [N('in','b','step','Sign in','Email or mobile number, and the password',app='Tap Sign in')],
+ [N('fam','b','step','Choose whose records to see','Only the head of a family has this choice',app='Names above the bottom tabs'),
+  N('c3','c','check','Family check',['Members are registered on the same mobile number'])],
+ [N('see','b','step','Open the bill','Shows paid, part paid or unpaid',app='Home › Bills')],
+ [N('vis','a','step','See the token and visit progress','Token shows once the bill is paid',app='Home › Appointments › the visit'), N('wh','b','ask','Which bill is it?')],
+ [N('rx','a','step','Read the prescription','After the doctor has saved it',app='Home › Prescriptions'), N('pro','b','step','Follow the lab order','From booking and sample to approval and delivery',app='Home › Reports › the bill › Progress')],
+ [N('wt','a','step','Wait, or pay the balance','Shows the tests approved so far, or Pay to view',app='Home › Reports › the bill'), N('rd','b','ask','Report ready?'),
+  N('c4','c','check','Report checks',['Every test on the bill is approved','Bill is fully paid','For a franchise bill, patient notification is allowed; if not, the collection centre gives the report'])],
+ [N('msg','b','msg','Report comes to the patient','PDF by email and WhatsApp, if switched on'), N('dsp','c','ref','From Dispatch','Lab sends the report by itself',w=330,link='dispatch')],
+ [N('op','b','step','Download the report in the app','All tests together, or one test at a time',app='Home › Reports › Report'),
+  N('c5','c','check','Download check',['The link is used within 10 minutes'])],
+ [N('rec','b','step','Find old records any time','Reports, prescriptions, vitals, visits and bills',app='Records tab')],
+ [N('bd','a','step','Book a doctor visit','Doctor, day and time; pay at the OPD counter',app='Doctors › Book visit'), N('mo','b','ask','Visit or test needed?'),
+  N('bt','c','step','Book lab tests','Sample at home or at the lab; bill stays due',w=330,app='Lab Tests › View cart › Place order')],
+ [N('ro','a','ref','OPD','Token is issued when the bill is paid',link='opd'), N('e','b','end','Patient has all records'), N('rl','c','ref','LAB booking','Order goes to home or lab collection',w=330,link='booking')],
+], [('o','s'),('l','s'),('s','bill'),('bill','c1'),('bill','new'),('new','ver','Yes'),('new','c2'),('new','in','No'),('ver','fam','',{'s1':'B','s2':'L'}),('in','fam'),('fam','c3'),('fam','see'),('see','wh'),
+ ('wh','vis','OPD'),('wh','pro','Lab'),('vis','rx'),('rx','rec','',{'s1':'L','s2':'L','x':12}),('pro','rd'),('rd','wt','No'),('rd','c4'),('rd','msg','Yes'),('wt','msg','',{'s1':'B','s2':'L'}),('dsp','msg'),
+ ('msg','op'),('op','c5'),('op','rec'),('rec','mo'),('mo','bd','Visit'),('mo','bt','Test'),('mo','e','No'),('bd','ro'),('bt','rl')],
+ 'What the patient does in the app after billing and after the report is sent', gap=30, app='Patient App')
 
 # ── the overview: two lines, joined twice ──
 def overview():
@@ -360,7 +388,7 @@ SEC = [
  ('opd','o','OPD: from arrival to prescription', 'A token is issued only when the bill is paid in full, so the doctor queue holds confirmed patients.', opd,
   ['Bill cancelled: full or part refund, with a reason, from Bill Cancellation.','End of day: the cashier submits the day closing and a supervisor verifies it.']),
  ('booking','l','LAB booking: B2C and B2B', 'A walk-in patient pays at the counter. A franchise or company is billed on its own rates and account.', book,
-  ['Part payment: a token can still be issued with a due if the branch setting allows it.','Tests cancelled: the amount is refunded and the tests leave the work lists.','Wrong referral doctor: correct it in LAB › Modify Lab Bill, until the doctor commission is calculated.','End of day: LAB payments are closed too, see Money and closing.']),
+  ['Part payment: a token can still be issued with a due if the branch setting allows it.','Tests cancelled: the amount is refunded and the tests leave the work lists.','Wrong referral doctor: correct it in LAB › Modify Lab Bill, until the doctor commission is calculated.','End of day: LAB payments are closed too, see Money and closing.','On the phone: the patient sees the bill and follows the order, see Patient app.']),
  ('home','l','Home collection with the Phlebotomist App', 'The office sees each visit from assignment to handover. Location, identity and barcode are checked on the way.', home,
   ['No signal: visit steps are saved on the phone and sent later. Payment, photos and samples need a signal.','App not used: if the branch switches the app off, home samples are collected on the lab screen.']),
  ('phlebo','l',"Phlebotomist's day in the app", 'Punch in, finish one visit at a time, hand over the samples, then punch out. The button to tap is under each step.', phlebo,
@@ -374,8 +402,11 @@ SEC = [
   ['Report not sent: the dispatch desk can send it again and sees the result for each channel.']),
  ('money','l','Money and day closing', 'Counter payments, cash from home visits and partner bills, each to its close.', money,
   ['Each cashier closes their own receipts and refunds, once for OPD and once for LAB.','Petty cash: a float given out or returned is counted in the first closing of the day.']),
+ ('patient','o','Patient app: after the bill and after the report', 'What the patient sees and does on the phone. Where to tap is under each step.', patient,
+  ['Payment: the app shows what is due, but takes no payment. The patient pays at the counter, or at the door for a home visit.','No pop-up alerts: messages come by WhatsApp and email. In the app, pull down to refresh.',
+   'Forgot password: a code comes on WhatsApp, to the mobile number in the patient record.','Wrong details: the reception corrects the patient record, and the app shows the change.']),
 ]
-TABS = dict(opd='OPD', booking='LAB booking', home='Home collection', phlebo="Phlebotomist's day", sample='Sample collection', report='Report approval', dispatch='Dispatch', money='Money and closing', pages='Page list')
+TABS = dict(opd='OPD', booking='LAB booking', home='Home collection', phlebo="Phlebotomist's day", sample='Sample collection', report='Report approval', dispatch='Dispatch', money='Money and closing', patient='Patient app', pages='Page list')
 def note(x): return f"<li><b>{esc(x.split(':')[0])}:</b>{esc(x.split(':', 1)[1])}</li>" if ':' in x else f'<li>{esc(x)}</li>'
 def section(i, c, t, p, svg, ex, attr=''):
     return (f'<section id="{attr and "pf-"}{i}" class="{c}"{attr}><header><h2>{esc(t)}</h2><p>{esc(p)}</p></header>'
@@ -394,7 +425,7 @@ def plist():
                    + f'</td><td>{esc("; ".join(dict.fromkeys(USED[c])))}</td></tr>' for c, (m, t, u) in sorted(PAGES.items(), key=lambda x: ['OPD', 'LAB', 'Reports', 'Utility'].index(x[1][0].split(' › ')[0])))
     return f'<table><thead><tr><th>Page</th><th>Menu</th><th>Address</th><th>Used for</th></tr></thead><tbody>{rows}</tbody></table>'
 assert not set(PAGES) - set(USED), set(PAGES) - set(USED)
-LINKS.append(('booking', '', 'LAB payments of the day are closed', 'money'))      # in the chart's note, not an arrow
+LINKS += [('booking', '', 'LAB payments of the day are closed', 'money'), ('booking', '', 'Patient sees the bill and follows the order', 'patient')]      # in the chart's notes, not arrows
 def connect():
     rows = ''.join(f'<tr><td><a href="#{a}"><b>{TABS[a]}</b></a></td><td>{esc(u)}</td><td><a href="#{b}"><b>{TABS[b]}</b></a></td></tr>' for a, t, u, b in sorted(LINKS, key=lambda x: list(TABS).index(x[0])))
     return f'<div class="con"><h3>How the charts connect</h3><table><thead><tr><th>From</th><th>Through</th><th>To</th></tr></thead><tbody>{rows}</tbody></table></div>'
@@ -419,7 +450,7 @@ os.makedirs(os.path.join(WEB, 'PatientFlow'), exist_ok=True)
 open(os.path.join(WEB, 'PatientFlow', 'charts.html'), 'w').write(linked(charts))
 
 page = f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>OPD and LAB patient flow</title>
-<meta name="claude:search" content="Flow charts of an outpatient (OPD) and laboratory (LAB) software workflow, from patient booking to lab report dispatch. An overview map links to the detailed charts: OPD, B2C and B2B lab booking, home collection, the phlebotomist's day, sample collection, report approval, dispatch and money. Each step shows its validations. Also known as a process map or swimlane diagram.">
+<meta name="claude:search" content="Flow charts of an outpatient (OPD) and laboratory (LAB) software workflow, from patient booking to lab report dispatch. An overview map links to the detailed charts: OPD, B2C and B2B lab booking, home collection, the phlebotomist's day, sample collection, report approval, dispatch, money and the patient app. Each step shows its validations. Also known as a process map or swimlane diagram.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
